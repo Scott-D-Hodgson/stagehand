@@ -22,8 +22,8 @@ variable. This keeps the browser editor on the safe side of the protected-value
 boundary.
 
 A variable reference is a separate capability. Navigate, Type, Fill, and Select
-option Steps, and the default Assert Text, Assert HTML, and Assert Value
-expectations, can select a Plan variable and save a whole-field object such as
+option Steps, and the default Assert Text, Assert HTML, Assert Value, and
+associated-label expectations, can select a Plan variable and save a whole-field object such as
 `{ "var": "userName" }`.
 Other supported Step fields still need their authoring controls.
 
@@ -84,6 +84,9 @@ definitions.
     preservation.
 11. Repeat with Assert Value and confirm its associated-label settings remain
     intact when the step is edited or cloned.
+12. Add a literal associated-label locale override, switch its default to a
+    localized variable, and apply. Confirm the former literal override is
+    removed and the variable's localized value is used.
 
 ## You are ready when
 

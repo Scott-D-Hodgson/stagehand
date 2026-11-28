@@ -162,7 +162,7 @@ this repository.
   resolution when narrower definitions exist, ambiguous renames are blocked
   and their conflicting locations are shown. The Navigate Step's URL, Type
   Step's Text, Fill Step's Value, Select option's Value or Label, and Assert
-  Text, Assert HTML, and Assert Value default expectations can select an existing Plan
+  Text, Assert HTML, Assert Value, and associated-label default expectations can select an existing Plan
   variable instead of a literal; the stored
   reference contains the variable name, not its resolved value. Navigate offers
   only Text and environment variables; the other fields also accept Number and
@@ -203,7 +203,9 @@ this repository.
   Expected HTML value, and multiline literal base and override fields. Assert value uses the same
   locator and a literal or Plan-variable default Expected value, with literal overrides; its optional
   associated-label check is an optional always-soft assertion with its own
-  default and localized expected values.
+  default and localized expected values. Selecting a variable for that default
+  removes the label's literal locale overrides on Apply; the variable's own
+  localized values then determine the expected label.
   Their Overrides panels also author assertion behaviour: Hard omits the
   contract-default `soft` property, while Soft stores `soft: true`; View mode
   summarizes the selected behaviour.

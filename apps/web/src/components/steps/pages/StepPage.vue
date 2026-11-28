@@ -711,7 +711,7 @@ function formatActionName(action: string | undefined): string {
   <AssertValueStepPage
     v-else-if="routeName === 'step' && (selectedStep as { action?: string } | undefined)?.action === 'assertValue'"
     :after="Array.isArray((selectedStep as { after?: unknown[] } | undefined)?.after) ? (selectedStep as { after: unknown[] }).after : []"
-    :associated-label="(selectedStep as { associatedLabel?: { default?: string } } | undefined)?.associatedLabel"
+    :associated-label="(selectedStep as { associatedLabel?: { default?: string | { var: string }; locales?: Record<string, string> } } | undefined)?.associatedLabel"
     :associated-label-overrides="Object.entries((selectedStep as { associatedLabel?: { locales?: Record<string, string> } } | undefined)?.associatedLabel?.locales ?? {}).map(([locale, value]) => ({ locale, value }))"
     :before="Array.isArray((selectedStep as { before?: unknown[] } | undefined)?.before) ? (selectedStep as { before: unknown[] }).before : []"
     :editing="props.editing"

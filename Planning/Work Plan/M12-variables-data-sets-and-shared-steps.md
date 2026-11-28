@@ -50,8 +50,11 @@ cloned. The web suite passed 88 tests, type-check, and build for this slice;
 the owner accepted the result. Assert Value's default expectation now follows
 the same pattern while retaining associated-label settings; its web suite
 passed 88 tests, type-check, and build, and the owner accepted the result.
-Variable authoring for associated labels and individual assertion locale
-overrides remains open.
+The optional associated-label default can also reference a Plan variable.
+Applying that choice removes the label's literal locale overrides, allowing
+the variable's locales to supply the expectation. The web suite passed 91
+tests, type-check, and build for this slice, and the owner accepted the result.
+Variable authoring for individual assertion locale overrides remains open.
 
 1. **Variables and protected references:** author plan-level variable
    definitions, their default localized literal values, and default
