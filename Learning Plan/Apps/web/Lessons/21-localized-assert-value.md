@@ -26,8 +26,10 @@ variable supplying the active default is identified by name.
 ## The associated-label check
 
 The optional always-soft `associatedLabel` check has its own Step-page tab,
-default value, and literal locale overrides. Variable references in the label
-expectation and individual locale overrides remain future work.
+default value, and literal locale overrides. Its default can reference a Plan
+variable; applying that choice removes the label's literal locale overrides so
+the variable's own localized value applies. Variable references in individual
+assertion locale overrides remain future work.
 
 ## Try it
 

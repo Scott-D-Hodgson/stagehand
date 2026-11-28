@@ -33,8 +33,9 @@ covers the Step-page locale flow.
 ## The associated-label boundary
 
 The editor also authors the optional always-soft associated-label check on its
-own Step-page tab, with a separate default and literal locale overrides.
-Variable references for this check remain future work.
+own Step-page tab, with a separate default. A literal default can have literal
+locale overrides; a Plan-variable default uses the variable's locales and
+removes the former literal label overrides on Apply.
 
 ## Shared target and recovery
 
@@ -58,6 +59,6 @@ check, edit and clone the step, then refresh and restore the recovery copy.
 - You know why this form saves `expected.default` and can add optional locale
   overrides outside the base dialog.
 - You can distinguish the optional associated-label check from the expected
-  value and identify its variable-reference support as remaining work.
+  value and explain how switching its default to a variable affects locales.
 
 [← Previous: Assert-HTML authoring](14-assert-html-authoring.md) · [Course outline](../README.md) · [Next: Localized Assert-value expectations →](21-localized-assert-value.md)

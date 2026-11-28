@@ -7,9 +7,10 @@ import StepTimeoutOverride from '../../StepTimeoutOverride.vue';
 import WaitReferences from '../../../waits/WaitReferences.vue';
 import VariableReferencePicker from '../../../variables/controls/VariableReferencePicker.vue';
 import type { VariableDefinitionDraft } from '../../../../services/planDraftService';
+import { createAssociatedLabelDraft } from '../../../../services/associatedLabelService';
 
-const props = defineProps<{ after: unknown[]; associatedLabel?: { default?: string; locales?: Record<string, string> }; associatedLabelOverrides: LocaleOverrideItem[]; before: unknown[]; editing: boolean; expected: string | { var: string }; index: number; inheritedTimeout: number; name: string; overrides: LocaleOverrideItem[]; planLocale: string; role: string; soft: boolean; timeout: unknown; variables: Record<string, VariableDefinitionDraft> }>();
-const emit = defineEmits<{ 'add:associated-label-override': []; 'add:override': []; 'edit:associated-label-override': [override: LocaleOverrideItem]; 'edit:override': [override: LocaleOverrideItem]; 'remove:associated-label-override': [override: LocaleOverrideItem]; 'remove:override': [override: LocaleOverrideItem]; 'update:after': [items: unknown[]]; 'update:associated-label': [expected: { default: string; locales?: Record<string, string> } | undefined]; 'update:before': [items: unknown[]]; 'update:expected': [expected: string | { var: string }]; 'update:locator': [locator: { name?: string; role: string }]; 'update:soft': [soft: boolean]; 'update:timeout': [timeout: number | string]; save: [] }>();
+const props = defineProps<{ after: unknown[]; associatedLabel?: { default?: string | { var: string }; locales?: Record<string, string> }; associatedLabelOverrides: LocaleOverrideItem[]; before: unknown[]; editing: boolean; expected: string | { var: string }; index: number; inheritedTimeout: number; name: string; overrides: LocaleOverrideItem[]; planLocale: string; role: string; soft: boolean; timeout: unknown; variables: Record<string, VariableDefinitionDraft> }>();
+const emit = defineEmits<{ 'add:associated-label-override': []; 'add:override': []; 'edit:associated-label-override': [override: LocaleOverrideItem]; 'edit:override': [override: LocaleOverrideItem]; 'remove:associated-label-override': [override: LocaleOverrideItem]; 'remove:override': [override: LocaleOverrideItem]; 'update:after': [items: unknown[]]; 'update:associated-label': [expected: { default: string | { var: string }; locales?: Record<string, string> } | undefined]; 'update:before': [items: unknown[]]; 'update:expected': [expected: string | { var: string }]; 'update:locator': [locator: { name?: string; role: string }]; 'update:soft': [soft: boolean]; 'update:timeout': [timeout: number | string]; save: [] }>();
 const { t } = useTranslation();
 const selectedTab = ref<'associatedLabel' | 'default' | 'locales' | 'overrides' | 'waits'>('default');
 const role = ref(props.role);
@@ -19,7 +20,10 @@ const variable = ref(typeof props.expected === 'string' ? '' : props.expected.va
 const useVariable = ref(typeof props.expected !== 'string');
 const roleWasBlurred = ref(false);
 const expectedWasBlurred = ref(false);
-const associatedLabelExpected = ref(props.associatedLabel?.default ?? '');
+const associatedLabelExpected = ref(typeof props.associatedLabel?.default === 'string' ? props.associatedLabel.default : '');
+const associatedLabelVariable = ref(typeof props.associatedLabel?.default === 'object' ? props.associatedLabel.default.var : '');
+const associatedLabelUsesVariable = ref(typeof props.associatedLabel?.default === 'object');
+const associatedLabelLocales = ref(props.associatedLabel?.locales);
 const associatedLabelWasBlurred = ref(false);
 const associatedLabelEnabled = ref(props.associatedLabel !== undefined);
 
@@ -34,7 +38,20 @@ watch(() => props.expected, (value) => {
     useVariable.value = true;
   }
 });
-watch(() => props.associatedLabel, (value) => { associatedLabelEnabled.value = value !== undefined; associatedLabelExpected.value = value?.default ?? ''; });
+watch(() => props.associatedLabel, (value) => {
+  associatedLabelEnabled.value = value !== undefined;
+  if (value === undefined) {
+    return;
+  }
+  if (typeof value.default === 'object') {
+    associatedLabelVariable.value = value.default.var;
+    associatedLabelUsesVariable.value = true;
+  } else {
+    associatedLabelLocales.value = value.locales;
+    associatedLabelExpected.value = value.default ?? '';
+    associatedLabelUsesVariable.value = false;
+  }
+});
 
 /*
 Checks whether the expected value can be applied.
@@ -46,6 +63,28 @@ Output: Whether the current expectation is valid.
 const expectedValid = computed(
   () => useVariable.value ? Object.hasOwn(props.variables, variable.value) : expected.value.trim() !== ''
 );
+
+/*
+Checks whether the associated-label expectation is valid.
+---
+Inputs: The selected source, literal text, and Plan variables.
+---
+Output: Whether the optional check can be applied.
+*/
+const associatedLabelValid = computed(
+  () => !associatedLabelEnabled.value || (associatedLabelUsesVariable.value ? Object.hasOwn(props.variables, associatedLabelVariable.value) : associatedLabelExpected.value.trim() !== '')
+);
+
+/*
+Synchronizes the optional associated-label form with the local step draft.
+---
+Inputs: The enabled state, selected source, value, and locale overrides.
+---
+Output: An updated local associated-label expectation.
+*/
+function updateAssociatedLabel(): void {
+  emit('update:associated-label', createAssociatedLabelDraft({ enabled: associatedLabelEnabled.value, literal: associatedLabelExpected.value, locales: associatedLabelLocales.value, useVariable: associatedLabelUsesVariable.value, variable: associatedLabelVariable.value }));
+}
 
 /*
 Updates the local assertion expectation.
@@ -108,10 +147,13 @@ Output: A synchronized optional label assertion followed by an Apply request.
 */
 function applyAssociatedLabel(enabled: boolean): void {
   associatedLabelWasBlurred.value = true;
-  if (enabled && associatedLabelExpected.value.trim() === '') {
+  if (enabled && !associatedLabelValid.value) {
     return;
   }
-  emit('update:associated-label', enabled ? { default: associatedLabelExpected.value, locales: props.associatedLabel?.locales } : undefined);
+  updateAssociatedLabel();
+  if (enabled && associatedLabelUsesVariable.value) {
+    associatedLabelLocales.value = undefined;
+  }
   emit('save');
 }
 
@@ -290,17 +332,79 @@ function applyAssociatedLabel(enabled: boolean): void {
           </section>
         </template>
         <template v-else-if="props.editing && selectedTab === 'associatedLabel'">
-          <div class="form-check">
-            <input :id="`assert-value-associated-label-enabled-${props.index}`" v-model="associatedLabelEnabled" class="form-check-input" type="checkbox" />
-            <label class="form-check-label" :for="`assert-value-associated-label-enabled-${props.index}`">{{ t('editor.checkAssociatedLabel') }}</label>
+          <div
+            class="form-check"
+          >
+            <input
+              :id="`assert-value-associated-label-enabled-${props.index}`"
+              v-model="associatedLabelEnabled"
+              class="form-check-input"
+              type="checkbox"
+              @change="updateAssociatedLabel"
+            />
+            <label
+              class="form-check-label"
+              :for="`assert-value-associated-label-enabled-${props.index}`"
+            >{{ t('editor.checkAssociatedLabel') }}</label>
           </div>
-          <template v-if="associatedLabelEnabled">
-            <label class="form-label mt-3" :for="`assert-value-associated-label-${props.index}`">{{ t('editor.expectedLabel') }}</label>
-            <input :id="`assert-value-associated-label-${props.index}`" v-model="associatedLabelExpected" :class="['form-control', { 'is-invalid': associatedLabelWasBlurred && associatedLabelExpected.trim() === '' }]" @blur="associatedLabelWasBlurred = true" />
-            <div v-if="associatedLabelWasBlurred && associatedLabelExpected.trim() === ''" class="invalid-feedback d-block">{{ t('editor.expectedLabelRequired') }}</div>
-            <LocaleOverridesTab :editing="props.editing" :overrides="props.associatedLabelOverrides" @add="emit('add:associated-label-override')" @edit="emit('edit:associated-label-override', $event)" @remove="emit('remove:associated-label-override', $event)" />
+          <template
+            v-if="associatedLabelEnabled"
+          >
+            <div
+              class="form-check form-switch mt-3"
+            >
+              <input
+                :id="`assert-value-label-variable-${props.index}`"
+                v-model="associatedLabelUsesVariable"
+                class="form-check-input"
+                type="checkbox"
+                @change="associatedLabelWasBlurred = false; updateAssociatedLabel()"
+              />
+              <label
+                class="form-check-label"
+                :for="`assert-value-label-variable-${props.index}`"
+              >{{ t('editor.useVariable') }}</label>
+            </div>
+            <label
+              v-if="!associatedLabelUsesVariable"
+              class="form-label mt-3"
+              :for="`assert-value-associated-label-${props.index}`"
+            >{{ t('editor.expectedLabel') }}</label>
+            <input
+              v-if="!associatedLabelUsesVariable"
+              :id="`assert-value-associated-label-${props.index}`"
+              v-model="associatedLabelExpected"
+              :class="['form-control', { 'is-invalid': associatedLabelWasBlurred && !associatedLabelValid }]"
+              @blur="associatedLabelWasBlurred = true"
+              @input="updateAssociatedLabel"
+            />
+            <VariableReferencePicker
+              v-else
+              :id="`assert-value-label-picker-${props.index}`"
+              v-model="associatedLabelVariable"
+              :locale="props.planLocale"
+              :variables="props.variables"
+              @update:model-value="updateAssociatedLabel"
+            />
+            <div
+              v-if="associatedLabelWasBlurred && !associatedLabelValid"
+              class="invalid-feedback d-block"
+            >{{ t(associatedLabelUsesVariable ? 'editor.variableRequired' : 'editor.expectedLabelRequired') }}</div>
+            <LocaleOverridesTab
+              v-if="!associatedLabelUsesVariable"
+              :editing="props.editing"
+              :overrides="props.associatedLabelOverrides"
+              @add="emit('add:associated-label-override')"
+              @edit="emit('edit:associated-label-override', $event)"
+              @remove="emit('remove:associated-label-override', $event)"
+            />
           </template>
-          <button class="btn btn-primary mt-3" type="button" :disabled="associatedLabelEnabled && associatedLabelExpected.trim() === ''" @click="applyAssociatedLabel(associatedLabelEnabled)">{{ t('editor.apply') }}</button>
+          <button
+            class="btn btn-primary mt-3"
+            type="button"
+            :disabled="!associatedLabelValid"
+            @click="applyAssociatedLabel(associatedLabelEnabled)"
+          >{{ t('editor.apply') }}</button>
         </template>
         <dl v-else-if="!props.editing && selectedTab === 'default'" class="mb-0">
           <dt>Role</dt>
@@ -322,7 +426,7 @@ function applyAssociatedLabel(enabled: boolean): void {
           <template v-else>
             <dl class="mb-3">
               <dt>{{ t('editor.expectedLabel') }}</dt>
-              <dd class="mb-0 text-break">{{ props.associatedLabel.default }}</dd>
+              <dd class="mb-0 text-break">{{ typeof props.associatedLabel.default === 'object' ? `${t('editor.variable')}: ${props.associatedLabel.default.var}` : props.associatedLabel.default }}</dd>
             </dl>
             <LocaleOverridesTab :editing="false" :overrides="props.associatedLabelOverrides" />
           </template>
