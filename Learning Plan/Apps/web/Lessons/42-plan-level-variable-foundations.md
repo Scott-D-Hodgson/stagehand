@@ -78,8 +78,8 @@ definitions.
 8. Add a Navigate step, choose HTTP and then HTTPS, and select a Text variable
    whose value is `example.test`. Confirm Number and Boolean variables are not
    offered. Apply, revisit the Step card, and check recovery and ZIP export.
-9. Select a variable for an Assert Text default expectation. Add a literal
-   locale override and compare the Case card when each value is active.
+9. Add a literal Assert Text locale override, then apply a variable default.
+   Confirm the override is removed and the Case card uses the variable locale.
 10. Repeat with Assert HTML, then edit and clone the step to inspect reference
     preservation.
 11. Repeat with Assert Value and confirm its associated-label settings remain

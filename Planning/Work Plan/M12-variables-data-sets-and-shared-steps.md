@@ -54,7 +54,13 @@ The optional associated-label default can also reference a Plan variable.
 Applying that choice removes the label's literal locale overrides, allowing
 the variable's locales to supply the expectation. The web suite passed 91
 tests, type-check, and build for this slice, and the owner accepted the result.
-Variable authoring for individual assertion locale overrides remains open.
+Applying a variable to any assertion default removes that assertion's literal
+locale overrides, and preparation uses the variable's locales even if an
+imported document still contains overrides. Individual locale-override
+variable controls are not planned for this workflow. The development-container
+checks passed 99 web, 78 schema, 183 runner-core, and two Phase 1 integration
+tests, plus the web type-check and production build. The owner accepted the
+result.
 
 1. **Variables and protected references:** author plan-level variable
    definitions, their default localized literal values, and default
@@ -77,6 +83,9 @@ Variable authoring for individual assertion locale overrides remains open.
 - The first protected-value UI authors an environment-variable name for a
   variable's default value only. Localized protected values are deferred until
   a concrete authoring need is identified.
+- An assertion default backed by a variable delegates localization to that
+  variable. Applying it removes literal overrides; the editor does not offer
+  variable references for individual assertion locale overrides.
 
 ## Open decisions and exclusions
 

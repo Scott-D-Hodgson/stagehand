@@ -16,6 +16,7 @@ import LocaleOverrideDialog from '../assert/dialogs/LocaleOverrideDialog.vue';
 import ConfirmationModal from '../../controls/dialogs/ConfirmationModal.vue';
 import WaitPage from '../../waits/pages/WaitPage.vue';
 import { showAppliedChanges } from '../../../modules/feedback/applyFeedback';
+import { createAssertionExpectation } from '../../../services/assertionExpectationService';
 
 const props = defineProps<{
   caseCount: number;
@@ -113,6 +114,7 @@ const localeDialog = ref<LocaleDialogState>();
 const pendingLocaleOverrideRemoval = ref<{ action: LocalizedAssertionAction; override: { locale: string; value: string }; target: LocalizedExpectedTarget }>();
 const pendingNavigation = ref<string>();
 let navigationConfirmed = false;
+let pendingLiteralLocales: Record<string, string> | undefined;
 
 /*
 Determines locales unavailable to the current locale-override form.
@@ -129,8 +131,11 @@ const unavailableLocales = computed(
 );
 
 watch(() => props.caseDrafts[props.casePath]?.steps, (steps) => {
+  pendingLiteralLocales = undefined;
   formSteps.value = steps === undefined ? [] : copyStepValues(steps) as unknown[];
 }, { immediate: true });
+
+watch(() => [props.casePath, stepIndex.value], () => { pendingLiteralLocales = undefined; });
 
 /*
 Copies reactive step values into plain data without structured cloning proxies.
@@ -432,6 +437,22 @@ function updateLocalizedExpected(action: LocalizedAssertionAction, target: Local
 }
 
 /*
+Changes an assertion default while keeping pending literal locales recoverable.
+---
+Inputs: The assertion action and its new literal or variable default.
+---
+Output: A local expectation with variable and literal locale sources separated.
+*/
+function updateAssertionDefault(action: LocalizedAssertionAction, value: string | { var: string }): void {
+  const current = getLocalizedExpected();
+  if (typeof current.default === 'string' && typeof value !== 'string') {
+    pendingLiteralLocales = current.locales;
+  }
+  const locales = typeof value === 'string' && typeof current.default !== 'string' ? pendingLiteralLocales : current.locales;
+  updateLocalizedExpected(action, 'expected', createAssertionExpectation(value, locales));
+}
+
+/*
 Updates the selected assertion's execution behaviour.
 ---
 Inputs: Whether the selected assertion's failure is soft.
@@ -454,6 +475,7 @@ Output: One persisted case-step update.
 */
 async function applyStepForm(): Promise<void> {
   await nextTick();
+  pendingLiteralLocales = undefined;
   emit('update:steps', props.casePath, copyStepValues(formSteps.value) as unknown[]);
   showAppliedChanges();
 }
@@ -677,7 +699,7 @@ function formatActionName(action: string | undefined): string {
     @remove:override="requestLocaleOverrideRemoval('assertText', 'expected', $event)"
     @update:after="updateStepWaitList('after', $event)"
     @update:before="updateStepWaitList('before', $event)"
-    @update:expected="updateAssertTextStep({ expected: { ...(selectedStep as { expected?: { locales?: Record<string, string> } }).expected, default: $event } })"
+    @update:expected="updateAssertionDefault('assertText', $event)"
     @update:locator="updateAssertTextStep({ locator: $event })"
     @update:soft="updateAssertionSoft($event)"
     @update:timeout="updateTimeout"
@@ -703,7 +725,7 @@ function formatActionName(action: string | undefined): string {
     @remove:override="requestLocaleOverrideRemoval('assertHtml', 'expected', $event)"
     @update:after="updateStepWaitList('after', $event)"
     @update:before="updateStepWaitList('before', $event)"
-    @update:expected="updateAssertHtmlStep({ expected: { ...(selectedStep as { expected?: { locales?: Record<string, string> } }).expected, default: $event } })"
+    @update:expected="updateAssertionDefault('assertHtml', $event)"
     @update:locator="updateAssertHtmlStep({ locator: $event })"
     @update:soft="updateAssertionSoft($event)"
     @update:timeout="updateTimeout"
@@ -735,7 +757,7 @@ function formatActionName(action: string | undefined): string {
     @update:after="updateStepWaitList('after', $event)"
     @update:associated-label="updateAssertValueStep({ associatedLabel: $event })"
     @update:before="updateStepWaitList('before', $event)"
-    @update:expected="updateAssertValueStep({ expected: { ...(selectedStep as { expected?: { locales?: Record<string, string> } }).expected, default: $event } })"
+    @update:expected="updateAssertionDefault('assertValue', $event)"
     @update:locator="updateAssertValueStep({ locator: $event })"
     @update:soft="updateAssertionSoft($event)"
     @update:timeout="updateTimeout"

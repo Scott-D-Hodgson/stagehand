@@ -4,8 +4,8 @@
 
 Assert value completes the editor's first localized assertion trio. Its required
 `expected.default` can be a literal or Plan-variable reference, and optional
-literal `expected.locales` entries provide alternate values for configured
-Plan Locales.
+literal `expected.locales` entries provide alternate values when the default
+is literal. Applying a variable removes those entries.
 
 ## The shared override pattern
 
@@ -28,8 +28,8 @@ variable supplying the active default is identified by name.
 The optional always-soft `associatedLabel` check has its own Step-page tab,
 default value, and literal locale overrides. Its default can reference a Plan
 variable; applying that choice removes the label's literal locale overrides so
-the variable's own localized value applies. Variable references in individual
-assertion locale overrides remain future work.
+the variable's own localized value applies. Individual override variable
+controls are not part of this workflow.
 
 ## Try it
 

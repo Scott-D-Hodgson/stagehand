@@ -30,9 +30,9 @@ stored contract.
 
 On the Step page, **Use variable?** can replace the literal default with a
 Plan-variable reference. The Case card previews the locale-aware value and
-identifies the variable while that default is active. A matching literal
-assertion locale override takes precedence. Individual locale overrides are
-still authored as literals.
+identifies the variable while that default is active. Applying the variable
+removes the assertion's literal locale overrides; the variable's own locales
+then control the expectation.
 
 Role and Expected HTML are required and independently blur-gated; Accessible
 name remains optional. The early M11 workflow adds optional localized expected
@@ -51,9 +51,10 @@ IndexedDB autosave.
 
 Add an Assert HTML step for a heading named `Welcome`, with Expected HTML
 `<strong>Welcome</strong>`. Blur an empty Role and Expected HTML field
-independently to compare their feedback. Save, select a Plan variable on the
-Step page, and apply it. Check the Case card, add a literal locale override,
-then edit and clone the step. Refresh and restore the recovery record.
+independently to compare their feedback. Save, add a literal locale override,
+then select and apply a Plan variable on the Step page. Confirm the override
+is removed, inspect the Case card, and edit and clone the step. Refresh and
+restore the recovery record.
 
 ## You are ready when
 
@@ -62,7 +63,7 @@ then edit and clone the step. Refresh and restore the recovery record.
 - You know why both forms save `expected.default` despite using different
   input controls.
 - You can distinguish a literal HTML default from a Plan-variable reference
-  and explain when a locale override takes precedence.
+  and explain which source controls localized expectations.
 - You know that localized Assert-HTML expectations are covered by the early M11
   workflow in [Lesson 20](20-localized-assert-html.md).
 

@@ -27,6 +27,11 @@ const associatedLabelLocales = ref(props.associatedLabel?.locales);
 const associatedLabelWasBlurred = ref(false);
 const associatedLabelEnabled = ref(props.associatedLabel !== undefined);
 
+watch(useVariable, (value) => {
+  if (value && selectedTab.value === 'locales') {
+    selectedTab.value = 'default';
+  }
+});
 watch(() => props.role, (value) => { role.value = value; });
 watch(() => props.name, (value) => { name.value = value; });
 watch(() => props.expected, (value) => {
@@ -188,6 +193,7 @@ function applyAssociatedLabel(enabled: boolean): void {
         >{{ t('editor.overridesTab') }}</button>
       </li>
       <li
+        v-if="!useVariable"
         class="nav-item"
         role="presentation"
       >
@@ -428,7 +434,7 @@ function applyAssociatedLabel(enabled: boolean): void {
               <dt>{{ t('editor.expectedLabel') }}</dt>
               <dd class="mb-0 text-break">{{ typeof props.associatedLabel.default === 'object' ? `${t('editor.variable')}: ${props.associatedLabel.default.var}` : props.associatedLabel.default }}</dd>
             </dl>
-            <LocaleOverridesTab :editing="false" :overrides="props.associatedLabelOverrides" />
+            <LocaleOverridesTab v-if="typeof props.associatedLabel.default !== 'object'" :editing="false" :overrides="props.associatedLabelOverrides" />
           </template>
         </template>
         <LocaleOverridesTab v-else-if="selectedTab === 'locales'" :editing="props.editing" :overrides="props.overrides" @add="emit('add:override')" @edit="emit('edit:override', $event)" @remove="emit('remove:override', $event)" />

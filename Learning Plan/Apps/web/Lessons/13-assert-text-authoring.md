@@ -33,11 +33,9 @@ a Plan-variable reference such as `{ "var": "welcome" }`. Select a variable
 card and choose Apply to save it. The reference names the variable; it does not
 copy the variable's value into the assertion.
 
-The Locales tab supports literal expectation overrides. A matching assertion
-override takes precedence over the default, including a default variable. When
-the variable supplies the active value, the Case card shows its locale-aware
-value and variable name. Individual assertion locale overrides cannot yet be
-authored as variable references.
+The Locales tab supports overrides for literal expectations. Applying a
+variable removes those overrides and uses the variable's locales instead. The
+Case card shows the variable's locale-aware value and name.
 
 ## Reuse and recovery
 
@@ -54,10 +52,10 @@ autosave, preventing reactive state from crossing the storage boundary.
 
 Add an Assert text step for a heading named `Welcome`, with Expected text
 `Welcome`. Blur each empty required field separately to observe its feedback.
-Save the step, select a Plan variable on its Step page, and apply it. Change
-the Plan locale and inspect the Case card. Add a literal assertion override
-for that locale and confirm it takes precedence. Edit the step, clone it, then
-refresh and restore to check that the default reference remains.
+Save the step and add a literal locale override. Select a Plan variable on its
+Step page and apply it. Confirm the override is removed, change the Plan
+locale, and inspect the Case card. Edit the step, clone it, then refresh and
+restore to check that the default reference remains.
 
 ## You are ready when
 

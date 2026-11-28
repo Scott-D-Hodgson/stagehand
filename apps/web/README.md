@@ -168,9 +168,9 @@ this repository.
   only Text and environment variables; the other fields also accept Number and
   Boolean variables. Their chooser displays
   locale-aware Variable cards, and their Case cards preview the selected value.
-  An assertion's literal locale override takes precedence when it matches; the
-  card identifies the variable when the default reference is active. Individual
-  assertion locale overrides cannot yet be authored as variable references.
+  Applying a variable removes the assertion's literal locale overrides; the
+  card identifies the variable and previews its localized value. Individual
+  assertion locale overrides are not used with variable defaults.
   Plan Variable cards count distinct matching Case Steps and link to their
   details on the Variable page. The count conservatively includes same-named
   references shadowed by narrower definitions and excludes shared-step

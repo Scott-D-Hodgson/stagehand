@@ -787,8 +787,8 @@ test("prepares navigation, selection, and assertion reference fields", () => {
       action: "assertValue",
       locator: { label: "Email" },
       expected: {
-        default: { var: "unusedExpected" },
-        locales: { "fr-CA": { var: "expected" } },
+        default: { var: "expected" },
+        locales: { "fr-CA": { var: "unusedExpected" } },
       },
       associatedLabel: { default: { var: "label" } },
     },
@@ -804,6 +804,20 @@ test("prepares navigation, selection, and assertion reference fields", () => {
       associatedLabel: { default: "Email address" },
     },
   });
+});
+
+test("a default variable takes precedence over legacy assertion locale overrides", () => {
+  for (const action of ["assertText", "assertHtml", "assertValue"]) {
+    const result = prepareCaseStep({
+      step: { action, expected: { default: { var: "message" }, locales: { "fr-CA": "ancien" } }, associatedLabel: { default: { var: "label" }, locales: { "fr-CA": "ancienne" } } },
+      stepIndex: 0,
+      locale: "fr-CA",
+      planVariables: { message: { default: "Hello", locales: { "fr-CA": "Bonjour" } }, label: { default: "Name", locales: { "fr-CA": "Nom" } } },
+    });
+    assert.equal(result.prepared, true);
+    assert.deepEqual(result.step.expected, { default: "Bonjour" });
+    assert.deepEqual(result.step.associatedLabel, { default: "Nom" });
+  }
 });
 
 test("reports the source field for an unresolved prepared reference", () => {

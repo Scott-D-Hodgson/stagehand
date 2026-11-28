@@ -5,6 +5,7 @@ import { useTranslation } from 'i18next-vue';
 import { resolveVariable, validateCase, type VariableDefinition } from '@stagehand/plan-schema';
 import { cloneCaseStep, moveCaseStep, updateCaseStepTimeout, type CaseDraft, type VariableDefinitionDraft } from '../../services/planDraftService';
 import { getInvalidCaseStepIndexes } from '../../services/validationService';
+import { createAssertionExpectation } from '../../services/assertionExpectationService';
 import ConfirmationModal from '../controls/dialogs/ConfirmationModal.vue';
 import AssertHtmlStepDialog from './assert/dialogs/AssertHtmlStepDialog.vue';
 import AssertTextStepDialog from './assert/dialogs/AssertTextStepDialog.vue';
@@ -627,7 +628,7 @@ function saveAssertTextStep(): void {
     const existing = editingAssertTextIndex.value === undefined ? undefined : selectedCase.value.steps[editingAssertTextIndex.value];
     const previousLocales = (existing as { expected?: { locales?: Record<string, unknown> } } | undefined)?.expected?.locales ?? {};
     const locales = { ...previousLocales, ...Object.fromEntries(assertTextLocaleOverrides.value.map((override) => [override.locale, override.value])) };
-    const expected = Object.keys(locales).length === 0 ? { default: assertTextExpectedReference.value ?? assertTextExpected.value } : { default: assertTextExpectedReference.value ?? assertTextExpected.value, locales };
+    const expected = createAssertionExpectation(assertTextExpectedReference.value ?? assertTextExpected.value, locales);
     const step = { ...(typeof existing === 'object' && existing !== null ? existing : {}), action: 'assertText', expected, locator };
     const steps = editingAssertTextIndex.value === undefined ? [...selectedCase.value.steps, step] : selectedCase.value.steps.map((candidate, index) => index === editingAssertTextIndex.value ? step : candidate);
     emit('update:steps', props.selectedPath, steps);
@@ -877,6 +878,10 @@ Inputs: A raw localized assertion step and the current plan locale.
 Output: The matching override, or no value when the default applies.
 */
 function getConfiguredLocaleOverride(step: unknown): LocaleOverride | undefined {
+  const expectedDefault = (step as { expected?: { default?: unknown } }).expected?.default;
+  if (typeof expectedDefault === 'object' && expectedDefault !== null && 'var' in expectedDefault) {
+    return undefined;
+  }
   const planLocale = getCanonicalLocale(props.planLocale);
   if (planLocale === undefined) {
     return undefined;
@@ -992,7 +997,7 @@ function saveAssertHtmlStep(): void {
     const existing = editingAssertHtmlIndex.value === undefined ? undefined : selectedCase.value.steps[editingAssertHtmlIndex.value];
     const previousLocales = (existing as { expected?: { locales?: Record<string, unknown> } } | undefined)?.expected?.locales ?? {};
     const locales = { ...previousLocales, ...Object.fromEntries(assertHtmlLocaleOverrides.value.map((override) => [override.locale, override.value])) };
-    const expected = Object.keys(locales).length === 0 ? { default: assertHtmlExpectedReference.value ?? assertHtmlExpected.value } : { default: assertHtmlExpectedReference.value ?? assertHtmlExpected.value, locales };
+    const expected = createAssertionExpectation(assertHtmlExpectedReference.value ?? assertHtmlExpected.value, locales);
     const step = { ...(typeof existing === 'object' && existing !== null ? existing : {}), action: 'assertHtml', expected, locator };
     const steps = editingAssertHtmlIndex.value === undefined ? [...selectedCase.value.steps, step] : selectedCase.value.steps.map((candidate, index) => index === editingAssertHtmlIndex.value ? step : candidate);
     emit('update:steps', props.selectedPath, steps);
@@ -1053,7 +1058,7 @@ function saveAssertValueStep(): void {
     const existing = editingAssertValueIndex.value === undefined ? undefined : selectedCase.value.steps[editingAssertValueIndex.value];
     const previousLocales = (existing as { expected?: { locales?: Record<string, unknown> } } | undefined)?.expected?.locales ?? {};
     const locales = { ...previousLocales, ...Object.fromEntries(assertValueLocaleOverrides.value.map((override) => [override.locale, override.value])) };
-    const expected = Object.keys(locales).length === 0 ? { default: assertValueExpectedReference.value ?? assertValueExpected.value } : { default: assertValueExpectedReference.value ?? assertValueExpected.value, locales };
+    const expected = createAssertionExpectation(assertValueExpectedReference.value ?? assertValueExpected.value, locales);
     const step = { ...(typeof existing === 'object' && existing !== null ? existing : {}), action: 'assertValue', expected, locator };
     const steps = editingAssertValueIndex.value === undefined ? [...selectedCase.value.steps, step] : selectedCase.value.steps.map((candidate, index) => index === editingAssertValueIndex.value ? step : candidate);
     emit('update:steps', props.selectedPath, steps);
