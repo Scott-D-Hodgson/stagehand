@@ -26,8 +26,8 @@ The dialog requires Role and Expected value, while Accessible name remains
 optional. Each field’s feedback is independently blur-gated. The creation
 dialog saves a literal `expected.default`; the Step page can replace it with a
 Plan-variable reference. Apply saves the reference, and the Case card previews
-its locale-aware value and identifies the variable. Literal assertion locale
-overrides take precedence when they match. [Lesson 21](21-localized-assert-value.md)
+its locale-aware value and identifies the variable. Applying the variable
+removes literal assertion locale overrides. [Lesson 21](21-localized-assert-value.md)
 covers the Step-page locale flow.
 
 ## The associated-label boundary
@@ -49,8 +49,8 @@ copying and IndexedDB autosave.
 
 Add an Assert value step for a textbox named `Email`, with Expected value
 `author@example.com`. Blur the empty Role and Expected value fields separately,
-then save and select a Plan variable on the Step page. Apply, check the Case
-card, and add a matching literal locale override. Configure the associated-label
+then save and add a literal locale override. Select and apply a Plan variable,
+then check that the override is removed and inspect the Case card. Configure the associated-label
 check, edit and clone the step, then refresh and restore the recovery copy.
 
 ## You are ready when

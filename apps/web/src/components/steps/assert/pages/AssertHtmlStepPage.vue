@@ -31,6 +31,11 @@ const useVariable = ref(typeof props.expected !== 'string');
 const roleWasBlurred = ref(false);
 const expectedWasBlurred = ref(false);
 
+watch(useVariable, (value) => {
+  if (value && selectedTab.value === 'locales') {
+    selectedTab.value = 'default';
+  }
+});
 watch(() => props.role, (value) => { role.value = value; });
 watch(() => props.name, (value) => { name.value = value; });
 watch(() => props.expected, (value) => {
@@ -137,6 +142,7 @@ function applyDefault(): void {
         >{{ t('editor.overridesTab') }}</button>
       </li>
       <li
+        v-if="!useVariable"
         class="nav-item"
         role="presentation"
       >

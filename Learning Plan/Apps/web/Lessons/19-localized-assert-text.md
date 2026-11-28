@@ -2,9 +2,9 @@
 
 [← Previous: Selected-step validation](18-selected-step-validation.md) · [Course outline](../README.md) · [Next: Localized Assert-HTML expectations →](20-localized-assert-html.md)
 
-An Assert text step always has a required literal `expected.default`. The early
-M11 slice adds optional `expected.locales` values without moving that primary
-authoring field into a large dialog.
+An Assert text step has a required literal or variable `expected.default`.
+Literal defaults can have `expected.locales` overrides. Applying a variable
+removes those overrides and delegates localization to the variable.
 
 ## A maintained locale catalogue
 
@@ -16,7 +16,7 @@ changes a plan's execution locale or its expected values.
 
 ## Step-page override authoring
 
-The Assert-text Step page's Locales tab reveals an alphabetically sorted list.
+The Assert-text Step page's Locales tab lists literal overrides.
 Add and Edit open a small Bootstrap dialog for one Locale and Expected text
 value. The dialog validates required fields on blur and Save; removal uses a
 confirmation dialog. Base-step editing and cloning preserve overrides, and the
@@ -24,11 +24,8 @@ ordinary draft/recovery path deep-copies their locale map.
 
 ## Configured-value preview
 
-The Step page previews the value that the configured Plan Locale would select. If no
-override matches, the default expected text uses the primary colour. If an
-override matches, the default becomes muted and the matching override uses the
-primary colour. Other override values remain muted. Matching values are grouped
-in the summary, and their locale codes appear on hover.
+The Case card previews the value selected by the configured Plan Locale. It
+shows the active value and, when applicable, a locale pill and variable name.
 
 ## Try it
 

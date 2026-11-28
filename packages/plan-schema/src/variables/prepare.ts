@@ -126,7 +126,7 @@ function prepareExpectedValue(options: {
   }
   let selected = options.expected.default;
   let selectedPath = `${options.path}/default`;
-  if (isRecord(options.expected.locales)) {
+  if (!isVariableReference(options.expected.default) && isRecord(options.expected.locales)) {
     for (const [locale, value] of Object.entries(options.expected.locales)) {
       if (Intl.getCanonicalLocales(locale)[0] === canonicalLocale) {
         selected = value;

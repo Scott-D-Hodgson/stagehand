@@ -14,4 +14,4 @@ These settings are independent.
 - A plan can supply localized descriptions. Missing translations require a fallback language, but its value remains to be specified.
 - The selected/resolved descriptions are preserved in reports.
 - Browser locale and time zone are applied through Playwright context configuration.
-- Assertion expected values use a required `default` value and may include BCP 47 locale overrides. Locale keys are canonicalized before matching; equivalent duplicate keys are invalid. The matching override is used when available, otherwise the assertion's own `default` applies. This fallback is separate from the fallback language for descriptions.
+- Assertion expected values use a required `default` value and may include BCP 47 locale overrides. Locale keys are canonicalized before matching; equivalent duplicate keys are invalid. With a literal default, the matching override is used when available, otherwise the default applies. A variable default instead uses the variable's locales and ignores assertion-specific overrides. This fallback is separate from the fallback language for descriptions.

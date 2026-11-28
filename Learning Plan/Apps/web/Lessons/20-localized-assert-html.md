@@ -20,8 +20,8 @@ The Assert HTML Step page's Locales tab is separate from its Default settings.
 The list supports Add, Edit, and confirmed removal. Literal base and override
 values use multiline fields, because HTML commonly contains markup across
 several lines. Required Locale and Expected HTML feedback appears after blur or
-Save. The default can instead reference a Plan variable; individual locale
-overrides are currently literal values.
+Save. Applying a Plan-variable default removes the literal overrides and uses
+the variable's locales instead.
 
 ## Configured-value preview
 
