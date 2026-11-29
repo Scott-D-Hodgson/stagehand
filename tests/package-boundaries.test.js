@@ -21,7 +21,7 @@ const allowedDependencies = {
     "@stagehand/result-model",
   ],
   "@stagehand/reporters": ["@stagehand/result-model"],
-  "@stagehand/cli": ["@stagehand/runner-core", "@stagehand/reporters"],
+  "@stagehand/cli": ["@stagehand/plan-engine", "@stagehand/plan-schema", "@stagehand/runner-core", "@stagehand/reporters"],
   "@stagehand/web": ["@stagehand/plan-schema"],
 };
 
@@ -115,6 +115,25 @@ test("implemented package imports follow the approved direction", async () => {
           `${relative(repositoryRoot, sourceFile)} imports ${dependency}, which is not an approved dependency direction.`,
         );
       }
+    }
+  }
+});
+
+test("CLI imports declared public workspace entries in the approved direction", async () => {
+  const manifest = JSON.parse(await readFile(join(repositoryRoot, "apps", "cli", "package.json"), "utf8"));
+  const dependencies = Object.keys(manifest.dependencies ?? {});
+  const allowed = allowedDependencies[manifest.name];
+  assert.ok(allowed);
+  for (const dependency of dependencies.filter((name) => name.startsWith("@stagehand/"))) {
+    assert.ok(allowed.includes(dependency), `${manifest.name} must not depend on ${dependency}.`);
+  }
+  for (const sourceFile of await findTypeScriptFiles(join(repositoryRoot, "apps", "cli", "src"))) {
+    const sourceText = await readFile(sourceFile, "utf8");
+    for (const specifier of findStagehandImports(sourceText)) {
+      const dependency = specifier.split("/").slice(0, 2).join("/");
+      assert.equal(specifier, dependency, `${relative(repositoryRoot, sourceFile)} imports an internal package path: ${specifier}.`);
+      assert.ok(dependencies.includes(dependency), `${relative(repositoryRoot, sourceFile)} imports an undeclared dependency: ${dependency}.`);
+      assert.ok(allowed.includes(dependency), `${relative(repositoryRoot, sourceFile)} imports an unapproved dependency: ${dependency}.`);
     }
   }
 });

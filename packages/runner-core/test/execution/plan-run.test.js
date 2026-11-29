@@ -143,6 +143,45 @@ test("records a hard assertion failure and continues to an independent case", as
   assert.equal(outcome.status, "failed");
 });
 
+test("classifies a protected-value assertion mismatch as a failure without exposing the value", async () => {
+  const locator = {
+    async waitFor() {},
+    async count() { return 1; },
+    async innerText() { return "Actual"; },
+  };
+  const browser = createBrowser({ page: { locator() { return locator; }, isClosed() { return false; } } });
+  mock.method(chromium, "launch", async () => browser.launch());
+  const outcome = await executePlanRun({
+    locale: "en-CA",
+    planVariables: { expected: { default: { env: "SYNTHETIC_SECRET" } } },
+    environment: { SYNTHETIC_SECRET: "private-synthetic-value" },
+    cases: [{ case: { version: 1, id: "protected", steps: [{ action: "assertText", locator: { css: "h1" }, expected: { default: { var: "expected" } } }] } }],
+  });
+  assert.equal(outcome.status, "failed");
+  assert.equal(outcome.cases[0].outcome.status, "failed");
+  assert.equal(outcome.cases[0].diagnostics[0].code, "assertion.hard");
+  assert.doesNotMatch(JSON.stringify(outcome), /private-synthetic-value/);
+});
+
+test("keeps unexpected assertion errors operational when protected values are present", async () => {
+  const locator = {
+    async waitFor() {},
+    async count() { return 1; },
+    async innerText() { throw new Error("Synthetic browser error"); },
+  };
+  const browser = createBrowser({ page: { locator() { return locator; }, isClosed() { return false; } } });
+  mock.method(chromium, "launch", async () => browser.launch());
+  const outcome = await executePlanRun({
+    locale: "en-CA",
+    planVariables: { expected: { default: { env: "SYNTHETIC_SECRET" } } },
+    environment: { SYNTHETIC_SECRET: "private-synthetic-value" },
+    cases: [{ case: { version: 1, id: "protected", steps: [{ action: "assertText", locator: { css: "h1" }, expected: { default: { var: "expected" } } }] } }],
+  });
+  assert.equal(outcome.status, "error");
+  assert.equal(outcome.cases[0].diagnostics[0].code, "browser.action");
+  assert.doesNotMatch(JSON.stringify(outcome), /private-synthetic-value/);
+});
+
 test("retains a hard assertion as primary when case cleanup also fails", async () => {
   const locator = {
     async waitFor() {},

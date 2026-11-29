@@ -1,0 +1,63 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { createServer } from 'node:http';
+import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test from 'node:test';
+
+/*
+Invokes the built CLI as a separate process.
+---
+Inputs: A synthetic plan path.
+---
+Output: Exit status and captured command streams.
+*/
+async function invoke(planPath) {
+  return await new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, ['dist/main.js', 'run', planPath], { env: { ...process.env, STAGEHAND_SYNTHETIC_VALUE: 'Example' } });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.setEncoding('utf8');
+    child.stderr.setEncoding('utf8');
+    child.stdout.on('data', (chunk) => { stdout += chunk; });
+    child.stderr.on('data', (chunk) => { stderr += chunk; });
+    child.once('error', reject);
+    child.once('close', (code) => resolve({ code, stdout, stderr }));
+  });
+}
+
+test('runs passing and failing plans against a local page in Chromium', async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), 'stagehand-cli-'));
+  const server = createServer((_request, response) => {
+    response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+    response.end('<!doctype html><html lang="en"><title>Stagehand test</title><body><h1>Welcome</h1><label for="name">Name</label><input id="name"></body></html>');
+  });
+  t.after(async () => {
+    await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+    await rm(directory, { recursive: true, force: true });
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const address = server.address();
+  assert.equal(typeof address, 'object');
+  const port = address.port;
+  await mkdir(join(directory, 'cases'));
+  const planPath = join(directory, 'plan.json');
+  await writeFile(planPath, JSON.stringify({ version: 1, id: 'synthetic', defaults: { locale: 'en-CA', browser: { headless: true } }, variables: { input: { default: { env: 'STAGEHAND_SYNTHETIC_VALUE' } } }, cases: [{ path: 'cases/example.json' }] }));
+  const casePath = join(directory, 'cases', 'example.json');
+  const steps = [
+    { action: 'navigate', protocol: 'http://', url: `127.0.0.1:${port}/` },
+    { action: 'fill', locator: { role: 'textbox', name: 'Name' }, value: { var: 'input' } },
+    { action: 'assertValue', locator: { role: 'textbox', name: 'Name' }, expected: { default: { var: 'input' } } },
+  ];
+  await writeFile(casePath, JSON.stringify({ version: 1, id: 'example', steps }));
+  const passed = await invoke(planPath);
+  assert.equal(passed.code, 0, passed.stderr);
+  assert.match(passed.stdout, /Run: passed/);
+  assert.doesNotMatch(passed.stdout + passed.stderr, /STAGEHAND_SYNTHETIC_VALUE|Example/);
+  steps.push({ action: 'assertText', locator: { role: 'heading', name: 'Welcome' }, expected: { default: 'Incorrect' } });
+  await writeFile(casePath, JSON.stringify({ version: 1, id: 'example', steps }));
+  const failed = await invoke(planPath);
+  assert.equal(failed.code, 1, failed.stderr);
+  assert.match(failed.stdout, /Run: failed/);
+});

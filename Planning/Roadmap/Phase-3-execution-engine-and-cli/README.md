@@ -4,9 +4,13 @@
 
 Build the core browser execution path and its command-line interface:
 
+The first CLI slice is being developed alongside the unfinished Phase 2
+editor. It accepts an extracted JSON plan and delegates to the existing loader
+and runner; direct ZIP input and persistent result files remain future work.
+
 - Playwright browser lifecycle, integrated directly with the runner core.
 - The initial browser action set: URL navigation with optional DOM-ready/network-idle waits; selector-based click, typing, direct value setting, and dropdown selection; and applicable bounded selector waits, delays, navigation-state waits, and scroll-into-viewport options.
-- The initial assertion set: selector-based inner-text/inner-HTML comparisons and input-value comparisons, with an optional soft check of associated label text/HTML.
+- The initial assertion set: selector-based inner-text/inner-HTML comparisons and input-value comparisons, with an optional soft check of associated label text.
 - Sequential step execution and failure handling.
 - Hard/soft assertions and structured diagnostics.
 - JSON reporting and CLI exit codes.

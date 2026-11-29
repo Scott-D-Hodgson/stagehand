@@ -4,7 +4,9 @@
 
 This is a dependency-informed sequence, not a delivery-date commitment. Each phase has its own folder and detail file; later candidates are tracked separately because they are not assigned to a committed phase.
 
-The planned MVP is the complete Phase 1–4 sequence. It prioritizes a visual Vue editor in Phase 2, before the execution engine and CLI in Phase 3.
+The planned MVP spans Phases 1–4. The editor remains in progress in Phase 2;
+the owner has chosen to start the Phase 3 CLI execution path in parallel and
+return to the remaining editor work afterward.
 
 ## Phases
 

@@ -2,13 +2,13 @@
 
 ## MVP objectives
 
-Deliver the complete MVP across Roadmap Phases 1–4. Prioritize a useful local-first Vue editor for visual plan authoring before the CLI runner, then deliver browser execution, reporting, integrations, and adoption materials.
+Deliver the complete MVP across Roadmap Phases 1–4. The local-first Vue editor remains in progress; the owner has chosen to begin CLI execution in parallel before finishing all editor work. Reporting, integrations, and adoption materials remain later work.
 
-The developer is the first dogfooding user; the primary intended MVP author is a non-technical tester. A minimum success path is: author or import a plan and its case files in the form-based Vue editor, validate and export them, execute them through the later runner/CLI phase, and understand the resulting report.
+The developer is the first dogfooding user; the primary intended MVP author is a non-technical tester. A minimum success path is: author or import a plan and its case files in the form-based Vue editor, validate and export them, execute them through the CLI, and understand the resulting report.
 
 ## Current Phase 1 foundation
 
-Phase 1 is complete. It supplies the shared plan/result contracts, plan-file loading, sequential prepared-case execution, browser actions/assertions, accessibility collection, error/outcome policy, and an in-memory result document. The owner reported that the clean development-container verification passed 297 checks with no failures or skips. This is a reusable foundation, not the MVP execution path: the CLI, report-file writing, editor behaviour, parallel execution, and real Chromium/axe assessment remain in their assigned later work. See [M7](../Work%20Plan/M7-integration-and-phase-1-review.md) for the evidence and hand-off map.
+Phase 1 is complete. It supplies the shared plan/result contracts, plan-file loading, sequential prepared-case execution, browser actions/assertions, accessibility collection, error/outcome policy, and an in-memory result document. The owner reported that the clean development-container verification passed 297 checks with no failures or skips. The first CLI slice connects the loader and runner for JSON plans; a dev-container check passed synthetic passing and failing plans against a local page in Chromium. Report-file writing, parallel execution, remaining editor behaviour, and comprehensive real Chromium/axe assessment remain later work. See [M7](../Work%20Plan/M7-integration-and-phase-1-review.md) for the Phase 1 evidence and hand-off map.
 
 The first runner baseline is Windows with the Node.js version pinned in Phase 1 and a Playwright-managed Chromium browser. Linux runner and Edge support follow after the MVP and are not required to complete it. During MVP development, prefer designs that work on both Windows and Linux when practical. Playwright-managed Chromium is distinct from branded Google Chrome. Browser locale is a plan-run default inherited by each case unless overridden in that case.
 
@@ -31,7 +31,7 @@ Stagehand should recommend test/staging targets, without implying those environm
 - The run JSON has one case record per case, with case ID/name, outcome, duration, failure detail, detailed step/assertion/accessibility diagnostics, and effective non-secret configuration.
 - Optional axe scans after every step; only newly observed violations are accumulated, with non-failing default status and plan/case override.
 - CLI overrides of plan and case configuration, with documented scope and precedence.
-- Form-based local-first Vue SPA with import, edit, validate, and export; variables, shared steps, and culture-specific expected values are supported before the CLI. Raw JSON editing is deferred.
+- Form-based local-first Vue SPA with import, edit, validate, and export; variables, shared steps, and culture-specific expected values remain MVP scope. Raw JSON editing is deferred.
 - Static hosting with current stable desktop Chrome and Edge on Windows as the MVP-supported editor browsers. Use upload/import and download/export for user-owned files in every supported browser. Direct filesystem access is deferred to [TE-020](technical-enablers/te-020-direct-filesystem-access-for-editor.md). An already-open editor remains usable offline; offline cold start is not required. Browser storage is a convenience.
 - The local demo application/fixture and .NET xUnit integration are outside the MVP; see the Later candidates and ATR-033.
 - Markdown documentation and Hugo site.
@@ -58,8 +58,8 @@ Loops, list/nested-object values, text interpolation, run-wide data-set selectio
 - Report generation and CLI exit behaviour are documented and tested.
 - A new contributor can set up and verify the repository using the documented development container.
 - The editor can work without a Stagehand-managed server or central repository.
-- A non-technical tester can author plan and case configuration, variables, shared steps, and localized expected values using controlled forms before the CLI is delivered.
-- A non-technical tester can author, inspect, validate, and export a plan through the Vue editor before CLI execution is delivered.
+- A non-technical tester can author plan and case configuration, variables, shared steps, and localized expected values using controlled forms.
+- A non-technical tester can author, inspect, validate, and export a plan through the Vue editor.
 - The CLI can produce the authoritative raw JSON result without requiring an interactive Stagehand report viewer or non-JSON conversion for MVP.
 - Documentation recommends test/staging targets and explains that operators are responsible for target authorization, side effects, network usage, downloads, and resulting costs or limits.
 

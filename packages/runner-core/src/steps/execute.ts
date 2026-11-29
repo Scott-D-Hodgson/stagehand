@@ -23,13 +23,15 @@ export class StepExecutionError extends Error {
   caseStepIndex?: number;
   sharedStepId?: string;
   sharedStepIndex?: number;
-  constructor(caseId: string, stepIndex: number, action: string, cause: unknown, identity?: StepExecutionIdentity) {
+  assertionFailure: boolean;
+  constructor(caseId: string, stepIndex: number, action: string, cause: unknown, identity?: StepExecutionIdentity, assertionFailure = false) {
     const detail = cause instanceof Error ? cause.message : String(cause);
     super(`Case "${caseId}", step ${stepIndex} (${action}) failed: ${detail}`, { cause });
     this.name = "StepExecutionError";
     this.caseId = caseId;
     this.stepIndex = stepIndex;
     this.action = action;
+    this.assertionFailure = assertionFailure;
     if (identity !== undefined) {
       this.caseStepIndex = identity.caseStepIndex;
       if (identity.sharedStepId !== undefined) {
@@ -212,7 +214,9 @@ export async function executeCaseSteps(options: {
           throw new StepExecutionError(options.caseId, stepIndex, String(action), redactCause(new AggregateError([error, scanError], "Assertion and accessibility scan failed."), protectedValues), identity);
         }
       }
-      throw new StepExecutionError(options.caseId, stepIndex, String(action), redactCause(error, protectedValues), identity);
+      const assertionFailure = (action === "assertText" || action === "assertHtml" || action === "assertValue")
+        && (error instanceof StringAssertionMismatchError || error instanceof LocatorResolutionError || error instanceof errors.TimeoutError);
+      throw new StepExecutionError(options.caseId, stepIndex, String(action), redactCause(error, protectedValues), identity, assertionFailure);
     }
     try {
       await options.afterStep(stepIndex);
