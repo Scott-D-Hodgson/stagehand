@@ -6,6 +6,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadPlanFile } from '@stagehand/plan-engine';
 import { runCli } from '../dist/cli.js';
+import { loadPortablePlan } from '../dist/portable-plan.js';
+import { strToU8, zipSync } from 'fflate';
 
 const plan = {
   defaults: { locale: 'fr-CA', timeout: 1200, browser: { headless: true }, accessibility: { enabled: false } },
@@ -112,4 +114,42 @@ test('the built executable displays help and rejects a missing plan', async () =
   const missing = await invoke(['run', 'missing-synthetic-plan.json']);
   assert.equal(missing.code, 3);
   assert.match(missing.stderr, /plan/i);
+});
+
+test('loads a portable bundle and preserves its plan-file fingerprint', async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), 'stagehand-cli-zip-'));
+  t.after(async () => rm(directory, { recursive: true, force: true }));
+  await mkdir(join(directory, 'cases'));
+  const planBytes = strToU8(JSON.stringify({ version: 1, id: 'synthetic', cases: [{ path: 'cases/one.json' }] }));
+  const caseBytes = strToU8(JSON.stringify({ version: 1, id: 'one', steps: [{ action: 'navigate', protocol: 'https://', url: 'example.test' }] }));
+  await writeFile(join(directory, 'plan.json'), planBytes);
+  await writeFile(join(directory, 'cases', 'one.json'), caseBytes);
+  await writeFile(join(directory, 'bundle.zip'), zipSync({ 'plan.json': planBytes, 'cases/one.json': caseBytes }));
+  const archive = await loadPortablePlan(join(directory, 'bundle.zip'));
+  const file = await loadPlanFile(join(directory, 'plan.json'));
+  assert.equal(archive.valid, true);
+  assert.equal(file.valid, true);
+  assert.deepEqual(archive, file);
+  const harness = createHarness();
+  harness.dependencies.load = loadPortablePlan;
+  assert.equal(await runCli(['run', join(directory, 'bundle.zip')], harness.dependencies), 0);
+  assert.equal(harness.calls[0].cases[0].case.id, 'one');
+});
+
+test('rejects malformed, unsafe, incomplete and unexpected archive entries before execution', async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), 'stagehand-cli-bad-zip-'));
+  t.after(async () => rm(directory, { recursive: true, force: true }));
+  const validPlan = strToU8(JSON.stringify({ version: 1, id: 'synthetic', cases: [{ path: 'cases/one.json' }] }));
+  const validCase = strToU8(JSON.stringify({ version: 1, id: 'one', steps: [] }));
+  const oversized = zipSync({ 'plan.json': new Uint8Array(33 * 1024 * 1024) });
+  const archives = [strToU8('not a zip'), zipSync({ 'cases/one.json': validCase }), zipSync({ 'plan.json': strToU8('{') }), zipSync({ 'plan.json': validPlan }), zipSync({ 'plan.json': validPlan, 'cases/one.json': validCase, '../outside.json': strToU8('{}') }), zipSync({ 'plan.json': validPlan, 'cases/one.json': validCase, 'extra.json': strToU8('{}') }), oversized];
+  for (const bytes of archives) {
+    const path = join(directory, 'invalid.zip');
+    await writeFile(path, bytes);
+    const harness = createHarness();
+    harness.dependencies.load = loadPortablePlan;
+    assert.equal(await runCli(['run', path], harness.dependencies), 3);
+    assert.equal(harness.calls.length, 0);
+    assert.ok(harness.stderr.length > 0);
+  }
 });

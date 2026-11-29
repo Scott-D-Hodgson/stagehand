@@ -22,4 +22,4 @@ You need a terminal, access to the Stagehand repository, and a plan for a site y
 5. [Environment values and stopping a run](Lessons/05-environment-and-cancellation.md)
 6. [Troubleshoot and verify](Lessons/06-troubleshooting.md)
 
-Finish with the [skill check](quiz.md). Commands and capabilities will change as the CLI develops; check the application README for the latest instructions.
+Finish with the [skill check](quiz.md). The CLI accepts an editor-exported ZIP directly or an extracted JSON plan. Commands and capabilities will change as the CLI develops; check the application README for the latest instructions.

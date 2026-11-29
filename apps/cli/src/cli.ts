@@ -1,6 +1,7 @@
 import { loadPlanFile } from '@stagehand/plan-engine';
 import type { SharedSteps, VariableDefinition } from '@stagehand/plan-schema';
 import { executePlanRun, type BrowserRunSettings, type CaseSettings, type PlanRunOptions, type PlanRunOutcome } from '@stagehand/runner-core';
+import { loadPortablePlan } from './portable-plan.js';
 
 interface PlanInput {
   defaults?: { locale?: string; timeout?: number; browser?: BrowserRunSettings['browser']; accessibility?: BrowserRunSettings['accessibility'] };
@@ -17,7 +18,7 @@ export interface CliDependencies {
   signal?: AbortSignal;
 }
 
-const usage = 'Usage: stagehand run <plan.json>\n       stagehand --help';
+const usage = 'Usage: stagehand run <plan.json|bundle.zip>\n       stagehand --help';
 const warning = 'Before running, verify you are authorized to test the target and consider side effects, network access, downloads, limits, and costs.';
 
 /*
@@ -111,7 +112,7 @@ Output: The real loader, runner, environment, and console streams.
 */
 export function defaultDependencies(signal?: AbortSignal): CliDependencies {
   return {
-    load: loadPlanFile,
+    load: (path) => path.toLowerCase().endsWith('.zip') ? loadPortablePlan(path) : loadPlanFile(path),
     run: executePlanRun,
     environment: process.env,
     stdout: (message) => process.stdout.write(`${message}\n`),

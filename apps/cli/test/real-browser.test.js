@@ -5,6 +5,7 @@ import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import { strToU8, zipSync } from 'fflate';
 
 /*
 Invokes the built CLI as a separate process.
@@ -55,9 +56,19 @@ test('runs passing and failing plans against a local page in Chromium', async (t
   assert.equal(passed.code, 0, passed.stderr);
   assert.match(passed.stdout, /Run: passed/);
   assert.doesNotMatch(passed.stdout + passed.stderr, /STAGEHAND_SYNTHETIC_VALUE|Example/);
+  const archivePath = join(directory, 'bundle.zip');
+  const zipPlan = { version: 1, id: 'synthetic', defaults: { locale: 'en-CA', browser: { headless: true } }, variables: { input: { default: { env: 'STAGEHAND_SYNTHETIC_VALUE' } } }, cases: [{ path: 'cases/example.json' }] };
+  await writeFile(archivePath, zipSync({ 'plan.json': strToU8(JSON.stringify(zipPlan)), 'cases/example.json': strToU8(JSON.stringify({ version: 1, id: 'example', steps })) }));
+  const zipPassed = await invoke(archivePath);
+  assert.equal(zipPassed.code, 0, zipPassed.stderr);
+  assert.match(zipPassed.stdout, /Run: passed/);
   steps.push({ action: 'assertText', locator: { role: 'heading', name: 'Welcome' }, expected: { default: 'Incorrect' } });
   await writeFile(casePath, JSON.stringify({ version: 1, id: 'example', steps }));
   const failed = await invoke(planPath);
   assert.equal(failed.code, 1, failed.stderr);
   assert.match(failed.stdout, /Run: failed/);
+  await writeFile(archivePath, zipSync({ 'plan.json': strToU8(JSON.stringify(zipPlan)), 'cases/example.json': strToU8(JSON.stringify({ version: 1, id: 'example', steps })) }));
+  const zipFailed = await invoke(archivePath);
+  assert.equal(zipFailed.code, 1, zipFailed.stderr);
+  assert.match(zipFailed.stdout, /Run: failed/);
 });

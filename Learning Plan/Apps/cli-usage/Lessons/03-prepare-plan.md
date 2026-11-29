@@ -2,7 +2,9 @@
 
 [Previous](02-chromium.md) · [Course outline](../README.md) · [Next: run a plan](04-run-and-results.md)
 
-The CLI accepts a version 1 JSON plan and its referenced case files. If you exported a ZIP from the editor, extract it first and keep the plan and case files together in their original relative locations. Select the plan JSON file for the command; do not pass the ZIP itself.
+The CLI accepts a version 1 JSON plan and its referenced case files, or a ZIP exported by the editor. You can pass the ZIP directly. If you choose to extract it, keep the plan and case files together in their original relative locations and pass the plan JSON file.
+
+For direct ZIP input, use a `.zip` filename. The archive must contain `plan.json` at its root and only the referenced case files. It is checked in memory before the run, with limits of 10 MiB compressed, 32 MiB expanded, and 1,000 entries. If a bundle is rejected, consult the [CLI reference](../../../../apps/cli/README.md) and its diagnostic.
 
 For example, if extraction produces a plan at `my-plan/plan.json` and a case it references at `my-plan/cases/example.json`, keep that folder relationship intact. Your export may use different names. Paths to files must be accessible in the environment running the CLI; a host path is not automatically a path inside a dev container.
 
@@ -10,8 +12,8 @@ Review the plan's target and browser settings before running it. Use only a site
 
 ## Try it
 
-Export or obtain a synthetic plan, extract it if needed, and locate its plan JSON and referenced case files. Identify the actual plan path from your CLI terminal.
+Export or obtain a synthetic plan and identify its ZIP path from your CLI terminal. If using extracted files instead, locate the plan JSON and its referenced cases.
 
 ## You are ready when
 
-You can point to the plan JSON and explain why its referenced files need to stay together.
+You can identify either the ZIP or plan JSON to run and explain why referenced case paths matter.

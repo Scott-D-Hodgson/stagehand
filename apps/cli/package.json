@@ -14,7 +14,8 @@
   "dependencies": {
     "@stagehand/plan-engine": "0.1.0",
     "@stagehand/plan-schema": "0.1.0",
-    "@stagehand/runner-core": "0.1.0"
+    "@stagehand/runner-core": "0.1.0",
+    "fflate": "^0.8.3"
   },
   "devDependencies": {
     "@types/node": "26.6.5"
