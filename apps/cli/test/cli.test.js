@@ -1,13 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { execFile } from 'node:child_process';
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadPlanFile } from '@stagehand/plan-engine';
 import { runCli } from '../dist/cli.js';
 import { loadPortablePlan } from '../dist/portable-plan.js';
 import { strToU8, zipSync } from 'fflate';
+import { validateResult } from '@stagehand/result-model';
+import { writeResultFile } from '../dist/result-file.js';
 
 const plan = {
   defaults: { locale: 'fr-CA', timeout: 1200, browser: { headless: true }, accessibility: { enabled: false } },
@@ -152,4 +154,59 @@ test('rejects malformed, unsafe, incomplete and unexpected archive entries befor
     assert.equal(harness.calls.length, 0);
     assert.ok(harness.stderr.length > 0);
   }
+});
+
+test('writes redacted valid results for passing and failing runs without overwriting', async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), 'stagehand-cli-result-'));
+  t.after(async () => rm(directory, { recursive: true, force: true }));
+  await mkdir(join(directory, 'cases'));
+  await writeFile(join(directory, 'plan.json'), JSON.stringify({ version: 1, id: 'synthetic', variables: { input: { default: { env: 'SAMPLE' } } }, cases: [{ path: 'cases/one.json' }] }));
+  await writeFile(join(directory, 'cases', 'one.json'), JSON.stringify({ version: 1, id: 'one', steps: [{ action: 'fill', locator: { role: 'textbox' }, value: { var: 'input' } }] }));
+  const caseResult = { caseId: 'one', outcome: { status: 'failed' }, durationMs: 0, effectiveSettings: { accessibility: { enabled: false, failOnViolation: false, tags: [] } }, softFailures: [{ stepIndex: 0, message: 'sample-secret-value was unexpected' }], diagnostics: [], accessibilityFindings: [] };
+  const harness = createHarness({ status: 'failed', counts: { passed: 0, failed: 1, error: 0, cancelled: 0 }, cases: [caseResult] });
+  harness.dependencies.environment = { SAMPLE: 'sample-secret-value' };
+  harness.dependencies.load = loadPlanFile;
+  const planPath = join(directory, 'plan.json');
+  const output = join(directory, 'results.json');
+  assert.equal(await runCli(['run', planPath, '--output', output], harness.dependencies), 1);
+  const written = await readFile(output, 'utf8');
+  const result = JSON.parse(written);
+  assert.deepEqual(validateResult(result), { valid: true });
+  assert.equal(result.run.outcome, 'failed');
+  assert.doesNotMatch(written, /sample-secret-value/);
+  assert.match(result.cases[0].steps[0].assertions[0].message, /\[REDACTED\]/);
+  const passing = createHarness({ status: 'passed', counts: { passed: 1, failed: 0, error: 0, cancelled: 0 }, cases: [{ ...caseResult, outcome: { status: 'passed' }, softFailures: [] }] });
+  passing.dependencies.environment = { SAMPLE: 'sample-secret-value' };
+  passing.dependencies.load = loadPlanFile;
+  assert.equal(await runCli(['run', planPath, '--output', output], passing.dependencies), 0);
+  const second = JSON.parse(await readFile(join(directory, 'results (1).json'), 'utf8'));
+  assert.deepEqual(validateResult(second), { valid: true });
+  assert.equal(second.run.outcome, 'passed');
+  assert.equal(await readFile(output, 'utf8'), written);
+  assert.ok(passing.stdout.some((message) => message.includes('results (1).json')));
+  assert.equal(await runCli(['run', planPath, '--output', join(directory, 'missing', 'result.json')], passing.dependencies), 4);
+  assert.match(passing.stderr.at(-1), /Could not create or write/);
+});
+
+test('concurrent result writers select different filenames', async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), 'stagehand-cli-result-race-'));
+  t.after(async () => rm(directory, { recursive: true, force: true }));
+  const path = join(directory, 'result.json');
+  const results = await Promise.all([writeResultFile(path, { run: 1 }), writeResultFile(path, { run: 2 })]);
+  assert.equal(new Set(results).size, 2);
+  assert.deepEqual(new Set(await Promise.all(results.map(async (entry) => JSON.parse(await readFile(entry, 'utf8')).run))), new Set([1, 2]));
+});
+
+test('does not create a result for invalid arguments or an incomplete run', async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), 'stagehand-cli-no-result-'));
+  t.after(async () => rm(directory, { recursive: true, force: true }));
+  const output = join(directory, 'result.json');
+  for (const outcome of [{ status: 'cancelled' }, { status: 'error', operationalError: new Error('unavailable') }, { status: 'error', preflightError: { message: 'Missing variable.' } }]) {
+    const harness = createHarness(outcome);
+    await runCli(['run', 'plan.json', '--output', output], harness.dependencies);
+    await assert.rejects(readFile(output), { code: 'ENOENT' });
+  }
+  const invalid = createHarness();
+  assert.equal(await runCli(['run', 'plan.json', '--output'], invalid.dependencies), 3);
+  assert.equal(invalid.calls.length, 0);
 });

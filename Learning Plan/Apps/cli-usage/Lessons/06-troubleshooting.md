@@ -9,6 +9,7 @@ Use the message and exit code to choose what to check:
 - **Linux shared library missing:** rebuild the current dev-container image or have an administrator install the Playwright system dependencies as described in [lesson 2](02-chromium.md).
 - **Plan or case validation error:** check the reported path and issue; confirm the extracted case files remain at the paths referenced by the plan.
 - **ZIP rejected:** check that it has a `.zip` extension, root `plan.json`, only referenced case files, safe relative paths, and is within the [archive limits](../../../../apps/cli/README.md).
+- **Result file could not be created:** check that the parent directory exists and is writable, and that an available filename can be created. The CLI preserves existing files; it reports a result-output failure with exit code `4` even if the test itself passed or failed.
 - **Test failure:** review the case and step diagnostic, then investigate the test or target. A test failure is different from a browser startup problem.
 - **Operational error:** check browser installation and the execution environment. The CLI intentionally gives general guidance instead of printing raw browser output.
 

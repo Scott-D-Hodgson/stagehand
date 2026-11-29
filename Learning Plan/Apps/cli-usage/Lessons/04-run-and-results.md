@@ -7,13 +7,14 @@ From the repository root, replace the example path with the actual plan path. Qu
 ```sh
 node apps/cli/dist/main.js run "my-plan/plan.json"
 node apps/cli/dist/main.js run "my-plan.zip"
+node apps/cli/dist/main.js run "my-plan.zip" --output "results/result.json"
 ```
 
 The CLI validates the plan and referenced cases, displays an authorization and side-effects reminder, and executes cases sequentially. It prints case outcomes and a run summary; warnings and diagnostics appear on standard error. A passing run exits with code `0`, a test failure with `1`, cancellation with `2`, invalid arguments or plan/preparation with `3`, and an operational error with `4`.
 
 To inspect the code immediately after the command, use `echo $?` in Bash or `$LASTEXITCODE` in PowerShell. A failed test is a result to investigate; an operational error means the run could not complete as intended.
 
-The initial CLI does not write a result file or offer data-set selection and other run options. A terminal summary does not mean a JSON report was saved.
+Use `--output` to request a JSON result file for a completed passing or failing run. Create the destination directory first. If the name exists, the CLI preserves it and chooses a name such as `result (1).json`; it prints the actual path. A write failure exits with code `4`. No result file is produced for invalid input, preflight errors, cancellation, or operational failures in this slice. Without `--output`, a terminal summary does not mean a file was saved. Data-set selection and further run options remain future work.
 
 ## Try it
 

@@ -10,7 +10,7 @@ Try answering these before reading the answers.
 4. What do exit codes `0`, `1`, `3`, and `4` mean?
 5. How does a plan receive an environment-variable value?
 6. What happens to an active step after Ctrl+C?
-7. Does a terminal summary create a JSON result file?
+7. How do you request a JSON result, and what happens if its filename exists?
 8. What does the local browser check demonstrate?
 
 ## Suggested answers
@@ -21,5 +21,5 @@ Try answering these before reading the answers.
 4. Respectively: pass or help; test failure; invalid input or preparation; operational error. Cancellation is `2`.
 5. Set the named variable in the CLI process environment using an appropriate secure method.
 6. Cancellation prevents new case work but does not forcibly interrupt the active step or undo completed actions.
-7. No. Persistent result-file output remains future work.
+7. Supply `--output` and a path. The CLI preserves existing files, selects a numbered name, and reports the actual path. A terminal summary alone does not create a file.
 8. It exercises passing and failing synthetic plans against a local page in Chromium; it does not establish comprehensive browser or accessibility coverage.

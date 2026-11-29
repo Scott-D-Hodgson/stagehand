@@ -7,7 +7,7 @@
 
 **Orchestration** means coordinating the whole run: resolve inputs, start the required browser resources, execute cases, collect outcomes, and finish cleanly. It is the conductor of the orchestra, not the musician playing every action.
 
-The CLI loads and validates a JSON plan or portable ZIP bundle and delegates sequential case execution to runner-core. Persistent result files and further execution options remain to be developed. The coordinator builds on the existing loaders, validators, and case-step runner rather than duplicating them.
+The CLI loads and validates a JSON plan or portable ZIP bundle and delegates sequential case execution to runner-core. It can write a validated JSON result for a completed pass or failure; further execution options remain to be developed. The coordinator builds on the existing loaders, validators, and case-step runner rather than duplicating them.
 
 ## Try it
 

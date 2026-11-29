@@ -22,4 +22,4 @@ Answer before checking the explanations below.
 5. It prevents new case work; it does not forcibly interrupt an active step or undo actions.
 6. The reference names an environment variable; the value comes from the process environment. Supported diagnostics redact protected values, but arbitrary literals and evidence still require care.
 7. It runs synthetic passing and failing plans against a local page in an actual Chromium browser; it is not comprehensive browser or axe coverage.
-8. Persistent result files, additional options, and data-set selection remain future work.
+8. Additional options and data-set selection remain future work. An explicit `--output` already writes a validated result for a completed pass or failure.
