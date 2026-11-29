@@ -61,6 +61,12 @@ test('runs passing and failing plans against a local page in Chromium', async (t
   const passingResult = JSON.parse(await readFile(outputPath, 'utf8'));
   assert.deepEqual(validateResult(passingResult), { valid: true });
   assert.equal(passingResult.run.outcome, 'passed');
+  assert.deepEqual(passingResult.cases[0].steps.map(({ index, outcome }) => ({ index, outcome })), [
+    { index: 0, outcome: 'passed' },
+    { index: 1, outcome: 'passed' },
+    { index: 2, outcome: 'passed' },
+  ]);
+  assert.ok(passingResult.cases[0].steps.every((step) => Number.isInteger(step.durationMs) && step.durationMs >= 0));
   assert.doesNotMatch(JSON.stringify(passingResult), /Example/);
   const archivePath = join(directory, 'bundle.zip');
   const zipPlan = { version: 1, id: 'synthetic', defaults: { locale: 'en-CA', browser: { headless: true } }, variables: { input: { default: { env: 'STAGEHAND_SYNTHETIC_VALUE' } } }, cases: [{ path: 'cases/example.json' }] };
@@ -80,5 +86,7 @@ test('runs passing and failing plans against a local page in Chromium', async (t
   const failedResult = JSON.parse(await readFile(join(directory, 'result (1).json'), 'utf8'));
   assert.deepEqual(validateResult(failedResult), { valid: true });
   assert.equal(failedResult.run.outcome, 'failed');
+  assert.deepEqual(failedResult.cases[0].steps.map((step) => step.outcome), ['passed', 'passed', 'passed', 'failed']);
+  assert.equal(failedResult.cases[0].steps[3].assertions[0].mode, 'hard');
   assert.doesNotMatch(JSON.stringify(failedResult), /Example/);
 });

@@ -16,11 +16,11 @@ flowchart LR
     X --> N[Next step]
 ```
 
-The scan is awaited before the next step. Result aggregation and case/run outcome policy are not calculated here.
+The scan is awaited before the next step. The coordinator receives a record for each started step: its zero-based position in expanded execution order, outcome, and duration, including waits and the automatic scan. It retains a stopping hard failure and earlier soft failures; it does not record steps that never started. Result v1 does not yet include the source shared-step identity, and case/run outcome policy is calculated outside the dispatcher. A successful step can have an accessibility finding that makes its case fail under its configured policy.
 
 ## Try it
 
-Trace a failed second step. Identify the error's index and explain why the third step does not run.
+Trace a failed second step. Identify the error's index and explain why the third step does not run or appear in the result. Include a soft failure before the hard failure and explain what is retained.
 
 ## You are ready when
 

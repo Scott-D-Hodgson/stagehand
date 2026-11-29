@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { afterEach, mock, test } from "node:test";
 import AxeBuilder from "@axe-core/playwright";
 import { chromium } from "playwright";
-import { executePlanRun } from "@stagehand/runner-core";
+import { createResultDocument, executePlanRun } from "@stagehand/runner-core";
+import { validateResult } from "@stagehand/result-model";
 
 afterEach(() => mock.restoreAll());
 
@@ -143,6 +144,19 @@ test("records a hard assertion failure and continues to an independent case", as
   assert.equal(outcome.status, "failed");
 });
 
+test("retains earlier soft failures and the stopping hard failure as timed step results", async () => {
+  const locator = { async waitFor() {}, async count() { return 1; }, async innerText() { return "Actual"; } };
+  const browser = createBrowser({ page: { locator() { return locator; }, isClosed() { return false; } } });
+  mock.method(chromium, "launch", async () => browser.launch());
+  const assertion = { action: "assertText", locator: { css: "h1" }, expected: { default: { var: "expected" } }, timeout: 1 };
+  const outcome = await executePlanRun({ locale: "en-CA", planVariables: { expected: { default: { env: "TEST_SECRET" } } }, environment: { TEST_SECRET: "private-synthetic-value" }, cases: [{ case: { version: 1, id: "example", steps: [{ ...assertion, soft: true }, assertion, assertion] } }] });
+  const result = createResultDocument({ outcome, sourcePlan: { id: "plan", version: 1, fingerprint: { algorithm: "sha256-v1", digest: "a".repeat(64) } }, startedAt: "2026-11-04T12:00:00Z", endedAt: "2026-11-04T12:00:01Z" });
+  assert.deepEqual(validateResult(result), { valid: true });
+  assert.deepEqual(result.cases[0].steps.map((step) => [step.index, step.outcome, step.assertions[0].mode]), [[0, "failed", "soft"], [1, "failed", "hard"]]);
+  assert.ok(result.cases[0].steps.every((step) => Number.isInteger(step.durationMs) && step.durationMs >= 0));
+  assert.doesNotMatch(JSON.stringify(result), /private-synthetic-value/);
+});
+
 test("classifies a protected-value assertion mismatch as a failure without exposing the value", async () => {
   const locator = {
     async waitFor() {},
@@ -179,6 +193,8 @@ test("keeps unexpected assertion errors operational when protected values are pr
   });
   assert.equal(outcome.status, "error");
   assert.equal(outcome.cases[0].diagnostics[0].code, "browser.action");
+  assert.equal(outcome.cases[0].steps[0].outcome, "error");
+  assert.equal(outcome.cases[0].steps[0].index, 0);
   assert.doesNotMatch(JSON.stringify(outcome), /private-synthetic-value/);
 });
 

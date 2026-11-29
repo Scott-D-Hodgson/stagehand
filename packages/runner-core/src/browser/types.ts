@@ -1,5 +1,5 @@
 import type { BrowserContext, Locator, Page, Response } from "playwright";
-import type { ResultAccessibilityFinding } from "@stagehand/result-model";
+import type { ResultAccessibilityFinding, ResultStep } from "@stagehand/result-model";
 import type {
   AccessibilitySettings,
   EffectiveAccessibilitySettings,
@@ -89,6 +89,7 @@ export interface CaseBrowserSession {
     steps: readonly ExecutableStep[],
     stepIdentities?: readonly StepExecutionIdentity[],
     protectedValues?: readonly string[],
+    onStep?: (step: ResultStep) => void,
   ): Promise<SoftAssertionFailure[]>;
   executeCase(options: CaseExecutionOptions): Promise<SoftAssertionFailure[]>;
   close(): Promise<void>;

@@ -9,7 +9,7 @@ The result v1 JSON Schema is the normative—meaning authoritative—runtime con
 
 A contract describes the container, not how every value was produced. A valid result may still contain counts or outcomes that future M6 execution policy would judge inconsistent. The validator also does not calculate the fingerprint; `plan-engine` does that while loading source files.
 
-Each step uses a zero-based `index` within its case. Case ID plus step index provides current traceability; there is no author-assigned step ID.
+Each step uses a zero-based `index` within its case's expanded execution order. The current runner records started steps, including a stopping hard failure; unstarted steps are absent. The result does not yet include an author-assigned step ID or the calling case-step and shared-group identity.
 
 ## Try it
 

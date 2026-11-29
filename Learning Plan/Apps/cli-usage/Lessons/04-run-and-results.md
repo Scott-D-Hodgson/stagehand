@@ -16,6 +16,8 @@ To inspect the code immediately after the command, use `echo $?` in Bash or `$LA
 
 Use `--output` to request a JSON result file for a completed passing or failing run. Create the destination directory first. If the name exists, the CLI preserves it and chooses a name such as `result (1).json`; it prints the actual path. A write failure exits with code `4`. No result file is produced for invalid input, preflight errors, cancellation, or operational failures in this slice. Without `--output`, a terminal summary does not mean a file was saved. Data-set selection and further run options remain future work.
 
+The result lists each started step's zero-based position in expanded execution order, outcome, and duration. Its duration includes waits and automatic accessibility assessment. Steps that were not started are not listed; the result does not yet include source-level shared-step identity.
+
 ## Try it
 
 Run a synthetic plan against an authorised test target. Read the case and run outcomes, then check the exit code in your terminal.
