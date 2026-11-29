@@ -4,6 +4,8 @@ Each course teaches one Stagehand application through short, focused lessons and
 
 ## Applications
 
+- [CLI course](cli/README.md) - command handling, plan loading, execution, outcomes, and browser verification.
+- [Using the CLI](cli-usage/README.md) - prepare Chromium and a plan, run it, and understand the results.
 - [Web editor course](web/README.md) - Vite/Vue foundation, shared-contract use, local development, focused tests, and the path into M8 document state.
 - [Public site course](site/README.md) - Hugo configuration, accessible landing-page structure, local preview/build, and the path into Cloudflare Pages deployment.
 

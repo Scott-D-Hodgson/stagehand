@@ -1,0 +1,28 @@
+# Lesson 6: Troubleshoot and verify
+
+[Previous](05-environment-and-cancellation.md) · [Course outline](../README.md) · [Skill check](../quiz.md)
+
+Use the message and exit code to choose what to check:
+
+- **Command or build file not found:** run from the repository root and complete the build in [lesson 1](01-setup.md).
+- **Chromium executable missing:** run `npx playwright install chromium` in the same environment as the CLI.
+- **Linux shared library missing:** rebuild the current dev-container image or have an administrator install the Playwright system dependencies as described in [lesson 2](02-chromium.md).
+- **Plan or case validation error:** check the reported path and issue; confirm the extracted case files remain at the paths referenced by the plan.
+- **Test failure:** review the case and step diagnostic, then investigate the test or target. A test failure is different from a browser startup problem.
+- **Operational error:** check browser installation and the execution environment. The CLI intentionally gives general guidance instead of printing raw browser output.
+
+To check that this checkout can run a local synthetic page in Chromium, run from the repository root:
+
+```sh
+npm run test:browser --workspace @stagehand/cli
+```
+
+This check creates its own local test page and runs passing and failing synthetic plans. It verifies that narrow workflow, not every browser feature or accessibility scenario.
+
+## Try it
+
+Run the local browser check after setup. If it fails, use its output and the setup guidance to distinguish installation, library, and test issues.
+
+## You are ready when
+
+You can locate the relevant setup step and describe what the local browser check proves.

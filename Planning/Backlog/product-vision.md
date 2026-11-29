@@ -2,7 +2,7 @@
 
 ## Vision
 
-Stagehand is a local-first browser end-to-end testing toolkit with a visual plan editor and a reusable execution runner. It is designed to help non-technical testers author and understand plans through a Vue editor before the CLI runner is prioritized, while still supporting technical users and CI/CD without requiring a central plan service.
+Stagehand is a local-first browser end-to-end testing toolkit with a visual plan editor and a reusable execution runner. It is designed to help non-technical testers author and understand plans through a Vue editor while supporting technical users and CI/CD without requiring a central plan service.
 
 ## Problem
 
@@ -32,7 +32,7 @@ Teams need repeatable browser-based functional checks that can be run manually, 
 
 ## MVP scope and delivery order
 
-The MVP is the complete set of Roadmap Phases 1–4. The first user-facing capability should be the Vue plan editor, delivered before the CLI runner so the developer can dogfood plan authoring and the intended non-technical tester can work visually.
+The MVP is the complete set of Roadmap Phases 1–4. The editor is already available for dogfooding; the owner has chosen to start the CLI execution path alongside the remaining editor work.
 
 The initial runner support baseline is Windows, the current Node.js LTS line pinned during the development-foundation work, and a Playwright-managed Chromium browser. Linux runner and Microsoft Edge support are planned after the MVP. During MVP development, prefer designs that work on both Windows and Linux when practical, so Linux support does not require avoidable rewrites. Branded Google Chrome is not a separate initial runner target; future need can be reviewed after the managed Chromium baseline.
 
@@ -47,7 +47,7 @@ The MVP-supported editor browsers are current stable desktop Chrome and Edge on 
 - CLI execution and configuration overrides.
 - Hard and soft assertions.
 - Initial browser actions include URL navigation, selector-based click, typing and direct field-value setting, dropdown selection, bounded optional waits/delays, and optional scroll-into-viewport behaviour. Initial assertions compare inner text/HTML and input values, with an optional soft check of associated label text/HTML; detailed semantics are specified in ATR-008.
-- Form-based plan/case authoring in Vue before CLI delivery, including variables, shared steps, and culture-specific expected assertion values.
+- Form-based plan/case authoring in Vue, including variables, shared steps, and culture-specific expected assertion values.
 - Nested plan/case/step variable scopes, one-level shared steps, named data sets, and environment-variable references. Loops are deferred beyond MVP.
 - Case parallelism, cancellation, configurable 10-minute default plan/case timeouts, duration thresholds, and run/case timing.
 - A versioned JSON result for MVP; JUnit-compatible XML and HTML conversions are later work.

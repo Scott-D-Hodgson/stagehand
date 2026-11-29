@@ -1,5 +1,22 @@
 {
   "name": "@stagehand/cli",
   "version": "0.1.0",
-  "private": true
+  "private": true,
+  "type": "module",
+  "bin": {
+    "stagehand": "./dist/main.js"
+  },
+  "scripts": {
+    "build": "npm run build --workspace @stagehand/plan-engine && npm run build --workspace @stagehand/runner-core && tsc -p tsconfig.json",
+    "test": "npm run build && node --test test/cli.test.js",
+    "test:browser": "npm run build && node --test test/real-browser.test.js"
+  },
+  "dependencies": {
+    "@stagehand/plan-engine": "0.1.0",
+    "@stagehand/plan-schema": "0.1.0",
+    "@stagehand/runner-core": "0.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.5"
+  }
 }

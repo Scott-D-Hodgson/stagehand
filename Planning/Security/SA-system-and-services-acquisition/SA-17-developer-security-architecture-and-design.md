@@ -36,7 +36,7 @@ Maintainers should document component boundaries, data flows, trust assumptions,
 
 ## Current repository context
 
-Package boundaries distinguish shared validation, Node-only plan-file loading, result shape validation, and browser execution. The CLI/editor remain scaffolds; there is no implemented editor-to-runner service or hosted multi-tenant architecture. These boundaries require deployment-specific security review rather than implying an approved security architecture.
+Package boundaries distinguish shared validation, Node-only plan-file loading, result shape validation, and browser execution. The initial CLI and visual editor are implemented incrementally; there is no implemented editor-to-runner service or hosted multi-tenant architecture. These boundaries require deployment-specific security review rather than implying an approved security architecture.
 
 Repository implementation review, 1 November 2026; see the [security review evidence and limits](../REVIEW.md). This updates the product context without rating this control satisfied.
 

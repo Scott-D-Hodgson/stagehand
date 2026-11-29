@@ -75,7 +75,8 @@ function isHardAssertionFailure(error: unknown): boolean {
   if (primaryError.action !== "assertText" && primaryError.action !== "assertHtml" && primaryError.action !== "assertValue") {
     return false;
   }
-  return primaryError.cause instanceof StringAssertionMismatchError
+  return primaryError.assertionFailure
+    || primaryError.cause instanceof StringAssertionMismatchError
     || primaryError.cause instanceof LocatorResolutionError
     || primaryError.cause instanceof errors.TimeoutError;
 }

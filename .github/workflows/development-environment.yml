@@ -119,6 +119,27 @@ jobs:
       - name: Test web editor application
         run: npm test --workspace @stagehand/web
 
+  cli:
+    name: Test CLI application
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Pin npm
+        run: npm install --global npm@11.20.0
+
+      - name: Install workspace dependencies
+        run: npm ci
+
+      - name: Test CLI application
+        run: npm test --workspace @stagehand/cli
+
   plan-engine:
     name: Test plan-engine package (${{ matrix.os }})
     runs-on: ${{ matrix.os }}

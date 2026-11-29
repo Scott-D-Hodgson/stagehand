@@ -1,0 +1,25 @@
+# Course: Using the Stagehand CLI
+
+This course is for someone who wants to run a Stagehand test plan. You do not need to understand the CLI's source code. The [CLI application README](../../../apps/cli/README.md) is the current command reference; the separate [CLI implementation course](../cli/README.md) is for contributors changing the CLI.
+
+## What you will learn
+
+- Prepare the current repository-based CLI and install Playwright Chromium.
+- Prepare a plan and the files it references.
+- Run the plan and interpret its output and exit status.
+- Supply environment values, stop a run, and troubleshoot common problems.
+
+## Before you begin
+
+You need a terminal, access to the Stagehand repository, and a plan for a site you are authorised to test. The current CLI is built from the repository; a separate published CLI installer is not yet provided. The repository development container is one supported way to prepare the current toolchain.
+
+## Lessons
+
+1. [Set up Stagehand](Lessons/01-setup.md)
+2. [Install Chromium](Lessons/02-chromium.md)
+3. [Prepare a plan](Lessons/03-prepare-plan.md)
+4. [Run a plan and read the results](Lessons/04-run-and-results.md)
+5. [Environment values and stopping a run](Lessons/05-environment-and-cancellation.md)
+6. [Troubleshoot and verify](Lessons/06-troubleshooting.md)
+
+Finish with the [skill check](quiz.md). Commands and capabilities will change as the CLI develops; check the application README for the latest instructions.

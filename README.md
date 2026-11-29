@@ -4,7 +4,7 @@
 
 Stagehand is a planned, local-first toolkit for creating and running repeatable browser tests. Testers will describe checks in versioned JSON plans, edit those plans in a visual Vue editor, and run them through a Node.js CLI backed by Playwright.
 
-The first user is the developer, learning by dogfooding. The main intended author is a non-technical tester, which is why the visual editor comes before the CLI runner.
+The first user is the developer, learning by dogfooding. The main intended author is a non-technical tester. The visual editor and the initial CLI execution path are being developed incrementally.
 
 ## The plan
 
@@ -23,9 +23,9 @@ The MVP result format is JSON. JUnit and HTML reports, screenshots, production-s
 
 ## Project status
 
-**Current status:** M0 through M10 are complete. M11 configuration and localized-assertion work remains in progress. M15 provides a Hugo landing page at `getstagehand.ca`, a canonical `www` redirect, and the static editor at `app.getstagehand.ca`, with verified Cloudflare Pages production, pull-request previews, HTTPS, and rollback readiness. The runner, CLI, reporting, and editor continue to be delivered incrementally through reviewable pull requests.
+**Current status:** M0 through M11 and M15 are complete; M12 editor work is in progress. M15 provides a Hugo landing page at `getstagehand.ca`, a canonical `www` redirect, and the static editor at `app.getstagehand.ca`, with verified Cloudflare Pages production, pull-request previews, HTTPS, and rollback readiness. The runner, CLI, reporting, and editor continue to be delivered incrementally through reviewable pull requests.
 
-The repository contains planning and learning documents, npm workspaces, a Hugo public-site source, shared plan/result contracts, a visual editor, and browser-runner building blocks. The editor is local-first and its initial public presentation does not introduce a Stagehand account service, central plan store, or remote browser execution. The CLI, report-file writing, full production orchestration, and real-browser accessibility verification remain future work. The intended workflow is to send changes through a pull request and review them before merging. While working solo, the owner uses a manual self-review checklist; automated review-policy enforcement is deferred until the project has more developers.
+The repository contains planning and learning documents, npm workspaces, a Hugo public-site source, shared plan/result contracts, a visual editor, and an initial CLI for sequential browser execution of JSON plans. The editor is local-first and its initial public presentation does not introduce a Stagehand account service, central plan store, or remote browser execution. Direct ZIP execution, report-file writing, additional execution options, and comprehensive real-browser accessibility verification remain future work. The intended workflow is to send changes through a pull request and review them before merging. While working solo, the owner uses a manual self-review checklist; automated review-policy enforcement is deferred until the project has more developers.
 
 Planning is a living set of AI-generated documents guided by the developer. The Learning Plan is generated from those materials to help developers understand and carry out the work. Neither should be treated as a substitute for reviewing the latest decisions and requirements.
 
