@@ -205,4 +205,59 @@ test('feature settings remain clickable above the backdrop and clean up after cl
   }
 });
 
+test('authors and opens an empty shared-step group without replacing existing groups', async (t) => {
+  const server = await createServer({ configFile: 'vite.config.ts', server: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' });
+  await server.listen();
+  t.after(async () => server.close());
+  const browser = await chromium.launch({ headless: true });
+  t.after(async () => browser.close());
+  const page = await browser.newPage();
+  await page.route('**/*', async (route) => {
+    if (new URL(route.request().url()).hostname === '127.0.0.1') {
+      await route.continue();
+    } else {
+      await route.abort();
+    }
+  });
+  await page.addInitScript(() => {
+    window.bootstrap = { Modal: class {
+      constructor(element) { this.element = element; }
+      show() { this.element.removeAttribute('aria-hidden'); this.element.style.display = 'block'; this.element.dispatchEvent(new Event('shown.bs.modal')); }
+      hide() { this.element.setAttribute('aria-hidden', 'true'); this.element.style.display = 'none'; this.element.dispatchEvent(new Event('hidden.bs.modal')); }
+      dispose() {}
+    } };
+  });
+  await page.goto(server.resolvedUrls.local[0], { waitUntil: 'domcontentloaded' });
+  const plan = { version: 1, id: 'synthetic', defaults: { locale: 'en-CA' }, sharedSteps: { existing: [{ action: 'navigate', protocol: 'https://', url: 'example.com' }] }, cases: [] };
+  const archive = zipSync({ 'plan.json': strToU8(JSON.stringify(plan)) });
+  await page.locator('input[type="file"]').first().setInputFiles({ name: 'synthetic.zip', mimeType: 'application/zip', buffer: Buffer.from(archive) });
+  await page.waitForURL('**/plan');
+  assert.equal(await page.locator('#shared-steps-heading').count(), 0);
+  await page.getByRole('button', { name: 'Feature: Shared Steps' }).evaluate((element) => element.click());
+  await page.getByRole('button', { name: 'Enabled', exact: true }).evaluate((element) => element.click());
+  assert.equal(await page.locator('#shared-steps-heading').count(), 1);
+  await page.locator('section[aria-labelledby="shared-steps-heading"]').getByRole('button', { name: 'Add' }).evaluate((element) => element.click());
+  await page.locator('#shared-steps-id').fill('existing');
+  await page.locator('#shared-steps-id').blur();
+  assert.equal(await page.getByText('This group name is already in use.').count(), 1);
+  assert.equal(await page.getByRole('button', { name: 'Create', exact: true }).isDisabled(), true);
+  await page.locator('#shared-steps-id').fill('sign-in');
+  await page.getByRole('button', { name: 'Create', exact: true }).evaluate((element) => element.click());
+  await page.getByRole('link', { name: 'sign-in', exact: true }).evaluate((element) => element.click());
+  await page.waitForURL('**/plan/shared-steps/sign-in');
+  assert.equal(await page.getByRole('heading', { name: 'sign-in', exact: true }).count(), 1);
+  await page.getByRole('link', { name: 'Return', exact: true }).evaluate((element) => element.click());
+  await page.waitForURL('**/plan');
+  assert.equal(await page.getByRole('link', { name: 'existing', exact: true }).count(), 1);
+  await page.getByRole('button', { name: 'Export', exact: true }).evaluate((element) => element.click());
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download', exact: true }).evaluate((element) => element.click());
+  const download = await downloadPromise;
+  const stream = await download.createReadStream();
+  const chunks = [];
+  for await (const chunk of stream) { chunks.push(chunk); }
+  const exported = unzipSync(Buffer.concat(chunks));
+  assert.deepEqual(JSON.parse(strFromU8(exported['plan.json'])).sharedSteps, { ...plan.sharedSteps, 'sign-in': [] });
+});
+
 

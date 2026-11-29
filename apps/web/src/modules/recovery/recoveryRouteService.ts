@@ -2,6 +2,7 @@
 
 export type RecoveryRouteTarget =
   | { name: 'plan' }
+  | { name: 'shared-steps'; sharedStepsId: string }
   | { name: 'case'; cardIndex: number }
   | { name: 'step'; cardIndex: number; stepIndex: number }
   | { name: 'wait'; cardIndex: number; position: 'after' | 'before'; stepIndex: number; waitIndex: number };
@@ -11,6 +12,7 @@ export interface ResolveRecoveryRouteOptions {
   draft: EditorBundleDraft;
   position: unknown;
   routeName: unknown;
+  sharedStepsId?: unknown;
   stepIndex: unknown;
   waitIndex: unknown;
 }
@@ -23,6 +25,12 @@ Inputs: A recovered bundle and the route parameters that were present before res
 Output: The retained valid route or its nearest valid Plan, Case, or Step ancestor.
 */
 export function resolveRecoveryRoute(options: ResolveRecoveryRouteOptions): RecoveryRouteTarget {
+  if (options.routeName === 'shared-steps') {
+    const id = options.sharedStepsId;
+    return typeof id === 'string' && Object.hasOwn(options.draft.plan.sharedSteps ?? {}, id)
+      ? { name: 'shared-steps', sharedStepsId: id }
+      : { name: 'plan' };
+  }
   if (options.routeName !== 'case' && options.routeName !== 'step' && options.routeName !== 'wait') {
     return { name: 'plan' };
   }

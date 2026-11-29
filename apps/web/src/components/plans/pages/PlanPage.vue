@@ -3,6 +3,7 @@ import type { ValidationIssue } from '@stagehand/plan-schema';
 import type { AccessibilitySettingsDraft, CaseBrowserSettingsDraft, CaseDraft, PlanBrowserSettingsDraft, PlanDraft, VariableDefinitionDraft } from '../../../services/planDraftService';
 import CaseReferences from '../../cases/CaseReferences.vue';
 import VariableReferences from '../../variables/VariableReferences.vue';
+import SharedStepsReferences from '../../sharedSteps/SharedStepsReferences.vue';
 import PlanDetails from '../details/PlanDetails.vue';
 import { editorFeatures } from '../../../modules/preferences/featurePreferenceService';
 
@@ -31,6 +32,7 @@ const emit = defineEmits<{
   'update:plan-variable': [name: string, definition: VariableDefinitionDraft, previousName: string | undefined];
   'remove:plan-variable': [name: string];
   'select:plan-variable': [name: string];
+  'create:shared-steps': [id: string];
   'update:steps': [path: string, steps: unknown[]];
   'update:timeout': [path: string, timeout: unknown | undefined];
   validate: [];
@@ -58,6 +60,12 @@ const emit = defineEmits<{
     @remove="emit('remove:plan-variable', $event)"
     @save="(name, definition, previousName) => emit('update:plan-variable', name, definition, previousName)"
     @select="emit('select:plan-variable', $event)"
+  />
+  <SharedStepsReferences
+    v-if="editorFeatures.sharedSteps"
+    :editing="props.editing"
+    :plan="props.plan"
+    @create="emit('create:shared-steps', $event)"
   />
   <CaseReferences
     :case-drafts="props.caseDrafts"

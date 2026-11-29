@@ -2,9 +2,9 @@
 
 > “How can an author hide advanced controls without changing what a plan does?” — Fiona “Feature Guide” Fortin, Developer
 
-[Previous: Plan-level variables](42-plan-level-variable-foundations.md) · [Course outline](../README.md) · [Next: Skill check](../quiz.md)
+[Previous: Plan-level variables](42-plan-level-variable-foundations.md) · [Course outline](../README.md) · [Next: Shared-step groups](44-shared-step-groups.md)
 
-Editor features are interface preferences, not plan settings. The header lets the author reveal Locale, Variables, Browser, Overrides, and Accessibility controls as needed. The simpler interface is the default; choices are saved in browser local storage and remain separate from recovery and exported plans.
+Editor features are interface preferences, not plan settings. The header lets the author reveal Locale, Variables, Browser, Overrides, Accessibility, and Shared Steps controls as needed. The simpler interface is the default; choices are saved in browser local storage and remain separate from recovery and exported plans.
 
 Hiding a feature does not remove its existing settings. A saved plan locale still controls execution even when locale controls are hidden. A hidden variable preview uses the current plan locale and applicable variable scopes; an environment-backed value is supplied by the runner and cannot be known by the browser.
 
@@ -22,4 +22,4 @@ Import a synthetic plan that uses a non-default locale and a variable. Hide both
 - You can explain why hiding a feature must not change execution or expose an environment secret.
 - You can explain how single and combined warnings expose hidden features without changing the plan.
 
-[Previous: Plan-level variables](42-plan-level-variable-foundations.md) · [Course outline](../README.md) · [Next: Skill check](../quiz.md)
+[Previous: Plan-level variables](42-plan-level-variable-foundations.md) · [Course outline](../README.md) · [Next: Shared-step groups](44-shared-step-groups.md)
