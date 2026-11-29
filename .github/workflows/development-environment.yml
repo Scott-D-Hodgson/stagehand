@@ -119,6 +119,12 @@ jobs:
       - name: Test web editor application
         run: npm test --workspace @stagehand/web
 
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Test feature visibility in Chromium
+        run: npm run test:browser --workspace @stagehand/web
+
   cli:
     name: Test CLI application
     runs-on: ubuntu-24.04

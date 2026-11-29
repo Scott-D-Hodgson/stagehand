@@ -3,6 +3,7 @@ import { computed, nextTick, provide, ref, toRaw, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useTranslation } from 'i18next-vue';
 import { resolveVariable, validateCase, type VariableDefinition } from '@stagehand/plan-schema';
+import { editorFeatures } from '../../modules/preferences/featurePreferenceService';
 import { cloneCaseStep, moveCaseStep, updateCaseStepTimeout, type CaseDraft, type VariableDefinitionDraft } from '../../services/planDraftService';
 import { getInvalidCaseStepIndexes } from '../../services/validationService';
 import { createAssertionExpectation } from '../../services/assertionExpectationService';
@@ -919,7 +920,7 @@ function getExpectedDefaultValue(step: unknown): string {
   if (!result.resolved) {
     return t('editor.variableUnavailable', { name: value.var });
   }
-  return typeof result.value === 'object' ? `$${result.value.env}` : String(result.value);
+  return typeof result.value === 'object' ? (editorFeatures.value.variables ? `$${result.value.env}` : t('editor.hiddenVariableUnknown')) : String(result.value);
 }
 
 /*
@@ -1241,6 +1242,23 @@ function getStepActionLabel(step: unknown): string {
 }
 
 /*
+Finds a variable reference within one JSON-like step.
+---
+Inputs: A step or nested value.
+---
+Output: Whether the step contains a variable reference.
+*/
+function containsVariableReference(value: unknown): boolean {
+  if (Array.isArray(value)) {
+    return value.some(containsVariableReference);
+  }
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
+  return ('var' in value && typeof value.var === 'string') || Object.values(value).some(containsVariableReference);
+}
+
+/*
 Opens the matching editor for an existing supported case step.
 ---
 Inputs: A step index and raw step value.
@@ -1248,6 +1266,12 @@ Inputs: A step index and raw step value.
 Output: A visible editor with current step values.
 */
 function editStep(index: number, step: unknown): void {
+  const localizedStep = (typeof step === 'object' && step !== null ? step : {}) as { expected?: { locales?: Record<string, unknown> }; associatedLabel?: { locales?: Record<string, unknown> } };
+  const hasHiddenLocales = !editorFeatures.value.locale && (Object.keys(localizedStep.expected?.locales ?? {}).length > 0 || Object.keys(localizedStep.associatedLabel?.locales ?? {}).length > 0);
+  if ((!editorFeatures.value.variables && containsVariableReference(step)) || hasHiddenLocales) {
+    void router.push({ name: 'step', params: { cardIndex: props.caseIndex, stepIndex: index } });
+    return;
+  }
   if ((step as { action?: string }).action === 'assertValue') {
     editingAssertValueIndex.value = index;
     assertValueRole.value = (step as { locator?: { role?: string } }).locator?.role ?? '';

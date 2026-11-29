@@ -3,6 +3,8 @@ import { useTranslation } from 'i18next-vue';
 import type { InterfaceLanguage } from '../../localization/interfaceLanguageResources';
 import type { ThemePreference } from '../../modules/preferences/themePreferenceService';
 import IconOnlyButton from './IconOnlyButton.vue';
+import { ref } from 'vue';
+import FeatureSettingsDialog from './FeatureSettingsDialog.vue';
 
 defineProps<{
   interfaceLanguage: InterfaceLanguage;
@@ -15,6 +17,7 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useTranslation();
+const featureSettingsOpen = ref(false);
 
 /*
 Emits a selected interface language to the application shell.
@@ -70,6 +73,16 @@ function selectThemePreference(preference: ThemePreference): void {
         <ul
           class="navbar-nav mb-2 mb-lg-0 ms-auto"
         >
+          <li
+            class="nav-item"
+          >
+            <IconOnlyButton
+              class="nav-link"
+              icon="fa-solid fa-sliders"
+              :label="t('editor.featuresTitle')"
+              @click="featureSettingsOpen = true"
+            />
+          </li>
           <li
             class="nav-item dropdown"
           >
@@ -147,6 +160,12 @@ function selectThemePreference(preference: ThemePreference): void {
       </div>
     </div>
   </header>
+  <Teleport to="body">
+    <FeatureSettingsDialog
+      v-if="featureSettingsOpen"
+      @close="featureSettingsOpen = false"
+    />
+  </Teleport>
 </template>
 
 <style scoped>

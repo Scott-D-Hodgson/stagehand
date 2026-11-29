@@ -4,6 +4,7 @@ import type { AccessibilitySettingsDraft, CaseBrowserSettingsDraft, CaseDraft, P
 import CaseReferences from '../../cases/CaseReferences.vue';
 import VariableReferences from '../../variables/VariableReferences.vue';
 import PlanDetails from '../details/PlanDetails.vue';
+import { editorFeatures } from '../../../modules/preferences/featurePreferenceService';
 
 const props = defineProps<{
   caseDrafts: Record<string, CaseDraft>;
@@ -50,6 +51,7 @@ const emit = defineEmits<{
     @validate="emit('validate')"
   />
   <VariableReferences
+    v-if="editorFeatures.variables"
     :case-drafts="props.caseDrafts"
     :editing="props.editing"
     :plan="props.plan"
@@ -65,6 +67,7 @@ const emit = defineEmits<{
     :plan-accessibility="props.plan.defaults.accessibility"
     :plan-browser="props.plan.defaults.browser"
     :plan-locale="props.plan.defaults.locale"
+    :plan-variables="props.plan.variables"
     :plan-timeout="props.plan.defaults.timeout"
     :selected-path="props.selectedCasePath"
     @add="emit('add', $event)"

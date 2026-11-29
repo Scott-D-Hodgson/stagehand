@@ -42,6 +42,7 @@ Use this quiz after completing the web editor course. Check answers against the 
 38. Why does Wait removal require a confirmation dialog before changing a Before or After list?
 39. Which plan-variable types support localized literal values, and which Step fields can currently select a Plan variable?
 40. What happens when a Plan variable with existing references is renamed or removed, and why might protection be conservative?
+41. What happens to a plan's settings when an editor feature is hidden, and what does a warning offer?
 
 ## Answer key
 
@@ -85,3 +86,4 @@ Use this quiz after completing the web editor course. Check answers against the 
 38. Removing a Wait is destructive and easy to invoke from a compact card. The static Bootstrap dialog makes the choice visible and requires an explicit confirmation, while Cancel preserves the list unchanged.
 39. Text, Number, and Boolean variables can have localized literal values of the same type. Environment variables store a default environment-variable name. Type Text, Fill Value, Select option Value or Label, and the default Assert Text, Assert HTML, Assert Value, and associated-label expectations can select a Plan variable. Navigate's address can select a Text or environment variable, with the HTTP or HTTPS protocol stored separately. Assertion variable defaults use the variable's locales instead of separate assertion overrides.
 40. An unambiguous rename updates matching Case and shared-Step references; removal is blocked and their paths are shown. Narrower definitions can shadow Plan variables, so ambiguous renames are blocked and removal can also be blocked by a same-named reference that resolves to a narrower definition.
+41. The settings remain in the plan and still affect execution. A warning identifies hidden features and offers to enable their controls, individually when several apply. The combined dialog applies its switches on close. A hidden environment-backed value remains unknown until execution.

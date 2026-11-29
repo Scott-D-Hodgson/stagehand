@@ -4,6 +4,8 @@ import { useTranslation } from 'i18next-vue';
 import VariableDetails from '../details/VariableDetails.vue';
 import VariableWatermark from './VariableWatermark.vue';
 import type { VariableDefinitionDraft } from '../../../services/planDraftService';
+import { editorFeatures } from '../../../modules/preferences/featurePreferenceService';
+import HiddenVariableValue from './HiddenVariableValue.vue';
 
 const props = defineProps<{ id: string; locale: string; modelValue: string; variables: Record<string, VariableDefinitionDraft> }>();
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>();
@@ -25,7 +27,12 @@ const visible = computed(
 </script>
 
 <template>
+  <HiddenVariableValue
+    v-if="!editorFeatures.variables"
+    :name="props.modelValue"
+  />
   <fieldset
+    v-else
     class="mt-3"
   >
     <legend

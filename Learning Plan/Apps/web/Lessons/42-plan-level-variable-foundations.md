@@ -2,7 +2,7 @@
 
 > “How can a plan reuse a typed value without putting a secret in the browser?” — Val “Value Keeper” Kumar, Developer
 
-[Previous: Web editor source organization](41-web-editor-source-organization.md) · [Course outline](../README.md) · [Next: Skill check](../quiz.md)
+[Previous: Web editor source organization](41-web-editor-source-organization.md) · [Course outline](../README.md) · [Next: Feature visibility](43-feature-visibility.md)
 
 ## Goal
 
@@ -97,4 +97,4 @@ definitions.
   variable choices differ from Type and Fill.
 - You can identify the remaining M12.1 work without treating it as shipped.
 
-[Previous: Web editor source organization](41-web-editor-source-organization.md) · [Course outline](../README.md) · [Next: Skill check](../quiz.md)
+[Previous: Web editor source organization](41-web-editor-source-organization.md) · [Course outline](../README.md) · [Next: Feature visibility](43-feature-visibility.md)

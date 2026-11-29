@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { editorFeatures } from '../../../modules/preferences/featurePreferenceService';
+import { findActiveLocaleValue } from '../../../modules/preferences/hiddenLocaleService';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useTranslation } from 'i18next-vue';
 import { useRouter } from 'vue-router';
@@ -28,6 +30,22 @@ const emit = defineEmits<{
 const { t } = useTranslation();
 const router = useRouter();
 const selectedTab = ref<'default' | 'locales'>('default');
+watch(editorFeatures, (features) => {
+  if (selectedTab.value === 'locales' && (!features.locale || !features.variables)) {
+    selectedTab.value = 'default';
+  }
+});
+
+/*
+Detects an active variable locale hidden by the current preferences.
+---
+Inputs: The saved variable locales and plan locale.
+---
+Output: Whether the effective value must be shown without locale editing.
+*/
+const hasHiddenLocale = computed(
+  () => !editorFeatures.value.locale && findActiveLocaleValue(Object.entries(props.definition.locales ?? {}).map(([localeName, item]) => ({ locale: localeName, value: String(item) })), props.plan.defaults.locale) !== undefined
+);
 const locale = ref('');
 const value = ref('');
 const localeDialogOpen = ref(false);
@@ -289,7 +307,7 @@ function saveDefault(): void {
         >{{ t('editor.defaultTab') }}</button>
       </li>
       <li
-        v-if="supportsLocales"
+        v-if="editorFeatures.locale && editorFeatures.variables && supportsLocales"
         class="nav-item"
         role="presentation"
       >
@@ -311,12 +329,13 @@ function saveDefault(): void {
           class="h3"
         >{{ t('editor.defaultTab') }}</h2>
         <VariableDetails
-          v-if="!props.editing"
+          v-if="!props.editing || !editorFeatures.variables || hasHiddenLocale"
           :definition="props.definition"
           :name="props.name"
+          :plan-locale="hasHiddenLocale ? props.plan.defaults.locale : undefined"
         />
         <form
-          v-if="props.editing"
+          v-if="props.editing && editorFeatures.variables && !hasHiddenLocale"
           @submit.prevent="saveDefault"
         >
           <label
