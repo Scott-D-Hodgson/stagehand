@@ -1,22 +1,23 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { strToU8, zipSync } from 'fflate';
+import { validateResult } from '@stagehand/result-model';
 
 /*
 Invokes the built CLI as a separate process.
 ---
-Inputs: A synthetic plan path.
+Inputs: A synthetic plan path and optional result path.
 ---
 Output: Exit status and captured command streams.
 */
-async function invoke(planPath) {
+async function invoke(planPath, outputPath) {
   return await new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, ['dist/main.js', 'run', planPath], { env: { ...process.env, STAGEHAND_SYNTHETIC_VALUE: 'Example' } });
+    const child = spawn(process.execPath, ['dist/main.js', 'run', planPath, ...(outputPath === undefined ? [] : ['--output', outputPath])], { env: { ...process.env, STAGEHAND_SYNTHETIC_VALUE: 'Example' } });
     let stdout = '';
     let stderr = '';
     child.stdout.setEncoding('utf8');
@@ -52,10 +53,15 @@ test('runs passing and failing plans against a local page in Chromium', async (t
     { action: 'assertValue', locator: { role: 'textbox', name: 'Name' }, expected: { default: { var: 'input' } } },
   ];
   await writeFile(casePath, JSON.stringify({ version: 1, id: 'example', steps }));
-  const passed = await invoke(planPath);
+  const outputPath = join(directory, 'result.json');
+  const passed = await invoke(planPath, outputPath);
   assert.equal(passed.code, 0, passed.stderr);
   assert.match(passed.stdout, /Run: passed/);
   assert.doesNotMatch(passed.stdout + passed.stderr, /STAGEHAND_SYNTHETIC_VALUE|Example/);
+  const passingResult = JSON.parse(await readFile(outputPath, 'utf8'));
+  assert.deepEqual(validateResult(passingResult), { valid: true });
+  assert.equal(passingResult.run.outcome, 'passed');
+  assert.doesNotMatch(JSON.stringify(passingResult), /Example/);
   const archivePath = join(directory, 'bundle.zip');
   const zipPlan = { version: 1, id: 'synthetic', defaults: { locale: 'en-CA', browser: { headless: true } }, variables: { input: { default: { env: 'STAGEHAND_SYNTHETIC_VALUE' } } }, cases: [{ path: 'cases/example.json' }] };
   await writeFile(archivePath, zipSync({ 'plan.json': strToU8(JSON.stringify(zipPlan)), 'cases/example.json': strToU8(JSON.stringify({ version: 1, id: 'example', steps })) }));
@@ -68,7 +74,11 @@ test('runs passing and failing plans against a local page in Chromium', async (t
   assert.equal(failed.code, 1, failed.stderr);
   assert.match(failed.stdout, /Run: failed/);
   await writeFile(archivePath, zipSync({ 'plan.json': strToU8(JSON.stringify(zipPlan)), 'cases/example.json': strToU8(JSON.stringify({ version: 1, id: 'example', steps })) }));
-  const zipFailed = await invoke(archivePath);
+  const zipFailed = await invoke(archivePath, outputPath);
   assert.equal(zipFailed.code, 1, zipFailed.stderr);
   assert.match(zipFailed.stdout, /Run: failed/);
+  const failedResult = JSON.parse(await readFile(join(directory, 'result (1).json'), 'utf8'));
+  assert.deepEqual(validateResult(failedResult), { valid: true });
+  assert.equal(failedResult.run.outcome, 'failed');
+  assert.doesNotMatch(JSON.stringify(failedResult), /Example/);
 });

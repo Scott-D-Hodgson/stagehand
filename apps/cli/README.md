@@ -21,6 +21,7 @@ administrator privileges. Run a JSON plan or an editor-exported ZIP:
 ```sh
 node apps/cli/dist/main.js run /path/to/plan.json
 node apps/cli/dist/main.js run /path/to/plan.stagehand.zip
+node apps/cli/dist/main.js run /path/to/plan.stagehand.zip --output /path/to/result.json
 ```
 
 Use `node apps/cli/dist/main.js --help` for usage. The command prints a
@@ -41,9 +42,19 @@ raw browser output.
 | `4` | Operational error prevented completion. |
 
 Ctrl+C requests cancellation before the next case; it does not forcibly stop an
-active step. Result-file output, additional command options,
+active step. With `--output`, completed passing and failing runs write a
+validated JSON result. Existing files are preserved: the CLI tries names such
+as `result (1).json` and prints the path it actually wrote. The parent directory
+must already exist. Invalid input, preflight errors, cancellation, and
+operational failures do not produce a result file in this initial slice. A
+result creation or write failure exits with code `4`. Further command options
 and data-set selection are later slices. Production-target identification and
 production-specific acknowledgement remain deferred to [TE-019](../../Planning/Backlog/technical-enablers/te-019-production-target-identification-and-warning.md).
+
+The current result adapter records case outcomes, diagnostics, accessibility
+findings, and soft assertion failures; it does not yet provide a complete trace
+of every executed step. Treat result files as potentially sensitive and manage
+their access and retention appropriately.
 
 Run the focused checks and, after installing Chromium, the local-page browser
 check from the repository root:

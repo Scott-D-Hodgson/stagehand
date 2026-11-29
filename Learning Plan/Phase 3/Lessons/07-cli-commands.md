@@ -12,8 +12,8 @@ The CLI is a thin doorway into shared packages. It should not create different v
 The Stagehand `run` command accepts a JSON plan or portable ZIP. The JSON path
 uses plan-engine; the ZIP path uses the CLI's in-memory loader and shared
 validation. Both delegate preparation and execution to runner-core. The command
-reports per-case outcomes and uses distinct process exit codes. Persistent
-result files are later work. See the [CLI README](../../../apps/cli/README.md)
+reports per-case outcomes and uses distinct process exit codes. An explicit
+output path requests a JSON result for a completed pass or failure. See the [CLI README](../../../apps/cli/README.md)
 for setup, invocation, and current limits.
 
 ## Try it

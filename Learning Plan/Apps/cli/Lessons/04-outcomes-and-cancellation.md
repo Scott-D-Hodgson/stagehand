@@ -14,9 +14,11 @@ The CLI prints case outcomes and a run summary. Diagnostics and warnings go to s
 
 Ctrl+C aborts the signal passed to the runner. Cancellation stops new case work; it does not forcibly interrupt an active step or undo actions already performed.
 
+For a completed pass or failure, an explicit `--output` path asks the CLI to build a validated result document, apply protected-value redaction, and write JSON. File creation is exclusive: if the requested filename exists, the writer tries numbered alternatives. Invalid input, preflight errors, cancellation, and operational failures do not write a result in this slice; a result creation or write failure returns code `4`.
+
 ## Try it
 
-Read the outcome mapping in `runCli`. Explain why a failed assertion and a browser startup failure have different exit codes.
+Read the outcome mapping in `runCli` and the exclusive creation in `result-file.ts`. Explain why a failed assertion and a browser startup failure have different exit codes, and why two simultaneous writers cannot overwrite each other.
 
 ## You are ready when
 
