@@ -19,7 +19,7 @@ This course follows a plan from the command line into the existing Stagehand loa
 
 ## Current boundary
 
-The initial `run` command accepts a JSON plan with referenced case files and runs cases sequentially. The editor's ZIP export must first be extracted. Direct ZIP input, persistent result files, additional run options, and data-set selection are future work. The current local-page browser check covers synthetic passing and failing plans; it is not comprehensive browser or axe coverage.
+The `run` command accepts a JSON plan with referenced case files or an editor-exported ZIP and runs cases sequentially. Persistent result files, additional run options, and data-set selection are future work. The current local-page browser check covers synthetic passing and failing plans; it is not comprehensive browser or axe coverage.
 
 ## Lessons
 

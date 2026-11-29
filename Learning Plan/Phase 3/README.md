@@ -2,7 +2,7 @@
 
 Phase 3 turns validated documents into controlled automated runs and exposes that behaviour through a command-line interface (CLI).
 
-The initial CLI runs extracted JSON plans sequentially and reports outcomes in the terminal. Direct ZIP input, persistent result files, and additional execution options remain future work. See the [CLI lesson](Lessons/07-cli-commands.md) for the current commands and verification exercise.
+The CLI runs JSON plans or portable ZIP bundles sequentially and reports outcomes in the terminal. Persistent result files and additional execution options remain future work. See the [CLI lesson](Lessons/07-cli-commands.md) for the current commands and verification exercise.
 
 ## In this phase you will learn
 

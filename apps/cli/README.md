@@ -1,7 +1,7 @@
 # Stagehand CLI
 
-The first CLI slice loads a version 1 JSON plan and its referenced case files,
-validates them, and runs the cases sequentially in Playwright Chromium. It uses
+The CLI loads a version 1 JSON plan and its referenced case files, or a portable
+editor ZIP bundle, validates them, and runs the cases sequentially in Playwright Chromium. It uses
 the plan's locale, browser, timeout, accessibility, variables, and shared-step
 settings, plus case settings and default data sets. Environment-variable
 references are resolved from the process environment during preparation.
@@ -16,11 +16,11 @@ npx playwright install chromium
 The Stagehand dev-container image includes Chromium's Linux system libraries;
 rebuild an older container to pick them up. For the current container without
 a rebuild, install them with `npx playwright install-deps chromium` using
-administrator privileges. Extract an editor-exported ZIP first, keeping the
-plan and case paths together, then run:
+administrator privileges. Run a JSON plan or an editor-exported ZIP:
 
 ```sh
 node apps/cli/dist/main.js run /path/to/plan.json
+node apps/cli/dist/main.js run /path/to/plan.stagehand.zip
 ```
 
 Use `node apps/cli/dist/main.js --help` for usage. The command prints a
@@ -41,7 +41,7 @@ raw browser output.
 | `4` | Operational error prevented completion. |
 
 Ctrl+C requests cancellation before the next case; it does not forcibly stop an
-active step. Direct ZIP input, result-file output, additional command options,
+active step. Result-file output, additional command options,
 and data-set selection are later slices. Production-target identification and
 production-specific acknowledgement remain deferred to [TE-019](../../Planning/Backlog/technical-enablers/te-019-production-target-identification-and-warning.md).
 
@@ -56,3 +56,9 @@ npm run test:browser --workspace @stagehand/cli
 The local browser check runs synthetic passing and failing plans against a
 temporary loopback page. It does not establish comprehensive browser or axe
 coverage.
+
+ZIP input is selected by its `.zip` extension, regardless of letter case, and
+validated in memory before execution; it is not extracted to disk. Archives
+must contain a root `plan.json` and only the referenced case files, with safe
+relative paths. The CLI limits archives to 10 MiB compressed, 32 MiB expanded,
+and 1,000 entries. Invalid archives stop the run before browser execution.

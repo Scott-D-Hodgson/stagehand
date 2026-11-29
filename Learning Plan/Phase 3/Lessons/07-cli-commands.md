@@ -9,11 +9,11 @@ A command-line interface (CLI) gives named commands, options, help text, output,
 
 The CLI is a thin doorway into shared packages. It should not create different validation or execution rules.
 
-The first Stagehand command, `stagehand run <plan.json>`, loads the plan and
-referenced cases through plan-engine, then delegates preparation and execution
-to runner-core. It reports per-case outcomes and uses distinct process exit
-codes. The initial input is an extracted JSON plan; direct ZIP input and
-persistent result files are later work. See the [CLI README](../../../apps/cli/README.md)
+The Stagehand `run` command accepts a JSON plan or portable ZIP. The JSON path
+uses plan-engine; the ZIP path uses the CLI's in-memory loader and shared
+validation. Both delegate preparation and execution to runner-core. The command
+reports per-case outcomes and uses distinct process exit codes. Persistent
+result files are later work. See the [CLI README](../../../apps/cli/README.md)
 for setup, invocation, and current limits.
 
 ## Try it
