@@ -69,8 +69,17 @@ Warnings identify hidden features in use and allow them to be enabled. The
 development-container web suite passed 103 tests and the production build;
 two browser checks passed using a modal test double. The owner has reviewed
 the updated warning presentation; broader desktop/mobile and bilingual manual
-coverage remains to be completed. Shared-step authoring is the next agreed
-editor priority, ahead of data-set authoring.
+coverage remains to be completed. Shared-step authoring is the agreed editor
+priority ahead of data-set authoring.
+
+The first shared-step slice adds a local visibility switch, Plan-page cards,
+creation of uniquely named empty groups, and a group page showing its step
+count and existing action names. Saved groups are retained when hidden, and
+valid group routes can be recovered. The development-container web suite
+passed 106 unit tests and the production build; three browser checks passed
+using a modal test double, including synthetic ZIP export. Editing group
+steps, adding Case references, rename/removal, and dependency protection remain
+open; the owner has not reported a full manual verification walkthrough.
 
 1. **Variables and protected references:** author plan-level variable
    definitions, their default localized literal values, and default

@@ -15,6 +15,8 @@ import ExportBundleDialog from './dialogs/ExportBundleDialog.vue';
 import NewPlanDialog from './dialogs/NewPlanDialog.vue';
 import IconOnlyButton from '../controls/IconOnlyButton.vue';
 import PlanPage from './pages/PlanPage.vue';
+import SharedStepsPage from '../sharedSteps/pages/SharedStepsPage.vue';
+import { createSharedSteps } from '../../services/sharedStepsService';
 import BooleanVariablePage from '../variables/pages/BooleanVariablePage.vue';
 import EnvironmentVariablePage from '../variables/pages/EnvironmentVariablePage.vue';
 import NumberVariablePage from '../variables/pages/NumberVariablePage.vue';
@@ -78,6 +80,20 @@ const importInput = ref<HTMLInputElement>();
 const bundleIssues = ref<{ messages: string[]; message: string; title: string }>();
 const pendingExportBundle = ref<PreparedPortableBundleExport>();
 const editing = ref(true);
+
+/*
+Creates a shared-step group in the active plan.
+---
+Inputs: A new group identifier from the creation dialog.
+---
+Output: An updated plan that can be recovered and exported.
+*/
+function addSharedSteps(id: string): void {
+  const plan = createSharedSteps(props.plan, id);
+  if (plan !== undefined) {
+    emit('update:plan', plan);
+  }
+}
 
 /*
 Determines the case index addressed by the current route.
@@ -695,6 +711,7 @@ function cancelConfirmation(): void {
     :validation-issues="validationIssues"
     :validation-requested="validationRequested"
     @add="addReference"
+    @create:shared-steps="addSharedSteps"
     @move="moveReference"
     @remove="requestReferenceRemoval"
     @remove:step="removeCaseStep"
@@ -713,6 +730,11 @@ function cancelConfirmation(): void {
     @update:steps="changeCaseSteps"
     @update:timeout="changeCaseTimeout"
     @validate="requestPlanValidation"
+  />
+  <SharedStepsPage
+    v-else-if="route.name === 'shared-steps' && Object.hasOwn(plan.sharedSteps ?? {}, String(route.params.sharedStepsId))"
+    :id="String(route.params.sharedStepsId)"
+    :steps="plan.sharedSteps![String(route.params.sharedStepsId)]!"
   />
   <component
     v-else-if="route.name === 'variable' && selectedVariable !== undefined"

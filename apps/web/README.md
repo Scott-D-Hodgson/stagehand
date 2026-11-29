@@ -16,8 +16,8 @@ Run these commands from the repository root:
 - `npm run test:watch --workspace @stagehand/web` starts Vitest in watch mode.
 - `npm run build --workspace @stagehand/web` builds `@stagehand/plan-schema`,
   type-checks the editor, and creates the production bundle in `dist/`.
-- `npm run test:browser --workspace @stagehand/web` runs the feature-visibility
-  browser check after Playwright Chromium has been installed. It uses a modal
+- `npm run test:browser --workspace @stagehand/web` runs feature-visibility
+  and shared-step browser checks after Playwright Chromium has been installed. They use a modal
   test double and does not verify the external Bootstrap CDN.
 - `npm run preview --workspace @stagehand/web` serves an existing production
   bundle for local inspection.
@@ -52,7 +52,7 @@ this repository.
 ## Current foundation
 
 - The header's **Features** control lets an author show or hide Locale,
-  Variables, Browser, Overrides, and Accessibility controls. New preferences
+  Variables, Browser, Overrides, Accessibility, and Shared Steps controls. New preferences
   default to the simpler interface and are stored in browser local storage
   separately from plan data. Hiding a feature does not remove or change saved
   settings. A saved plan locale remains in effect, and hidden variable values
@@ -62,6 +62,12 @@ this repository.
   use; their hover text names the features. A single warning opens a feature
   prompt, while a combined warning lists the reasons and individual switches.
   Choices in the combined warning take effect when its dialog closes.
+
+- The Plan page can create named, empty shared-step groups and open their
+  pages when Shared Steps is enabled. Existing groups and their step counts are
+  displayed, including groups imported from a ZIP. Adding or changing the
+  steps in a group and inserting shared-step references into cases remain
+  future work.
 
 - Vue 3.5.44, Vite 8.3.6, and TypeScript 6.0.3 are pinned exactly.
 - The initial shell imports `validatePlan` through the public
@@ -189,8 +195,8 @@ this repository.
   Plan Variable cards count distinct matching Case Steps and link to their
   details on the Variable page. The count conservatively includes same-named
   references shadowed by narrower definitions and excludes shared-step
-  definitions. Other variable-backed Step fields, data sets, and shared Step
-  authoring remain later M12 work.
+  definitions. Other variable-backed Step fields, data sets, shared-step editing,
+  and shared-step references in Cases remain later M12 work.
 - View/Edit is temporary interface state: it is not saved in a plan or recovery
   record. It affects the settings shown in the current route. Case and Step
   cards remain read-only navigational summaries, while their parent routes

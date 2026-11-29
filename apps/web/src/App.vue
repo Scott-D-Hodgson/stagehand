@@ -157,6 +157,10 @@ const breadcrumbs = computed<Array<{ label: string; to?: RouteLocationRaw }>>(
       return [];
     }
     const items: Array<{ label: string; to?: RouteLocationRaw }> = [{ label: editorDraft.value.plan.id, to: { name: 'plan' } }];
+    if (route.name === 'shared-steps') {
+      items.push({ label: String(route.params.sharedStepsId) });
+      return items;
+    }
     if (route.name === 'variable') {
       const variableName = String(route.params.variableName);
       if (editorDraft.value.plan.variables?.[variableName] !== undefined) {
@@ -293,11 +297,15 @@ function getRecoveredRouteLocation(draft: EditorBundleDraft): RouteLocationRaw {
     draft,
     position: route.params.position,
     routeName: route.name,
+    sharedStepsId: route.params.sharedStepsId,
     stepIndex: route.params.stepIndex,
     waitIndex: route.params.waitIndex,
   });
   if (target.name === 'plan') {
     return { name: 'plan' };
+  }
+  if (target.name === 'shared-steps') {
+    return { name: 'shared-steps', params: { sharedStepsId: target.sharedStepsId } };
   }
   if (target.name === 'case') {
     return { name: 'case', params: { cardIndex: target.cardIndex } };
