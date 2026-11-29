@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { editorFeatures } from '../../../../modules/preferences/featurePreferenceService';
 import { ref, watch } from 'vue';
 import { useTranslation } from 'i18next-vue';
 import WaitReferences from '../../../waits/WaitReferences.vue';
@@ -9,6 +10,11 @@ const props = defineProps<{ after: unknown[]; before: unknown[]; editing: boolea
 const emit = defineEmits<{ 'update:after': [items: unknown[]]; 'update:before': [items: unknown[]]; 'update:locator': [locator: { name?: string; role: string }]; 'update:scroll-into-view': [enabled: boolean]; 'update:timeout': [timeout: number | string]; save: [] }>();
 const { t } = useTranslation();
 const selectedTab = ref<'default' | 'overrides' | 'waits'>('default');
+watch(editorFeatures, (features) => {
+  if ((selectedTab.value === 'overrides' && !features.overrides)) {
+    selectedTab.value = 'default';
+  }
+});
 const role = ref(props.role);
 const name = ref(props.name);
 const roleWasBlurred = ref(false);
@@ -76,6 +82,7 @@ function applyDefault(): void {
         >{{ t('editor.defaultTab') }}</button>
       </li>
       <li
+        v-if="editorFeatures.overrides"
         class="nav-item"
         role="presentation"
       >
@@ -139,7 +146,7 @@ function applyDefault(): void {
               @change="updateLocator"
             />
             <button
-              class="btn btn-primary mt-3"
+              class="btn btn-primary mt-3 d-block"
               type="button"
               :disabled="role.trim() === ''"
               @click="applyDefault"
@@ -161,7 +168,7 @@ function applyDefault(): void {
               @update:scroll-into-view="emit('update:scroll-into-view', $event)"
             />
             <button
-              class="btn btn-primary mt-3"
+              class="btn btn-primary mt-3 d-block"
               type="button"
               :disabled="typeof props.timeout === 'number' && (!Number.isInteger(props.timeout) || props.timeout < 1)"
               @click="emit('save')"

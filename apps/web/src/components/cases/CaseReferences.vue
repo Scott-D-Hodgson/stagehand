@@ -1,7 +1,9 @@
 ﻿<script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useTranslation } from 'i18next-vue';
-import type { AccessibilitySettingsDraft, CaseBrowserSettingsDraft, CaseDraft, PlanBrowserSettingsDraft, PlanDraft } from '../../services/planDraftService';
+import type { AccessibilitySettingsDraft, CaseBrowserSettingsDraft, CaseDraft, PlanBrowserSettingsDraft, PlanDraft, VariableDefinitionDraft } from '../../services/planDraftService';
+import { hiddenCaseFeatures } from '../../modules/preferences/hiddenFeatureUsageService';
+import HiddenFeatureWarning from '../controls/HiddenFeatureWarning.vue';
 import IconOnlyButton from '../controls/IconOnlyButton.vue';
 import CaseDetails from './details/CaseDetails.vue';
 import { stepActionIcons, type StepAction } from '../steps/step-icons';
@@ -16,6 +18,7 @@ const props = defineProps<{
   planBrowser: PlanBrowserSettingsDraft | undefined;
   planLocale: string;
   planTimeout: unknown;
+  planVariables?: Record<string, VariableDefinitionDraft>;
   selectedPath: string;
   overview?: boolean;
 }>();
@@ -255,6 +258,12 @@ onBeforeUnmount(() => { modal?.dispose(); });
             </div>
             <h3 class="h4 position-relative z-1">
               <RouterLink :to="{ name: 'case', params: { cardIndex: index } }" class="stretched-link text-decoration-none">{{ index + 1 }}. {{ caseDrafts[caseReference.path]?.id ?? caseReference.path }}</RouterLink>
+              <span
+                class="position-relative z-2"
+              ><HiddenFeatureWarning
+                v-if="hiddenCaseFeatures(caseDrafts[caseReference.path], planVariables).length > 0"
+                :features="hiddenCaseFeatures(caseDrafts[caseReference.path], planVariables)"
+              /></span>
             </h3>
             <p class="position-relative z-1 mb-2 text-body-secondary text-break">{{ caseReference.path }}</p>
             <div v-if="editing" class="position-absolute bottom-0 end-0 z-1" style="bottom: 1rem !important; right: 1rem !important;">

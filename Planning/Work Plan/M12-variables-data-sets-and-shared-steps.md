@@ -62,6 +62,16 @@ checks passed 99 web, 78 schema, 183 runner-core, and two Phase 1 integration
 tests, plus the web type-check and production build. The owner accepted the
 result.
 
+The editor now offers browser-local visibility preferences for locales,
+variables, browser settings, overrides, and accessibility. Hiding controls
+does not remove the plan's saved settings or change its effective locale.
+Warnings identify hidden features in use and allow them to be enabled. The
+development-container web suite passed 103 tests and the production build;
+two browser checks passed using a modal test double. The owner has reviewed
+the updated warning presentation; broader desktop/mobile and bilingual manual
+coverage remains to be completed. Shared-step authoring is the next agreed
+editor priority, ahead of data-set authoring.
+
 1. **Variables and protected references:** author plan-level variable
    definitions, their default localized literal values, and default
    environment-variable references. Make supported Step fields able to select

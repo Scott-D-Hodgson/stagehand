@@ -4,6 +4,9 @@ import { useTranslation } from 'i18next-vue';
 import { defaultAccessibilitySettings, defaultPlanBrowserSettings, type AccessibilitySettingsDraft, type PlanBrowserSettingsDraft, type PlanDraft } from '../../../services/planDraftService';
 import type { ValidationIssue } from '@stagehand/plan-schema';
 import localeCatalogue from '../../../modules/localization/localeCatalogue.json';
+import { editorFeatures } from '../../../modules/preferences/featurePreferenceService';
+import HiddenFeatureWarning from '../../controls/HiddenFeatureWarning.vue';
+import { hiddenPlanFeatures } from '../../../modules/preferences/hiddenFeatureUsageService';
 import AccessibilityTagSelector from '../../controls/AccessibilityTagSelector.vue';
 
 interface BrowserFormSettings {
@@ -40,6 +43,33 @@ const emit = defineEmits<{
 
 const { t } = useTranslation();
 const selectedDetailsCard = ref<'accessibility' | 'browser' | 'default' | 'overrides'>('default');
+
+/*
+Determines whether the plan settings section has any visible controls.
+---
+Inputs: The user's editor feature preferences.
+---
+Output: Whether to show the plan settings section.
+*/
+const showPlanSettings = computed(
+  () => editorFeatures.value.locale || editorFeatures.value.browser || editorFeatures.value.overrides || editorFeatures.value.accessibility
+);
+
+/*
+Finds non-default plan settings hidden by feature preferences.
+---
+Inputs: The current plan and editor feature preferences.
+---
+Output: Features disclosed beside the plan heading.
+*/
+const hiddenFeatures = computed(
+  () => hiddenPlanFeatures(props.plan)
+);
+watch(editorFeatures, (features) => {
+  if (selectedDetailsCard.value !== 'default' && !features[selectedDetailsCard.value]) {
+    selectedDetailsCard.value = 'default';
+  }
+});
 const localeWasBlurred = ref(false);
 const formLocale = ref(props.plan.defaults.locale);
 const timeoutWasBlurred = ref(false);
@@ -507,8 +537,12 @@ function formatBrowserSettingIssue(issue: { message: string } | undefined): stri
   <h1
     class="h2"
     id="plan-details-heading"
-  >{{ plan.id }}</h1>
+  >{{ plan.id }}<HiddenFeatureWarning
+    v-if="hiddenFeatures.length > 0"
+    :features="hiddenFeatures"
+  /></h1>
   <ul
+    v-if="showPlanSettings"
     class="nav nav-pills my-3"
   >
     <li
@@ -525,6 +559,7 @@ function formatBrowserSettingIssue(issue: { message: string } | undefined): stri
       >{{ t('editor.defaultTab') }}</button>
     </li>
     <li
+        v-if="editorFeatures.overrides"
       class="nav-item"
       role="presentation"
     >
@@ -538,6 +573,7 @@ function formatBrowserSettingIssue(issue: { message: string } | undefined): stri
       >{{ t('editor.overridesTab') }}</button>
     </li>
     <li
+        v-if="editorFeatures.browser"
       class="nav-item"
       role="presentation"
     >
@@ -551,6 +587,7 @@ function formatBrowserSettingIssue(issue: { message: string } | undefined): stri
       >{{ t('editor.browserTab') }}</button>
     </li>
     <li
+        v-if="editorFeatures.accessibility"
       class="nav-item"
       role="presentation"
     >
@@ -565,6 +602,7 @@ function formatBrowserSettingIssue(issue: { message: string } | undefined): stri
     </li>
   </ul>
   <section
+    v-if="showPlanSettings"
     class="mb-3"
     aria-labelledby="plan-details-heading"
   >
@@ -578,7 +616,7 @@ function formatBrowserSettingIssue(issue: { message: string } | undefined): stri
         class="card-body"
       >
         <template
-          v-if="editing"
+          v-if="editing && editorFeatures.locale"
         >
           <label
             class="form-label"
@@ -616,7 +654,7 @@ function formatBrowserSettingIssue(issue: { message: string } | undefined): stri
           >{{ t('editor.apply') }}</button>
         </template>
         <template
-          v-else
+          v-else-if="editorFeatures.locale || plan.defaults.locale !== 'en-CA'"
         >
           <dl
             class="mb-0"
@@ -629,6 +667,10 @@ function formatBrowserSettingIssue(issue: { message: string } | undefined): stri
             >{{ plan.defaults.locale }}</dd>
           </dl>
         </template>
+        <p
+          v-else
+          class="mb-0"
+        >{{ t('editor.simplePlanSettings') }}</p>
       </div>
     </div>
     <div

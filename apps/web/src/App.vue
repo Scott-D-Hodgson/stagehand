@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { type RouteLocationRaw, useRoute, useRouter } from 'vue-router'
 import { useTranslation } from 'i18next-vue'
 import AppHeader from './components/controls/AppHeader.vue'
+import { editorFeatures } from './modules/preferences/featurePreferenceService';
 import HeroPage from './components/pages/HeroPage.vue'
 import ConflictResolutionModal from './components/controls/dialogs/ConflictResolutionModal.vue';
 import NewPlanDialog from './components/plans/dialogs/NewPlanDialog.vue';
@@ -593,7 +594,7 @@ watch(resolvedTheme, (theme) => {
                 v-else
               >{{ breadcrumb.label }}</span>
               <div
-                v-if="index === 0"
+                v-if="index === 0 && editorFeatures.locale"
                 class="dropdown d-inline-block ms-2"
               >
                 <button

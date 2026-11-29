@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { editorFeatures, type EditorFeature } from '../../../../modules/preferences/featurePreferenceService';
+import HiddenFeatureWarning from '../../../controls/HiddenFeatureWarning.vue';
 import { computed, inject, ref, type ComputedRef } from 'vue';
 import { useTranslation } from 'i18next-vue';
 import IconOnlyButton from '../../../controls/IconOnlyButton.vue';
@@ -47,6 +49,22 @@ const target = computed(
     return `${locator?.role ?? ''}${locator?.name ? `: ${locator.name}` : ''}`;
   }
 );
+
+/*
+Collects the hidden features affecting this assertion summary.
+---
+Inputs: The assertion summary and feature preferences.
+---
+Output: Features to include in the consolidated warning.
+*/
+const hiddenFeatures = computed(
+  () => {
+    const features: EditorFeature[] = [];
+    if (props.variableName && !editorFeatures.value.variables) features.push('variables');
+    if (props.hasLocaleOverride && !editorFeatures.value.locale) features.push('locale');
+    return features;
+  }
+);
 </script>
 
 <template>
@@ -64,7 +82,7 @@ const target = computed(
     @update:timeout="emit('update:timeout', $event)"
   >
     <template
-      v-if="props.editing && !isSummary"
+      v-if="props.editing && !isSummary && editorFeatures.locale"
       #tabs
     >
       <ul
@@ -101,15 +119,27 @@ const target = computed(
         </li>
       </ul>
     </template>
-    <section v-if="!props.editing || isSummary || !localeOverridesSelected" :id="props.editing && !isSummary ? `step-default-panel-${props.index}` : undefined" :aria-labelledby="props.editing && !isSummary ? `step-default-tab-${props.index}` : undefined" :role="props.editing && !isSummary ? 'tabpanel' : undefined">
+    <section
+      v-if="!props.editing || isSummary || !editorFeatures.locale || !localeOverridesSelected"
+      :id="props.editing && !isSummary && editorFeatures.locale ? `step-default-panel-${props.index}` : undefined"
+      :aria-labelledby="props.editing && !isSummary && editorFeatures.locale ? `step-default-tab-${props.index}` : undefined"
+      :role="props.editing && !isSummary && editorFeatures.locale ? 'tabpanel' : undefined"
+    >
       <p class="mb-0 text-break">
         <span class="text-body-secondary">{{ target }} → </span>
         <span class="text-primary fw-bold">{{ props.effectiveValue }}</span>
-        <span :class="['badge', 'rounded-pill', 'bg-body-secondary', 'border', 'ms-2', 'text-body', { invisible: !props.hasLocaleOverride }]">{{ props.effectiveLocale }}</span>
         <span
-          v-if="props.variableName"
+          v-if="editorFeatures.locale"
+          :class="['badge', 'rounded-pill', 'bg-body-secondary', 'border', 'ms-2', 'text-body', { invisible: !props.hasLocaleOverride }]"
+        >{{ props.effectiveLocale }}</span>
+        <span
+          v-if="props.variableName && editorFeatures.variables"
           class="text-body-secondary"
         > ({{ t('editor.variable') }}: {{ props.variableName }})</span>
+        <HiddenFeatureWarning
+          v-if="hiddenFeatures.length > 0"
+          :features="hiddenFeatures"
+        />
       </p>
     </section>
     <section v-else :id="`step-locale-overrides-panel-${props.index}`" role="tabpanel" :aria-labelledby="`step-locale-overrides-tab-${props.index}`">

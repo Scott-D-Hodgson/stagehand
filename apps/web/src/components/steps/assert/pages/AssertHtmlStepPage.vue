@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { editorFeatures } from '../../../../modules/preferences/featurePreferenceService';
+import { findActiveLocaleValue } from '../../../../modules/preferences/hiddenLocaleService';
+import HiddenFeatureWarning from '../../../controls/HiddenFeatureWarning.vue';
 import { computed, ref, watch } from 'vue';
 import { useTranslation } from 'i18next-vue';
 import AssertionBehaviour from '../controls/AssertionBehaviour.vue';
@@ -6,6 +9,7 @@ import LocaleOverridesTab, { type LocaleOverrideItem } from '../controls/LocaleO
 import WaitReferences from '../../../waits/WaitReferences.vue';
 import StepTimeoutOverride from '../../StepTimeoutOverride.vue';
 import VariableReferencePicker from '../../../variables/controls/VariableReferencePicker.vue';
+import HiddenVariableValue from '../../../variables/controls/HiddenVariableValue.vue';
 import type { VariableDefinitionDraft } from '../../../../services/planDraftService';
 
 const props = defineProps<{ after: unknown[]; before: unknown[]; editing: boolean; expected: string | { var: string }; index: number; inheritedTimeout: number; name: string; overrides: LocaleOverrideItem[]; planLocale: string; role: string; soft: boolean; timeout: unknown; variables: Record<string, VariableDefinitionDraft> }>();
@@ -23,11 +27,27 @@ const emit = defineEmits<{
 }>();
 const { t } = useTranslation();
 const selectedTab = ref<'default' | 'locales' | 'overrides' | 'waits'>('default');
+watch(editorFeatures, (features) => {
+  if ((selectedTab.value === 'overrides' && !features.overrides) || (selectedTab.value === 'locales' && !features.locale)) {
+    selectedTab.value = 'default';
+  }
+});
 const role = ref(props.role);
 const name = ref(props.name);
 const expected = ref(typeof props.expected === 'string' ? props.expected : '');
 const variable = ref(typeof props.expected === 'string' ? '' : props.expected.var);
 const useVariable = ref(typeof props.expected !== 'string');
+
+/*
+Finds a hidden locale override that applies to the current plan.
+---
+Inputs: The plan locale, authored overrides, and visibility preference.
+---
+Output: The active hidden literal value, if any.
+*/
+const hiddenLocaleValue = computed(
+  () => !editorFeatures.value.locale && !useVariable.value ? findActiveLocaleValue(props.overrides, props.planLocale) : undefined
+);
 const roleWasBlurred = ref(false);
 const expectedWasBlurred = ref(false);
 
@@ -132,6 +152,7 @@ function applyDefault(): void {
         >{{ t('editor.defaultTab') }}</button>
       </li>
       <li
+        v-if="editorFeatures.overrides"
         class="nav-item"
         role="presentation"
       >
@@ -142,7 +163,7 @@ function applyDefault(): void {
         >{{ t('editor.overridesTab') }}</button>
       </li>
       <li
-        v-if="!useVariable"
+        v-if="editorFeatures.locale && (!useVariable)"
         class="nav-item"
         role="presentation"
       >
@@ -206,6 +227,7 @@ function applyDefault(): void {
               @change="updateLocator"
             />
             <div
+              v-if="editorFeatures.variables"
               class="form-check form-switch mt-3"
             >
               <input
@@ -221,12 +243,12 @@ function applyDefault(): void {
               >{{ t('editor.useVariable') }}</label>
             </div>
             <label
-              v-if="!useVariable"
+              v-if="!useVariable && hiddenLocaleValue === undefined"
               class="form-label mt-3"
               :for="`assert-html-expected-${props.index}`"
             >Expected HTML</label>
             <textarea
-              v-if="!useVariable"
+              v-if="!useVariable && hiddenLocaleValue === undefined"
               :id="`assert-html-expected-${props.index}`"
               v-model="expected"
               :class="['form-control', { 'is-invalid': expectedWasBlurred && expected.trim() === '' }]"
@@ -235,20 +257,30 @@ function applyDefault(): void {
               @blur="validateDefaultField('expected')"
               @input="updateExpected"
             ></textarea>
+            <span
+              v-if="(useVariable && !editorFeatures.variables) || hiddenLocaleValue !== undefined"
+              class="form-label mt-3 d-block"
+            >{{ t('editor.expectedHtml') }}</span>
             <VariableReferencePicker
-              v-else
+              v-if="useVariable"
               :id="`assert-html-variable-picker-${props.index}`"
               v-model="variable"
               :locale="props.planLocale"
               :variables="props.variables"
               @update:model-value="updateExpected"
             />
+            <p
+              v-if="hiddenLocaleValue !== undefined"
+              class="mt-3 mb-0 text-break"
+            >{{ hiddenLocaleValue }}<HiddenFeatureWarning
+              feature="locale"
+            /></p>
             <div
               v-if="expectedWasBlurred && !expectedValid"
               class="invalid-feedback d-block"
             >{{ t(useVariable ? 'editor.variableRequired' : 'editor.expectedHtmlRequired') }}</div>
             <button
-              class="btn btn-primary mt-3"
+              class="btn btn-primary mt-3 d-block"
               type="button"
               :disabled="role.trim() === '' || !expectedValid"
               @click="applyDefault"
@@ -270,7 +302,7 @@ function applyDefault(): void {
               @update:soft="emit('update:soft', $event)"
             />
             <button
-              class="btn btn-primary mt-3"
+              class="btn btn-primary mt-3 d-block"
               type="button"
               :disabled="typeof props.timeout === 'number' && (!Number.isInteger(props.timeout) || props.timeout < 1)"
               @click="emit('save')"
@@ -283,7 +315,22 @@ function applyDefault(): void {
           <dt>{{ t('editor.accessibleName') }}</dt>
           <dd><template v-if="props.name">{{ props.name }}</template><template v-else>&mdash;</template></dd>
           <dt>{{ t('editor.expectedHtml') }}</dt>
-          <dd class="mb-0 text-break">{{ typeof props.expected === 'string' ? props.expected : `${t('editor.variable')}: ${props.expected.var}` }}</dd>
+          <dd
+            class="mb-0 text-break"
+          >
+            <span
+              v-if="hiddenLocaleValue !== undefined"
+            >{{ hiddenLocaleValue }}<HiddenFeatureWarning
+              feature="locale"
+            /></span>
+            <HiddenVariableValue
+              v-else-if="!editorFeatures.variables && typeof props.expected !== 'string'"
+              :name="props.expected.var"
+            />
+            <template
+              v-else
+            >{{ typeof props.expected === 'string' ? props.expected : `${t('editor.variable')}: ${props.expected.var}` }}</template>
+          </dd>
         </dl>
         <template v-else-if="!props.editing && selectedTab === 'overrides'">
           <dl class="mb-0">

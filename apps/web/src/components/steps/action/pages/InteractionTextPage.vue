@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { editorFeatures } from '../../../../modules/preferences/featurePreferenceService';
 import { computed, ref, watch } from 'vue';
 import { useTranslation } from 'i18next-vue';
 import WaitReferences from '../../../waits/WaitReferences.vue';
@@ -6,6 +7,7 @@ import ScrollIntoViewOption from '../../ScrollIntoViewOption.vue';
 import StepTimeoutOverride from '../../StepTimeoutOverride.vue';
 import VariableDetails from '../../../variables/details/VariableDetails.vue';
 import VariableWatermark from '../../../variables/controls/VariableWatermark.vue';
+import HiddenVariableValue from '../../../variables/controls/HiddenVariableValue.vue';
 import type { VariableDefinitionDraft } from '../../../../services/planDraftService';
 
 const props = defineProps<{ after: unknown[]; before: unknown[]; editing: boolean; index: number; inheritedTimeout: number; kind: 'type' | 'fill' | 'selectOption' | 'navigate'; name: string; planLocale: string; protocol?: 'http://' | 'https://'; role: string; scrollIntoView: boolean; selectionMode?: 'value' | 'label'; text: string | { var: string }; timeout: unknown; variables: Record<string, VariableDefinitionDraft> }>();
@@ -22,6 +24,11 @@ const emit = defineEmits<{
 }>();
 const { t } = useTranslation();
 const selectedTab = ref<'default' | 'overrides' | 'waits'>('default');
+watch(editorFeatures, (features) => {
+  if ((selectedTab.value === 'overrides' && !features.overrides)) {
+    selectedTab.value = 'default';
+  }
+});
 const role = ref(props.role);
 const name = ref(props.name);
 const text = ref(typeof props.text === 'string' ? props.text : '');
@@ -198,6 +205,7 @@ function applyDefault(): void {
         >{{ t('editor.defaultTab') }}</button>
       </li>
       <li
+        v-if="editorFeatures.overrides"
         class="nav-item"
         role="presentation"
       >
@@ -306,6 +314,7 @@ function applyDefault(): void {
               </div>
             </fieldset>
             <div
+              v-if="editorFeatures.variables"
               class="form-check form-switch mt-3"
             >
               <input
@@ -335,7 +344,7 @@ function applyDefault(): void {
               @input="updateText"
             />
             <fieldset
-              v-else
+              v-else-if="editorFeatures.variables"
               class="mt-3"
             >
               <legend
@@ -400,12 +409,20 @@ function applyDefault(): void {
                 </div>
               </div>
             </fieldset>
+            <span
+              v-if="textSource === 'variable' && !editorFeatures.variables"
+              class="form-label mt-3 d-block"
+            >{{ t(props.kind === 'navigate' ? 'editor.navigateUrl' : props.kind === 'selectOption' && props.selectionMode === 'label' ? 'editor.label' : props.kind === 'type' ? 'editor.text' : 'editor.value') }}</span>
+            <HiddenVariableValue
+              v-if="textSource === 'variable' && !editorFeatures.variables"
+              :name="variable"
+            />
             <div
               v-if="textWasBlurred && !textValid"
               class="invalid-feedback d-block"
             >{{ textSource === 'text' ? t(props.kind === 'navigate' ? 'editor.navigateUrlInvalid' : props.kind === 'selectOption' && props.selectionMode === 'label' ? 'editor.labelRequired' : props.kind === 'type' ? 'editor.textRequired' : 'editor.valueRequired') : t('editor.variableRequired') }}</div>
             <button
-              class="btn btn-primary mt-3"
+              class="btn btn-primary mt-3 d-block"
               type="button"
               :disabled="(props.kind !== 'navigate' && role.trim() === '') || !textValid"
               @click="applyDefault"
@@ -428,7 +445,7 @@ function applyDefault(): void {
               @update:scroll-into-view="emit('update:scroll-into-view', $event)"
             />
             <button
-              class="btn btn-primary mt-3"
+              class="btn btn-primary mt-3 d-block"
               type="button"
               :disabled="typeof props.timeout === 'number' && (!Number.isInteger(props.timeout) || props.timeout < 1)"
               @click="emit('save')"
@@ -445,7 +462,17 @@ function applyDefault(): void {
             <dd><template v-if="props.name">{{ props.name }}</template><template v-else>&mdash;</template></dd>
           </template>
           <dt>{{ t(props.kind === 'navigate' ? 'editor.navigateUrl' : props.kind === 'selectOption' && props.selectionMode === 'label' ? 'editor.label' : props.kind === 'type' ? 'editor.text' : 'editor.value') }}</dt>
-          <dd class="mb-0 text-break">{{ props.kind === 'navigate' ? props.protocol : '' }}{{ typeof props.text === 'string' ? props.text : `${t('editor.variable')}: ${props.text.var}` }}</dd>
+          <dd
+            class="mb-0 text-break"
+          >{{ props.kind === 'navigate' ? props.protocol : '' }}
+            <HiddenVariableValue
+              v-if="!editorFeatures.variables && typeof props.text !== 'string'"
+              :name="props.text.var"
+            />
+            <template
+              v-else
+            >{{ typeof props.text === 'string' ? props.text : `${t('editor.variable')}: ${props.text.var}` }}</template>
+          </dd>
         </dl>
         <dl v-else-if="selectedTab === 'overrides'" class="mb-0">
           <dt>{{ t('editor.stepTimeout') }}</dt>

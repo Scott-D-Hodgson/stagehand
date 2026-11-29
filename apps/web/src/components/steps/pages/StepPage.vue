@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, toRaw, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, provide, ref, toRaw, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useTranslation } from 'i18next-vue';
 import { updateCaseAssertionSoft, updateCaseInteractionScrollIntoView, updateCaseStepTimeout, updateCaseStepWaitList, type AccessibilitySettingsDraft, type CaseDraft, type PlanBrowserSettingsDraft, type VariableDefinitionDraft } from '../../../services/planDraftService';
@@ -81,6 +81,7 @@ Output: The selected local step, when present.
 const selectedStep = computed(
   () => formSteps.value[stepIndex.value]
 );
+provide('stagehandHiddenVariableContext', computed(() => ({ locale: props.planLocale, planVariables: props.planVariables, caseDraft: selectedCase.value, step: selectedStep.value })));
 
 /*
 Determines the timeout inherited by the current step.

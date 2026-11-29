@@ -1,6 +1,6 @@
 # Stagehand web editor
 
-This workspace contains the local-first Stagehand Vue editor. [M8](../../Planning/Work%20Plan/M8-editor-foundation-and-document-state.md) established the Vite, Vue, TypeScript, localization, recovery, and conflict-handling foundation. [M9](../../Planning/Work%20Plan/M9-basic-plan-and-case-authoring.md) added controlled plan and case authoring: editable case references and documents, Navigate, Click, Type, Fill, Select option, Assert text, Assert HTML, and Assert value steps, initial expandable case-reference workspaces, and adjacent reordering. [M10](../../Planning/Work%20Plan/M10-local-import-and-export.md) completed the browser-safe portable ZIP codec, validated protected import, valid-only browser download, and the representative round-trip walkthrough. [M11](../../Planning/Work%20Plan/M11-configuration-and-localized-assertions.md) completed localized assertion values, supported plan/case browser configuration, plan/case/step timeout inheritance, generalized Before/After waits, local applied forms, and the route-oriented presentation. Further step authoring and execution remain later Phase 2 work.
+This workspace contains the local-first Stagehand Vue editor. [M8](../../Planning/Work%20Plan/M8-editor-foundation-and-document-state.md) established the Vite, Vue, TypeScript, localization, recovery, and conflict-handling foundation. [M9](../../Planning/Work%20Plan/M9-basic-plan-and-case-authoring.md) added controlled plan and case authoring: editable case references and documents, Navigate, Click, Type, Fill, Select option, Assert text, Assert HTML, and Assert value steps, initial expandable case-reference workspaces, and adjacent reordering. [M10](../../Planning/Work%20Plan/M10-local-import-and-export.md) completed the browser-safe portable ZIP codec, validated protected import, valid-only browser download, and the representative round-trip walkthrough. [M11](../../Planning/Work%20Plan/M11-configuration-and-localized-assertions.md) completed localized assertion values, supported plan/case browser configuration, plan/case/step timeout inheritance, generalized Before/After waits, local applied forms, and the route-oriented presentation. Shared-step and data-set authoring remain open in [M12](../../Planning/Work%20Plan/M12-variables-data-sets-and-shared-steps.md); the separate CLI can already execute supported plans.
 
 ## Commands
 
@@ -16,6 +16,9 @@ Run these commands from the repository root:
 - `npm run test:watch --workspace @stagehand/web` starts Vitest in watch mode.
 - `npm run build --workspace @stagehand/web` builds `@stagehand/plan-schema`,
   type-checks the editor, and creates the production bundle in `dist/`.
+- `npm run test:browser --workspace @stagehand/web` runs the feature-visibility
+  browser check after Playwright Chromium has been installed. It uses a modal
+  test double and does not verify the external Bootstrap CDN.
 - `npm run preview --workspace @stagehand/web` serves an existing production
   bundle for local inspection.
 
@@ -47,6 +50,18 @@ Cloudflare API tokens, registrar credentials, or other deployment secrets to
 this repository.
 
 ## Current foundation
+
+- The header's **Features** control lets an author show or hide Locale,
+  Variables, Browser, Overrides, and Accessibility controls. New preferences
+  default to the simpler interface and are stored in browser local storage
+  separately from plan data. Hiding a feature does not remove or change saved
+  settings. A saved plan locale remains in effect, and hidden variable values
+  use the applicable locale and scopes. Environment-backed values are only
+  known at execution. When all four plan-setting features are hidden, the
+  Plan settings section is omitted. Warning icons identify hidden settings in
+  use; their hover text names the features. A single warning opens a feature
+  prompt, while a combined warning lists the reasons and individual switches.
+  Choices in the combined warning take effect when its dialog closes.
 
 - Vue 3.5.44, Vite 8.3.6, and TypeScript 6.0.3 are pinned exactly.
 - The initial shell imports `validatePlan` through the public

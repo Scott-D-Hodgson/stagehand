@@ -4,6 +4,9 @@ import { useTranslation } from 'i18next-vue';
 import { resolveVariable, type VariableDefinition } from '@stagehand/plan-schema';
 import type { CaseDraft, VariableDefinitionDraft } from '../../../../services/planDraftService';
 import StepCard from '../../StepCard.vue';
+import { editorFeatures, type EditorFeature } from '../../../../modules/preferences/featurePreferenceService';
+import { findActiveLocaleValue } from '../../../../modules/preferences/hiddenLocaleService';
+import HiddenFeatureWarning from '../../../controls/HiddenFeatureWarning.vue';
 
 const props = defineProps<{ actionLabel: string; editing: boolean; hideTarget?: boolean; index: number; invalid: boolean; prefix?: string; selectionLabel?: string; step: unknown; stepCount: number; timeout: unknown }>();
 const emit = defineEmits<{ clone: []; edit: []; move: [direction: -1 | 1]; remove: []; 'update:timeout': [timeout: number | string] }>();
@@ -50,9 +53,25 @@ const preview = computed(
       return { value: t('editor.variableUnavailable', { name }), locale: '', name };
     }
     const definition = result.source === 'step' ? step.variables?.[name] : result.source === 'dataSet' ? caseData?.dataSets?.default?.[name] : result.source === 'case' ? caseData?.variables?.[name] : context.planVariables[name];
-    const locale = Object.keys(definition?.locales ?? {}).find((item) => item.toLowerCase() === context.locale.toLowerCase()) ?? '';
-    const value = typeof result.value === 'object' && result.value !== null ? `$${result.value.env}` : String(result.value);
+    const locale = findActiveLocaleValue(Object.keys(definition?.locales ?? {}).map((item) => ({ locale: item, value: item })), context.locale) ?? '';
+    const value = typeof result.value === 'object' && result.value !== null ? (editorFeatures.value.variables ? `$${result.value.env}` : t('editor.hiddenVariableUnknown')) : String(result.value);
     return { value, locale, name };
+  }
+);
+
+/*
+Collects the hidden features affecting this step summary.
+---
+Inputs: The resolved preview and feature preferences.
+---
+Output: Features to include in the consolidated warning.
+*/
+const hiddenFeatures = computed(
+  () => {
+    const features: EditorFeature[] = [];
+    if (preview.value.name && !editorFeatures.value.variables) features.push('variables');
+    if (preview.value.locale && !editorFeatures.value.locale) features.push('locale');
+    return features;
   }
 );
 </script>
@@ -79,10 +98,14 @@ const preview = computed(
     >{{ summary }} → {{ props.selectionLabel ? `${props.selectionLabel}: ` : '' }}</span><span
       class="text-primary fw-bold"
     >{{ props.prefix }}{{ preview.value }}</span><span
+      v-if="editorFeatures.locale"
       :class="['badge', 'rounded-pill', 'bg-body-secondary', 'border', 'ms-2', 'text-body', { invisible: !preview.locale }]"
     >{{ preview.locale }}</span><span
-      v-if="preview.name"
+      v-if="preview.name && editorFeatures.variables"
       class="text-body-secondary"
-    > ({{ t('editor.variable') }}: {{ preview.name }})</span></p>
+    > ({{ t('editor.variable') }}: {{ preview.name }})</span><HiddenFeatureWarning
+      v-if="hiddenFeatures.length > 0"
+      :features="hiddenFeatures"
+    /></p>
   </StepCard>
 </template>

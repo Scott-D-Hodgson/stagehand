@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { editorFeatures } from '../../../../modules/preferences/featurePreferenceService';
+import { findActiveLocaleValue } from '../../../../modules/preferences/hiddenLocaleService';
+import HiddenFeatureWarning from '../../../controls/HiddenFeatureWarning.vue';
 import { computed, ref, watch } from 'vue';
 import { useTranslation } from 'i18next-vue';
 import AssertionBehaviour from '../controls/AssertionBehaviour.vue';
@@ -6,6 +9,7 @@ import LocaleOverridesTab, { type LocaleOverrideItem } from '../controls/LocaleO
 import StepTimeoutOverride from '../../StepTimeoutOverride.vue';
 import WaitReferences from '../../../waits/WaitReferences.vue';
 import VariableReferencePicker from '../../../variables/controls/VariableReferencePicker.vue';
+import HiddenVariableValue from '../../../variables/controls/HiddenVariableValue.vue';
 import type { VariableDefinitionDraft } from '../../../../services/planDraftService';
 import { createAssociatedLabelDraft } from '../../../../services/associatedLabelService';
 
@@ -13,16 +17,43 @@ const props = defineProps<{ after: unknown[]; associatedLabel?: { default?: stri
 const emit = defineEmits<{ 'add:associated-label-override': []; 'add:override': []; 'edit:associated-label-override': [override: LocaleOverrideItem]; 'edit:override': [override: LocaleOverrideItem]; 'remove:associated-label-override': [override: LocaleOverrideItem]; 'remove:override': [override: LocaleOverrideItem]; 'update:after': [items: unknown[]]; 'update:associated-label': [expected: { default: string | { var: string }; locales?: Record<string, string> } | undefined]; 'update:before': [items: unknown[]]; 'update:expected': [expected: string | { var: string }]; 'update:locator': [locator: { name?: string; role: string }]; 'update:soft': [soft: boolean]; 'update:timeout': [timeout: number | string]; save: [] }>();
 const { t } = useTranslation();
 const selectedTab = ref<'associatedLabel' | 'default' | 'locales' | 'overrides' | 'waits'>('default');
+watch(editorFeatures, (features) => {
+  if ((selectedTab.value === 'overrides' && !features.overrides) || (selectedTab.value === 'locales' && !features.locale)) {
+    selectedTab.value = 'default';
+  }
+});
 const role = ref(props.role);
 const name = ref(props.name);
 const expected = ref(typeof props.expected === 'string' ? props.expected : '');
 const variable = ref(typeof props.expected === 'string' ? '' : props.expected.var);
 const useVariable = ref(typeof props.expected !== 'string');
+
+/*
+Finds a hidden locale override that applies to the current plan.
+---
+Inputs: The plan locale, authored overrides, and visibility preference.
+---
+Output: The active hidden literal value, if any.
+*/
+const hiddenLocaleValue = computed(
+  () => !editorFeatures.value.locale && !useVariable.value ? findActiveLocaleValue(props.overrides, props.planLocale) : undefined
+);
 const roleWasBlurred = ref(false);
 const expectedWasBlurred = ref(false);
 const associatedLabelExpected = ref(typeof props.associatedLabel?.default === 'string' ? props.associatedLabel.default : '');
 const associatedLabelVariable = ref(typeof props.associatedLabel?.default === 'object' ? props.associatedLabel.default.var : '');
 const associatedLabelUsesVariable = ref(typeof props.associatedLabel?.default === 'object');
+
+/*
+Finds a hidden associated-label override selected by the plan locale.
+---
+Inputs: The plan locale, label overrides, and visibility preference.
+---
+Output: The active hidden label value, if any.
+*/
+const hiddenLabelLocaleValue = computed(
+  () => !editorFeatures.value.locale && !associatedLabelUsesVariable.value ? findActiveLocaleValue(props.associatedLabelOverrides, props.planLocale) : undefined
+);
 const associatedLabelLocales = ref(props.associatedLabel?.locales);
 const associatedLabelWasBlurred = ref(false);
 const associatedLabelEnabled = ref(props.associatedLabel !== undefined);
@@ -183,6 +214,7 @@ function applyAssociatedLabel(enabled: boolean): void {
         >{{ t('editor.defaultTab') }}</button>
       </li>
       <li
+        v-if="editorFeatures.overrides"
         class="nav-item"
         role="presentation"
       >
@@ -193,7 +225,7 @@ function applyAssociatedLabel(enabled: boolean): void {
         >{{ t('editor.overridesTab') }}</button>
       </li>
       <li
-        v-if="!useVariable"
+        v-if="editorFeatures.locale && (!useVariable)"
         class="nav-item"
         role="presentation"
       >
@@ -267,6 +299,7 @@ function applyAssociatedLabel(enabled: boolean): void {
               @change="updateLocator"
             />
             <div
+              v-if="editorFeatures.variables"
               class="form-check form-switch mt-3"
             >
               <input
@@ -282,12 +315,12 @@ function applyAssociatedLabel(enabled: boolean): void {
               >{{ t('editor.useVariable') }}</label>
             </div>
             <label
-              v-if="!useVariable"
+              v-if="!useVariable && hiddenLocaleValue === undefined"
               class="form-label mt-3"
               :for="`assert-value-expected-${props.index}`"
             >Expected value</label>
             <input
-              v-if="!useVariable"
+              v-if="!useVariable && hiddenLocaleValue === undefined"
               :id="`assert-value-expected-${props.index}`"
               v-model="expected"
               :class="['form-control', { 'is-invalid': expectedWasBlurred && expected.trim() === '' }]"
@@ -295,20 +328,30 @@ function applyAssociatedLabel(enabled: boolean): void {
               @blur="validateDefaultField('expected')"
               @input="updateExpected"
             />
+            <span
+              v-if="(useVariable && !editorFeatures.variables) || hiddenLocaleValue !== undefined"
+              class="form-label mt-3 d-block"
+            >{{ t('editor.expectedValue') }}</span>
             <VariableReferencePicker
-              v-else
+              v-if="useVariable"
               :id="`assert-value-variable-picker-${props.index}`"
               v-model="variable"
               :locale="props.planLocale"
               :variables="props.variables"
               @update:model-value="updateExpected"
             />
+            <p
+              v-if="hiddenLocaleValue !== undefined"
+              class="mt-3 mb-0 text-break"
+            >{{ hiddenLocaleValue }}<HiddenFeatureWarning
+              feature="locale"
+            /></p>
             <div
               v-if="expectedWasBlurred && !expectedValid"
               class="invalid-feedback d-block"
             >{{ t(useVariable ? 'editor.variableRequired' : 'editor.expectedValueRequired') }}</div>
             <button
-              class="btn btn-primary mt-3"
+              class="btn btn-primary mt-3 d-block"
               type="button"
               :disabled="role.trim() === '' || !expectedValid"
               @click="applyDefault"
@@ -330,7 +373,7 @@ function applyAssociatedLabel(enabled: boolean): void {
               @update:soft="emit('update:soft', $event)"
             />
             <button
-              class="btn btn-primary mt-3"
+              class="btn btn-primary mt-3 d-block"
               type="button"
               :disabled="typeof props.timeout === 'number' && (!Number.isInteger(props.timeout) || props.timeout < 1)"
               @click="emit('save')"
@@ -357,6 +400,7 @@ function applyAssociatedLabel(enabled: boolean): void {
             v-if="associatedLabelEnabled"
           >
             <div
+              v-if="editorFeatures.variables"
               class="form-check form-switch mt-3"
             >
               <input
@@ -372,32 +416,42 @@ function applyAssociatedLabel(enabled: boolean): void {
               >{{ t('editor.useVariable') }}</label>
             </div>
             <label
-              v-if="!associatedLabelUsesVariable"
+              v-if="!associatedLabelUsesVariable && hiddenLabelLocaleValue === undefined"
               class="form-label mt-3"
               :for="`assert-value-associated-label-${props.index}`"
             >{{ t('editor.expectedLabel') }}</label>
             <input
-              v-if="!associatedLabelUsesVariable"
+              v-if="!associatedLabelUsesVariable && hiddenLabelLocaleValue === undefined"
               :id="`assert-value-associated-label-${props.index}`"
               v-model="associatedLabelExpected"
               :class="['form-control', { 'is-invalid': associatedLabelWasBlurred && !associatedLabelValid }]"
               @blur="associatedLabelWasBlurred = true"
               @input="updateAssociatedLabel"
             />
+            <span
+              v-if="(associatedLabelUsesVariable && !editorFeatures.variables) || hiddenLabelLocaleValue !== undefined"
+              class="form-label mt-3 d-block"
+            >{{ t('editor.expectedLabel') }}</span>
             <VariableReferencePicker
-              v-else
+              v-if="associatedLabelUsesVariable"
               :id="`assert-value-label-picker-${props.index}`"
               v-model="associatedLabelVariable"
               :locale="props.planLocale"
               :variables="props.variables"
               @update:model-value="updateAssociatedLabel"
             />
+            <p
+              v-if="hiddenLabelLocaleValue !== undefined"
+              class="mt-3 mb-0 text-break"
+            >{{ hiddenLabelLocaleValue }}<HiddenFeatureWarning
+              feature="locale"
+            /></p>
             <div
               v-if="associatedLabelWasBlurred && !associatedLabelValid"
               class="invalid-feedback d-block"
             >{{ t(associatedLabelUsesVariable ? 'editor.variableRequired' : 'editor.expectedLabelRequired') }}</div>
             <LocaleOverridesTab
-              v-if="!associatedLabelUsesVariable"
+              v-if="editorFeatures.locale && !associatedLabelUsesVariable"
               :editing="props.editing"
               :overrides="props.associatedLabelOverrides"
               @add="emit('add:associated-label-override')"
@@ -406,7 +460,7 @@ function applyAssociatedLabel(enabled: boolean): void {
             />
           </template>
           <button
-            class="btn btn-primary mt-3"
+            class="btn btn-primary mt-3 d-block"
             type="button"
             :disabled="!associatedLabelValid"
             @click="applyAssociatedLabel(associatedLabelEnabled)"
@@ -418,7 +472,22 @@ function applyAssociatedLabel(enabled: boolean): void {
           <dt>{{ t('editor.accessibleName') }}</dt>
           <dd><template v-if="props.name">{{ props.name }}</template><template v-else>&mdash;</template></dd>
           <dt>{{ t('editor.expectedValue') }}</dt>
-          <dd class="mb-0 text-break">{{ typeof props.expected === 'string' ? props.expected : `${t('editor.variable')}: ${props.expected.var}` }}</dd>
+          <dd
+            class="mb-0 text-break"
+          >
+            <span
+              v-if="hiddenLocaleValue !== undefined"
+            >{{ hiddenLocaleValue }}<HiddenFeatureWarning
+              feature="locale"
+            /></span>
+            <HiddenVariableValue
+              v-else-if="!editorFeatures.variables && typeof props.expected !== 'string'"
+              :name="props.expected.var"
+            />
+            <template
+              v-else
+            >{{ typeof props.expected === 'string' ? props.expected : `${t('editor.variable')}: ${props.expected.var}` }}</template>
+          </dd>
         </dl>
         <template v-else-if="!props.editing && selectedTab === 'overrides'">
           <dl class="mb-0">
@@ -432,9 +501,24 @@ function applyAssociatedLabel(enabled: boolean): void {
           <template v-else>
             <dl class="mb-3">
               <dt>{{ t('editor.expectedLabel') }}</dt>
-              <dd class="mb-0 text-break">{{ typeof props.associatedLabel.default === 'object' ? `${t('editor.variable')}: ${props.associatedLabel.default.var}` : props.associatedLabel.default }}</dd>
+              <dd
+                class="mb-0 text-break"
+              >
+                <span
+                  v-if="hiddenLabelLocaleValue !== undefined"
+                >{{ hiddenLabelLocaleValue }}<HiddenFeatureWarning
+                  feature="locale"
+                /></span>
+                <HiddenVariableValue
+                  v-else-if="!editorFeatures.variables && typeof props.associatedLabel.default === 'object'"
+                  :name="props.associatedLabel.default.var"
+                />
+                <template
+                  v-else
+                >{{ typeof props.associatedLabel.default === 'object' ? `${t('editor.variable')}: ${props.associatedLabel.default.var}` : props.associatedLabel.default }}</template>
+              </dd>
             </dl>
-            <LocaleOverridesTab v-if="typeof props.associatedLabel.default !== 'object'" :editing="false" :overrides="props.associatedLabelOverrides" />
+            <LocaleOverridesTab v-if="editorFeatures.locale && typeof props.associatedLabel.default !== 'object'" :editing="false" :overrides="props.associatedLabelOverrides" />
           </template>
         </template>
         <LocaleOverridesTab v-else-if="selectedTab === 'locales'" :editing="props.editing" :overrides="props.overrides" @add="emit('add:override')" @edit="emit('edit:override', $event)" @remove="emit('remove:override', $event)" />

@@ -1,4 +1,5 @@
 ﻿<script setup lang="ts">
+import { editorFeatures } from '../../../modules/preferences/featurePreferenceService';
 import { computed, ref, toRaw, watch } from 'vue';
 import { useTranslation } from 'i18next-vue';
 import { validateCase, type ValidationIssue } from '@stagehand/plan-schema';
@@ -57,6 +58,11 @@ const selectedCase = computed(
   () => props.caseDrafts[props.casePath]
 );
 const selectedDetailsCard = ref<'accessibility' | 'browser' | 'default' | 'overrides'>('default');
+watch(editorFeatures, (features) => {
+  if ((selectedDetailsCard.value === 'overrides' && !features.overrides) || (selectedDetailsCard.value === 'browser' && !features.browser) || (selectedDetailsCard.value === 'accessibility' && !features.accessibility)) {
+    selectedDetailsCard.value = 'default';
+  }
+});
 const browserSettingsWereBlurred = ref(false);
 const timeoutWasBlurred = ref(false);
 const formCaseId = ref('');
@@ -579,6 +585,7 @@ function formatBrowserSettingIssue(issue: ValidationIssue | undefined): string {
       >{{ t('editor.defaultTab') }}</button>
     </li>
     <li
+        v-if="editorFeatures.overrides"
       class="nav-item"
       role="presentation"
     >
@@ -592,6 +599,7 @@ function formatBrowserSettingIssue(issue: ValidationIssue | undefined): string {
       >{{ t('editor.overridesTab') }}</button>
     </li>
     <li
+        v-if="editorFeatures.browser"
       class="nav-item"
       role="presentation"
     >
@@ -605,6 +613,7 @@ function formatBrowserSettingIssue(issue: ValidationIssue | undefined): string {
       >{{ t('editor.browserTab') }}</button>
     </li>
     <li
+        v-if="editorFeatures.accessibility"
       class="nav-item"
       role="presentation"
     >

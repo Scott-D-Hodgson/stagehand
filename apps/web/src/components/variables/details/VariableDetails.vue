@@ -2,6 +2,9 @@
 import { computed } from 'vue';
 import { useTranslation } from 'i18next-vue';
 import type { VariableDefinitionDraft } from '../../../services/planDraftService';
+import { editorFeatures } from '../../../modules/preferences/featurePreferenceService';
+import { findActiveLocaleValue } from '../../../modules/preferences/hiddenLocaleService';
+import HiddenFeatureWarning from '../../controls/HiddenFeatureWarning.vue';
 
 const props = defineProps<{
   definition: VariableDefinitionDraft;
@@ -37,7 +40,7 @@ Output: Its literal default or the selected environment-variable name.
 */
 const defaultValue = computed(
   () => typeof props.definition.default === 'object'
-    ? `$${props.definition.default.env}`
+    ? (editorFeatures.value.variables ? `$${props.definition.default.env}` : t('editor.hiddenVariableUnknown'))
     : String(activeLocale.value === undefined ? props.definition.default : props.definition.locales?.[activeLocale.value])
 );
 
@@ -49,7 +52,7 @@ Inputs: The Plan locale and variable locale overrides.
 Output: The matching authored locale tag, if any.
 */
 const activeLocale = computed(
-  () => Object.keys(props.definition.locales ?? {}).find((locale) => locale.toLowerCase() === props.planLocale?.toLowerCase())
+  () => props.planLocale === undefined ? undefined : findActiveLocaleValue(Object.keys(props.definition.locales ?? {}).map((locale) => ({ locale, value: locale })), props.planLocale)
 );
 </script>
 
@@ -72,8 +75,14 @@ const activeLocale = computed(
     <dd
       class="mb-0"
     >{{ defaultValue }} <span
-      v-if="activeLocale"
+      v-if="activeLocale && editorFeatures.locale"
       class="badge rounded-pill text-bg-light"
-    >{{ activeLocale }}</span></dd>
+    >{{ activeLocale }}</span><HiddenFeatureWarning
+      v-if="activeLocale && !editorFeatures.locale"
+      feature="locale"
+    /><HiddenFeatureWarning
+      v-if="!editorFeatures.variables"
+      feature="variables"
+    /></dd>
   </dl>
 </template>
