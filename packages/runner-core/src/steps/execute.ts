@@ -12,7 +12,8 @@ import { executeClick } from "../actions/interactions/click.js";
 import { executeType } from "../actions/interactions/type.js";
 import { executeFill } from "../actions/interactions/fill.js";
 import { executeSelectOption } from "../actions/interactions/select-option.js";
-import { redactEvidence } from "@stagehand/result-model";
+import { redactEvidence, type ResultOutcome, type ResultStep } from "@stagehand/result-model";
+import { elapsedMilliseconds, startElapsedTimer } from "../execution/timing.js";
 import type { StepExecutionIdentity } from "./case.js";
 import type { ExecutableStep, SoftAssertionFailure } from "./types.js";
 
@@ -79,6 +80,7 @@ export async function executeCaseSteps(options: {
   afterStep: (stepIndex: number) => Promise<void>;
   stepIdentities?: readonly StepExecutionIdentity[];
   protectedValues?: readonly string[];
+  onStep?: (step: ResultStep) => void;
 }): Promise<SoftAssertionFailure[]> {
   const protectedValues = options.protectedValues ?? [];
   if (!Array.isArray(options.steps)) {
@@ -88,140 +90,165 @@ export async function executeCaseSteps(options: {
   for (const [stepIndex, step] of options.steps.entries()) {
     const identity = options.stepIdentities?.[stepIndex];
     const action = (step as { action?: unknown }).action;
+    const timer = startElapsedTimer();
+    const initialFailureCount = softFailures.length;
+    let outcome: ResultOutcome = "passed";
+    let hardAssertionFailed = false;
     try {
-      switch (step.action) {
-        case "navigate":
-          await executeWaitList(options.page, step.before ?? []);
-          await executeNavigation(options.page, `${step.protocol}${step.url}`, {
-            timeout: step.timeout ?? options.defaultTimeout,
-          });
-          await executeWaitList(options.page, step.after ?? []);
-          break;
-        case "click":
-          await executeWaitList(options.page, step.before ?? []);
-          await executeClick(options.page, step.locator, {
-            timeout: step.timeout ?? options.defaultTimeout,
-            scrollIntoView: step.scrollIntoView,
-          });
-          await executeWaitList(options.page, step.after ?? []);
-          break;
-        case "type":
-          await executeWaitList(options.page, step.before ?? []);
-          await executeType(options.page, step.locator, step.text, {
-            timeout: step.timeout ?? options.defaultTimeout,
-            scrollIntoView: step.scrollIntoView,
-          });
-          await executeWaitList(options.page, step.after ?? []);
-          break;
-        case "fill":
-          await executeWaitList(options.page, step.before ?? []);
-          await executeFill(options.page, step.locator, step.value, {
-            timeout: step.timeout ?? options.defaultTimeout,
-            scrollIntoView: step.scrollIntoView,
-          });
-          await executeWaitList(options.page, step.after ?? []);
-          break;
-        case "selectOption":
-          await executeWaitList(options.page, step.before ?? []);
-          await executeSelectOption(
-            options.page,
-            step.locator,
-            typeof step.value === "string"
-              ? { value: step.value }
-              : { label: step.label as string },
-            {
+      try {
+        switch (step.action) {
+          case "navigate":
+            await executeWaitList(options.page, step.before ?? []);
+            await executeNavigation(options.page, `${step.protocol}${step.url}`, {
+              timeout: step.timeout ?? options.defaultTimeout,
+            });
+            await executeWaitList(options.page, step.after ?? []);
+            break;
+          case "click":
+            await executeWaitList(options.page, step.before ?? []);
+            await executeClick(options.page, step.locator, {
               timeout: step.timeout ?? options.defaultTimeout,
               scrollIntoView: step.scrollIntoView,
-            },
-          );
-          await executeWaitList(options.page, step.after ?? []);
-          break;
-        case "assertText":
-        case "assertHtml":
-        case "assertValue": {
-          const timeout = step.timeout ?? options.defaultTimeout;
-          await executeWaitList(options.page, step.before ?? []);
-          const deadline = performance.now() + timeout;
+            });
+            await executeWaitList(options.page, step.after ?? []);
+            break;
+          case "type":
+            await executeWaitList(options.page, step.before ?? []);
+            await executeType(options.page, step.locator, step.text, {
+              timeout: step.timeout ?? options.defaultTimeout,
+              scrollIntoView: step.scrollIntoView,
+            });
+            await executeWaitList(options.page, step.after ?? []);
+            break;
+          case "fill":
+            await executeWaitList(options.page, step.before ?? []);
+            await executeFill(options.page, step.locator, step.value, {
+              timeout: step.timeout ?? options.defaultTimeout,
+              scrollIntoView: step.scrollIntoView,
+            });
+            await executeWaitList(options.page, step.after ?? []);
+            break;
+          case "selectOption":
+            await executeWaitList(options.page, step.before ?? []);
+            await executeSelectOption(
+              options.page,
+              step.locator,
+              typeof step.value === "string"
+                ? { value: step.value }
+                : { label: step.label as string },
+              {
+                timeout: step.timeout ?? options.defaultTimeout,
+                scrollIntoView: step.scrollIntoView,
+              },
+            );
+            await executeWaitList(options.page, step.after ?? []);
+            break;
+          case "assertText":
+          case "assertHtml":
+          case "assertValue": {
+            const timeout = step.timeout ?? options.defaultTimeout;
+            await executeWaitList(options.page, step.before ?? []);
+            const deadline = performance.now() + timeout;
+            try {
+              await executeStringAssertion({
+                page: options.page,
+                definition: step.locator,
+                expected: step.expected,
+                locale: options.locale,
+                timeout,
+                action: step.action,
+              });
+            } catch (error) {
+              if (
+                step.soft === true &&
+                (error instanceof StringAssertionMismatchError ||
+                  error instanceof LocatorResolutionError ||
+                  error instanceof errors.TimeoutError)
+              ) {
+                const expectedText = resolveExpectedValue(step.expected, options.locale);
+                softFailures.push(redactEvidence({
+                  caseId: options.caseId,
+                  stepIndex,
+                  action: step.action,
+                  ...(identity?.caseStepIndex === undefined ? {} : { caseStepIndex: identity.caseStepIndex }),
+                  ...(identity?.sharedStepId === undefined ? {} : { sharedStepId: identity.sharedStepId }),
+                  ...(identity?.sharedStepIndex === undefined ? {} : { sharedStepIndex: identity.sharedStepIndex }),
+                  expected: expectedText,
+                  ...(error instanceof StringAssertionMismatchError ? { actual: error.actual } : {}),
+                  message: error.message,
+                }, protectedValues));
+              } else {
+                throw error;
+              }
+            }
+            if (step.action === "assertValue" && step.associatedLabel !== undefined) {
+              const failure = await checkAssociatedLabel({
+                page: options.page,
+                definition: step.locator,
+                expected: step.associatedLabel,
+                locale: options.locale,
+                deadline,
+              });
+              if (failure) {
+                softFailures.push(redactEvidence({
+                  caseId: options.caseId,
+                  stepIndex,
+                  action: step.action,
+                  check: "associatedLabel",
+                  ...(identity?.caseStepIndex === undefined ? {} : { caseStepIndex: identity.caseStepIndex }),
+                  ...(identity?.sharedStepId === undefined ? {} : { sharedStepId: identity.sharedStepId }),
+                  ...(identity?.sharedStepIndex === undefined ? {} : { sharedStepIndex: identity.sharedStepIndex }),
+                  ...failure,
+                }, protectedValues));
+              }
+            }
+            await executeWaitList(options.page, step.after ?? []);
+            break;
+          }
+          default:
+            throw new TypeError(
+              `Action "${String((step as { action?: unknown }).action)}" is not supported by this step executor.`,
+            );
+        }
+      } catch (error) {
+        if (
+          (action === "assertText" || action === "assertHtml" || action === "assertValue") &&
+          (error instanceof StringAssertionMismatchError || error instanceof LocatorResolutionError || error instanceof errors.TimeoutError)
+        ) {
           try {
-            await executeStringAssertion({
-              page: options.page,
-              definition: step.locator,
-              expected: step.expected,
-              locale: options.locale,
-              timeout,
-              action: step.action,
-            });
-          } catch (error) {
-            if (
-              step.soft === true &&
-              (error instanceof StringAssertionMismatchError ||
-                error instanceof LocatorResolutionError ||
-                error instanceof errors.TimeoutError)
-            ) {
-              const expectedText = resolveExpectedValue(step.expected, options.locale);
-              softFailures.push(redactEvidence({
-                caseId: options.caseId,
-                stepIndex,
-                action: step.action,
-                ...(identity?.caseStepIndex === undefined ? {} : { caseStepIndex: identity.caseStepIndex }),
-                ...(identity?.sharedStepId === undefined ? {} : { sharedStepId: identity.sharedStepId }),
-                ...(identity?.sharedStepIndex === undefined ? {} : { sharedStepIndex: identity.sharedStepIndex }),
-                expected: expectedText,
-                ...(error instanceof StringAssertionMismatchError ? { actual: error.actual } : {}),
-                message: error.message,
-              }, protectedValues));
-            } else {
-              throw error;
-            }
+            await options.afterStep(stepIndex);
+          } catch (scanError) {
+            throw new StepExecutionError(options.caseId, stepIndex, String(action), redactCause(new AggregateError([error, scanError], "Assertion and accessibility scan failed."), protectedValues), identity);
           }
-          if (step.action === "assertValue" && step.associatedLabel !== undefined) {
-            const failure = await checkAssociatedLabel({
-              page: options.page,
-              definition: step.locator,
-              expected: step.associatedLabel,
-              locale: options.locale,
-              deadline,
-            });
-            if (failure) {
-              softFailures.push(redactEvidence({
-                caseId: options.caseId,
-                stepIndex,
-                action: step.action,
-                check: "associatedLabel",
-                ...(identity?.caseStepIndex === undefined ? {} : { caseStepIndex: identity.caseStepIndex }),
-                ...(identity?.sharedStepId === undefined ? {} : { sharedStepId: identity.sharedStepId }),
-                ...(identity?.sharedStepIndex === undefined ? {} : { sharedStepIndex: identity.sharedStepIndex }),
-                ...failure,
-              }, protectedValues));
-            }
-          }
-          await executeWaitList(options.page, step.after ?? []);
-          break;
         }
-        default:
-          throw new TypeError(
-            `Action "${String((step as { action?: unknown }).action)}" is not supported by this step executor.`,
-          );
+        const assertionFailure = (action === "assertText" || action === "assertHtml" || action === "assertValue")
+          && (error instanceof StringAssertionMismatchError || error instanceof LocatorResolutionError || error instanceof errors.TimeoutError);
+        throw new StepExecutionError(options.caseId, stepIndex, String(action), redactCause(error, protectedValues), identity, assertionFailure);
+      }
+      try {
+        await options.afterStep(stepIndex);
+      } catch (error) {
+        throw new StepExecutionError(options.caseId, stepIndex, String(action), redactCause(error, protectedValues), identity);
       }
     } catch (error) {
-      if (
-        (action === "assertText" || action === "assertHtml" || action === "assertValue") &&
-        (error instanceof StringAssertionMismatchError || error instanceof LocatorResolutionError || error instanceof errors.TimeoutError)
-      ) {
-        try {
-          await options.afterStep(stepIndex);
-        } catch (scanError) {
-          throw new StepExecutionError(options.caseId, stepIndex, String(action), redactCause(new AggregateError([error, scanError], "Assertion and accessibility scan failed."), protectedValues), identity);
-        }
+      hardAssertionFailed = error instanceof StepExecutionError && error.assertionFailure;
+      outcome = hardAssertionFailed ? "failed" : "error";
+      throw error;
+    } finally {
+      const failures = softFailures.slice(initialFailureCount);
+      if (outcome === "passed" && failures.length > 0) {
+        outcome = "failed";
       }
-      const assertionFailure = (action === "assertText" || action === "assertHtml" || action === "assertValue")
-        && (error instanceof StringAssertionMismatchError || error instanceof LocatorResolutionError || error instanceof errors.TimeoutError);
-      throw new StepExecutionError(options.caseId, stepIndex, String(action), redactCause(error, protectedValues), identity, assertionFailure);
-    }
-    try {
-      await options.afterStep(stepIndex);
-    } catch (error) {
-      throw new StepExecutionError(options.caseId, stepIndex, String(action), redactCause(error, protectedValues), identity);
+      options.onStep?.({
+        index: stepIndex,
+        outcome,
+        durationMs: elapsedMilliseconds(timer),
+        assertions: [
+          ...failures.map((failure) => ({ mode: "soft" as const, outcome: "failed" as const, message: failure.message })),
+          ...(hardAssertionFailed ? [{ mode: "hard" as const, outcome: "failed" as const, message: "A hard assertion failed." }] : []),
+        ],
+        diagnostics: [],
+      });
     }
   }
   return softFailures;

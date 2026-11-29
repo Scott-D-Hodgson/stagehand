@@ -8,6 +8,7 @@ This course teaches how Stagehand controls a browser session, executes validated
 - How locators, waits, actions, assertions, and step dispatch work together.
 - How variables, selected data sets, and shared steps are prepared before case-step dispatch.
 - How accessibility settings, scans, mapping, and collection remain separate responsibilities.
+- How the coordinator records started steps and adapts them into result documents.
 
 ## Do I need this course?
 
@@ -18,7 +19,7 @@ This course teaches how Stagehand controls a browser session, executes validated
 
 ## Current boundary
 
-Runner-core manages Playwright Chromium, isolated case sessions, the current action/assertion vocabulary, automatic eligible-step scans, finding mapping/collection, and case preparation with optional selected data sets, shared-step expansion, and an injected protected-value environment map before dispatch. Its browser-free helper can prepare a caller-supplied list of cases before startup. `executePlanRun` coordinates prepared cases sequentially and `createResultDocument` produces a checked in-memory result document. For protected `executeCase` calls, returned soft failures and retained automatic accessibility findings and scan history are redacted. Direct scans can also redact caller-supplied protected values. `process.env`, plan-file loading, result-file writing, and CLI integration remain future work. The owner reports that current development-container test execution passed. Actual Chromium/axe assessment tests remain deferred until Stagehand has a project-owned test site.
+Runner-core manages Playwright Chromium, isolated case sessions, the current action/assertion vocabulary, automatic eligible-step scans, finding mapping/collection, and case preparation with optional selected data sets, shared-step expansion, and an injected protected-value environment map before dispatch. Its browser-free helper can prepare a caller-supplied list of cases before startup. `executePlanRun` coordinates prepared cases sequentially and records started steps; `createResultDocument` produces a checked in-memory result document. For protected `executeCase` calls, returned soft failures and retained automatic accessibility findings and scan history are redacted. Direct scans can also redact caller-supplied protected values. The CLI supplies process-environment values and handles plan-file loading and optional result-file writing outside runner-core. A local Chromium CLI test exists; comprehensive real-browser axe assessment remains outstanding.
 
 ```mermaid
 flowchart LR

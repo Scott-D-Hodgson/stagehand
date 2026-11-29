@@ -1,4 +1,4 @@
-# AC-5 â€” Separation of Duties
+# AC-5 — Separation of Duties
 
 **Assessment status:** Shared responsibility; planned / not implemented or verified  
 **Source:** [ITSG-33 Annex 3A, AC-5](https://www.cyber.gc.ca/en/guidance/annex-3a-security-control-catalogue-itsg-33#a31ac5)
@@ -9,7 +9,7 @@ This is an original-language summary of the legacy ITSG-33 entry. The source is 
 
 The organisation identifies duties that must be separated, documents the separation, and configures system permissions to support it.
 
-### Organisation-defined parameters â€” suggestion for review
+### Organisation-defined parameters — suggestion for review
 
 | Parameter | Suggestion for review | Rationale |
 | --- | --- | --- |

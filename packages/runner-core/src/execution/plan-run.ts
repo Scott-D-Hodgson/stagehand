@@ -4,6 +4,7 @@ import type {
   ResultDiagnostic,
   ResultEffectiveSettings,
   ResultOutcome,
+  ResultStep,
 } from "@stagehand/result-model";
 import { StringAssertionMismatchError } from "../assertions.js";
 import { startBrowserRun } from "../browser/run.js";
@@ -39,6 +40,7 @@ export interface ExecutedCase {
   accessibilityFindings: readonly ResultAccessibilityFinding[];
   effectiveSettings: ResultEffectiveSettings;
   diagnostics: readonly ResultDiagnostic[];
+  steps?: readonly ResultStep[];
 }
 
 export interface PlanRunOutcome {
@@ -285,6 +287,7 @@ export async function executePlanRun(options: PlanRunOptions): Promise<PlanRunOu
       let caseTimer: ElapsedTimer | undefined;
       let activeDurationMs = 0;
       let softFailures: readonly SoftAssertionFailure[] = [];
+      const steps: ResultStep[] = [];
       let accessibilityFindings: readonly ResultAccessibilityFinding[] = [];
       let hardFailure = false;
       let caseOperationalError = false;
@@ -305,6 +308,7 @@ export async function executePlanRun(options: PlanRunOptions): Promise<PlanRunOu
                 preparedCase.steps,
                 preparedCase.stepIdentities,
                 preparedCase.protectedValues,
+                (step) => steps.push(step),
               );
             } finally {
               activeDurationMs = elapsedMilliseconds(activeTimer, options.clock);
@@ -329,6 +333,7 @@ export async function executePlanRun(options: PlanRunOptions): Promise<PlanRunOu
           }),
           durationMs: activeDurationMs,
           softFailures,
+          steps,
           accessibilityFindings,
           effectiveSettings: getEffectiveSettings(options, createdSession, preparedCase.settings?.accessibility),
           diagnostics: [],
@@ -359,6 +364,7 @@ export async function executePlanRun(options: PlanRunOptions): Promise<PlanRunOu
         }),
         durationMs: activeDurationMs,
         softFailures,
+        steps,
         accessibilityFindings,
         effectiveSettings: getEffectiveSettings(options, session, preparedCase.settings?.accessibility),
         diagnostics: [

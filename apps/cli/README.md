@@ -51,10 +51,15 @@ result creation or write failure exits with code `4`. Further command options
 and data-set selection are later slices. Production-target identification and
 production-specific acknowledgement remain deferred to [TE-019](../../Planning/Backlog/technical-enablers/te-019-production-target-identification-and-warning.md).
 
-The current result adapter records case outcomes, diagnostics, accessibility
-findings, and soft assertion failures; it does not yet provide a complete trace
-of every executed step. Treat result files as potentially sensitive and manage
-their access and retention appropriately.
+The result records each started step's zero-based position in the expanded
+execution order, outcome, and duration, including the step that stops execution.
+Step duration includes its waits and automatic accessibility assessment.
+Unstarted steps are absent; source-level shared-step identity is not yet part
+of the result format. A successful step can still have an accessibility
+finding that causes the case to fail under its configured policy. Case outcomes,
+diagnostics, accessibility findings, and
+soft assertion failures are also recorded. Treat result files as potentially
+sensitive and manage their access and retention appropriately.
 
 Run the focused checks and, after installing Chromium, the local-page browser
 check from the repository root:

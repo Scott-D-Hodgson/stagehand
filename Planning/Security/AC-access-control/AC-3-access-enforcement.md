@@ -1,4 +1,4 @@
-# AC-3 â€” Access Enforcement
+# AC-3 — Access Enforcement
 
 **Assessment status:** Shared responsibility; planned / not implemented or verified  
 **Source:** [ITSG-33 Annex 3A, AC-3](https://www.cyber.gc.ca/en/guidance/annex-3a-security-control-catalogue-itsg-33#a31ac3)
