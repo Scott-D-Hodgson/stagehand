@@ -77,18 +77,22 @@ creation of uniquely named empty groups, and a group page showing its step
 count and existing action names. Saved groups are retained when hidden, and
 valid group routes can be recovered. The development-container web suite
 passed 106 unit tests and the production build; three browser checks passed
-using a modal test double, including synthetic ZIP export. Editing group
-steps, adding Case references, rename/removal, and dependency protection remain
-open; the owner has not reported a full manual verification walkthrough.
+using a modal test double, including synthetic ZIP export. The following slice
+reuses the Step cards and pages to author and reorder group steps and their
+waits. The development-container web suite passed 107 unit tests and the
+production build; three browser tests passed using Bootstrap test doubles. One
+browser flow covers a Navigate step, its Before wait, card actions, and ZIP
+export. Adding Case references, group rename/removal, and dependency protection
+remain open; a full manual verification walkthrough remains outstanding.
 
 1. **Variables and protected references:** author plan-level variable
    definitions, their default localized literal values, and default
    environment-variable references. Make supported Step fields able to select
    those variables. Case- and Step-level variable-definition authoring follows
    in a later M12 slice.
-2. **Data sets:** author named data sets and the default selection.
-3. **Shared steps and dependency feedback:** author one-level shared groups and
+2. **Shared steps and dependency feedback:** author one-level shared groups and
    references, then present their validation and dependency feedback.
+3. **Data sets:** author named data sets and the default selection.
 4. **Integration evidence:** verify the completed M12 surface through recovery,
    portable ZIP export/import, and both interface languages.
 

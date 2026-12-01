@@ -14,3 +14,17 @@ export function createSharedSteps(plan: PlanDraft, id: string): PlanDraft | unde
   }
   return { ...plan, sharedSteps: { ...plan.sharedSteps, [name]: [] } };
 }
+
+/*
+Updates one existing shared-step group while preserving the rest of the plan.
+---
+Inputs: A plan, group identifier, and replacement steps.
+---
+Output: An updated plan, or undefined when the group is absent or nested reuse is attempted.
+*/
+export function updateSharedSteps(plan: PlanDraft, id: string, steps: unknown[]): PlanDraft | undefined {
+  if (!Object.hasOwn(plan.sharedSteps ?? {}, id) || steps.some((step) => typeof step === 'object' && step !== null && 'action' in step && step.action === 'sharedSteps')) {
+    return undefined;
+  }
+  return { ...plan, sharedSteps: { ...plan.sharedSteps, [id]: steps } };
+}

@@ -157,8 +157,19 @@ const breadcrumbs = computed<Array<{ label: string; to?: RouteLocationRaw }>>(
       return [];
     }
     const items: Array<{ label: string; to?: RouteLocationRaw }> = [{ label: editorDraft.value.plan.id, to: { name: 'plan' } }];
-    if (route.name === 'shared-steps') {
-      items.push({ label: String(route.params.sharedStepsId) });
+    if (route.name === 'shared-steps' || route.name === 'shared-step' || route.name === 'shared-wait') {
+      const sharedStepsId = String(route.params.sharedStepsId);
+      const stepIndex = Number(route.params.stepIndex);
+      const step = editorDraft.value.plan.sharedSteps?.[sharedStepsId]?.[stepIndex] as { action?: string } | undefined;
+      items.push({ label: sharedStepsId, to: { name: 'shared-steps', params: { sharedStepsId } } });
+      if (route.name !== 'shared-steps' && step !== undefined) {
+        const action = step.action?.replace(/([A-Z])/g, ' $1').replace(/^./, (letter) => letter.toUpperCase()) ?? 'Step';
+        items.push({ label: `${stepIndex + 1}. ${action}`, to: { name: 'shared-step', params: { sharedStepsId, stepIndex } } });
+      }
+      if (route.name === 'shared-wait') {
+        items.push({ label: route.params.position === 'before' ? t('editor.before') : t('editor.after') });
+        items.push({ label: `${Number(route.params.waitIndex) + 1}. ${t('editor.wait')}` });
+      }
       return items;
     }
     if (route.name === 'variable') {
@@ -306,6 +317,12 @@ function getRecoveredRouteLocation(draft: EditorBundleDraft): RouteLocationRaw {
   }
   if (target.name === 'shared-steps') {
     return { name: 'shared-steps', params: { sharedStepsId: target.sharedStepsId } };
+  }
+  if (target.name === 'shared-step') {
+    return { name: 'shared-step', params: { sharedStepsId: target.sharedStepsId, stepIndex: target.stepIndex } };
+  }
+  if (target.name === 'shared-wait') {
+    return { name: 'shared-wait', params: { sharedStepsId: target.sharedStepsId, stepIndex: target.stepIndex, position: target.position, waitIndex: target.waitIndex } };
   }
   if (target.name === 'case') {
     return { name: 'case', params: { cardIndex: target.cardIndex } };

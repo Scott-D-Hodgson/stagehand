@@ -25,6 +25,7 @@ const emit = defineEmits<{
 const { t } = useTranslation();
 const isStepPage = inject<ComputedRef<boolean>>('stagehandStepPage', computed(() => false));
 const caseIndex = inject<number>('stagehandCaseIndex');
+const sharedStepsId = inject<string | undefined>('stagehandSharedStepsId', undefined);
 
 /*
 Determines the visual icon for this step action.
@@ -63,7 +64,12 @@ const actionIcon = computed(
         class="position-relative z-1 d-flex align-items-center justify-content-between gap-3"
       >
         <RouterLink
-          v-if="caseIndex !== undefined"
+          v-if="sharedStepsId !== undefined"
+          :to="{ name: 'shared-step', params: { sharedStepsId, stepIndex: props.index } }"
+          class="text-decoration-none"
+        >{{ props.index + 1 }}. {{ props.actionLabel }}</RouterLink>
+        <RouterLink
+          v-else-if="caseIndex !== undefined"
           :to="{ name: 'step', params: { cardIndex: caseIndex, stepIndex: props.index } }"
           class="text-decoration-none"
         >{{ props.index + 1 }}. {{ props.actionLabel }}</RouterLink>

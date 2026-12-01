@@ -231,7 +231,7 @@ function applyWait(): void {
       class="d-flex justify-content-between mt-4"
     >
       <RouterLink
-        :to="{ name: 'step', params: { cardIndex: route.params.cardIndex, stepIndex: route.params.stepIndex } }"
+        :to="route.params.sharedStepsId ? { name: 'shared-step', params: { sharedStepsId: route.params.sharedStepsId, stepIndex: route.params.stepIndex } } : { name: 'step', params: { cardIndex: route.params.cardIndex, stepIndex: route.params.stepIndex } }"
         class="btn btn-outline-secondary"
       ><i class="fa-solid fa-arrow-turn-down-left" aria-hidden="true"></i> {{ t('editor.return') }}</RouterLink>
       <button

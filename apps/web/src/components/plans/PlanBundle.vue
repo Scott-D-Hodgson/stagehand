@@ -16,7 +16,7 @@ import NewPlanDialog from './dialogs/NewPlanDialog.vue';
 import IconOnlyButton from '../controls/IconOnlyButton.vue';
 import PlanPage from './pages/PlanPage.vue';
 import SharedStepsPage from '../sharedSteps/pages/SharedStepsPage.vue';
-import { createSharedSteps } from '../../services/sharedStepsService';
+import { createSharedSteps, updateSharedSteps } from '../../services/sharedStepsService';
 import BooleanVariablePage from '../variables/pages/BooleanVariablePage.vue';
 import EnvironmentVariablePage from '../variables/pages/EnvironmentVariablePage.vue';
 import NumberVariablePage from '../variables/pages/NumberVariablePage.vue';
@@ -94,6 +94,31 @@ function addSharedSteps(id: string): void {
     emit('update:plan', plan);
   }
 }
+
+/*
+Stores an edited shared-step list in the active plan.
+---
+Inputs: Replacement steps for the currently routed group.
+---
+Output: An updated plan for recovery and export.
+*/
+function changeSharedSteps(steps: unknown[]): void {
+  const plan = updateSharedSteps(props.plan, String(route.params.sharedStepsId), steps);
+  if (plan !== undefined) {
+    emit('update:plan', plan);
+  }
+}
+
+/*
+Adapts the active group to the reusable step editor's case-shaped input.
+---
+Inputs: The routed shared group in the current plan.
+---
+Output: A temporary editing context that is not stored as a case.
+*/
+const sharedStepDrafts = computed<Record<string, CaseDraft>>(
+  () => ({ shared: { version: 1, id: String(route.params.sharedStepsId), steps: props.plan.sharedSteps?.[String(route.params.sharedStepsId)] ?? [] } })
+);
 
 /*
 Determines the case index addressed by the current route.
@@ -734,7 +759,27 @@ function cancelConfirmation(): void {
   <SharedStepsPage
     v-else-if="route.name === 'shared-steps' && Object.hasOwn(plan.sharedSteps ?? {}, String(route.params.sharedStepsId))"
     :id="String(route.params.sharedStepsId)"
+    :editing="editing"
+    :locale="plan.defaults.locale"
     :steps="plan.sharedSteps![String(route.params.sharedStepsId)]!"
+    :variables="plan.variables ?? {}"
+    @update:steps="changeSharedSteps"
+  />
+  <StepPage
+    v-else-if="(route.name === 'shared-step' || route.name === 'shared-wait') && Object.hasOwn(plan.sharedSteps ?? {}, String(route.params.sharedStepsId))"
+    :key="route.fullPath"
+    :case-count="0"
+    :case-drafts="sharedStepDrafts"
+    :case-index="0"
+    case-path="shared"
+    :editing="editing"
+    :plan-accessibility="plan.defaults.accessibility"
+    :plan-browser="plan.defaults.browser"
+    :plan-locale="plan.defaults.locale"
+    :plan-timeout="plan.defaults.timeout"
+    :plan-variables="plan.variables ?? {}"
+    :shared-steps-id="String(route.params.sharedStepsId)"
+    @update:steps="(_path, steps) => changeSharedSteps(steps)"
   />
   <component
     v-else-if="route.name === 'variable' && selectedVariable !== undefined"
