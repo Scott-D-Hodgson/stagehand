@@ -347,7 +347,8 @@ test('adds and manages Case references to shared groups without modifying the de
   await page.getByRole('button', { name: 'Edit', exact: true }).last().evaluate((element) => element.click());
   await page.locator('#shared-reference-id').selectOption('logout');
   await page.getByRole('button', { name: 'Save', exact: true }).evaluate((element) => element.click());
-  await page.getByRole('link', { name: '1. Shared Steps', exact: true }).evaluate((element) => element.click());
+  const updatedReference = page.getByRole('article').filter({ has: page.getByText('logout', { exact: true }) });
+  await updatedReference.getByRole('link', { name: '1. Shared Steps', exact: true }).evaluate((element) => element.click());
   await page.waitForURL('**/plan/card/0/step/0');
   const preview = page.locator('section[aria-label="Case details"]');
   assert.equal(await preview.getByText('1. Click', { exact: true }).count(), 1);
