@@ -4,6 +4,7 @@ import { useTranslation } from 'i18next-vue';
 import type { PlanDraft } from '../../services/planDraftService';
 import IconOnlyButton from '../controls/IconOnlyButton.vue';
 import SharedStepsDialog from './dialogs/SharedStepsDialog.vue';
+import StepPattern from '../steps/StepPattern.vue';
 
 const props = defineProps<{ editing: boolean; plan: PlanDraft }>();
 const emit = defineEmits<{ create: [id: string] }>();
@@ -48,15 +49,18 @@ const groups = computed(
         class="col"
         :key="id"
       >
-        <article class="card shadow-sm h-100 bg-body-tertiary">
+        <article class="card shadow-sm h-100 bg-body-tertiary overflow-hidden">
           <div class="card-body position-relative">
-            <h3 class="h5">
+            <StepPattern
+              :steps="steps"
+            />
+            <h3 class="h5 position-relative z-1">
               <RouterLink
                 class="stretched-link text-decoration-none"
                 :to="{ name: 'shared-steps', params: { sharedStepsId: id } }"
               >{{ id }}</RouterLink>
             </h3>
-            <p class="mb-0 text-body-secondary">{{ t('editor.sharedStepsCount', { count: steps.length }) }}</p>
+            <p class="position-relative z-1 mb-0 text-body-secondary">{{ t('editor.sharedStepsCount', { count: steps.length }) }}</p>
           </div>
         </article>
       </div>

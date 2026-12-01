@@ -82,8 +82,14 @@ reuses the Step cards and pages to author and reorder group steps and their
 waits. The development-container web suite passed 107 unit tests and the
 production build; three browser tests passed using Bootstrap test doubles. One
 browser flow covers a Navigate step, its Before wait, card actions, and ZIP
-export. Adding Case references, group rename/removal, and dependency protection
-remain open; a full manual verification walkthrough remains outstanding.
+export. Case steps can now reference an existing shared group, preview its
+steps read-only, and report a missing group. Case and Shared Steps cards use
+decorative action-icon patterns, with an empty-set pattern for empty lists. The
+development-container web suite passed 108 unit tests, five browser tests, and
+the production build; focused browser checks and a build also passed after the
+preview and watermark adjustments. Browser checks use Bootstrap test doubles.
+Group rename/removal and dependency protection remain open; a full manual
+verification walkthrough remains outstanding.
 
 1. **Variables and protected references:** author plan-level variable
    definitions, their default localized literal values, and default

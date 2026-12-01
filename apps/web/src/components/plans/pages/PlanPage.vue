@@ -76,6 +76,7 @@ const emit = defineEmits<{
     :plan-browser="props.plan.defaults.browser"
     :plan-locale="props.plan.defaults.locale"
     :plan-variables="props.plan.variables"
+    :shared-groups="props.plan.sharedSteps"
     :plan-timeout="props.plan.defaults.timeout"
     :selected-path="props.selectedCasePath"
     @add="emit('add', $event)"
