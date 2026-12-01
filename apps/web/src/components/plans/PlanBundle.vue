@@ -803,6 +803,7 @@ function cancelConfirmation(): void {
     :plan-browser="plan.defaults.browser"
     :plan-locale="plan.defaults.locale"
     :plan-variables="plan.variables ?? {}"
+    :shared-groups="plan.sharedSteps ?? {}"
     :plan-timeout="plan.defaults.timeout"
     @move="moveReference"
     @remove="requestReferenceRemoval"
@@ -826,6 +827,7 @@ function cancelConfirmation(): void {
     :plan-browser="plan.defaults.browser"
     :plan-locale="plan.defaults.locale"
     :plan-variables="plan.variables ?? {}"
+    :shared-groups="plan.sharedSteps ?? {}"
     :plan-timeout="plan.defaults.timeout"
     @update:steps="changeCaseSteps"
   />

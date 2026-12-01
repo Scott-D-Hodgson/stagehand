@@ -27,6 +27,9 @@ import FillStepDetails from './action/details/FillStepDetails.vue';
 import NavigateStepDetails from './action/details/NavigateStepDetails.vue';
 import SelectOptionStepDetails from './action/details/SelectOptionStepDetails.vue';
 import TypeStepDetails from './action/details/TypeStepDetails.vue';
+import SharedStepsReferenceDialog from '../sharedSteps/dialogs/SharedStepsReferenceDialog.vue';
+import SharedStepsReferenceDetails from '../sharedSteps/details/SharedStepsReferenceDetails.vue';
+import { isMissingSharedReference } from '../../services/sharedReferenceService';
 
 interface LocaleOverride {
   locale: string;
@@ -41,6 +44,8 @@ const props = defineProps<{
   planVariables?: Record<string, VariableDefinitionDraft>;
   selectedPath: string;
   sharedStepsId?: string;
+  sharedGroups?: Record<string, unknown[]>;
+  preview?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -71,7 +76,10 @@ Inputs: The selected case draft.
 Output: Ordered indexes of invalid steps.
 */
 const invalidStepIndexes = computed(
-  () => selectedCase.value === undefined ? [] : getInvalidCaseStepIndexes(selectedCase.value)
+  () => selectedCase.value === undefined ? [] : [...new Set([
+    ...getInvalidCaseStepIndexes(selectedCase.value),
+    ...selectedCase.value.steps.flatMap((step, index) => isMissingSharedReference(step, props.sharedGroups) ? [index] : []),
+  ])]
 );
 
 /*
@@ -86,7 +94,7 @@ const displayedSteps = computed(
     if (selectedCase.value === undefined) {
       return [];
     }
-    if (route.name !== 'step') {
+    if (props.preview || route.name !== 'step') {
       return selectedCase.value.steps.map((step, index) => ({ index, step }));
     }
     const index = Number(route.params.stepIndex);
@@ -94,9 +102,9 @@ const displayedSteps = computed(
     return step === undefined ? [] : [{ index, step }];
   }
 );
-provide('stagehandStepSummary', computed(() => route.name === 'case' || route.name === 'shared-steps'));
-provide('stagehandStepPage', computed(() => route.name === 'step'));
-provide('stagehandCaseIndex', props.sharedStepsId === undefined ? props.caseIndex : undefined);
+provide('stagehandStepSummary', computed(() => props.preview || route.name === 'case' || route.name === 'shared-steps'));
+provide('stagehandStepPage', computed(() => !props.preview && route.name === 'step'));
+provide('stagehandCaseIndex', props.preview || props.sharedStepsId !== undefined ? undefined : props.caseIndex);
 provide('stagehandSharedStepsId', props.sharedStepsId);
 provide('stagehandVariableContext', computed(() => ({ locale: props.planLocale, planVariables: props.planVariables ?? {}, caseDraft: selectedCase.value })));
 const editingStepIndex = ref<number | undefined>();
@@ -113,6 +121,8 @@ const fillDialogOpen = ref(false);
 const selectOptionDialogOpen = ref(false);
 const typeDialogOpen = ref(false);
 const stepChooserOpen = ref(false);
+const sharedReferenceDialogOpen = ref(false);
+const editingSharedReferenceIndex = ref<number>();
 const clickRole = ref('');
 const clickName = ref('');
 const editingClickIndex = ref<number | undefined>();
@@ -406,8 +416,15 @@ Inputs: The action selected in the step chooser.
 ---
 Output: A visible dialog with fields reset for a new step.
 */
-function chooseStep(action: 'assertHtml' | 'assertText' | 'assertValue' | 'click' | 'fill' | 'navigate' | 'selectOption' | 'type'): void {
+function chooseStep(action: 'assertHtml' | 'assertText' | 'assertValue' | 'click' | 'fill' | 'navigate' | 'selectOption' | 'sharedSteps' | 'type'): void {
   stepChooserOpen.value = false;
+  if (action === 'sharedSteps') {
+    if (props.sharedStepsId === undefined && editorFeatures.value.sharedSteps) {
+      editingSharedReferenceIndex.value = undefined;
+      sharedReferenceDialogOpen.value = true;
+    }
+    return;
+  }
   if (action === 'assertValue') {
     addAssertValueStep();
     return;
@@ -1219,6 +1236,9 @@ Output: The action label shown in the step card header.
 */
 function getStepActionLabel(step: unknown): string {
   const action = getStepAction(step);
+  if (action === 'sharedSteps') {
+    return t('editor.sharedSteps');
+  }
   if (action === 'assertValue') {
     return t('editor.assertValue');
   }
@@ -1268,6 +1288,15 @@ Inputs: A step index and raw step value.
 Output: A visible editor with current step values.
 */
 function editStep(index: number, step: unknown): void {
+  if ((step as { action?: string }).action === 'sharedSteps') {
+    if (!editorFeatures.value.sharedSteps) {
+      void router.push({ name: 'step', params: { cardIndex: props.caseIndex, stepIndex: index } });
+      return;
+    }
+    editingSharedReferenceIndex.value = index;
+    sharedReferenceDialogOpen.value = true;
+    return;
+  }
   const localizedStep = (typeof step === 'object' && step !== null ? step : {}) as { expected?: { locales?: Record<string, unknown> }; associatedLabel?: { locales?: Record<string, unknown> } };
   const hasHiddenLocales = !editorFeatures.value.locale && (Object.keys(localizedStep.expected?.locales ?? {}).length > 0 || Object.keys(localizedStep.associatedLabel?.locales ?? {}).length > 0);
   if ((!editorFeatures.value.variables && containsVariableReference(step)) || hasHiddenLocales) {
@@ -1474,6 +1503,7 @@ Output: The component that renders that step's card.
 */
 function getStepDetailComponent(step: unknown) {
   const action = getStepAction(step);
+  if (action === 'sharedSteps') return SharedStepsReferenceDetails;
   if (action === 'click') return ClickStepDetails;
   if (action === 'type') return TypeStepDetails;
   if (action === 'fill') return FillStepDetails;
@@ -1482,6 +1512,26 @@ function getStepDetailComponent(step: unknown) {
   if (action === 'assertHtml') return AssertHtmlStepDetails;
   if (action === 'assertValue') return AssertValueStepDetails;
   return NavigateStepDetails;
+}
+
+/*
+Adds or replaces a Case reference to an existing shared-step group.
+---
+Inputs: The selected group identifier and optional edited step index.
+---
+Output: An updated Case step list without changing the group definition.
+*/
+function saveSharedReference(id: string): void {
+  sharedReferenceDialogOpen.value = false;
+  if (selectedCase.value === undefined || props.sharedStepsId !== undefined || !Object.hasOwn(props.sharedGroups ?? {}, id)) {
+    return;
+  }
+  const reference = { action: 'sharedSteps', id };
+  const steps = editingSharedReferenceIndex.value === undefined
+    ? [...selectedCase.value.steps, reference]
+    : selectedCase.value.steps.map((step, index) => index === editingSharedReferenceIndex.value ? reference : step);
+  emit('update:steps', props.selectedPath, steps);
+  editingSharedReferenceIndex.value = undefined;
 }
 
 /*
@@ -1524,6 +1574,9 @@ Inputs: The selected step index and its click event.
 Output: Navigation to the matching step route.
 */
 function openStep(index: number, event: MouseEvent): void {
+  if (props.preview) {
+    return;
+  }
   if ((event.target as HTMLElement).closest('button, input, select, textarea, a')) {
     return;
   }
@@ -1588,6 +1641,7 @@ function openStep(index: number, event: MouseEvent): void {
             :locale-overrides="getLocaleOverrideItems(item.step)"
             :variable-name="getExpectedVariableName(item.step)"
             :step="item.step"
+            :shared-groups="props.sharedGroups"
             :step-count="selectedCase.steps.length"
             :timeout="typeof item.step === 'object' && item.step !== null ? (item.step as { timeout?: unknown }).timeout : undefined"
             @add-locale-override="addLocaleOverride(item.index)"
@@ -1767,8 +1821,16 @@ function openStep(index: number, event: MouseEvent): void {
     />
     <StepChooserDialog
       v-if="stepChooserOpen"
+      :allow-shared-steps="props.sharedStepsId === undefined && editorFeatures.sharedSteps"
       @choose="chooseStep"
       @close="stepChooserOpen = false"
+    />
+    <SharedStepsReferenceDialog
+      v-if="sharedReferenceDialogOpen"
+      :groups="props.sharedGroups ?? {}"
+      :selected="editingSharedReferenceIndex === undefined ? undefined : (selectedCase.steps[editingSharedReferenceIndex] as { id?: string })?.id"
+      @close="sharedReferenceDialogOpen = false"
+      @save="saveSharedReference"
     />
     <ConfirmationModal
       v-if="pendingStepClone !== undefined && selectedCase?.steps[pendingStepClone] !== undefined"

@@ -295,4 +295,160 @@ test('authors and opens an empty shared-step group without replacing existing gr
   assert.deepEqual(JSON.parse(strFromU8(exported['plan.json'])).sharedSteps, { ...plan.sharedSteps, 'sign-in': [{ action: 'navigate', protocol: 'https://', url: 'example.org', before: [{ delay: 1 }] }] });
 });
 
+test('adds and manages Case references to shared groups without modifying the definitions', async (t) => {
+  const server = await createServer({ configFile: 'vite.config.ts', server: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' });
+  await server.listen();
+  t.after(async () => server.close());
+  const browser = await chromium.launch({ headless: true });
+  t.after(async () => browser.close());
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.route('**/*', async (route) => {
+    if (new URL(route.request().url()).hostname === '127.0.0.1') {
+      await route.continue();
+    } else {
+      await route.abort();
+    }
+  });
+  await page.addInitScript(() => {
+    localStorage.setItem('stagehand.editor-features', JSON.stringify({ sharedSteps: true }));
+    window.bootstrap = { Modal: class {
+      constructor(element) { this.element = element; }
+      show() { this.element.removeAttribute('aria-hidden'); this.element.style.display = 'block'; this.element.dispatchEvent(new Event('shown.bs.modal')); }
+      hide() { this.element.setAttribute('aria-hidden', 'true'); this.element.style.display = 'none'; this.element.dispatchEvent(new Event('hidden.bs.modal')); }
+      dispose() {}
+    }, Toast: class { show() {} hide() {} dispose() {} } };
+  });
+  await page.goto(server.resolvedUrls.local[0], { waitUntil: 'domcontentloaded' });
+  const plan = { version: 1, id: 'synthetic', defaults: { locale: 'en-CA' }, variables: { message: { default: 'plan value' } }, sharedSteps: { empty: [], login: [{ action: 'navigate', protocol: 'https://', url: 'example.com' }, { action: 'type', locator: { role: 'textbox' }, text: { var: 'message' } }], logout: [{ action: 'click', locator: { role: 'button', name: 'Sign out' } }] }, cases: [{ path: 'cases/example.json' }] };
+  const caseDraft = { version: 1, id: 'example', variables: { message: { default: 'case value' } }, steps: [] };
+  const archive = zipSync({ 'plan.json': strToU8(JSON.stringify(plan)), 'cases/example.json': strToU8(JSON.stringify(caseDraft)) });
+  await page.locator('input[type="file"]').first().setInputFiles({ name: 'synthetic.zip', mimeType: 'application/zip', buffer: Buffer.from(archive) });
+  await page.waitForURL('**/plan');
+  const loginCard = page.locator('article').filter({ has: page.getByRole('link', { name: 'login', exact: true }) });
+  const logoutCard = page.locator('article').filter({ has: page.getByRole('link', { name: 'logout', exact: true }) });
+  const emptyCard = page.locator('article').filter({ has: page.getByRole('link', { name: 'empty', exact: true }) });
+  const caseCard = page.locator('article').filter({ has: page.getByRole('link', { name: '1. example', exact: true }) });
+  assert.equal(await emptyCard.locator('.step-pattern i.fa-empty-set').count(), 12);
+  assert.equal(await caseCard.locator('.step-pattern i.fa-empty-set').count(), 12);
+  assert.equal(await loginCard.locator('.step-pattern i').count(), 12);
+  assert.equal(await loginCard.locator('.step-pattern i.fa-location-arrow').count(), 6);
+  assert.equal(await loginCard.locator('.step-pattern i.fa-keyboard').count(), 6);
+  assert.equal(await logoutCard.locator('.step-pattern i.fa-arrow-pointer').count(), 12);
+  await page.getByRole('link', { name: '1. example' }).first().evaluate((element) => element.click());
+  await page.waitForURL('**/plan/card/0');
+  await page.locator('#case-references-heading').locator('..').getByRole('button', { name: 'Add' }).evaluate((element) => element.click());
+  await page.getByRole('button', { name: 'Shared Steps', exact: true }).evaluate((element) => element.click());
+  assert.equal(await page.getByRole('button', { name: 'Save', exact: true }).isDisabled(), true);
+  await page.locator('#shared-reference-id').selectOption('login');
+  await page.getByRole('button', { name: 'Save', exact: true }).evaluate((element) => element.click());
+  await page.getByRole('link', { name: '1. Shared Steps', exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Edit', exact: true }).last().evaluate((element) => element.click());
+  await page.locator('#shared-reference-id').selectOption('logout');
+  await page.getByRole('button', { name: 'Save', exact: true }).evaluate((element) => element.click());
+  const updatedReference = page.getByRole('article').filter({ has: page.getByText('logout', { exact: true }) });
+  await updatedReference.getByRole('link', { name: '1. Shared Steps', exact: true }).evaluate((element) => element.click());
+  await page.waitForURL('**/plan/card/0/step/0');
+  const preview = page.locator('section[aria-label="Case details"]');
+  assert.equal(await preview.getByText('1. Click', { exact: true }).count(), 1);
+  assert.equal(await preview.getByRole('button', { name: 'Edit', exact: true }).count(), 0);
+  assert.equal(await preview.getByRole('link', { name: '1. Click', exact: true }).count(), 0);
+  await page.locator('#shared-reference-page-id').selectOption('login');
+  assert.equal(await preview.getByText('1. Navigate', { exact: true }).count(), 1);
+  assert.equal(await preview.getByText('case value', { exact: true }).count(), 1);
+  await page.getByRole('button', { name: 'Apply', exact: true }).evaluate((element) => element.click());
+  await page.waitForFunction(() => document.body.textContent?.includes('Changes applied'));
+  await page.getByRole('link', { name: 'Return', exact: true }).evaluate((element) => element.click());
+  await page.waitForURL('**/plan/card/0');
+  await page.getByRole('link', { name: '1. Shared Steps', exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Clone', exact: true }).evaluate((element) => element.click());
+  await page.getByRole('button', { name: 'Yes', exact: true }).evaluate((element) => element.click());
+  await page.getByRole('link', { name: '2. Shared Steps', exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Promote', exact: true }).evaluate((element) => element.click());
+  await page.getByRole('button', { name: 'Remove', exact: true }).last().evaluate((element) => element.click());
+  await page.getByRole('button', { name: 'Remove', exact: true }).last().evaluate((element) => element.click());
+  await page.getByRole('link', { name: '2. Shared Steps', exact: true }).waitFor({ state: 'detached' });
+  await page.getByRole('button', { name: 'Features', exact: true }).evaluate((element) => element.click());
+  await page.locator('#feature-sharedSteps').evaluate((element) => element.click());
+  await page.locator('#features-heading').locator('..').locator('button').evaluate((element) => element.click());
+  await page.getByRole('button', { name: 'Feature: Shared Steps' }).evaluate((element) => element.click());
+  await page.getByRole('button', { name: 'Enabled', exact: true }).evaluate((element) => element.click());
+  await page.getByRole('button', { name: 'Export', exact: true }).evaluate((element) => element.click());
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download', exact: true }).evaluate((element) => element.click());
+  const stream = await (await downloadPromise).createReadStream();
+  const chunks = [];
+  for await (const chunk of stream) { chunks.push(chunk); }
+  const exported = unzipSync(Buffer.concat(chunks));
+  assert.deepEqual(JSON.parse(strFromU8(exported['plan.json'])).sharedSteps, plan.sharedSteps);
+  assert.deepEqual(JSON.parse(strFromU8(exported['cases/example.json'])).steps, [{ action: 'sharedSteps', id: 'login' }]);
+  await page.getByRole('link', { name: 'synthetic', exact: true }).first().evaluate((element) => element.click());
+  await page.waitForURL('**/plan');
+  await page.getByRole('link', { name: 'login', exact: true }).evaluate((element) => element.click());
+  await page.waitForURL('**/plan/shared-steps/login');
+  await page.locator('#case-references-heading').locator('..').getByRole('button', { name: 'Add' }).evaluate((element) => element.click());
+  assert.equal(await page.getByRole('button', { name: 'Shared Steps', exact: true }).count(), 0);
+  assert.deepEqual(errors, []);
+});
+
+test('identifies and repairs a missing shared group in a recovered draft', async (t) => {
+  const server = await createServer({ configFile: 'vite.config.ts', server: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' });
+  await server.listen();
+  t.after(async () => server.close());
+  const browser = await chromium.launch({ headless: true });
+  t.after(async () => browser.close());
+  const page = await browser.newPage();
+  await page.route('**/*', async (route) => {
+    if (new URL(route.request().url()).hostname === '127.0.0.1') {
+      await route.continue();
+    } else {
+      await route.abort();
+    }
+  });
+  await page.addInitScript(() => {
+    localStorage.setItem('stagehand.editor-features', JSON.stringify({ sharedSteps: true }));
+    window.bootstrap = { Modal: class {
+      constructor(element) { this.element = element; }
+      show() { this.element.removeAttribute('aria-hidden'); this.element.style.display = 'block'; this.element.dispatchEvent(new Event('shown.bs.modal')); }
+      hide() { this.element.setAttribute('aria-hidden', 'true'); this.element.style.display = 'none'; this.element.dispatchEvent(new Event('hidden.bs.modal')); }
+      dispose() {}
+    }, Toast: class { show() {} hide() {} dispose() {} } };
+  });
+  await page.goto(server.resolvedUrls.local[0], { waitUntil: 'domcontentloaded' });
+  await page.evaluate(async () => {
+    const database = await new Promise((resolve, reject) => {
+      const request = indexedDB.open('stagehand-editor-recovery', 1);
+      request.onupgradeneeded = () => request.result.createObjectStore('drafts', { keyPath: 'key' });
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise((resolve, reject) => {
+      const transaction = database.transaction('drafts', 'readwrite');
+      transaction.objectStore('drafts').put({
+        key: 'active-plan', formatVersion: 1, revision: 1, savedAt: '2026-01-01T00:00:00.000Z',
+        draft: {
+          plan: { version: 1, id: 'synthetic', defaults: { locale: 'en-CA' }, sharedSteps: { login: [] }, cases: [{ path: 'cases/example.json' }] },
+          cases: { 'cases/example.json': { version: 1, id: 'example', steps: [{ action: 'sharedSteps', id: 'missing' }] } },
+        },
+      });
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+    });
+    database.close();
+  });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Yes', exact: true }).evaluate((element) => element.click());
+  await page.waitForURL('**/plan');
+  const caseCard = page.locator('article').filter({ has: page.getByRole('link', { name: '1. example' }) });
+  assert.equal(await caseCard.evaluate((element) => element.classList.contains('border-danger')), true);
+  await page.getByRole('link', { name: '1. example' }).evaluate((element) => element.click());
+  await page.waitForURL('**/plan/card/0');
+  await page.getByText('Shared group "missing" is unavailable. Choose an existing group.').waitFor();
+  await page.getByRole('button', { name: 'Edit', exact: true }).last().evaluate((element) => element.click());
+  await page.locator('#shared-reference-id').selectOption('login');
+  await page.getByRole('button', { name: 'Save', exact: true }).evaluate((element) => element.click());
+  await page.getByText('Shared group "missing" is unavailable. Choose an existing group.').waitFor({ state: 'detached' });
+});
+
 

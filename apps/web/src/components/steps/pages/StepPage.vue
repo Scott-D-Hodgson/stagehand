@@ -17,6 +17,9 @@ import ConfirmationModal from '../../controls/dialogs/ConfirmationModal.vue';
 import WaitPage from '../../waits/pages/WaitPage.vue';
 import { showAppliedChanges } from '../../../modules/feedback/applyFeedback';
 import { createAssertionExpectation } from '../../../services/assertionExpectationService';
+import { editorFeatures } from '../../../modules/preferences/featurePreferenceService';
+import HiddenFeatureWarning from '../../controls/HiddenFeatureWarning.vue';
+import StepReferences from '../StepReferences.vue';
 
 const props = defineProps<{
   caseCount: number;
@@ -30,6 +33,7 @@ const props = defineProps<{
   planVariables: Record<string, VariableDefinitionDraft>;
   planTimeout: unknown;
   sharedStepsId?: string;
+  sharedGroups?: Record<string, unknown[]>;
 }>();
 const emit = defineEmits<{
   'update:steps': [path: string, steps: unknown[]];
@@ -81,6 +85,23 @@ Output: The selected local step, when present.
 */
 const selectedStep = computed(
   () => formSteps.value[stepIndex.value]
+);
+
+/*
+Builds a read-only preview of the referenced group's steps in the calling Case context.
+---
+Inputs: The selected reference, available groups, and calling Case.
+---
+Output: A case-shaped preview when the selected group exists.
+*/
+const sharedPreviewDrafts = computed<Record<string, CaseDraft> | undefined>(
+  () => {
+    const id = (selectedStep.value as { id?: unknown } | undefined)?.id;
+    if (typeof id !== 'string' || !Object.hasOwn(props.sharedGroups ?? {}, id) || selectedCase.value === undefined) {
+      return undefined;
+    }
+    return { preview: { ...selectedCase.value, steps: props.sharedGroups![id]! } };
+  }
 );
 provide('stagehandHiddenVariableContext', computed(() => ({ locale: props.planLocale, planVariables: props.planVariables, caseDraft: selectedCase.value, step: selectedStep.value })));
 
@@ -253,6 +274,22 @@ function updateNavigateUrl(url: string | { var: string }): void {
   }
   const steps = [...formSteps.value];
   steps[stepIndex.value] = { ...selectedStep.value, url };
+  formSteps.value = steps;
+}
+
+/*
+Updates the local shared-group reference without changing the saved Case.
+---
+Inputs: The selected group identifier.
+---
+Output: A local step draft that can be applied explicitly.
+*/
+function updateSharedReference(id: string): void {
+  if (typeof selectedStep.value !== 'object' || selectedStep.value === null) {
+    return;
+  }
+  const steps = [...formSteps.value];
+  steps[stepIndex.value] = { ...selectedStep.value, id };
   formSteps.value = steps;
 }
 
@@ -567,6 +604,9 @@ Inputs: An optional action identifier from a selected step.
 Output: A readable action name.
 */
 function formatActionName(action: string | undefined): string {
+  if (action === 'sharedSteps') {
+    return t('editor.sharedSteps');
+  }
   return action === undefined ? 'Step' : action.replace(/([A-Z])/g, ' $1').replace(/^./, (letter) => letter.toUpperCase());
 }
 </script>
@@ -595,6 +635,64 @@ function formatActionName(action: string | undefined): string {
     @update:protocol="updateNavigateProtocol"
     @update:url="updateNavigateUrl"
   />
+  <section
+    v-else-if="routeName === 'step' && (selectedStep as { action?: string } | undefined)?.action === 'sharedSteps'"
+    aria-labelledby="shared-reference-page-heading"
+  >
+    <h2
+      id="shared-reference-page-heading"
+      class="h3"
+    >{{ t('editor.sharedStepsGroup') }}</h2>
+    <template v-if="props.editing && editorFeatures.sharedSteps">
+      <label
+        class="form-label"
+        for="shared-reference-page-id"
+      >{{ t('editor.sharedStepsGroup') }}</label>
+      <select
+        id="shared-reference-page-id"
+        class="form-select"
+        :value="(selectedStep as { id?: string }).id"
+        @change="updateSharedReference(($event.target as HTMLSelectElement).value)"
+      >
+        <option
+          v-if="!Object.hasOwn(props.sharedGroups ?? {}, (selectedStep as { id?: string }).id ?? '')"
+          :value="(selectedStep as { id?: string }).id"
+        >{{ (selectedStep as { id?: string }).id }}</option>
+        <option
+          v-for="id in Object.keys(props.sharedGroups ?? {}).sort((left, right) => left.localeCompare(right))"
+          :key="id"
+          :value="id"
+        >{{ id }}</option>
+      </select>
+      <button
+        class="btn btn-primary mt-3 d-block"
+        type="button"
+        :disabled="!hasUnappliedChanges || !Object.hasOwn(props.sharedGroups ?? {}, (selectedStep as { id?: string }).id ?? '')"
+        @click="applyStepForm"
+      >{{ t('editor.apply') }}</button>
+    </template>
+    <p v-else>
+      {{ (selectedStep as { id?: string }).id }}
+      <HiddenFeatureWarning
+        v-if="!editorFeatures.sharedSteps"
+        feature="sharedSteps"
+      />
+    </p>
+    <p
+      v-if="!Object.hasOwn(props.sharedGroups ?? {}, (selectedStep as { id?: string }).id ?? '')"
+      class="text-danger mt-2"
+    >{{ t('editor.sharedReferenceMissing', { id: (selectedStep as { id?: string }).id }) }}</p>
+    <StepReferences
+      v-if="sharedPreviewDrafts !== undefined"
+      :case-drafts="sharedPreviewDrafts"
+      :case-index="props.caseIndex"
+      :editing="false"
+      :plan-locale="props.planLocale"
+      :plan-variables="props.planVariables"
+      :preview="true"
+      selected-path="preview"
+    />
+  </section>
   <ClickStepPage
     v-else-if="routeName === 'step' && (selectedStep as { action?: string } | undefined)?.action === 'click'"
     :after="Array.isArray((selectedStep as { after?: unknown[] } | undefined)?.after) ? (selectedStep as { after: unknown[] }).after : []"
@@ -804,7 +902,7 @@ function formatActionName(action: string | undefined): string {
     @confirm="discardUnappliedChanges"
   />
   <CaseDetails
-    v-if="!['navigate', 'click', 'type', 'fill', 'selectOption', 'assertText', 'assertHtml', 'assertValue'].includes((selectedStep as { action?: string } | undefined)?.action ?? '')"
+    v-if="!['navigate', 'click', 'type', 'fill', 'selectOption', 'assertText', 'assertHtml', 'assertValue', 'sharedSteps'].includes((selectedStep as { action?: string } | undefined)?.action ?? '')"
     :case-count="props.caseCount"
     :case-drafts="props.caseDrafts"
     :case-index="props.caseIndex"

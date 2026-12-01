@@ -8,8 +8,11 @@ interface BootstrapModal {
   show(): void;
 }
 
+const props = defineProps<{ allowSharedSteps?: boolean }>();
+type StepChoice = 'assertHtml' | 'assertText' | 'assertValue' | 'click' | 'fill' | 'navigate' | 'selectOption' | 'sharedSteps' | 'type';
+
 const emit = defineEmits<{
-  choose: [action: 'assertHtml' | 'assertText' | 'assertValue' | 'click' | 'fill' | 'navigate' | 'selectOption' | 'type'];
+  choose: [action: StepChoice];
   close: [];
 }>();
 
@@ -17,7 +20,7 @@ const { t } = useTranslation();
 const modalElement = ref<HTMLElement>();
 const navigateButton = ref<HTMLButtonElement>();
 let modal: BootstrapModal | undefined;
-let selectedAction: 'assertHtml' | 'assertText' | 'assertValue' | 'click' | 'fill' | 'navigate' | 'selectOption' | 'type' | undefined;
+let selectedAction: StepChoice | undefined;
 
 /*
 Closes the chooser after recording the selected step action.
@@ -26,7 +29,7 @@ Inputs: The selected action type.
 ---
 Output: A hidden chooser followed by a selection event.
 */
-function choose(action: 'assertHtml' | 'assertText' | 'assertValue' | 'click' | 'fill' | 'navigate' | 'selectOption' | 'type'): void {
+function choose(action: StepChoice): void {
   selectedAction = action;
   modal?.hide();
 }
@@ -132,6 +135,12 @@ onBeforeUnmount(() => modal?.dispose());
               type="button"
               @click="choose('assertValue')"
             >{{ t('editor.assertValue') }}</button>
+            <button
+              v-if="props.allowSharedSteps"
+              class="btn btn-outline-secondary"
+              type="button"
+              @click="choose('sharedSteps')"
+            >{{ t('editor.sharedSteps') }}</button>
           </div>
         </div>
         <div

@@ -43,6 +43,7 @@ const actionIcon = computed(
     [t('editor.fill')]: stepActionIcons.fill,
     [t('editor.navigate')]: stepActionIcons.navigate,
     [t('editor.selectOption')]: stepActionIcons.selectOption,
+    [t('editor.sharedSteps')]: stepActionIcons.sharedSteps,
     [t('editor.type')]: stepActionIcons.type,
   })[props.actionLabel]
 );

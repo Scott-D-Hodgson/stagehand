@@ -66,8 +66,14 @@ this repository.
 - The Plan page can create named shared-step groups and open their pages when
   Shared Steps is enabled. Authors can add, edit, clone, remove, and reorder
   supported steps within a group, including their waits. Groups cannot call
-  other groups. Inserting shared-step references into cases and managing group
-  names or removal remain future work.
+  other groups. Case authors can select an existing group as a step and change
+  that selection and preview the group's step cards read-only using the calling
+  Case's variable context. The Case stores a reference rather than a copy.
+  Missing references are identified on the Case card and can be corrected on
+  the reference step. Managing group names or removal remains future work.
+- Case and Shared Steps cards on the Plan page use a mixed watermark of their
+  step action icons. Empty lists use the Font Awesome empty-set icon. The
+  watermark is decorative and does not replace the cards' accessible text.
 
 - Vue 3.5.44, Vite 8.3.6, and TypeScript 6.0.3 are pinned exactly.
 - The initial shell imports `validatePlan` through the public
@@ -195,8 +201,8 @@ this repository.
   Plan Variable cards count distinct matching Case Steps and link to their
   details on the Variable page. The count conservatively includes same-named
   references shadowed by narrower definitions and excludes shared-step
-  definitions. Other variable-backed Step fields, data sets, and shared-step
-  references in Cases remain later M12 work.
+  definitions. Other variable-backed Step fields and data sets remain later M12
+  work.
 - View/Edit is temporary interface state: it is not saved in a plan or recovery
   record. It affects the settings shown in the current route. Case and Step
   cards remain read-only navigational summaries, while their parent routes

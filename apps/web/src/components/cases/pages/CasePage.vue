@@ -14,6 +14,7 @@ const props = defineProps<{
   planBrowser: PlanBrowserSettingsDraft | undefined;
   planLocale: string;
   planVariables: Record<string, VariableDefinitionDraft>;
+  sharedGroups: Record<string, unknown[]>;
   planTimeout: unknown;
 }>();
 const emit = defineEmits<{
@@ -58,6 +59,7 @@ const { t } = useTranslation();
     :editing="props.editing"
     :plan-locale="props.planLocale"
     :plan-variables="props.planVariables"
+    :shared-groups="props.sharedGroups"
     :selected-path="props.casePath"
     @remove:step="(path, index) => emit('remove:step', path, index)"
     @update:steps="(path, steps) => emit('update:steps', path, steps)"

@@ -6,7 +6,8 @@ import { hiddenCaseFeatures } from '../../modules/preferences/hiddenFeatureUsage
 import HiddenFeatureWarning from '../controls/HiddenFeatureWarning.vue';
 import IconOnlyButton from '../controls/IconOnlyButton.vue';
 import CaseDetails from './details/CaseDetails.vue';
-import { stepActionIcons, type StepAction } from '../steps/step-icons';
+import StepPattern from '../steps/StepPattern.vue';
+import { isMissingSharedReference } from '../../services/sharedReferenceService';
 
 interface BootstrapModal { dispose(): void; hide(): void; show(): void }
 
@@ -19,6 +20,7 @@ const props = defineProps<{
   planLocale: string;
   planTimeout: unknown;
   planVariables?: Record<string, VariableDefinitionDraft>;
+  sharedGroups?: Record<string, unknown[]>;
   selectedPath: string;
   overview?: boolean;
 }>();
@@ -185,27 +187,6 @@ function updateTimeout(path: string, timeout: unknown | undefined): void {
   emit('update:timeout', path, timeout);
 }
 
-/*
-Builds a repeated mixed icon pattern from the supported steps in one case.
----
-Inputs: A case-reference path.
----
-Output: Twelve icons cycling through the case's supported steps in order.
-*/
-function getCaseStepIcons(path: string): string[] {
-  const icons: string[] = [];
-  for (const step of props.caseDrafts[path]?.steps ?? []) {
-    if (typeof step !== 'object' || step === null || !('action' in step)) {
-      continue;
-    }
-    const action = (step as { action?: unknown }).action;
-    if (typeof action === 'string' && action in stepActionIcons) {
-      icons.push(stepActionIcons[action as StepAction]);
-    }
-  }
-  return icons.length === 0 ? [] : Array.from({ length: 12 }, (_, index) => icons[index % icons.length]!);
-}
-
 onMounted(() => {
   modal = new (window as unknown as Window & { bootstrap: { Modal: new (element: HTMLElement, options?: { backdrop?: 'static' }) => BootstrapModal } }).bootstrap.Modal(modalElement.value!, { backdrop: 'static' });
   modalElement.value?.addEventListener('shown.bs.modal', () => caseNameInput.value?.focus());
@@ -251,11 +232,14 @@ onBeforeUnmount(() => { modal?.dispose(); });
     </TransitionGroup>
     <TransitionGroup v-else name="case-reference" tag="div" class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3 mb-3">
       <div v-for="(caseReference, index) in cases" :key="caseReference.path" class="col">
-        <article class="card shadow-sm h-100 bg-body-tertiary overflow-hidden">
+        <article
+          class="card shadow-sm h-100 bg-body-tertiary overflow-hidden"
+          :class="{ 'border-danger': caseDrafts[caseReference.path]?.steps.some((step) => isMissingSharedReference(step, sharedGroups)) }"
+        >
           <div class="card-body position-relative pb-5">
-            <div v-if="getCaseStepIcons(caseReference.path).length > 0" class="case-card-pattern position-absolute top-0 start-0 w-100 h-100" aria-hidden="true">
-              <i v-for="(icon, patternIndex) in getCaseStepIcons(caseReference.path)" :key="patternIndex" :class="icon"></i>
-            </div>
+            <StepPattern
+              :steps="caseDrafts[caseReference.path]?.steps ?? []"
+            />
             <h3 class="h4 position-relative z-1">
               <RouterLink :to="{ name: 'case', params: { cardIndex: index } }" class="stretched-link text-decoration-none">{{ index + 1 }}. {{ caseDrafts[caseReference.path]?.id ?? caseReference.path }}</RouterLink>
               <span
@@ -307,19 +291,4 @@ onBeforeUnmount(() => { modal?.dispose(); });
   transition: transform 180ms ease;
 }
 
-.case-card-pattern {
-  align-content: center;
-  color: var(--bs-secondary-color);
-  display: grid;
-  gap: 1rem;
-  grid-template-columns: repeat(6, minmax(0, 0.2fr));
-  opacity: 0.05;
-  pointer-events: none;
-  transform: rotate(-12deg) scale(1.5);
-}
-
-.case-card-pattern :deep(svg) {
-  font-size: 2.75rem;
-  justify-self: center;
-}
 </style>
