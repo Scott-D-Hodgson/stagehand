@@ -22,10 +22,13 @@ function createRouteDraft() {
 describe('recovery route resolution', () => {
   it('restores a shared-step group only when it exists in the recovered plan', () => {
     const draft = createRouteDraft();
-    draft.plan.sharedSteps = { 'sign-in': [] };
+    draft.plan.sharedSteps = { 'sign-in': [{ action: 'navigate', before: [{ delay: 100 }] }] };
     const options = { cardIndex: undefined, draft, position: undefined, routeName: 'shared-steps', stepIndex: undefined, waitIndex: undefined };
     expect(resolveRecoveryRoute({ ...options, sharedStepsId: 'sign-in' })).toEqual({ name: 'shared-steps', sharedStepsId: 'sign-in' });
     expect(resolveRecoveryRoute({ ...options, sharedStepsId: 'missing' })).toEqual({ name: 'plan' });
+    expect(resolveRecoveryRoute({ ...options, routeName: 'shared-step', sharedStepsId: 'sign-in', stepIndex: '0' })).toEqual({ name: 'shared-step', sharedStepsId: 'sign-in', stepIndex: 0 });
+    expect(resolveRecoveryRoute({ ...options, routeName: 'shared-wait', sharedStepsId: 'sign-in', stepIndex: '0', position: 'before', waitIndex: '0' })).toEqual({ name: 'shared-wait', sharedStepsId: 'sign-in', stepIndex: 0, position: 'before', waitIndex: 0 });
+    expect(resolveRecoveryRoute({ ...options, routeName: 'shared-wait', sharedStepsId: 'sign-in', stepIndex: '0', position: 'after', waitIndex: '0' })).toEqual({ name: 'shared-step', sharedStepsId: 'sign-in', stepIndex: 0 });
   });
   it('keeps a valid Wait route after restoration', () => {
     expect(resolveRecoveryRoute({ cardIndex: '0', draft: createRouteDraft(), position: 'before', routeName: 'wait', stepIndex: '0', waitIndex: '0' })).toEqual({ cardIndex: 0, name: 'wait', position: 'before', stepIndex: 0, waitIndex: 0 });

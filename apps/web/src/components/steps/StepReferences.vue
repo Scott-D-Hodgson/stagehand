@@ -40,6 +40,7 @@ const props = defineProps<{
   planLocale: string;
   planVariables?: Record<string, VariableDefinitionDraft>;
   selectedPath: string;
+  sharedStepsId?: string;
 }>();
 
 const emit = defineEmits<{
@@ -93,9 +94,10 @@ const displayedSteps = computed(
     return step === undefined ? [] : [{ index, step }];
   }
 );
-provide('stagehandStepSummary', computed(() => route.name === 'case'));
+provide('stagehandStepSummary', computed(() => route.name === 'case' || route.name === 'shared-steps'));
 provide('stagehandStepPage', computed(() => route.name === 'step'));
-provide('stagehandCaseIndex', props.caseIndex);
+provide('stagehandCaseIndex', props.sharedStepsId === undefined ? props.caseIndex : undefined);
+provide('stagehandSharedStepsId', props.sharedStepsId);
 provide('stagehandVariableContext', computed(() => ({ locale: props.planLocale, planVariables: props.planVariables ?? {}, caseDraft: selectedCase.value })));
 const editingStepIndex = ref<number | undefined>();
 const pendingStepClone = ref<number>();
@@ -518,7 +520,7 @@ function saveClickStep(): void {
   }
   if (selectedCase.value !== undefined && props.selectedPath) {
     const locator = clickName.value.trim() ? { name: clickName.value.trim(), role: clickRole.value.trim() } : { role: clickRole.value.trim() };
-    const step = preserveEditedStepTimeout(editingClickIndex.value, { action: 'click', locator });
+    const step = preserveEditedStepSettings(editingClickIndex.value, { action: 'click', locator });
     const steps = editingClickIndex.value === undefined ? [...selectedCase.value.steps, step] : selectedCase.value.steps.map((candidate, index) => index === editingClickIndex.value ? step : candidate);
     emit('update:steps', props.selectedPath, steps);
   }
@@ -570,7 +572,7 @@ function saveTypeStep(): void {
   }
   if (selectedCase.value !== undefined && props.selectedPath) {
     const locator = typeName.value.trim() ? { name: typeName.value.trim(), role: typeRole.value.trim() } : { role: typeRole.value.trim() };
-    const step = preserveEditedStepTimeout(editingTypeIndex.value, { action: 'type', locator, text: typeTextReference.value ?? typeText.value });
+    const step = preserveEditedStepSettings(editingTypeIndex.value, { action: 'type', locator, text: typeTextReference.value ?? typeText.value });
     const steps = editingTypeIndex.value === undefined ? [...selectedCase.value.steps, step] : selectedCase.value.steps.map((candidate, index) => index === editingTypeIndex.value ? step : candidate);
     emit('update:steps', props.selectedPath, steps);
   }
@@ -1116,7 +1118,7 @@ function saveFillStep(): void {
   }
   if (selectedCase.value !== undefined && props.selectedPath) {
     const locator = fillName.value.trim() ? { name: fillName.value.trim(), role: fillRole.value.trim() } : { role: fillRole.value.trim() };
-    const step = preserveEditedStepTimeout(editingFillIndex.value, { action: 'fill', locator, value: fillValueReference.value ?? fillValue.value });
+    const step = preserveEditedStepSettings(editingFillIndex.value, { action: 'fill', locator, value: fillValueReference.value ?? fillValue.value });
     const steps = editingFillIndex.value === undefined ? [...selectedCase.value.steps, step] : selectedCase.value.steps.map((candidate, index) => index === editingFillIndex.value ? step : candidate);
     emit('update:steps', props.selectedPath, steps);
   }
@@ -1174,7 +1176,7 @@ function saveSelectOptionStep(): void {
     const locator = selectOptionName.value.trim() ? { name: selectOptionName.value.trim(), role: selectOptionRole.value.trim() } : { role: selectOptionRole.value.trim() };
     const selectedValue = selectOptionReference.value ?? selectOptionSelection.value;
     const selection = selectOptionMode.value === 'value' ? { value: selectedValue } : { label: selectedValue };
-    const step = preserveEditedStepTimeout(editingSelectOptionIndex.value, { action: 'selectOption', locator, ...selection });
+    const step = preserveEditedStepSettings(editingSelectOptionIndex.value, { action: 'selectOption', locator, ...selection });
     const steps = editingSelectOptionIndex.value === undefined ? [...selectedCase.value.steps, step] : selectedCase.value.steps.map((candidate, index) => index === editingSelectOptionIndex.value ? step : candidate);
     emit('update:steps', props.selectedPath, steps);
   }
@@ -1423,21 +1425,21 @@ function moveStep(index: number, direction: -1 | 1): void {
 }
 
 /*
-Retains an existing step timeout when an action-specific dialog saves an edit.
+Retains existing step settings when an action-specific dialog saves an edit.
 ---
 Inputs: An optional edited step index and replacement action data.
 ---
-Output: Replacement action data carrying the prior timeout when one exists.
+Output: Replacement action data carrying prior settings that the dialog does not edit.
 */
-function preserveEditedStepTimeout(index: number | undefined, step: Record<string, unknown>): Record<string, unknown> {
+function preserveEditedStepSettings(index: number | undefined, step: Record<string, unknown>): Record<string, unknown> {
   if (index === undefined || selectedCase.value === undefined) {
     return step;
   }
   const currentStep = selectedCase.value.steps[index];
-  if (typeof currentStep !== 'object' || currentStep === null || !('timeout' in currentStep)) {
+  if (typeof currentStep !== 'object' || currentStep === null) {
     return step;
   }
-  return { ...step, timeout: (currentStep as { timeout: unknown }).timeout };
+  return { ...currentStep, ...step };
 }
 
 /*
@@ -1523,6 +1525,10 @@ Output: Navigation to the matching step route.
 */
 function openStep(index: number, event: MouseEvent): void {
   if ((event.target as HTMLElement).closest('button, input, select, textarea, a')) {
+    return;
+  }
+  if (props.sharedStepsId !== undefined) {
+    void router.push({ name: 'shared-step', params: { sharedStepsId: props.sharedStepsId, stepIndex: index } });
     return;
   }
   void router.push({ name: 'step', params: { cardIndex: props.caseIndex, stepIndex: index } });

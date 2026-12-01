@@ -38,7 +38,7 @@ function getWaitTypeLabel(item: WaitDraft): string {
         class="h5"
       >
         <RouterLink
-          :to="{ name: 'wait', params: { cardIndex: route.params.cardIndex, position: props.position, stepIndex: route.params.stepIndex, waitIndex: props.index } }"
+          :to="route.params.sharedStepsId ? { name: 'shared-wait', params: { sharedStepsId: route.params.sharedStepsId, position: props.position, stepIndex: route.params.stepIndex, waitIndex: props.index } } : { name: 'wait', params: { cardIndex: route.params.cardIndex, position: props.position, stepIndex: route.params.stepIndex, waitIndex: props.index } }"
           class="stretched-link text-decoration-none"
         >{{ props.index + 1 }}. {{ getWaitTypeLabel(props.item) }}</RouterLink>
       </h3>
@@ -72,7 +72,7 @@ function getWaitTypeLabel(item: WaitDraft): string {
         <div class="btn-group btn-group-sm" role="group">
           <IconOnlyButton v-if="props.index > 0" class="btn btn-outline-secondary bg-body-tertiary" icon="fa-solid fa-arrow-up" :label="t('editor.moveStepUp')" @click.stop="emit('move', -1)" />
           <IconOnlyButton v-if="props.index < props.waitCount - 1" class="btn btn-outline-secondary bg-body-tertiary" icon="fa-solid fa-arrow-down" :label="t('editor.moveStepDown')" @click.stop="emit('move', 1)" />
-          <RouterLink :to="{ name: 'wait', params: { cardIndex: route.params.cardIndex, position: props.position, stepIndex: route.params.stepIndex, waitIndex: props.index } }" class="btn btn-outline-secondary bg-body-tertiary"><i class="fa-solid fa-pen" aria-hidden="true"></i><span class="visually-hidden">{{ t('editor.edit') }}</span></RouterLink>
+          <RouterLink :to="route.params.sharedStepsId ? { name: 'shared-wait', params: { sharedStepsId: route.params.sharedStepsId, position: props.position, stepIndex: route.params.stepIndex, waitIndex: props.index } } : { name: 'wait', params: { cardIndex: route.params.cardIndex, position: props.position, stepIndex: route.params.stepIndex, waitIndex: props.index } }" class="btn btn-outline-secondary bg-body-tertiary"><i class="fa-solid fa-pen" aria-hidden="true"></i><span class="visually-hidden">{{ t('editor.edit') }}</span></RouterLink>
           <IconOnlyButton class="btn btn-outline-danger bg-body-tertiary" icon="fa-solid fa-minus" :label="t('editor.remove')" @click.stop="emit('remove')" />
         </div>
       </div>

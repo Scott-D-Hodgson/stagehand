@@ -212,6 +212,7 @@ test('authors and opens an empty shared-step group without replacing existing gr
   const browser = await chromium.launch({ headless: true });
   t.after(async () => browser.close());
   const page = await browser.newPage();
+  page.on('pageerror', (error) => console.error(error));
   await page.route('**/*', async (route) => {
     if (new URL(route.request().url()).hostname === '127.0.0.1') {
       await route.continue();
@@ -224,6 +225,10 @@ test('authors and opens an empty shared-step group without replacing existing gr
       constructor(element) { this.element = element; }
       show() { this.element.removeAttribute('aria-hidden'); this.element.style.display = 'block'; this.element.dispatchEvent(new Event('shown.bs.modal')); }
       hide() { this.element.setAttribute('aria-hidden', 'true'); this.element.style.display = 'none'; this.element.dispatchEvent(new Event('hidden.bs.modal')); }
+      dispose() {}
+    }, Toast: class {
+      show() {}
+      hide() {}
       dispose() {}
     } };
   });
@@ -246,6 +251,36 @@ test('authors and opens an empty shared-step group without replacing existing gr
   await page.getByRole('link', { name: 'sign-in', exact: true }).evaluate((element) => element.click());
   await page.waitForURL('**/plan/shared-steps/sign-in');
   assert.equal(await page.getByRole('heading', { name: 'sign-in', exact: true }).count(), 1);
+  await page.locator('#case-references-heading').locator('..').getByRole('button', { name: 'Add' }).evaluate((element) => element.click());
+  await page.getByRole('button', { name: 'Navigate', exact: true }).evaluate((element) => element.click());
+  await page.locator('#navigate-url').fill('example.com');
+  await page.getByRole('button', { name: 'Save', exact: true }).evaluate((element) => element.click());
+  await page.getByRole('link', { name: '1. Navigate', exact: true }).evaluate((element) => element.click());
+  await page.waitForURL('**/plan/shared-steps/sign-in/step/0');
+  assert.equal(await page.getByRole('heading', { name: '1. Navigate', exact: true }).count(), 1);
+  await page.locator('#type-text-0').fill('example.org');
+  await page.getByRole('button', { name: 'Apply', exact: true }).evaluate((element) => element.click());
+  await page.waitForFunction(() => document.body.textContent?.includes('Changes applied'));
+  await page.getByRole('button', { name: 'Waits', exact: true }).evaluate((element) => element.click());
+  await page.locator('section[aria-labelledby="before-waits-heading"]').getByRole('button', { name: 'Add' }).evaluate((element) => element.click());
+  await page.getByRole('button', { name: 'Wait for delay', exact: true }).evaluate((element) => element.click());
+  await page.locator('#wait-delay').locator('xpath=ancestor::form').getByRole('button', { name: 'Add', exact: true }).evaluate((element) => element.click());
+  await page.getByRole('link', { name: '1. Wait for delay', exact: true }).evaluate((element) => element.click());
+  await page.waitForURL('**/plan/shared-steps/sign-in/step/0/wait/before/0');
+  await page.getByRole('link', { name: 'Return', exact: true }).evaluate((element) => element.click());
+  await page.waitForURL('**/plan/shared-steps/sign-in/step/0');
+  await page.getByRole('heading', { name: '1. Navigate', exact: true }).waitFor();
+  await page.getByRole('link', { name: 'Return', exact: true }).evaluate((element) => element.click());
+  await page.waitForURL('**/plan/shared-steps/sign-in');
+  await page.getByRole('heading', { name: 'sign-in', exact: true }).waitFor();
+  assert.equal(await page.getByText('https://example.org', { exact: true }).count() > 0, true, await page.locator('main').innerText());
+  await page.getByRole('button', { name: 'Clone', exact: true }).evaluate((element) => element.click());
+  await page.getByRole('button', { name: 'Yes', exact: true }).evaluate((element) => element.click());
+  assert.equal(await page.getByRole('link', { name: '2. Navigate', exact: true }).count(), 1);
+  await page.getByRole('button', { name: 'Promote', exact: true }).evaluate((element) => element.click());
+  await page.getByRole('button', { name: 'Remove', exact: true }).last().evaluate((element) => element.click());
+  await page.getByRole('button', { name: 'Remove', exact: true }).last().evaluate((element) => element.click());
+  await page.getByRole('link', { name: '2. Navigate', exact: true }).waitFor({ state: 'detached' });
   await page.getByRole('link', { name: 'Return', exact: true }).evaluate((element) => element.click());
   await page.waitForURL('**/plan');
   assert.equal(await page.getByRole('link', { name: 'existing', exact: true }).count(), 1);
@@ -257,7 +292,7 @@ test('authors and opens an empty shared-step group without replacing existing gr
   const chunks = [];
   for await (const chunk of stream) { chunks.push(chunk); }
   const exported = unzipSync(Buffer.concat(chunks));
-  assert.deepEqual(JSON.parse(strFromU8(exported['plan.json'])).sharedSteps, { ...plan.sharedSteps, 'sign-in': [] });
+  assert.deepEqual(JSON.parse(strFromU8(exported['plan.json'])).sharedSteps, { ...plan.sharedSteps, 'sign-in': [{ action: 'navigate', protocol: 'https://', url: 'example.org', before: [{ delay: 1 }] }] });
 });
 
 

@@ -29,6 +29,7 @@ const props = defineProps<{
   planLocale: string;
   planVariables: Record<string, VariableDefinitionDraft>;
   planTimeout: unknown;
+  sharedStepsId?: string;
 }>();
 const emit = defineEmits<{
   'update:steps': [path: string, steps: unknown[]];
@@ -43,7 +44,7 @@ Inputs: The active router location.
 Output: The active route name.
 */
 const routeName = computed(
-  () => route.name
+  () => route.name === 'shared-step' ? 'step' : route.name === 'shared-wait' ? 'wait' : route.name
 );
 const router = useRouter();
 const { t } = useTranslation();
@@ -829,7 +830,7 @@ function formatActionName(action: string | undefined): string {
     class="mt-4"
   >
     <RouterLink
-      :to="{ name: 'case', params: { cardIndex: props.caseIndex } }"
+      :to="props.sharedStepsId === undefined ? { name: 'case', params: { cardIndex: props.caseIndex } } : { name: 'shared-steps', params: { sharedStepsId: props.sharedStepsId } }"
       class="btn btn-outline-secondary"
     ><i class="fa-solid fa-arrow-turn-down-left" aria-hidden="true"></i> {{ t('editor.return') }}</RouterLink>
   </div>
