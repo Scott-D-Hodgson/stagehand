@@ -33,6 +33,8 @@ const emit = defineEmits<{
   'remove:plan-variable': [name: string];
   'select:plan-variable': [name: string];
   'create:shared-steps': [id: string];
+  'rename:shared-steps': [previousId: string, id: string];
+  'remove:shared-steps': [id: string];
   'update:steps': [path: string, steps: unknown[]];
   'update:timeout': [path: string, timeout: unknown | undefined];
   validate: [];
@@ -63,9 +65,12 @@ const emit = defineEmits<{
   />
   <SharedStepsReferences
     v-if="editorFeatures.sharedSteps"
+    :case-drafts="props.caseDrafts"
     :editing="props.editing"
     :plan="props.plan"
     @create="emit('create:shared-steps', $event)"
+    @remove="emit('remove:shared-steps', $event)"
+    @rename="(previousId, id) => emit('rename:shared-steps', previousId, id)"
   />
   <CaseReferences
     :case-drafts="props.caseDrafts"

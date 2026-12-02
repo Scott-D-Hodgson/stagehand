@@ -1,4 +1,84 @@
-import type { PlanDraft } from './planDraftService';
+import type { EditorBundleDraft, PlanDraft } from './planDraftService';
+
+export interface SharedStepsReference {
+  document: string;
+  path: string;
+}
+
+/*
+Finds references to one shared group in all Case drafts and shared groups.
+---
+Inputs: An editor bundle and exact group identifier.
+---
+Output: Document paths identifying each matching reference.
+*/
+export function findSharedStepsReferences(bundle: EditorBundleDraft, id: string): SharedStepsReference[] {
+  const references: SharedStepsReference[] = [];
+  for (const [path, caseDraft] of Object.entries(bundle.cases)) {
+    caseDraft.steps.forEach((step, index) => {
+      if (isSharedStepsReference(step, id)) {
+        references.push({ document: path, path: `/steps/${index}/id` });
+      }
+    });
+  }
+  for (const [group, steps] of Object.entries(bundle.plan.sharedSteps ?? {})) {
+    steps.forEach((step, index) => {
+      if (isSharedStepsReference(step, id)) {
+        references.push({ document: 'plan.json', path: `/sharedSteps/${group.replace(/~/g, '~0').replace(/\//g, '~1')}/${index}/id` });
+      }
+    });
+  }
+  return references;
+}
+
+/*
+Identifies a step that references an exact shared group.
+---
+Inputs: A raw step and group identifier.
+---
+Output: Whether the step is a matching shared-step call.
+*/
+function isSharedStepsReference(step: unknown, id: string): step is Record<string, unknown> {
+  return typeof step === 'object' && step !== null && 'action' in step && step.action === 'sharedSteps' && 'id' in step && step.id === id;
+}
+
+/*
+Renames one group and every matching Case or recovered nested reference together.
+---
+Inputs: The editor bundle, current identifier, and requested identifier.
+---
+Output: An updated bundle, or undefined when the rename cannot be made safely.
+*/
+export function renameSharedSteps(bundle: EditorBundleDraft, previousId: string, requestedId: string): EditorBundleDraft | undefined {
+  const name = requestedId.trim();
+  const groups = bundle.plan.sharedSteps;
+  if (groups === undefined || !Object.hasOwn(groups, previousId) || name.length === 0 || (name !== previousId && Object.hasOwn(groups, name))) {
+    return undefined;
+  }
+  if (name === previousId) {
+    return bundle;
+  }
+  const renameReference = (step: unknown): unknown => isSharedStepsReference(step, previousId) ? { ...step, id: name } : step;
+  const sharedSteps = Object.fromEntries(Object.entries(groups).map(([id, steps]) => [id === previousId ? name : id, steps.map(renameReference)]));
+  const cases = Object.fromEntries(Object.entries(bundle.cases).map(([path, caseDraft]) => [path, { ...caseDraft, steps: caseDraft.steps.map(renameReference) }]));
+  return { plan: { ...bundle.plan, sharedSteps }, cases };
+}
+
+/*
+Removes an unreferenced shared group from the editor bundle.
+---
+Inputs: The editor bundle and exact group identifier.
+---
+Output: An updated bundle, or undefined when the group is absent or still referenced.
+*/
+export function removeSharedSteps(bundle: EditorBundleDraft, id: string): EditorBundleDraft | undefined {
+  const groups = bundle.plan.sharedSteps;
+  if (groups === undefined || !Object.hasOwn(groups, id) || findSharedStepsReferences(bundle, id).length > 0) {
+    return undefined;
+  }
+  const sharedSteps = Object.fromEntries(Object.entries(groups).filter(([name]) => name !== id));
+  return { ...bundle, plan: { ...bundle.plan, sharedSteps } };
+}
 
 /*
 Creates an empty shared-step group without replacing an existing group.

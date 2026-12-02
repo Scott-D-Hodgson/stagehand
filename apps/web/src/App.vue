@@ -663,6 +663,7 @@ watch(resolvedTheme, (theme) => {
         <PlanBundle
           v-model:case-drafts="editorDraft.cases"
           v-model:plan="editorDraft.plan"
+          @update:bundle="editorDraft = $event"
           @export="downloadPortableBundle"
           @import-bundle="importEditorBundle"
           @new-plan="createNewPlan"

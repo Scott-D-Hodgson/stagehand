@@ -2,12 +2,12 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useTranslation } from 'i18next-vue';
 
-const props = defineProps<{ existingIds: string[] }>();
+const props = defineProps<{ existingIds: string[]; initialId?: string }>();
 const emit = defineEmits<{ close: []; create: [id: string] }>();
 const { t } = useTranslation();
 const modalElement = ref<HTMLElement>();
 const input = ref<HTMLInputElement>();
-const id = ref('');
+const id = ref(props.initialId ?? '');
 const touched = ref(false);
 let pendingId: string | undefined;
 let modal: { dispose(): void; hide(): void; show(): void } | undefined;
@@ -20,7 +20,7 @@ Inputs: The entered identifier and existing group identifiers.
 Output: Whether a group can be created.
 */
 const valid = computed(
-  () => id.value.trim().length > 0 && !props.existingIds.includes(id.value.trim())
+  () => id.value.trim().length > 0 && (id.value.trim() === props.initialId || !props.existingIds.includes(id.value.trim()))
 );
 
 /*
@@ -108,8 +108,8 @@ onBeforeUnmount(() => modal?.dispose());
           <button
             class="btn btn-primary"
             type="submit"
-            :disabled="!valid"
-          >{{ t('editor.create') }}</button>
+            :disabled="!valid || (props.initialId !== undefined && id.trim() === props.initialId)"
+          >{{ t(props.initialId === undefined ? 'editor.create' : 'editor.save') }}</button>
         </div>
       </form>
     </div>

@@ -451,4 +451,72 @@ test('identifies and repairs a missing shared group in a recovered draft', async
   await page.getByText('Shared group "missing" is unavailable. Choose an existing group.').waitFor({ state: 'detached' });
 });
 
+test('renames shared groups atomically, blocks referenced removal, and preserves recovery and export', async (t) => {
+  const server = await createServer({ configFile: 'vite.config.ts', server: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' });
+  await server.listen();
+  t.after(async () => server.close());
+  const browser = await chromium.launch({ headless: true });
+  t.after(async () => browser.close());
+  const page = await browser.newPage();
+  await page.route('**/*', async (route) => {
+    if (new URL(route.request().url()).hostname === '127.0.0.1') {
+      await route.continue();
+    } else {
+      await route.abort();
+    }
+  });
+  await page.addInitScript(() => {
+    localStorage.setItem('stagehand.editor-features', JSON.stringify({ sharedSteps: true }));
+    window.bootstrap = { Modal: class {
+      constructor(element) { this.element = element; }
+      show() { this.element.removeAttribute('aria-hidden'); this.element.style.display = 'block'; this.element.dispatchEvent(new Event('shown.bs.modal')); }
+      hide() { this.element.setAttribute('aria-hidden', 'true'); this.element.style.display = 'none'; this.element.dispatchEvent(new Event('hidden.bs.modal')); }
+      dispose() {}
+    } };
+  });
+  await page.goto(server.resolvedUrls.local[0], { waitUntil: 'domcontentloaded' });
+  const plan = { version: 1, id: 'synthetic', defaults: { locale: 'en-CA' }, sharedSteps: { login: [{ action: 'navigate', protocol: 'https://', url: 'example.com' }], unused: [] }, cases: [{ path: 'cases/one.json' }, { path: 'cases/two.json' }] };
+  const first = { version: 1, id: 'one', steps: [{ action: 'sharedSteps', id: 'login' }] };
+  const second = { version: 1, id: 'two', steps: [{ action: 'sharedSteps', id: 'login' }, { action: 'sharedSteps', id: 'login' }] };
+  const archive = zipSync({ 'plan.json': strToU8(JSON.stringify(plan)), 'cases/one.json': strToU8(JSON.stringify(first)), 'cases/two.json': strToU8(JSON.stringify(second)) });
+  await page.locator('input[type="file"]').first().setInputFiles({ name: 'synthetic.zip', mimeType: 'application/zip', buffer: Buffer.from(archive) });
+  await page.waitForURL('**/plan');
+  const card = (name) => page.locator('article').filter({ has: page.getByRole('link', { name, exact: true }) });
+  await card('login').getByRole('button', { name: 'Remove', exact: true }).evaluate((element) => element.click());
+  await page.getByText('cases/one.json: /steps/0/id', { exact: true }).waitFor();
+  await page.getByText('cases/two.json: /steps/1/id', { exact: true }).waitFor();
+  await page.locator('#bundle-issues-heading').locator('..').getByRole('button', { name: 'Close' }).evaluate((element) => element.click());
+  await card('login').getByRole('button', { name: 'Edit', exact: true }).evaluate((element) => element.click());
+  await page.locator('#shared-steps-id').fill('unused');
+  await page.locator('#shared-steps-id').blur();
+  assert.equal(await page.getByText('This group name is already in use.').count(), 1);
+  assert.equal(await page.getByRole('button', { name: 'Save', exact: true }).isDisabled(), true);
+  await page.locator('#shared-steps-id').fill('sign-in');
+  await page.getByRole('button', { name: 'Save', exact: true }).evaluate((element) => element.click());
+  await card('sign-in').waitFor();
+  assert.equal(page.url().endsWith('/plan'), true);
+  await card('unused').getByRole('button', { name: 'Remove', exact: true }).evaluate((element) => element.click());
+  await page.getByRole('button', { name: 'Cancel', exact: true }).last().evaluate((element) => element.click());
+  await page.locator('#confirmation-heading').waitFor({ state: 'detached' });
+  assert.equal(await card('unused').count(), 1);
+  await card('unused').getByRole('button', { name: 'Remove', exact: true }).evaluate((element) => element.click());
+  await page.locator('#confirmation-heading').locator('xpath=ancestor::div[contains(@class,"modal-content")]').getByRole('button', { name: 'Remove', exact: true }).evaluate((element) => element.click());
+  await card('unused').waitFor({ state: 'detached' });
+  await page.getByText('Saved locally.', { exact: true }).waitFor();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Yes', exact: true }).evaluate((element) => element.click());
+  await page.waitForURL('**/plan');
+  await card('sign-in').waitFor();
+  await page.getByRole('button', { name: 'Export', exact: true }).evaluate((element) => element.click());
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download', exact: true }).evaluate((element) => element.click());
+  const stream = await (await downloadPromise).createReadStream();
+  const chunks = [];
+  for await (const chunk of stream) { chunks.push(chunk); }
+  const exported = unzipSync(Buffer.concat(chunks));
+  assert.deepEqual(JSON.parse(strFromU8(exported['plan.json'])).sharedSteps, { 'sign-in': plan.sharedSteps.login });
+  assert.deepEqual(JSON.parse(strFromU8(exported['cases/one.json'])).steps, [{ action: 'sharedSteps', id: 'sign-in' }]);
+  assert.deepEqual(JSON.parse(strFromU8(exported['cases/two.json'])).steps, [{ action: 'sharedSteps', id: 'sign-in' }, { action: 'sharedSteps', id: 'sign-in' }]);
+});
+
 
