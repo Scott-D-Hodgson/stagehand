@@ -16,6 +16,7 @@
 14. Which public function coordinates selected cases, and which one turns its outcome into an in-memory result document?
 15. What does a step result record, and what happens to steps after a hard failure?
 16. Why does preparation reject a Case with a positive retry count or a checkpoint?
+17. What does the private retry-state helper decide, and does it execute a retry?
 
 ## Answer key
 
@@ -35,3 +36,4 @@
 14. `executePlanRun` coordinates the cases; `createResultDocument` turns the outcome into a checked in-memory result document.
 15. It records each started step's zero-based expanded index, outcome, and duration, including waits and automatic accessibility assessment. Earlier soft failures and the stopping hard failure remain; unstarted steps are absent. Source-level shared-step identity is not yet serialized.
 16. The schema defines those shapes, but retry execution is not implemented. Rejecting them prevents the runner from silently ignoring the requested behaviour.
+17. It spends a Case-wide retry and selects the next starting position, clearing the checkpoint if the session is lost. It does not execute a retry or manage a browser session.
