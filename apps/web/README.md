@@ -70,7 +70,8 @@ this repository.
   that selection and preview the group's step cards read-only using the calling
   Case's variable context. The Case stores a reference rather than a copy.
   Missing references are identified on the Case card and can be corrected on
-  the reference step. Managing group names or removal remains future work.
+  the reference step. Renaming a group updates its Case references together;
+  removal is blocked while references remain and otherwise requires confirmation.
 - Case and Shared Steps cards on the Plan page use a mixed watermark of their
   step action icons. Empty lists use the Font Awesome empty-set icon. The
   watermark is decorative and does not replace the cards' accessible text.

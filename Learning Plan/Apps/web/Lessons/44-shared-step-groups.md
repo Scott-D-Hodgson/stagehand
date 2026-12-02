@@ -14,7 +14,9 @@ The plan's `sharedSteps` property maps each group name to a list of step objects
 
 Open a group card to see its steps. The group page reuses the Case step cards and dialogs for adding, editing, cloning, removing, and reordering supported steps. A step's page also supports its Before and After waits. A Return link goes back to the group or Plan page. When recovering a draft, valid group, step, and wait routes can be restored; missing descendants fall back to their nearest valid parent.
 
-With Shared Steps enabled, choose it from a Case's step chooser and select an existing group. The Case stores its identifier, so changing the group definition does not require copying its steps into each Case. The reference step page previews the selected group's cards read-only, using the calling Case's variable context. Choosing another group updates the preview; Apply saves the selection. A missing group is identified on the Case and reference cards and its step page, where the author can select an available group. Group rename and removal, including their dependency protections, remain future work. The shared contract allows one level of reuse; a shared group cannot call another group.
+With Shared Steps enabled, choose it from a Case's step chooser and select an existing group. The Case stores its identifier, so changing the group definition does not require copying its steps into each Case. The reference step page previews the selected group's cards read-only, using the calling Case's variable context. Choosing another group updates the preview; Apply saves the selection. A missing group is identified on the Case and reference cards and its step page, where the author can select an available group. Renaming a group updates its references in the same editor draft; removal is blocked while any references remain, and otherwise requires confirmation. The shared contract allows one level of reuse; a shared group cannot call another group.
+
+Use the group card's Edit action to rename it. The name rules are the same as for creation, and the group and all matching Case references change together. Remove identifies each blocking document and step path when the group is referenced. After those references are removed or changed, a confirmation protects the group from accidental deletion. The dependency check also accounts for an invalid nested call retained in a recovered draft; it does not permit creating nested calls.
 
 ## Try it
 
@@ -23,13 +25,15 @@ With Shared Steps enabled, choose it from a Case's step chooser and select an ex
 3. Hide Shared Steps and use the plan warning to enable it again. Confirm the group still appears.
 4. Export a synthetic plan, inspect its `sharedSteps` entry, and restore a local copy. Do not include secret values in examples.
 5. In a Case, add a Shared Steps reference, select the group, and change the selection on the reference step page. Check the read-only preview before applying it. Confirm that Apply changes the Case reference without changing the group's definition.
+6. Reference one group from two Cases. Rename it and confirm both references change. Try to remove it, inspect the blocking paths, then remove an unreferenced group using the confirmation. Restore and export the resulting synthetic plan.
 
-The focused unit tests cover group creation, updates, the nested-call guard, missing references, and recovery-route selection. Browser tests cover group-step authoring, Case references, recovery of a missing reference, ZIP export, read-only previews, and watermark icon selection using modal and toast test doubles. Inspect the actual Bootstrap presentation, Font Awesome rendering, and other step types manually.
+The focused unit tests cover group creation and updates, rename and removal dependencies, the nested-call guard, missing references, and recovery-route selection. Browser tests cover group-step authoring, Case references, a rename across two Cases, blocked and confirmed removal, recovery, ZIP export, read-only previews, and watermark icon selection using modal and toast test doubles. Inspect the actual Bootstrap presentation, Font Awesome rendering, other step types, and two-tab conflict behaviour manually.
 
 ## You are ready when
 
 - You can explain where a shared-step group is stored and why its name must be unique.
 - You can explain what the feature switch hides and what it leaves unchanged.
 - You can distinguish authoring a group's steps from referencing that group in a Case.
+- You can explain how a rename preserves references and why removal may be blocked.
 
 [Previous: Feature visibility](43-feature-visibility.md) · [Course outline](../README.md) · [Next: Skill check](../quiz.md)

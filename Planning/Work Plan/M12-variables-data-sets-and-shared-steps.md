@@ -88,8 +88,15 @@ decorative action-icon patterns, with an empty-set pattern for empty lists. The
 development-container web suite passed 108 unit tests, five browser tests, and
 the production build; focused browser checks and a build also passed after the
 preview and watermark adjustments. Browser checks use Bootstrap test doubles.
-Group rename/removal and dependency protection remain open; a full manual
-verification walkthrough remains outstanding.
+Group renames now update Case references together, and removal is blocked
+while references remain. The editor checks dependencies before confirmation
+and again when removal is confirmed. For an invalid recovered draft containing
+a nested shared-group call, the same dependency check preserves that reference;
+nested authoring remains unsupported. The development-container web suite
+passed 110 unit tests, six browser tests, and the production build. The browser
+checks use Bootstrap test doubles and cover renaming references in two Cases,
+blocked and confirmed removal, recovery, and ZIP export. A full manual and
+two-tab conflict verification walkthrough remains outstanding.
 
 1. **Variables and protected references:** author plan-level variable
    definitions, their default localized literal values, and default
@@ -115,11 +122,13 @@ verification walkthrough remains outstanding.
 - An assertion default backed by a variable delegates localization to that
   variable. Applying it removes literal overrides; the editor does not offer
   variable references for individual assertion locale overrides.
+- Renaming a shared group updates its matching Case references in one editor
+  draft update. Removing a referenced group is blocked and identifies the
+  references; removing an unreferenced group requires confirmation.
 
 ## Open decisions and exclusions
 
-Decide the data-set presentation and shared-step editor presentation before
-their respective slices. Loops, nested reuse, execution previews, and
-secret-value storage are outside scope.
+Decide the data-set presentation before its implementation. Loops, nested
+reuse, execution previews, and secret-value storage are outside scope.
 
 Estimates use the assumptions in the [Phase 2 overview](Phase-2-visual-authoring.md); re-estimate before starting. Tasks remain unverified until completion evidence is recorded.

@@ -16,7 +16,7 @@ import NewPlanDialog from './dialogs/NewPlanDialog.vue';
 import IconOnlyButton from '../controls/IconOnlyButton.vue';
 import PlanPage from './pages/PlanPage.vue';
 import SharedStepsPage from '../sharedSteps/pages/SharedStepsPage.vue';
-import { createSharedSteps, updateSharedSteps } from '../../services/sharedStepsService';
+import { createSharedSteps, findSharedStepsReferences, removeSharedSteps, renameSharedSteps, updateSharedSteps } from '../../services/sharedStepsService';
 import BooleanVariablePage from '../variables/pages/BooleanVariablePage.vue';
 import EnvironmentVariablePage from '../variables/pages/EnvironmentVariablePage.vue';
 import NumberVariablePage from '../variables/pages/NumberVariablePage.vue';
@@ -31,6 +31,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   'update:case-drafts': [caseDrafts: Record<string, CaseDraft>];
   'update:plan': [plan: PlanDraft];
+  'update:bundle': [bundle: { cases: Record<string, CaseDraft>; plan: PlanDraft }];
   'export': [bundle: PreparedPortableBundleExport];
   'import-bundle': [bundle: { cases: Record<string, CaseDraft>; plan: PlanDraft }];
   'new-plan': [id: string];
@@ -93,6 +94,40 @@ function addSharedSteps(id: string): void {
   if (plan !== undefined) {
     emit('update:plan', plan);
   }
+}
+
+/*
+Renames a group and its references as one editor-draft update.
+---
+Inputs: The current and replacement group identifiers.
+---
+Output: An updated bundle, or a message when the request is no longer valid.
+*/
+function renameSharedGroup(previousId: string, id: string): void {
+  const bundle = renameSharedSteps({ plan: props.plan, cases: props.caseDrafts }, previousId, id);
+  if (bundle === undefined) {
+    bundleIssues.value = { title: t('editor.sharedGroupReferences'), message: t('editor.sharedGroupRenameUnavailable'), messages: [] };
+    return;
+  }
+  emit('update:bundle', bundle);
+}
+
+/*
+Removes a shared group after checking that references have not changed.
+---
+Inputs: The confirmed group identifier.
+---
+Output: An updated bundle, or a list of references that prevent removal.
+*/
+function removeSharedGroup(id: string): void {
+  const current = { plan: props.plan, cases: props.caseDrafts };
+  const bundle = removeSharedSteps(current, id);
+  if (bundle === undefined) {
+    const references = findSharedStepsReferences(current, id);
+    bundleIssues.value = { title: t('editor.sharedGroupReferences'), message: t('editor.sharedGroupRemovalBlocked'), messages: references.map((reference) => `${reference.document}: ${reference.path}`) };
+    return;
+  }
+  emit('update:bundle', bundle);
 }
 
 /*
@@ -737,6 +772,8 @@ function cancelConfirmation(): void {
     :validation-requested="validationRequested"
     @add="addReference"
     @create:shared-steps="addSharedSteps"
+    @rename:shared-steps="renameSharedGroup"
+    @remove:shared-steps="removeSharedGroup"
     @move="moveReference"
     @remove="requestReferenceRemoval"
     @remove:step="removeCaseStep"
