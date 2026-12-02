@@ -6,6 +6,7 @@ This index covers M0, a separately estimated repository-bootstrap prerequisite, 
 
 - **Phase 1:** M1–M7 and their original estimate basis are recorded below.
 - **Phase 2:** [Visual authoring work plan](Phase-2-visual-authoring.md), covering M8–M15, accepted editor and deployment decisions, proposed task breakdowns, and separate provisional estimates.
+- **Cross-phase milestone:** [M16 — Retries, notifications, and scheduled execution](M16-retries-notifications-and-scheduled-execution.md), prioritised alongside the remaining editor work.
 
 ## Estimate basis
 

@@ -6,6 +6,7 @@ This course is for someone who wants to run a Stagehand test plan. You do not ne
 
 - Prepare the current repository-based CLI and install Playwright Chromium.
 - Prepare a plan and the files it references.
+- Recognise retry settings that the schema accepts but the CLI cannot yet run.
 - Run the plan and interpret its output and exit status.
 - Request a JSON result file without overwriting an earlier result.
 - Supply environment values, stop a run, and troubleshoot common problems.

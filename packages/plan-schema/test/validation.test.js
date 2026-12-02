@@ -29,6 +29,36 @@ function planWithReferences(...paths) {
   };
 }
 
+test("validates Case retry counts and checkpoint steps without changing the source", () => {
+  const caseFile = { version: 1, id: "booking", settings: { retryCount: 2 }, steps: [{ action: "retryCheckpoint" }, { action: "retryCheckpoint" }] };
+  const original = structuredClone(caseFile);
+  assert.deepEqual(validateCase(caseFile), { valid: true });
+  assert.deepEqual(caseFile, original);
+  assert.equal(validateCase({ ...caseFile, settings: { retryCount: 0 } }).valid, true);
+  assert.equal(validateCase({ ...caseFile, settings: {} }).valid, true);
+  for (const retryCount of [-1, 1.5, "2", null, 9007199254740992]) {
+    assert.equal(validateCase({ ...caseFile, settings: { retryCount } }).valid, false);
+  }
+  assert.equal(validateCase({ ...caseFile, steps: [{ action: "retryCheckpoint", timeout: 1 }] }).valid, false);
+});
+
+test("preserves retry checkpoints and their identity inside shared groups", () => {
+  const caseFile = { version: 1, id: "booking", settings: { retryCount: 2 }, steps: [{ action: "retryCheckpoint" }, { action: "sharedSteps", id: "booking-flow" }] };
+  const sharedSteps = { "booking-flow": [{ action: "retryCheckpoint" }, { action: "retryCheckpoint" }] };
+  const plan = { ...planWithReferences("cases/booking.json"), sharedSteps };
+  assert.deepEqual(validatePlanBundle(plan, [caseFile]), { valid: true });
+  const result = prepareCaseSharedSteps({ case: caseFile, sharedSteps, locale: "en-CA" });
+  assert.equal(result.prepared, true);
+  if (!result.prepared) {
+    return;
+  }
+  assert.deepEqual(result.steps.map(({ step, caseStepIndex, sharedStepId, sharedStepIndex }) => ({ action: step.action, caseStepIndex, sharedStepId, sharedStepIndex })), [
+    { action: "retryCheckpoint", caseStepIndex: 0, sharedStepId: undefined, sharedStepIndex: undefined },
+    { action: "retryCheckpoint", caseStepIndex: 1, sharedStepId: "booking-flow", sharedStepIndex: 0 },
+    { action: "retryCheckpoint", caseStepIndex: 1, sharedStepId: "booking-flow", sharedStepIndex: 1 },
+  ]);
+});
+
 test("accepts the example plan through the public package entry point", () => {
   const plan = readFixture("../examples/checkout-plan.json");
   assert.deepEqual(validatePlan(plan), { valid: true });

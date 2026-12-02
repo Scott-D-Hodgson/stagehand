@@ -9,7 +9,7 @@
 
 Preparation covers the whole case before dispatch starts. A `CasePreparationError` retains the case ID, source path, reason, message, and shared-step identity when applicable; no step from that call is dispatched. A runtime `StepExecutionError` retains the same shared-step identity. When protected values are used, soft assertion failures and retained accessibility evidence are redacted, and hard execution errors use a redacted cause.
 
-This is a case-session boundary. Chromium and the session already exist when `executeCase` is called. `executePlanRun` now uses the same preparation before it launches Chromium; direct process-environment access and CLI support are not integrated.
+This is a case-session boundary. Chromium and the session already exist when `executeCase` is called. `executePlanRun` uses the same preparation before it launches Chromium. The CLI loads the plan and supplies environment values to the runner; preparation does not read `process.env` itself.
 
 `prepareRunForExecution` is the browser-free part of that boundary. It takes a caller-selected list of cases plus the same locale, data-set, shared-step, and environment inputs, then returns all prepared cases without opening or receiving a browser session. `executePlanRun` calls it before launching Chromium.
 
@@ -32,6 +32,12 @@ flowchart LR
 
 This helper is a gate before the browser, not the browser runner itself. It either returns every prepared case or reports the first preparation problem.
 
+The schema accepts `settings.retryCount` and `retryCheckpoint` steps, but
+preparation rejects a positive count or any checkpoint, including one expanded
+from shared steps. This prevents a run from silently ignoring a retry policy.
+An omitted or zero count with no checkpoint remains executable. Retry
+execution is future work.
+
 ## Try it
 
 Place a valid navigation step before a later missing variable. Then replace the missing-variable case with an unknown selected data-set name. Explain why navigation still does not occur in either case.
@@ -40,5 +46,6 @@ Place a valid navigation step before a later missing variable. Then replace the 
 
 - You can distinguish preparation from step-by-step resolution.
 - You can state the current browser-startup boundary honestly.
+- You can explain why a schema-valid retry policy is rejected by runner preparation.
 
 [← Previous: step dispatch](06-step-dispatch.md) · [Course outline](../README.md) · [Next: accessibility scans →](08-accessibility-scans.md)

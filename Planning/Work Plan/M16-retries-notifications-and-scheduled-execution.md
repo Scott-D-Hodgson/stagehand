@@ -1,0 +1,117 @@
+# M16 — Retries, notifications, and scheduled execution
+
+**Status:** In progress. The Case retry contract and runner preflight guard are
+implemented in the current slice. Retry execution and the other capabilities
+below remain future work.
+
+## Objective
+
+Enable Stagehand plans to run reliably as scheduled, unattended browser
+automations. Provide configurable Case retries and checkpoints, per-attempt
+notifications, date calculation and formatting, and a Windows execution path.
+Continue the unfinished [M12 editor work](M12-variables-data-sets-and-shared-steps.md)
+after this prioritised milestone work.
+
+## Prerequisites and current foundation
+
+- The CLI runs JSON plans and portable ZIP bundles through Chromium and returns
+  exit codes. It currently requires Node.js, project dependencies, and a
+  Playwright-compatible browser installation.
+- Cases run sequentially in isolated browser sessions; steps within a Case
+  share its session. The runner does not yet retry a failed Case.
+- Environment-backed values and Fill, Click, and CSS-locator support can be
+  used for sign-in. Browser authentication is maintained within a session;
+  persisted authentication state is not part of the agreed scope.
+- The schema accepts `settings.retryCount` as the maximum number of additional
+  attempts, defaulting to zero, and `retryCheckpoint` steps within Cases and
+  shared groups. Runner preflight rejects positive retry counts and checkpoints
+  until execution is implemented. The editor does not yet author them.
+- [ATR-028](../Backlog/epics/E04-cli/stories/ATR-028.md) covers externally
+  scheduled execution and remains proposed.
+
+## Decisions made
+
+- Retry assertion failures and browser/action errors immediately, using one
+  Case-wide limit that does not reset at checkpoints.
+- Checkpoints are separate movable steps. Multiple checkpoints are allowed,
+  including within shared-step groups. Retry from the most recently reached
+  checkpoint, or from the beginning if none has been reached.
+- Reuse the existing authenticated session where possible. If the session is
+  lost, start a new session and retry from the Case beginning within the same
+  limit.
+- Send an IFTTT notification after each attempt. Notification shape and
+  failure handling remain open.
+- Support a local date offset of 29 days and `MM/dd/yyyy` formatting as a
+  concrete date-calculation use case; its representation remains open.
+
+## Work items and proposed PR slices
+
+1. **Retry contract:** Define Case retry count and checkpoint shapes, preserve
+   checkpoint identity through shared-step expansion, and reject unsupported
+   execution before browser startup. This slice is implemented; its schema,
+   runner, CLI, and integration tests passed in the development container.
+2. **Retry execution:** Implement the agreed Case-wide retry limit, checkpoint
+   handling, and session reuse/replacement. Define cancellation, cleanup,
+   error handling, attempt results, and protections against repeating an
+   already successful side effect. Update the execution policy deliberately.
+3. **Editor authoring:** Add Case retry settings and movable checkpoint steps,
+   including shared-group authoring, with appropriate validation and recovery.
+4. **Date values:** Define and implement local date offsets and formatting,
+   including the agreed 29-day and `MM/dd/yyyy` example, using synthetic data.
+5. **Outcome notifications:** Define and implement per-attempt IFTTT
+   notification configuration, payload, and delivery-failure behaviour. Test
+   against a local HTTP receiver. Webhook keys must not appear in plans,
+   source control, diagnostics, results, or persisted editor state. Whether
+   notifications are Case settings, steps, or both remains open.
+6. **Windows execution:** Document and verify noninteractive scheduling,
+   working directory, environment, browser availability, output, and exit
+   codes. Investigate Node.js single-executable application packaging, including
+   Playwright runtime dependencies and browser binaries.
+7. **End-to-end verification:** Exercise a synthetic local workflow with
+   authentication, date values, retry checkpoints, notifications, and the
+   selected Windows scheduling path. Record observed results and limitations.
+
+The contract was prioritised first; the order of later slices is proposed.
+Each implementation slice includes appropriate tests, documentation, and
+self-review. Use synthetic targets and a local notification receiver for
+verification.
+
+## Deliverables and completion evidence
+
+- The shared contract and editor can express retry limits and checkpoints;
+  runner and CLI tests demonstrate the agreed retry and session behaviours.
+- Attempt outcomes and notification handling have documented semantics and
+  verified results without exposing protected values.
+- Date calculation and formatting have documented behaviour and focused tests.
+- A synthetic workflow is executed using the documented Windows scheduling
+  approach, with browser availability, environment, output, and exit codes
+  verified. Any packaging limitations are recorded.
+- Documentation, learning materials, and remaining decisions reflect the
+  implemented capabilities and actual verification evidence.
+
+## Open decisions
+
+- How should results identify checkpoints and individual attempts? How should
+  session loss, cancellation, cleanup failures, and partially completed side
+  effects be handled?
+- How should local date offsets and formatting be represented in the contract?
+- What fields belong in notification payloads, and does delivery failure affect
+  the Case or run outcome? Should notifications be settings, steps, or both?
+- Which Windows scheduling configurations will be supported, including whether
+  a task can run while its user is signed out?
+- Is a Node-based scheduled command sufficient initially, and must a single
+  executable include a browser? Packaging feasibility remains unverified.
+
+## Estimate and learning references
+
+No effort estimate has been agreed; estimate individual slices after their
+outstanding design decisions are resolved. The existing [CLI usage course](../../Learning%20Plan/Apps/cli-usage/README.md),
+[plan-schema course](../../Learning%20Plan/Packages/plan-schema/README.md), and
+[runner-core course](../../Learning%20Plan/Packages/runner-core/README.md)
+will evolve with this milestone.
+
+## Technical references
+
+- [Node.js single-executable applications](https://nodejs.org/download/release/v26.8.1/docs/api/single-executable-applications.html)
+- [Playwright browser installation](https://playwright.dev/docs/browsers)
+- [IFTTT Webhooks service FAQ](https://help.ifttt.com/hc/en-us/articles/115010230347-Webhooks-service-FAQ)

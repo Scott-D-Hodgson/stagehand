@@ -41,7 +41,7 @@ export interface StepExecutionIdentity {
 export class CasePreparationError extends Error {
   caseId: string;
   path: string;
-  reason: "invalidCaseSteps" | "invalidLocale" | "invalidPreparedCase" | "missingVariable" | "nestedSharedSteps" | "unknownDataSet" | "unknownSharedSteps" | "unresolvedProtectedValue";
+  reason: "invalidCaseSteps" | "invalidLocale" | "invalidPreparedCase" | "missingVariable" | "nestedSharedSteps" | "unknownDataSet" | "unknownSharedSteps" | "unresolvedProtectedValue" | "unsupportedRetryPolicy";
   issues?: ReadonlyArray<{ path: string; keyword: string; message: string }>;
   environmentVariable?: string;
   caseStepIndex?: number;
@@ -50,7 +50,7 @@ export class CasePreparationError extends Error {
   constructor(
     caseId: string,
     path: string,
-    reason: "invalidCaseSteps" | "invalidLocale" | "invalidPreparedCase" | "missingVariable" | "nestedSharedSteps" | "unknownDataSet" | "unknownSharedSteps" | "unresolvedProtectedValue",
+    reason: "invalidCaseSteps" | "invalidLocale" | "invalidPreparedCase" | "missingVariable" | "nestedSharedSteps" | "unknownDataSet" | "unknownSharedSteps" | "unresolvedProtectedValue" | "unsupportedRetryPolicy",
     message: string,
     issues?: ReadonlyArray<{ path: string; keyword: string; message: string }>,
     identity?: StepExecutionIdentity,
@@ -150,6 +150,17 @@ export function prepareCaseForExecution(
           },
       prepared.environmentVariable,
     );
+  }
+  const settings = prepared.case.settings;
+  if (settings !== null && typeof settings === "object" && "retryCount" in settings && settings.retryCount !== 0) {
+    throw new CasePreparationError(getCaseId(options.case), "/settings/retryCount", "unsupportedRetryPolicy", "Case retries are not supported by the runner yet.");
+  }
+  const checkpoint = prepared.steps.find((entry) => entry.step.action === "retryCheckpoint");
+  if (checkpoint !== undefined) {
+    const path = checkpoint.sharedStepId === undefined
+      ? `/steps/${checkpoint.caseStepIndex}/action`
+      : `/sharedSteps/${checkpoint.sharedStepId.replace(/~/g, "~0").replace(/\//g, "~1")}/${checkpoint.sharedStepIndex}/action`;
+    throw new CasePreparationError(getCaseId(options.case), path, "unsupportedRetryPolicy", "Retry checkpoints are not supported by the runner yet.", undefined, checkpoint);
   }
   return {
     caseId: getCaseId(prepared.case),
