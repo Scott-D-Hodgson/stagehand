@@ -38,6 +38,13 @@ from shared steps. This prevents a run from silently ignoring a retry policy.
 An omitted or zero count with no checkpoint remains executable. Retry
 execution is future work.
 
+The private `retry-state.ts` helper provides a small model for that future
+work. It spends one retry from a Case-wide budget, remembers the latest
+expanded checkpoint position, and chooses the following step when a session is
+available. If a session is lost, it clears the checkpoint and chooses the Case
+beginning. This helper does not launch, retry, or replace a session; it has not
+been connected to the execution loop.
+
 ## Try it
 
 Place a valid navigation step before a later missing variable. Then replace the missing-variable case with an unknown selected data-set name. Explain why navigation still does not occur in either case.
@@ -47,5 +54,6 @@ Place a valid navigation step before a later missing variable. Then replace the 
 - You can distinguish preparation from step-by-step resolution.
 - You can state the current browser-startup boundary honestly.
 - You can explain why a schema-valid retry policy is rejected by runner preparation.
+- You can trace the private retry-state helper without mistaking it for a running retry loop.
 
 [← Previous: step dispatch](06-step-dispatch.md) · [Course outline](../README.md) · [Next: accessibility scans →](08-accessibility-scans.md)

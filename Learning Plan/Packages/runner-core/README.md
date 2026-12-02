@@ -24,6 +24,9 @@ Runner-core manages Playwright Chromium, isolated case sessions, the current act
 The schema accepts Case retry counts and checkpoints, but runner preflight
 rejects a positive count or any checkpoint until retry execution is implemented.
 The development-container runner suite passed 187 tests for this slice.
+The private retry-state helper now models the budget and restart position; its
+three focused tests passed in the development container. It is not yet used by
+the execution loop, so that earlier suite count does not establish integration.
 
 ```mermaid
 flowchart LR

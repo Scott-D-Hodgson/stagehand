@@ -1,8 +1,9 @@
 # M16 — Retries, notifications, and scheduled execution
 
 **Status:** In progress. The Case retry contract and runner preflight guard are
-implemented in the current slice. Retry execution and the other capabilities
-below remain future work.
+implemented. A private retry-state helper has focused tests, but is not wired
+into execution. Retry execution and the other capabilities below remain future
+work.
 
 ## Objective
 
@@ -53,7 +54,10 @@ after this prioritised milestone work.
 2. **Retry execution:** Implement the agreed Case-wide retry limit, checkpoint
    handling, and session reuse/replacement. Define cancellation, cleanup,
    error handling, attempt results, and protections against repeating an
-   already successful side effect. Update the execution policy deliberately.
+   already successful side effect. A private helper now models the budget and
+   starting position; its three focused tests passed in the development
+   container. Integrating it with the runner and verifying actual retry
+   behaviour remain outstanding. Update the execution policy deliberately.
 3. **Editor authoring:** Add Case retry settings and movable checkpoint steps,
    including shared-group authoring, with appropriate validation and recovery.
 4. **Date values:** Define and implement local date offsets and formatting,
