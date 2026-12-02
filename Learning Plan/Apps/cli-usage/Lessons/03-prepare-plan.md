@@ -10,6 +10,11 @@ For example, if extraction produces a plan at `my-plan/plan.json` and a case it 
 
 Review the plan's target and browser settings before running it. Use only a site you are authorised to test and consider what its actions might change. A plan can use environment-variable references; prepare those separately as described in [lesson 5](05-environment-and-cancellation.md).
 
+The schema can validate a Case retry count and checkpoint markers, but the CLI
+cannot run them yet. A positive retry count or any checkpoint stops preparation
+before the browser opens. Omitting the count, or setting it to zero without a
+checkpoint, leaves normal single-attempt execution available.
+
 ## Try it
 
 Export or obtain a synthetic plan and identify its ZIP path from your CLI terminal. If using extracted files instead, locate the plan JSON and its referenced cases.

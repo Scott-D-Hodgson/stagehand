@@ -21,6 +21,10 @@ This course teaches how Stagehand controls a browser session, executes validated
 
 Runner-core manages Playwright Chromium, isolated case sessions, the current action/assertion vocabulary, automatic eligible-step scans, finding mapping/collection, and case preparation with optional selected data sets, shared-step expansion, and an injected protected-value environment map before dispatch. Its browser-free helper can prepare a caller-supplied list of cases before startup. `executePlanRun` coordinates prepared cases sequentially and records started steps; `createResultDocument` produces a checked in-memory result document. For protected `executeCase` calls, returned soft failures and retained automatic accessibility findings and scan history are redacted. Direct scans can also redact caller-supplied protected values. The CLI supplies process-environment values and handles plan-file loading and optional result-file writing outside runner-core. A local Chromium CLI test exists; comprehensive real-browser axe assessment remains outstanding.
 
+The schema accepts Case retry counts and checkpoints, but runner preflight
+rejects a positive count or any checkpoint until retry execution is implemented.
+The development-container runner suite passed 187 tests for this slice.
+
 ```mermaid
 flowchart LR
     subgraph S[plan-schema]
