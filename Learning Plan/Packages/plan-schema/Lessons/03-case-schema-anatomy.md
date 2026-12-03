@@ -32,9 +32,8 @@ flowchart TD
 `settings.retryCount` is the maximum number of **additional** attempts: `2`
 means up to three attempts, and an omitted value means zero retries. It must be
 a non-negative safe integer. A separate `{ "action": "retryCheckpoint" }`
-marker may appear more than once in a Case or shared group. These shapes are
-valid in the schema, but the runner currently rejects positive retry counts and
-checkpoints before browser work; it does not perform retries yet.
+marker may appear more than once in a Case or shared group. Plan execution can
+retry within an open session; replacement of a lost session remains future work.
 
 ## Try it
 
@@ -50,6 +49,6 @@ and expected text.
 - You can locate a case's metadata, settings, data sets, variables, and steps.
 - You can explain why a step must match one recognised action shape.
 - You can distinguish a shared-step call marker from a browser action.
-- You can explain why a valid retry contract does not yet imply executable retries.
+- You can explain the current retry execution and session-replacement boundary.
 
 [← Previous: plan schema anatomy](02-plan-schema-anatomy.md) · [Course outline](../README.md) · [Next: validation →](04-validation.md)

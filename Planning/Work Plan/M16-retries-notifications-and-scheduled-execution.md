@@ -1,9 +1,8 @@
 # M16 — Retries, notifications, and scheduled execution
 
-**Status:** In progress. The Case retry contract and runner preflight guard are
-implemented. A private retry-state helper has focused tests, but is not wired
-into execution. Retry execution and the other capabilities below remain future
-work.
+**Status:** In progress. Case retries and checkpoints now work in an existing
+session during plan execution. Session replacement and the other capabilities
+below remain future work.
 
 ## Objective
 
@@ -19,14 +18,14 @@ after this prioritised milestone work.
   exit codes. It currently requires Node.js, project dependencies, and a
   Playwright-compatible browser installation.
 - Cases run sequentially in isolated browser sessions; steps within a Case
-  share its session. The runner does not yet retry a failed Case.
+  share its session. Plan execution retries failures while the session remains
+  open; it does not yet replace a lost session.
 - Environment-backed values and Fill, Click, and CSS-locator support can be
   used for sign-in. Browser authentication is maintained within a session;
   persisted authentication state is not part of the agreed scope.
 - The schema accepts `settings.retryCount` as the maximum number of additional
   attempts, defaulting to zero, and `retryCheckpoint` steps within Cases and
-  shared groups. Runner preflight rejects positive retry counts and checkpoints
-  until execution is implemented. The editor does not yet author them.
+  shared groups. The editor does not yet author them.
 - [ATR-028](../Backlog/epics/E04-cli/stories/ATR-028.md) covers externally
   scheduled execution and remains proposed.
 
@@ -50,14 +49,19 @@ after this prioritised milestone work.
 1. **Retry contract:** Define Case retry count and checkpoint shapes, preserve
    checkpoint identity through shared-step expansion, and reject unsupported
    execution before browser startup. This slice is implemented; its schema,
-   runner, CLI, and integration tests passed in the development container.
+   runner, CLI, and integration tests passed in the development container for
+   the earlier contract slice.
 2. **Retry execution:** Implement the agreed Case-wide retry limit, checkpoint
    handling, and session reuse/replacement. Define cancellation, cleanup,
    error handling, attempt results, and protections against repeating an
-   already successful side effect. A private helper now models the budget and
-   starting position; its three focused tests passed in the development
-   container. Integrating it with the runner and verifying actual retry
-   behaviour remain outstanding. Update the execution policy deliberately.
+   already successful side effect. The runner now retries in an open session
+   and records attempt boundaries. Replacing a lost session, further result
+   semantics, and end-to-end browser verification remain outstanding. Update
+   the execution policy deliberately.
+   The development-container checks for this slice passed 196 runner tests,
+   26 result-model tests, 13 CLI tests, and two Phase 1 integration tests; a
+   subsequently added focused regression test passed separately. These runner
+   retry tests use browser doubles, not a real browser.
 3. **Editor authoring:** Add Case retry settings and movable checkpoint steps,
    including shared-group authoring, with appropriate validation and recovery.
 4. **Date values:** Define and implement local date offsets and formatting,
@@ -95,7 +99,8 @@ verification.
 
 ## Open decisions
 
-- How should results identify checkpoints and individual attempts? How should
+- Should results include source-level checkpoint identity beyond the current
+  expanded step indexes and attempt boundaries? How should
   session loss, cancellation, cleanup failures, and partially completed side
   effects be handled?
 - How should local date offsets and formatting be represented in the contract?

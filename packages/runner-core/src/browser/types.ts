@@ -90,6 +90,7 @@ export interface CaseBrowserSession {
     stepIdentities?: readonly StepExecutionIdentity[],
     protectedValues?: readonly string[],
     onStep?: (step: ResultStep) => void,
+    startIndex?: number,
   ): Promise<SoftAssertionFailure[]>;
   executeCase(options: CaseExecutionOptions): Promise<SoftAssertionFailure[]>;
   close(): Promise<void>;

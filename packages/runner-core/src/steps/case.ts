@@ -84,6 +84,7 @@ export interface PreparedCaseExecution {
   steps: readonly ExecutableStep[];
   stepIdentities: readonly StepExecutionIdentity[];
   protectedValues: readonly string[];
+  retryCount: number;
   settings?: CaseSettings;
 }
 
@@ -112,6 +113,7 @@ Output: Prepared case execution data.
 export function prepareCaseForExecution(
   options: CaseExecutionOptions,
   locale: string,
+  allowRetry = false,
 ): PreparedCaseExecution {
   const selection = selectCaseDataSet({
     case: options.case,
@@ -152,11 +154,11 @@ export function prepareCaseForExecution(
     );
   }
   const settings = prepared.case.settings;
-  if (settings !== null && typeof settings === "object" && "retryCount" in settings && settings.retryCount !== 0) {
+  if (!allowRetry && settings !== null && typeof settings === "object" && "retryCount" in settings && settings.retryCount !== 0) {
     throw new CasePreparationError(getCaseId(options.case), "/settings/retryCount", "unsupportedRetryPolicy", "Case retries are not supported by the runner yet.");
   }
   const checkpoint = prepared.steps.find((entry) => entry.step.action === "retryCheckpoint");
-  if (checkpoint !== undefined) {
+  if (!allowRetry && checkpoint !== undefined) {
     const path = checkpoint.sharedStepId === undefined
       ? `/steps/${checkpoint.caseStepIndex}/action`
       : `/sharedSteps/${checkpoint.sharedStepId.replace(/~/g, "~0").replace(/\//g, "~1")}/${checkpoint.sharedStepIndex}/action`;
@@ -164,6 +166,7 @@ export function prepareCaseForExecution(
   }
   return {
     caseId: getCaseId(prepared.case),
+    retryCount: settings !== null && typeof settings === "object" && "retryCount" in settings && typeof settings.retryCount === "number" ? settings.retryCount : 0,
     steps: prepared.case.steps as ExecutableStep[],
     protectedValues: prepared.protectedValues ?? [],
     stepIdentities: prepared.steps.map((step) => ({
@@ -191,7 +194,7 @@ export function prepareRunForExecution(options: RunPreparationOptions): Prepared
         ...(options.dataSets === undefined ? {} : { dataSets: options.dataSets }),
         ...(options.sharedSteps === undefined ? {} : { sharedSteps: options.sharedSteps }),
         ...(options.environment === undefined ? {} : { environment: options.environment }),
-      }, options.locale);
+      }, options.locale, true);
       return {
         ...prepared,
         ...(selection.settings === undefined ? {} : { settings: selection.settings }),

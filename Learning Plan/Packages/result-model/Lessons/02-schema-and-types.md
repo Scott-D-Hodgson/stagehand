@@ -11,6 +11,11 @@ Think of TypeScript as a drafting ruler used at the design desk and JSON Schema 
 
 The schema is normative for emitted JSON. Matching types make implementation work easier, but changing only a TypeScript interface does not change what runtime validation accepts.
 
+For example, an optional Case `attempts` array has a matching
+`ResultCaseAttempt` type. Each attempt records its expanded starting step
+index, outcome, started steps, and diagnostics. The schema checks those fields;
+runner-core decides when an attempt is recorded and what it means.
+
 ## Try it
 
 Find one required field in the schema and its matching TypeScript property. Explain what would happen if only one side changed.
@@ -19,5 +24,6 @@ Find one required field in the schema and its matching TypeScript property. Expl
 
 - You can describe compile-time versus runtime checking.
 - You know why schema and types must be reviewed together.
+- You can locate the schema and type for a Case attempt and explain their boundary with the runner.
 
 [← Previous: result contract](01-result-contract.md) · [Course outline](../README.md) · [Next: runtime validation →](03-runtime-validation.md)

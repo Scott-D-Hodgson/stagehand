@@ -7,6 +7,7 @@ This course teaches the shape of Stagehand's saved run results and the differenc
 - Why JSON Schema and TypeScript types both exist.
 - How runtime result validation works.
 - How accessibility evidence is represented.
+- How optional Case-attempt records preserve repeated execution history.
 - Which outcome and aggregation rules remain outside this package.
 - How the redaction helper prepares evidence sharing without enabling protected execution.
 
@@ -20,6 +21,10 @@ This course teaches the shape of Stagehand's saved run results and the differenc
 ## Current boundary
 
 The package exports the normative result v1 schema, matching TypeScript types, a runtime validator, and a pure redaction helper. It checks document shape and formats. The helper redacts supplied values from a detached JSON-like copy; it does not identify secrets or protect runner history on its own. The package does not calculate fingerprints, assemble results, scan pages, or decide case/run outcomes.
+
+An optional `attempts` array on a Case contains the start index, outcome,
+steps, and diagnostics for each recorded attempt. The runner decides when to
+populate it; the result schema checks the shape.
 
 ```mermaid
 flowchart LR

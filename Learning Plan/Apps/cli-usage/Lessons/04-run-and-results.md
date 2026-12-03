@@ -18,6 +18,12 @@ Use `--output` to request a JSON result file for a completed passing or failing 
 
 The result lists each started step's zero-based position in expanded execution order, outcome, and duration. Its duration includes waits and automatic accessibility assessment. Steps that were not started are not listed; the result does not yet include source-level shared-step identity.
 
+When a Case has a positive retry count, its result also contains an `attempts`
+list. Each entry records the starting expanded step index, outcome, started
+steps, and diagnostics for that attempt. The Case-level step list keeps the
+latest result for each position. The CLI writes a result file only for a
+completed pass or failure, so a final operational error does not produce one.
+
 ## Try it
 
 Run a synthetic plan against an authorised test target. Read the case and run outcomes, then check the exit code in your terminal.

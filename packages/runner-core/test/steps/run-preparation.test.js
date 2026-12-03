@@ -2,17 +2,13 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CasePreparationError, prepareRunForExecution } from "@stagehand/runner-core";
 
-test("rejects retry policies and shared checkpoints before a run can start", () => {
+test("prepares retry policies and shared checkpoints without starting a browser", () => {
   const caseFile = { version: 1, id: "booking", steps: [] };
   assert.doesNotThrow(() => prepareRunForExecution({ locale: "en-CA", cases: [{ case: { ...caseFile, settings: { retryCount: 0 } } }] }));
-  assert.throws(
-    () => prepareRunForExecution({ locale: "en-CA", cases: [{ case: { ...caseFile, settings: { retryCount: 1 } } }] }),
-    (error) => error instanceof CasePreparationError && error.reason === "unsupportedRetryPolicy" && error.path === "/settings/retryCount",
-  );
-  assert.throws(
-    () => prepareRunForExecution({ locale: "en-CA", sharedSteps: { flow: [{ action: "retryCheckpoint" }] }, cases: [{ case: { ...caseFile, steps: [{ action: "sharedSteps", id: "flow" }] } }] }),
-    (error) => error instanceof CasePreparationError && error.reason === "unsupportedRetryPolicy" && error.path === "/sharedSteps/flow/0/action" && error.caseStepIndex === 0 && error.sharedStepIndex === 0,
-  );
+  const prepared = prepareRunForExecution({ locale: "en-CA", sharedSteps: { flow: [{ action: "retryCheckpoint" }] }, cases: [{ case: { ...caseFile, settings: { retryCount: 1 }, steps: [{ action: "sharedSteps", id: "flow" }] } }] });
+  assert.equal(prepared.cases[0].retryCount, 1);
+  assert.equal(prepared.cases[0].steps[0].action, "retryCheckpoint");
+  assert.equal(prepared.cases[0].stepIdentities[0].sharedStepId, "flow");
 });
 
 test("prepares all supplied cases without creating a browser session", () => {
