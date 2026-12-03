@@ -202,7 +202,7 @@ function getCleanupDiagnostic(error: unknown): ResultDiagnostic | undefined {
 }
 
 /*
-Executes a Case with bounded retries in its existing session.
+Executes a Case with bounded retries and replaces a lost session.
 ---
 Inputs: The prepared Case, session, run signal, and attempt records.
 ---
@@ -210,7 +210,9 @@ Output: Soft failures from the last attempt or its terminal error.
 */
 async function executeCaseAttempts(options: {
   prepared: PreparedCaseExecution;
-  session: CaseBrowserSession;
+  getSession: () => CaseBrowserSession;
+  isSessionAvailable: () => boolean;
+  replaceSession: (failure: unknown) => Promise<void>;
   signal?: AbortSignal;
   attempts: ResultCaseAttempt[];
   steps: ResultStep[];
@@ -225,7 +227,7 @@ async function executeCaseAttempts(options: {
     let failures: readonly SoftAssertionFailure[] = [];
     let error: unknown;
     try {
-      failures = await options.session.executeSteps(options.prepared.caseId, options.prepared.steps, options.prepared.stepIdentities, options.prepared.protectedValues, (step) => {
+      failures = await options.getSession().executeSteps(options.prepared.caseId, options.prepared.steps, options.prepared.stepIdentities, options.prepared.protectedValues, (step) => {
         attemptSteps.push(step);
         if (step.outcome === "passed" && options.prepared.steps[step.index]?.action === "retryCheckpoint") {
           state = recordRetryCheckpoint(state, step.index);
@@ -248,7 +250,8 @@ async function executeCaseAttempts(options: {
     if (outcome === "passed") {
       return failures;
     }
-    const retry = state.retriesRemaining === 0 || options.signal?.aborted || options.session.page.isClosed() || (error !== undefined && (!(error instanceof StepExecutionError) || hasAccessibilityScanError(error))) ? undefined : takeCaseRetry(state, true);
+    const sessionAvailable = state.retriesRemaining === 0 || options.signal?.aborted ? true : options.isSessionAvailable();
+    const retry = state.retriesRemaining === 0 || options.signal?.aborted || (error !== undefined && (!(error instanceof StepExecutionError) || (sessionAvailable && hasAccessibilityScanError(error)))) ? undefined : takeCaseRetry(state, sessionAvailable);
     if (retry === undefined) {
       if (error !== undefined) {
         throw error;
@@ -258,6 +261,12 @@ async function executeCaseAttempts(options: {
     state = retry.state;
     startIndex = retry.startIndex;
     retainedFailures = failures.filter((failure) => failure.stepIndex < startIndex);
+    if (!sessionAvailable) {
+      await options.replaceSession(error ?? new Error("The browser session was lost."));
+      if (options.signal?.aborted) {
+        throw new CancellationError();
+      }
+    }
   }
 }
 
@@ -359,6 +368,7 @@ export async function executePlanRun(options: PlanRunOptions): Promise<PlanRunOu
       let caseError: unknown;
       let cleanupDiagnostic: ResultDiagnostic | undefined;
       let session: CaseBrowserSession | undefined;
+      const earlierFindings: ResultAccessibilityFinding[] = [];
       try {
         const createdSession = await run.createCaseSession(preparedCase.settings);
         session = createdSession;
@@ -368,7 +378,49 @@ export async function executePlanRun(options: PlanRunOptions): Promise<PlanRunOu
           async () => {
             let failures: readonly SoftAssertionFailure[] = [];
             try {
-              failures = await executeCaseAttempts({ prepared: preparedCase, session: createdSession, ...(options.signal === undefined ? {} : { signal: options.signal }), ...(options.clock === undefined ? {} : { clock: options.clock }), activeTimer, attempts, steps });
+              failures = await executeCaseAttempts({
+                prepared: preparedCase,
+                getSession: () => {
+                  if (session === undefined) {
+                    throw new Error("The Case session is unavailable.");
+                  }
+                  return session;
+                },
+                isSessionAvailable: () => session !== undefined && !session.page.isClosed() && run.isConnected(),
+                replaceSession: async (failure) => {
+                  const previous = session;
+                  if (previous === undefined) {
+                    throw new Error("The Case session is unavailable.");
+                  }
+                  earlierFindings.push(...previous.getAccessibilityFindings());
+                  session = undefined;
+                  try {
+                    await previous.close();
+                  } catch (cleanupError) {
+                    throw new PrimaryFailureError(failure, cleanupError);
+                  }
+                  if (options.signal?.aborted) {
+                    throw new CancellationError();
+                  }
+                  if (!run.isConnected()) {
+                    try {
+                      await run.close();
+                    } catch (cleanupError) {
+                      throw new PrimaryFailureError(failure, cleanupError);
+                    }
+                    run = await startBrowserRun({ ...options.runSettings, locale: options.locale });
+                  }
+                  if (options.signal?.aborted) {
+                    throw new CancellationError();
+                  }
+                  session = await run.createCaseSession(preparedCase.settings);
+                },
+                ...(options.signal === undefined ? {} : { signal: options.signal }),
+                ...(options.clock === undefined ? {} : { clock: options.clock }),
+                activeTimer,
+                attempts,
+                steps,
+              });
             } finally {
               activeDurationMs = elapsedMilliseconds(activeTimer, options.clock);
             }
@@ -377,16 +429,20 @@ export async function executePlanRun(options: PlanRunOptions): Promise<PlanRunOu
             }
             return failures;
           },
-          () => createdSession.close(),
+          async () => {
+            if (session !== undefined) {
+              await session.close();
+            }
+          },
         );
-        accessibilityFindings = createdSession.getAccessibilityFindings();
+        accessibilityFindings = [...earlierFindings, ...(session?.getAccessibilityFindings() ?? [])];
         cases.push({
           caseId: preparedCase.caseId,
           outcome: determineCaseOutcome({
             softFailureCount: softFailures.length,
             hardFailure: false,
             accessibilityFindingCount: accessibilityFindings.length,
-            failOnViolation: createdSession.accessibility.failOnViolation,
+            failOnViolation: (session ?? createdSession).accessibility.failOnViolation,
             operationalError: false,
             cancelled: false,
           }),
@@ -395,11 +451,26 @@ export async function executePlanRun(options: PlanRunOptions): Promise<PlanRunOu
           steps,
           ...(preparedCase.retryCount > 0 || attempts.length > 1 ? { attempts } : {}),
           accessibilityFindings,
-          effectiveSettings: getEffectiveSettings(options, createdSession, preparedCase.settings?.accessibility),
+          effectiveSettings: getEffectiveSettings(options, session ?? createdSession, preparedCase.settings?.accessibility),
           diagnostics: [],
         });
         continue;
       } catch (error) {
+        if (error instanceof CancellationError) {
+          cancelled = true;
+          cases.push({
+            caseId: preparedCase.caseId,
+            outcome: determineCaseOutcome({ softFailureCount: 0, hardFailure: false, accessibilityFindingCount: earlierFindings.length, failOnViolation: false, operationalError: false, cancelled: true }),
+            durationMs: activeDurationMs,
+            softFailures,
+            steps,
+            ...(preparedCase.retryCount > 0 || attempts.length > 1 ? { attempts } : {}),
+            accessibilityFindings: [...earlierFindings, ...(session?.getAccessibilityFindings() ?? [])],
+            effectiveSettings: getEffectiveSettings(options, session, preparedCase.settings?.accessibility),
+            diagnostics: [],
+          });
+          break;
+        }
         caseError = error;
         hardFailure = isHardAssertionFailure(error);
         caseOperationalError = error instanceof PrimaryFailureError || !hardFailure;
@@ -409,9 +480,7 @@ export async function executePlanRun(options: PlanRunOptions): Promise<PlanRunOu
           operationalDiagnostic ??= cleanupDiagnostic ?? getCaseDiagnostic(error, hardFailure);
         }
       }
-      if (session) {
-        accessibilityFindings = session.getAccessibilityFindings();
-      }
+      accessibilityFindings = [...earlierFindings, ...(session?.getAccessibilityFindings() ?? [])];
       cases.push({
         caseId: preparedCase.caseId,
         outcome: determineCaseOutcome({

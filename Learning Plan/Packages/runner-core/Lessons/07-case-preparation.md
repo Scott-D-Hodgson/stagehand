@@ -35,9 +35,12 @@ This helper is a gate before the browser, not the browser runner itself. It eith
 Plan preparation accepts `settings.retryCount` and `retryCheckpoint` steps,
 including checkpoints expanded from shared steps. Plan execution uses the
 private `retry-state.ts` helper to spend a Case-wide budget and resume after
-the latest checkpoint in an open session. If the session closes, execution
-stops; replacing the session is future work. The direct `executeCase` API
-still rejects retry policies and checkpoints.
+the latest checkpoint in an open session. If the page closes or Chromium
+disconnects, a remaining retry starts from the Case beginning in a replacement
+session. The direct `executeCase` API still rejects retry policies and checkpoints.
+Replacement consumes the same Case-wide retry budget. If cleanup or setup fails,
+execution stops with an operational error; cancellation during cleanup prevents
+another session from starting. The attempt history is retained in the run outcome.
 
 ## Try it
 
@@ -47,6 +50,6 @@ Place a valid navigation step before a later missing variable. Then replace the 
 
 - You can distinguish preparation from step-by-step resolution.
 - You can state the current browser-startup boundary honestly.
-- You can distinguish plan retries in an open session from the direct Case API and the unimplemented session-replacement path.
+- You can distinguish plan retries, session replacement, and the direct Case API.
 
 [← Previous: step dispatch](06-step-dispatch.md) · [Course outline](../README.md) · [Next: accessibility scans →](08-accessibility-scans.md)

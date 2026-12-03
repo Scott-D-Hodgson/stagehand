@@ -19,7 +19,7 @@ The current contract has **case-level data sets only**. A plan has no `dataSets`
   "dataSets": {
     "default": {
       "email": { "default": "tester@example.invalid" },
-      "retryCount": { "default": 3 }
+      "quantity": { "default": 3 }
     },
     "regional": {
       "email": { "default": "tester-ca@example.invalid" }
@@ -28,7 +28,7 @@ The current contract has **case-level data sets only**. A plan has no `dataSets`
 }
 ```
 
-Selecting `regional` uses its email address and the default retry count. Variable definitions still use the string, number, boolean, locale, and environment-reference rules from the previous lesson.
+Selecting `regional` uses its email address and the default quantity. Variable definitions still use the string, number, boolean, locale, and environment-reference rules from the previous lesson.
 
 ## Selection and scope
 
@@ -48,7 +48,7 @@ For a requested variable, a step definition wins first, then the layered data-se
 
 ## Try it
 
-Using the example, state the email address and retry count when `regional` is selected. Then identify which value wins if a step, selected set, case, and plan all define `email`.
+Using the example, state the email address and quantity when `regional` is selected. Then identify which value wins if a step, selected set, case, and plan all define `email`.
 
 ## You are ready when
 

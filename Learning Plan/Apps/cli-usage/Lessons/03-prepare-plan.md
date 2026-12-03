@@ -10,9 +10,11 @@ For example, if extraction produces a plan at `my-plan/plan.json` and a case it 
 
 Review the plan's target and browser settings before running it. Use only a site you are authorised to test and consider what its actions might change. A plan can use environment-variable references; prepare those separately as described in [lesson 5](05-environment-and-cancellation.md).
 
-The CLI can use a Case retry count and checkpoint markers while its browser
-session remains open. If the session is lost, execution stops; automatic
-session replacement is not yet supported.
+The CLI can use a Case retry count and checkpoint markers. If a failed attempt
+leaves the page closed or Chromium disconnected, a remaining retry creates a new session and starts
+the Case from the beginning. Cleanup or replacement setup failure stops the
+Case with an operational error. Detection currently covers a closed page or a
+disconnected Chromium process; it does not identify every possible unusable state.
 
 ## Try it
 

@@ -35,5 +35,5 @@
 13. A strong answer traces before waits, click, after waits, awaited scan/mapping/collection, and only then the next step, including failure points.
 14. `executePlanRun` coordinates the cases; `createResultDocument` turns the outcome into a checked in-memory result document.
 15. It records each started step's zero-based expanded index, outcome, and duration, including waits and automatic accessibility assessment. Earlier soft failures and the stopping hard failure remain; unstarted steps are absent. Source-level shared-step identity is not yet serialized.
-16. Plan execution retries within an open session; the direct Case-session API still rejects retry policies and checkpoints. Lost-session replacement is not implemented.
+16. Plan execution retries in an open session or replaces a closed or disconnected session; the direct Case-session API still rejects retry policies and checkpoints.
 17. It spends a Case-wide retry and selects the next starting position. The plan execution loop uses it; the helper itself does not manage a browser session.

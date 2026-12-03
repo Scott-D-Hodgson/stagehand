@@ -26,4 +26,4 @@ Try answering these before reading the answers.
 7. Supply `--output` and a path. The CLI preserves existing files, selects a numbered name, and reports the actual path. A terminal summary alone does not create a file.
 8. It exercises passing and failing synthetic plans against a local page in Chromium; it does not establish comprehensive browser or accessibility coverage.
 9. Started steps, including the step that failed, appear with their zero-based expanded positions, outcomes, and durations. Steps that never started do not appear.
-10. Yes, while the browser session remains open. Automatic replacement of a lost session is not yet supported.
+10. Yes. If the page closes or Chromium disconnects, a remaining retry starts the Case from the beginning in a replacement session.

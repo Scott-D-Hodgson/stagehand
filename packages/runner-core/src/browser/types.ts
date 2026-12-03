@@ -98,5 +98,6 @@ export interface CaseBrowserSession {
 
 export interface BrowserRun {
   createCaseSession(settings?: CaseSettings): Promise<CaseBrowserSession>;
+  isConnected(): boolean;
   close(): Promise<void>;
 }
