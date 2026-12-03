@@ -46,13 +46,99 @@ test("retries before a checkpoint from the beginning and respects the Case limit
   assert.deepEqual(outcome.cases[0].attempts.map((attempt) => attempt.startIndex), [0, 0, 0]);
 });
 
-test("does not retry in a closed session", async () => {
+test("stops if replacing a closed session fails", async () => {
   let calls = 0;
-  const browser = createBrowser({ page: { isClosed() { return true; }, async goto() { calls += 1; throw new Error("session closed"); } } });
+  const browser = createBrowser({ onNewPage(index) { if (index > 0) throw new Error("setup failed"); }, page: { isClosed() { return true; }, async goto() { calls += 1; throw new Error("session closed"); } } });
   mock.method(chromium, "launch", async () => browser.launch());
   const outcome = await executePlanRun({ locale: "en-CA", cases: [{ case: { version: 1, id: "retry", settings: { retryCount: 2 }, steps: [{ action: "navigate", protocol: "https://", url: "example.test" }] } }] });
   assert.equal(calls, 1);
   assert.equal(outcome.status, "error");
+  assert.equal(outcome.cases[0].attempts.length, 1);
+  assert.equal(outcome.cases[0].diagnostics[0].code, "runner.infrastructure");
+});
+
+test("restarts from the Case beginning in a replacement session after page loss", async () => {
+  const events = [];
+  const closed = [];
+  const firstPage = { isClosed() { return true; }, async goto(url) { events.push(url); if (url.endsWith("/work")) throw new Error("page closed"); return null; } };
+  const secondPage = { isClosed() { return false; }, async goto(url) { events.push(url); return null; } };
+  const browser = createBrowser({ pages: [firstPage, secondPage], onContextClose(index) { closed.push(index); } });
+  mock.method(chromium, "launch", async () => browser.launch());
+  const outcome = await executePlanRun({ locale: "en-CA", cases: [{ case: { version: 1, id: "retry", settings: { retryCount: 1 }, steps: [
+    { action: "navigate", protocol: "https://", url: "example.test/login" },
+    { action: "retryCheckpoint" },
+    { action: "navigate", protocol: "https://", url: "example.test/work" },
+  ] } }] });
+  assert.equal(outcome.status, "passed");
+  assert.equal(browser.contexts.length, 2);
+  assert.deepEqual(closed, [0, 1]);
+  assert.deepEqual(events, ["https://example.test/login", "https://example.test/work", "https://example.test/login", "https://example.test/work"]);
+  assert.deepEqual(outcome.cases[0].attempts.map((attempt) => attempt.startIndex), [0, 0]);
+});
+
+test("relaunches Chromium when the browser process disconnected", async () => {
+  const first = createBrowser({ page: { isClosed() { return false; }, async goto() { throw new Error("disconnected"); } } });
+  first.browser.isConnected = () => false;
+  const second = createBrowser({ page: { isClosed() { return false; }, async goto() { return null; } } });
+  let launches = 0;
+  mock.method(chromium, "launch", async () => launches++ === 0 ? first.launch() : second.launch());
+  const outcome = await executePlanRun({ locale: "en-CA", cases: [{ case: { version: 1, id: "retry", settings: { retryCount: 1 }, steps: [{ action: "navigate", protocol: "https://", url: "example.test" }] } }] });
+  assert.equal(outcome.status, "passed");
+  assert.equal(launches, 2);
+  assert.equal(first.getCloseCount(), 1);
+  assert.equal(second.getCloseCount(), 1);
+});
+
+test("replaces the session if the page closes during accessibility scanning", async () => {
+  let closed = false;
+  let scans = 0;
+  const browser = createBrowser({ pages: [
+    { isClosed() { return closed; }, async goto() { return null; } },
+    { isClosed() { return false; }, async goto() { return null; } },
+  ] });
+  mock.method(chromium, "launch", async () => browser.launch());
+  mock.method(AxeBuilder.prototype, "analyze", async () => {
+    scans += 1;
+    if (scans === 1) {
+      closed = true;
+      throw new Error("page closed");
+    }
+    return accessibilityResults();
+  });
+  const outcome = await executePlanRun({ locale: "en-CA", runSettings: { accessibility: { enabled: true } }, cases: [{ case: { version: 1, id: "retry", settings: { retryCount: 1 }, steps: [{ action: "navigate", protocol: "https://", url: "example.test" }] } }] });
+  assert.equal(outcome.status, "passed");
+  assert.equal(browser.contexts.length, 2);
+  assert.deepEqual(outcome.cases[0].attempts.map((attempt) => attempt.startIndex), [0, 0]);
+});
+
+test("counts repeated session losses against one Case-wide limit", async () => {
+  const page = { isClosed() { return true; }, async goto() { throw new Error("page closed"); } };
+  const browser = createBrowser({ page });
+  mock.method(chromium, "launch", async () => browser.launch());
+  const outcome = await executePlanRun({ locale: "en-CA", cases: [{ case: { version: 1, id: "retry", settings: { retryCount: 2 }, steps: [{ action: "navigate", protocol: "https://", url: "example.test" }] } }] });
+  assert.equal(outcome.status, "error");
+  assert.equal(browser.contexts.length, 3);
+  assert.deepEqual(outcome.cases[0].attempts.map((attempt) => attempt.startIndex), [0, 0, 0]);
+});
+
+test("reports a cleanup failure without creating a replacement session", async () => {
+  const browser = createBrowser({ onContextClose() { throw new Error("cleanup failed"); }, page: { isClosed() { return true; }, async goto() { throw new Error("page closed"); } } });
+  mock.method(chromium, "launch", async () => browser.launch());
+  const outcome = await executePlanRun({ locale: "en-CA", cases: [{ case: { version: 1, id: "retry", settings: { retryCount: 1 }, steps: [{ action: "navigate", protocol: "https://", url: "example.test" }] } }] });
+  assert.equal(outcome.status, "error");
+  assert.equal(browser.contexts.length, 1);
+  assert.deepEqual(outcome.cases[0].diagnostics.map((entry) => entry.code), ["browser.action", "cleanup.failure"]);
+  assert.equal(outcome.cases[0].attempts.length, 1);
+});
+
+test("does not create a replacement if cancellation arrives during session cleanup", async () => {
+  const controller = new AbortController();
+  const browser = createBrowser({ onContextClose() { controller.abort(); }, page: { isClosed() { return true; }, async goto() { throw new Error("page closed"); } } });
+  mock.method(chromium, "launch", async () => browser.launch());
+  const outcome = await executePlanRun({ locale: "en-CA", signal: controller.signal, cases: [{ case: { version: 1, id: "retry", settings: { retryCount: 1 }, steps: [{ action: "navigate", protocol: "https://", url: "example.test" }] } }] });
+  assert.equal(outcome.status, "cancelled");
+  assert.equal(browser.contexts.length, 1);
+  assert.equal(browser.getCloseCount(), 1);
   assert.equal(outcome.cases[0].attempts.length, 1);
 });
 
@@ -119,20 +205,21 @@ test("retains a soft failure preceding a checkpoint when a later action throws",
   assert.equal(outcome.cases[0].softFailures.length, 1);
 });
 
-function createBrowser({ onContextClose = () => {}, onNewPage = () => {}, page = {} } = {}) {
+function createBrowser({ onContextClose = () => {}, onNewPage = () => {}, page = {}, pages } = {}) {
   const contexts = [];
   let launchCount = 0;
   let closeCount = 0;
   const browser = {
     async newContext() {
       const context = {
-        async newPage() { onNewPage(contexts.length - 1); return page; },
+        async newPage() { onNewPage(contexts.length - 1); return pages?.[contexts.length - 1] ?? page; },
         async close() { onContextClose(contexts.length - 1); },
       };
       contexts.push(context);
       return context;
     },
     async close() { closeCount += 1; },
+    isConnected() { return true; },
   };
   return {
     browser,

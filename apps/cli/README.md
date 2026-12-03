@@ -8,8 +8,9 @@ references are resolved from the process environment during preparation.
 
 Case retry counts and checkpoints support retries in the existing open browser
 session. The Case result includes individual attempts when retries are
-configured. If the page is closed, execution stops; broader session-loss
-detection and automatic session replacement are not yet supported.
+configured. If the page is closed or Chromium is disconnected after a failed
+attempt, a remaining retry starts from the Case beginning in a replacement session. A cleanup or session
+setup failure stops the Case with an operational error.
 
 From the repository root, build the CLI and install the Playwright browser:
 

@@ -44,6 +44,10 @@ This is useful for a growing group of settings. A small, naturally ordered pair 
 | Accessibility scan, finding, and settings types | Assessment inputs and retained observations. | Accessibility callers. |
 | Error classes such as `StepExecutionError`, `CancellationError`, and `ResultDocumentError` | Expected failure categories. | Error handling and tests. |
 
+The `BrowserRun` lifecycle includes `isConnected()` to check whether its
+Chromium process remains connected. Plan execution combines that check with the
+page's closed state when deciding whether a retry needs a replacement session.
+
 ```ts
 import { createResultDocument, executePlanRun } from "@stagehand/runner-core";
 

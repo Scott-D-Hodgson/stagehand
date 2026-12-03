@@ -6,7 +6,7 @@
 
 
 
-A variable is a named fixed input. It lets an author reuse a value such as an email address, retry count, or feature flag without copying it into every step.
+A variable is a named fixed input. It lets an author reuse a value such as an email address, quantity, or true/false value without copying it into every step.
 
 ## Names and ordinary values
 
@@ -17,7 +17,7 @@ An ordinary variable has a required `default` and may have locale-specific value
 | Type | What it represents | Example definition |
 | --- | --- | --- |
 | String | Text such as an email address or URL. | `{ "default": "tester@example.invalid" }` |
-| Number | A numeric value such as a retry count. | `{ "default": 3 }` |
+| Number | A numeric value such as a quantity. | `{ "default": 3 }` |
 | Boolean | A true/false choice such as a feature flag. | `{ "default": true }` |
 
 Inside a plan, case, or step, the definitions sit under a `variables` property:
@@ -26,13 +26,16 @@ Inside a plan, case, or step, the definitions sit under a `variables` property:
 {
   "variables": {
     "email": { "default": "tester@example.invalid" },
-    "retryCount": { "default": 3 },
+    "quantity": { "default": 3 },
     "showHints": { "default": true }
   }
 }
 ```
 
 When a number or boolean is used in a text destination such as `type.text` or an assertion's expected text, preparation converts it to text. Otherwise, its type is preserved.
+
+Variable references are supported only in specified step fields. A Case's
+`settings.retryCount` requires a literal number; it cannot reference a variable.
 
 ## Locale values
 

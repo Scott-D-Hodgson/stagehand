@@ -73,6 +73,9 @@ export async function startBrowserRun(
     }
   }
   return {
+    isConnected() {
+      return browser.isConnected();
+    },
     async createCaseSession(caseSettings = {}) {
       if (lifecycleState !== "open") {
         throw new Error("The browser run is closing or closed.");

@@ -1,8 +1,8 @@
 # M16 — Retries, notifications, and scheduled execution
 
-**Status:** In progress. Case retries and checkpoints now work in an existing
-session during plan execution. Session replacement and the other capabilities
-below remain future work.
+**Status:** In progress. Case retries and checkpoints work during plan
+execution, including replacement when the page closes or Chromium disconnects.
+The other capabilities below remain future work.
 
 ## Objective
 
@@ -19,7 +19,8 @@ after this prioritised milestone work.
   Playwright-compatible browser installation.
 - Cases run sequentially in isolated browser sessions; steps within a Case
   share its session. Plan execution retries failures while the session remains
-  open; it does not yet replace a lost session.
+  open. If its page closes or Chromium disconnects, a remaining retry creates
+  a replacement session and starts the Case from the beginning.
 - Environment-backed values and Fill, Click, and CSS-locator support can be
   used for sign-in. Browser authentication is maintained within a session;
   persisted authentication state is not part of the agreed scope.
@@ -55,13 +56,18 @@ after this prioritised milestone work.
    handling, and session reuse/replacement. Define cancellation, cleanup,
    error handling, attempt results, and protections against repeating an
    already successful side effect. The runner now retries in an open session
-   and records attempt boundaries. Replacing a lost session, further result
-   semantics, and end-to-end browser verification remain outstanding. Update
+   and records attempt boundaries. Closed-page and disconnected-browser retries
+   now replace the session. Further result semantics and end-to-end browser
+   verification remain outstanding. Update
    the execution policy deliberately.
    The development-container checks for this slice passed 196 runner tests,
    26 result-model tests, 13 CLI tests, and two Phase 1 integration tests; a
    subsequently added focused regression test passed separately. These runner
    retry tests use browser doubles, not a real browser.
+   For the session-replacement slice, the development-container runner suite
+   passed 203 tests. The CLI's 13 tests and both Phase 1 integration tests passed
+   before the final scan-loss adjustment; the final runner suite covers that
+   adjustment. Session-loss verification uses browser doubles.
 3. **Editor authoring:** Add Case retry settings and movable checkpoint steps,
    including shared-group authoring, with appropriate validation and recovery.
 4. **Date values:** Define and implement local date offsets and formatting,
@@ -100,9 +106,8 @@ verification.
 ## Open decisions
 
 - Should results include source-level checkpoint identity beyond the current
-  expanded step indexes and attempt boundaries? How should
-  session loss, cancellation, cleanup failures, and partially completed side
-  effects be handled?
+  expanded step indexes and attempt boundaries? What other session-loss modes
+  need detection, and how should partially completed side effects be handled?
 - How should local date offsets and formatting be represented in the contract?
 - What fields belong in notification payloads, and does delivery failure affect
   the Case or run outcome? Should notifications be settings, steps, or both?

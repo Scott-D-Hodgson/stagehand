@@ -33,7 +33,8 @@ flowchart TD
 means up to three attempts, and an omitted value means zero retries. It must be
 a non-negative safe integer. A separate `{ "action": "retryCheckpoint" }`
 marker may appear more than once in a Case or shared group. Plan execution can
-retry within an open session; replacement of a lost session remains future work.
+retry within an open session or restart from the Case beginning after a closed
+page or disconnected browser is replaced.
 
 ## Try it
 
