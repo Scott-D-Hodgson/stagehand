@@ -95,6 +95,7 @@ export interface AssertValueStep {
 }
 
 export type ExecutableStep =
+  | { action: "retryCheckpoint" }
   | NavigateStep
   | ClickStep
   | TypeStep

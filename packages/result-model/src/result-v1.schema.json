@@ -106,6 +106,10 @@
           "type": "array",
           "items": { "$ref": "#/$defs/stepResult" }
         },
+        "attempts": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/caseAttempt" }
+        },
         "diagnostics": {
           "type": "array",
           "items": { "$ref": "#/$defs/diagnostic" }
@@ -118,6 +122,17 @@
           "type": "array",
           "items": { "$ref": "#/$defs/artifact" }
         }
+      }
+    },
+    "caseAttempt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["startIndex", "outcome", "steps", "diagnostics"],
+      "properties": {
+        "startIndex": { "type": "integer", "minimum": 0 },
+        "outcome": { "$ref": "#/$defs/outcome" },
+        "steps": { "type": "array", "items": { "$ref": "#/$defs/stepResult" } },
+        "diagnostics": { "type": "array", "items": { "$ref": "#/$defs/diagnostic" } }
       }
     },
     "effectiveSettings": {

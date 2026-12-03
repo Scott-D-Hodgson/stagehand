@@ -111,9 +111,17 @@ export interface ResultCase {
   durationMs: number;
   effectiveSettings: ResultEffectiveSettings;
   steps: ResultStep[];
+  attempts?: ResultCaseAttempt[];
   diagnostics: ResultDiagnostic[];
   accessibilityFindings: ResultAccessibilityFinding[];
   artifacts?: ResultArtifact[];
+}
+
+export interface ResultCaseAttempt {
+  startIndex: number;
+  outcome: ResultOutcome;
+  steps: ResultStep[];
+  diagnostics: ResultDiagnostic[];
 }
 
 export interface ResultCaseCounts {

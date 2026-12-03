@@ -112,6 +112,7 @@ export function createResultDocument(options: ResultDocumentOptions): StagehandR
       durationMs: caseOutcome.durationMs,
       effectiveSettings: caseOutcome.effectiveSettings,
       steps: caseOutcome.steps === undefined ? mapSoftFailures(caseOutcome) : [...caseOutcome.steps],
+      ...(caseOutcome.attempts === undefined ? {} : { attempts: [...caseOutcome.attempts] }),
       diagnostics: [...caseOutcome.diagnostics],
       accessibilityFindings: [...caseOutcome.accessibilityFindings],
     })),

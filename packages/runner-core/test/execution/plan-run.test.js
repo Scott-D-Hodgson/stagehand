@@ -7,6 +7,118 @@ import { validateResult } from "@stagehand/result-model";
 
 afterEach(() => mock.restoreAll());
 
+test("retries from the latest shared checkpoint in the same session and records attempts", async () => {
+  const events = [];
+  let failures = 0;
+  const browser = createBrowser({ page: {
+    isClosed() { return false; },
+    async goto(url) {
+      events.push(url);
+      if (url.endsWith("/work") && failures++ === 0) throw new Error("temporary failure");
+      return null;
+    },
+  } });
+  mock.method(chromium, "launch", async () => browser.launch());
+  const outcome = await executePlanRun({
+    locale: "en-CA",
+    sharedSteps: { flow: [{ action: "retryCheckpoint" }, { action: "navigate", protocol: "https://", url: "example.test/work" }] },
+    cases: [{ case: { version: 1, id: "retry", settings: { retryCount: 1 }, steps: [{ action: "navigate", protocol: "https://", url: "example.test/login" }, { action: "sharedSteps", id: "flow" }] } }],
+  });
+  assert.equal(outcome.status, "passed");
+  assert.equal(browser.contexts.length, 1);
+  assert.deepEqual(events, ["https://example.test/login", "https://example.test/work", "https://example.test/work"]);
+  assert.deepEqual(outcome.cases[0].attempts.map((attempt) => ({ start: attempt.startIndex, outcome: attempt.outcome, indexes: attempt.steps.map((step) => step.index) })), [
+    { start: 0, outcome: "error", indexes: [0, 1, 2] },
+    { start: 2, outcome: "passed", indexes: [2] },
+  ]);
+  const result = createResultDocument({ outcome, sourcePlan: { id: "test", version: 1, fingerprint: { algorithm: "sha256-v1", digest: "0".repeat(64) } }, startedAt: "2026-01-01T00:00:00.000Z", endedAt: "2026-01-01T00:00:01.000Z" });
+  assert.equal(validateResult(result).valid, true);
+  assert.equal(result.cases[0].attempts.length, 2);
+});
+
+test("retries before a checkpoint from the beginning and respects the Case limit", async () => {
+  let calls = 0;
+  const browser = createBrowser({ page: { isClosed() { return false; }, async goto() { calls += 1; throw new Error("failure"); } } });
+  mock.method(chromium, "launch", async () => browser.launch());
+  const outcome = await executePlanRun({ locale: "en-CA", cases: [{ case: { version: 1, id: "retry", settings: { retryCount: 2 }, steps: [{ action: "navigate", protocol: "https://", url: "example.test" }, { action: "retryCheckpoint" }] } }] });
+  assert.equal(calls, 3);
+  assert.equal(outcome.status, "error");
+  assert.deepEqual(outcome.cases[0].attempts.map((attempt) => attempt.startIndex), [0, 0, 0]);
+});
+
+test("does not retry in a closed session", async () => {
+  let calls = 0;
+  const browser = createBrowser({ page: { isClosed() { return true; }, async goto() { calls += 1; throw new Error("session closed"); } } });
+  mock.method(chromium, "launch", async () => browser.launch());
+  const outcome = await executePlanRun({ locale: "en-CA", cases: [{ case: { version: 1, id: "retry", settings: { retryCount: 2 }, steps: [{ action: "navigate", protocol: "https://", url: "example.test" }] } }] });
+  assert.equal(calls, 1);
+  assert.equal(outcome.status, "error");
+  assert.equal(outcome.cases[0].attempts.length, 1);
+});
+
+test("advances to the latest checkpoint without resetting the Case-wide limit", async () => {
+  const calls = [];
+  let first = true;
+  const browser = createBrowser({ page: {
+    isClosed() { return false; },
+    async goto(url) {
+      calls.push(url);
+      if (url.endsWith("/one") && first) { first = false; throw new Error("first"); }
+      if (url.endsWith("/two")) throw new Error("second");
+      return null;
+    },
+  } });
+  mock.method(chromium, "launch", async () => browser.launch());
+  const outcome = await executePlanRun({ locale: "en-CA", cases: [{ case: { version: 1, id: "retry", settings: { retryCount: 2 }, steps: [
+    { action: "retryCheckpoint" },
+    { action: "navigate", protocol: "https://", url: "example.test/one" },
+    { action: "retryCheckpoint" },
+    { action: "navigate", protocol: "https://", url: "example.test/two" },
+  ] } }] });
+  assert.deepEqual(outcome.cases[0].attempts.map((attempt) => attempt.startIndex), [0, 1, 3]);
+  assert.deepEqual(calls, ["https://example.test/one", "https://example.test/one", "https://example.test/two", "https://example.test/two"]);
+  assert.equal(outcome.status, "error");
+});
+
+test("retries a hard assertion failure and records the earlier failed attempt", async () => {
+  let reads = 0;
+  const locator = { async waitFor() {}, async count() { return 1; }, async innerText() { return reads++ === 0 ? "wrong" : "expected"; } };
+  const browser = createBrowser({ page: { isClosed() { return false; }, locator() { return locator; }, async waitForTimeout() {} } });
+  mock.method(chromium, "launch", async () => browser.launch());
+  const outcome = await executePlanRun({ locale: "en-CA", cases: [{ case: { version: 1, id: "retry", settings: { retryCount: 1 }, steps: [{ action: "assertText", locator: { css: "h1" }, expected: { default: "expected" } }] } }] });
+  assert.equal(outcome.status, "passed");
+  assert.deepEqual(outcome.cases[0].attempts.map((attempt) => attempt.outcome), ["failed", "passed"]);
+});
+
+test("retains an unresolved soft failure before a checkpoint across retries", async () => {
+  const locator = { async waitFor() {}, async count() { return 1; }, async innerText() { return "wrong"; } };
+  const browser = createBrowser({ page: { isClosed() { return false; }, locator() { return locator; }, async waitForTimeout() {}, async goto() { return null; } } });
+  mock.method(chromium, "launch", async () => browser.launch());
+  const outcome = await executePlanRun({ locale: "en-CA", cases: [{ case: { version: 1, id: "retry", settings: { retryCount: 1 }, steps: [
+    { action: "assertText", locator: { css: "h1" }, expected: { default: "expected" }, soft: true },
+    { action: "retryCheckpoint" },
+    { action: "navigate", protocol: "https://", url: "example.test" },
+  ] } }] });
+  assert.equal(outcome.status, "failed");
+  assert.deepEqual(outcome.cases[0].attempts.map((attempt) => attempt.outcome), ["failed", "failed"]);
+  assert.equal(outcome.cases[0].softFailures.length, 1);
+});
+
+test("retains a soft failure preceding a checkpoint when a later action throws", async () => {
+  let calls = 0;
+  const locator = { async waitFor() {}, async count() { return 1; }, async innerText() { return "wrong"; } };
+  const browser = createBrowser({ page: { isClosed() { return false; }, locator() { return locator; }, async waitForTimeout() {}, async goto() { if (calls++ === 0) throw new Error("temporary"); return null; } } });
+  mock.method(chromium, "launch", async () => browser.launch());
+  const outcome = await executePlanRun({ locale: "en-CA", cases: [{ case: { version: 1, id: "retry", settings: { retryCount: 1 }, steps: [
+    { action: "assertText", locator: { css: "h1" }, expected: { default: "expected" }, soft: true },
+    { action: "retryCheckpoint" },
+    { action: "navigate", protocol: "https://", url: "example.test" },
+  ] } }] });
+  assert.equal(outcome.status, "failed");
+  assert.deepEqual(outcome.cases[0].attempts.map((attempt) => attempt.outcome), ["error", "failed"]);
+  assert.equal(outcome.cases[0].softFailures.length, 1);
+});
+
 function createBrowser({ onContextClose = () => {}, onNewPage = () => {}, page = {} } = {}) {
   const contexts = [];
   let launchCount = 0;

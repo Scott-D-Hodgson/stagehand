@@ -25,6 +25,7 @@ export class StepExecutionError extends Error {
   sharedStepId?: string;
   sharedStepIndex?: number;
   assertionFailure: boolean;
+  softFailures?: readonly SoftAssertionFailure[];
   constructor(caseId: string, stepIndex: number, action: string, cause: unknown, identity?: StepExecutionIdentity, assertionFailure = false) {
     const detail = cause instanceof Error ? cause.message : String(cause);
     super(`Case "${caseId}", step ${stepIndex} (${action}) failed: ${detail}`, { cause });
@@ -81,13 +82,15 @@ export async function executeCaseSteps(options: {
   stepIdentities?: readonly StepExecutionIdentity[];
   protectedValues?: readonly string[];
   onStep?: (step: ResultStep) => void;
+  startIndex?: number;
 }): Promise<SoftAssertionFailure[]> {
   const protectedValues = options.protectedValues ?? [];
   if (!Array.isArray(options.steps)) {
     throw new TypeError("Case steps must be an array.");
   }
   const softFailures: SoftAssertionFailure[] = [];
-  for (const [stepIndex, step] of options.steps.entries()) {
+  for (let stepIndex = options.startIndex ?? 0; stepIndex < options.steps.length; stepIndex += 1) {
+    const step = options.steps[stepIndex]!;
     const identity = options.stepIdentities?.[stepIndex];
     const action = (step as { action?: unknown }).action;
     const timer = startElapsedTimer();
@@ -97,6 +100,8 @@ export async function executeCaseSteps(options: {
     try {
       try {
         switch (step.action) {
+          case "retryCheckpoint":
+            break;
           case "navigate":
             await executeWaitList(options.page, step.before ?? []);
             await executeNavigation(options.page, `${step.protocol}${step.url}`, {
@@ -226,11 +231,16 @@ export async function executeCaseSteps(options: {
         throw new StepExecutionError(options.caseId, stepIndex, String(action), redactCause(error, protectedValues), identity, assertionFailure);
       }
       try {
-        await options.afterStep(stepIndex);
+        if (action !== "retryCheckpoint") {
+          await options.afterStep(stepIndex);
+        }
       } catch (error) {
         throw new StepExecutionError(options.caseId, stepIndex, String(action), redactCause(error, protectedValues), identity);
       }
     } catch (error) {
+      if (error instanceof StepExecutionError && softFailures.length > 0) {
+        error.softFailures = [...softFailures];
+      }
       hardAssertionFailed = error instanceof StepExecutionError && error.assertionFailure;
       outcome = hardAssertionFailed ? "failed" : "error";
       throw error;

@@ -116,7 +116,7 @@ export function createCaseBrowserSession(input: {
     async navigate(url, options = {}) {
       return executeNavigation(session.page, url, options);
     },
-    async executeSteps(caseId, steps, stepIdentities, protectedValues = [], onStep) {
+    async executeSteps(caseId, steps, stepIdentities, protectedValues = [], onStep, startIndex) {
       return executeCaseSteps({
         page: session.page,
         caseId,
@@ -135,6 +135,7 @@ export function createCaseBrowserSession(input: {
         },
         ...(stepIdentities === undefined ? {} : { stepIdentities }),
         protectedValues,
+        ...(startIndex === undefined ? {} : { startIndex }),
         ...(onStep === undefined ? {} : { onStep }),
       });
     },

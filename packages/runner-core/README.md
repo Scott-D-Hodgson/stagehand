@@ -1,15 +1,17 @@
 # `@stagehand/runner-core`
 
-Case retry execution is not implemented. Preflight rejects a positive Case
-`settings.retryCount` or any `retryCheckpoint` step, including one expanded
-from a shared-step group, before browser work starts. A zero or omitted retry
-count remains supported.
+Plan execution retries failed assertions and browser actions within the Case's
+existing open session, using its Case-wide retry limit and most recently
+reached checkpoint, including checkpoints expanded from shared groups. Attempt
+records preserve original expanded step positions. If the page has closed,
+execution stops; broader session-loss detection and replacement are not yet implemented. The direct
+`executeCase` session API still rejects retry policies and checkpoints.
 
 The private `execution/retry-state.ts` helper models a Case-wide retry budget
 and the latest reached checkpoint. It selects the step after that checkpoint
 when the session remains available, or the Case beginning and a cleared
-checkpoint when the session is lost. The helper is not wired into execution;
-the preflight guard still applies.
+checkpoint when the session is lost. Plan execution uses this helper; session
+replacement remains future work.
 
 This package starts one Playwright-managed Chromium process for a run and creates an isolated browser context and page for each case. Run-wide locale and headless settings use Stagehand defaults when omitted. Each case inherits the run's viewport and time zone, and may override either setting. Headless mode is run-wide because it is selected at browser launch. A plan-level run timeout may be supplied in `BrowserRunSettings.timeout`, and a case may override it through `CaseSettings.timeout`; `executeSteps` applies the resolved value to action and assertion steps unless their own `timeout` is present. Omitted values use Stagehand's 30-second default. Wait-list items retain their independent timeout behaviour.
 

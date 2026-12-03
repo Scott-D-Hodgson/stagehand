@@ -29,6 +29,7 @@ flowchart LR
 | Type or value | What it describes | Input | Output |
 | --- | --- | --- | --- |
 | Result types | Describe result documents, diagnostics, findings, and validation results for TypeScript. | Used while writing code. | Compile-time checking rather than runtime work. |
+| `ResultCaseAttempt` | Describes a Case attempt's starting index, outcome, steps, and diagnostics. | Used while writing code. | Compile-time checking for an attempt record. |
 
 The public value `resultSchemaV1` is the version 1 JSON Schema object. `REDACTED_EVIDENCE_VALUE` is the `[REDACTED]` replacement text used by redaction.
 

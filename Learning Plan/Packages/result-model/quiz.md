@@ -9,6 +9,7 @@
 7. What does `redactEvidence` do, and what does it deliberately not do yet?
 8. Practical task: make one synthetic result invalid, predict its issue path, and confirm it through the public import.
 9. Which two public functions check a result and make a safe evidence copy?
+10. What does an optional Case attempt record contain, and who decides when to create it?
 
 ## Answer key
 
@@ -21,3 +22,4 @@
 7. It returns a detached JSON-like copy with supplied non-empty protected literals replaced in nested strings. It does not identify secrets, read environment variables, or protect existing runner histories until a later integration slice uses it.
 8. A strong answer uses a schema-owned rule, predicts a precise JSON Pointer path, and avoids adding an M6 policy rule to the validator.
 9. `validateResult` checks a result; `redactEvidence` makes a detached redacted evidence copy.
+10. It contains an expanded start index, outcome, started steps, and diagnostics. Runner-core decides when to record an attempt; result-model validates its shape.

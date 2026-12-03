@@ -1,5 +1,10 @@
 # Result model
 
+Case results may include `attempts` when retries are configured. Each attempt
+contains its expanded starting step index, outcome, started steps, and safe
+diagnostics. The Case-level step list retains the latest result for each
+executed position; attempt lists preserve repeated executions separately.
+
 This package contains the normative JSON Schema for Stagehand result documents, matching TypeScript types, a runtime validator, and one synthetic example. The schema uses JSON Schema Draft 2020-12 and Stagehand result `version: 1`.
 
 The schema describes source identity/fingerprint, timing, case counts, effective settings, steps, assertions, diagnostics, accessibility findings, and optional artifacts. It validates structure and formats; it does not produce results, calculate fingerprints, collect/deduplicate scan findings, check cross-field counts, or enforce M6 outcome policy.

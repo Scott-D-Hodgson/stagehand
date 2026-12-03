@@ -6,11 +6,10 @@ the plan's locale, browser, timeout, accessibility, variables, and shared-step
 settings, plus case settings and default data sets. Environment-variable
 references are resolved from the process environment during preparation.
 
-The schema accepts Case retry counts and checkpoint steps, but retry execution
-is not implemented. A positive `settings.retryCount` or any `retryCheckpoint`
-step stops preparation before Chromium starts and results in exit code `3`.
-An omitted or zero retry count without checkpoints permits the usual single
-attempt.
+Case retry counts and checkpoints support retries in the existing open browser
+session. The Case result includes individual attempts when retries are
+configured. If the page is closed, execution stops; broader session-loss
+detection and automatic session replacement are not yet supported.
 
 From the repository root, build the CLI and install the Playwright browser:
 

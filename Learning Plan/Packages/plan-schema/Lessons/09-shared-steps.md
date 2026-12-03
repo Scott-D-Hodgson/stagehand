@@ -36,9 +36,8 @@ The schema rejects an unknown call, a call inside shared steps, and private vari
 `expandCaseSharedSteps` copies the named steps into the case. `prepareCaseSharedSteps` resolves those copies with the calling case's variables and selected data set. A copied step retains its calling case-step index, shared-step ID, and inner-step index.
 
 A shared group can contain a `retryCheckpoint` marker. Expansion preserves the
-marker's position and source identity, just as it does for other steps. The
-runner currently rejects checkpoints before starting the browser; retrying from
-one is planned work.
+marker's position and source identity, just as it does for other steps. Plan
+execution can retry after that checkpoint while the session remains open.
 
 ```mermaid
 flowchart LR

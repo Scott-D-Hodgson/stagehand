@@ -1,6 +1,7 @@
 import { errors } from "playwright";
 import type {
   ResultAccessibilityFinding,
+  ResultCaseAttempt,
   ResultDiagnostic,
   ResultEffectiveSettings,
   ResultOutcome,
@@ -20,11 +21,13 @@ import {
   CasePreparationError,
   prepareRunForExecution,
   type PreparedRunExecution,
+  type PreparedCaseExecution,
   type RunPreparationOptions,
 } from "../steps/case.js";
 import { StepExecutionError } from "../steps/execute.js";
 import type { SoftAssertionFailure } from "../steps/types.js";
 import { elapsedMilliseconds, startElapsedTimer, type ElapsedTimer, type MonotonicClock } from "./timing.js";
+import { createCaseRetryState, recordRetryCheckpoint, takeCaseRetry } from "./retry-state.js";
 
 export interface PlanRunOptions extends RunPreparationOptions {
   runSettings?: BrowserRunSettings;
@@ -41,6 +44,7 @@ export interface ExecutedCase {
   effectiveSettings: ResultEffectiveSettings;
   diagnostics: readonly ResultDiagnostic[];
   steps?: readonly ResultStep[];
+  attempts?: readonly ResultCaseAttempt[];
 }
 
 export interface PlanRunOutcome {
@@ -198,6 +202,66 @@ function getCleanupDiagnostic(error: unknown): ResultDiagnostic | undefined {
 }
 
 /*
+Executes a Case with bounded retries in its existing session.
+---
+Inputs: The prepared Case, session, run signal, and attempt records.
+---
+Output: Soft failures from the last attempt or its terminal error.
+*/
+async function executeCaseAttempts(options: {
+  prepared: PreparedCaseExecution;
+  session: CaseBrowserSession;
+  signal?: AbortSignal;
+  attempts: ResultCaseAttempt[];
+  steps: ResultStep[];
+  activeTimer: ElapsedTimer;
+  clock?: MonotonicClock;
+}): Promise<readonly SoftAssertionFailure[]> {
+  let state = createCaseRetryState(options.prepared.retryCount);
+  let startIndex = 0;
+  let retainedFailures: readonly SoftAssertionFailure[] = [];
+  while (true) {
+    const attemptSteps: ResultStep[] = [];
+    let failures: readonly SoftAssertionFailure[] = [];
+    let error: unknown;
+    try {
+      failures = await options.session.executeSteps(options.prepared.caseId, options.prepared.steps, options.prepared.stepIdentities, options.prepared.protectedValues, (step) => {
+        attemptSteps.push(step);
+        if (step.outcome === "passed" && options.prepared.steps[step.index]?.action === "retryCheckpoint") {
+          state = recordRetryCheckpoint(state, step.index);
+        }
+      }, startIndex);
+    } catch (caught) {
+      error = caught;
+      if (caught instanceof StepExecutionError) {
+        failures = caught.softFailures ?? [];
+      }
+    }
+    options.steps.splice(0, options.steps.length, ...options.steps.filter((step) => step.index < startIndex), ...attemptSteps);
+    failures = [...retainedFailures, ...failures];
+    const hardFailure = error !== undefined && isHardAssertionFailure(error);
+    const outcome = error === undefined ? (failures.length === 0 ? "passed" : "failed") : (hardFailure ? "failed" : "error");
+    options.attempts.push({ startIndex, outcome, steps: attemptSteps, diagnostics: error === undefined ? [] : [getCaseDiagnostic(error, hardFailure)] });
+    if (elapsedMilliseconds(options.activeTimer, options.clock) >= ACTIVE_CASE_LIMIT_MS) {
+      throw new ActiveCaseLimitError();
+    }
+    if (outcome === "passed") {
+      return failures;
+    }
+    const retry = state.retriesRemaining === 0 || options.signal?.aborted || options.session.page.isClosed() || (error !== undefined && (!(error instanceof StepExecutionError) || hasAccessibilityScanError(error))) ? undefined : takeCaseRetry(state, true);
+    if (retry === undefined) {
+      if (error !== undefined) {
+        throw error;
+      }
+      return failures;
+    }
+    state = retry.state;
+    startIndex = retry.startIndex;
+    retainedFailures = failures.filter((failure) => failure.stepIndex < startIndex);
+  }
+}
+
+/*
 Builds the in-memory result for a whole run.
 ---
 Inputs: Cases, duration, status facts, and diagnostics.
@@ -288,6 +352,7 @@ export async function executePlanRun(options: PlanRunOptions): Promise<PlanRunOu
       let activeDurationMs = 0;
       let softFailures: readonly SoftAssertionFailure[] = [];
       const steps: ResultStep[] = [];
+      const attempts: ResultCaseAttempt[] = [];
       let accessibilityFindings: readonly ResultAccessibilityFinding[] = [];
       let hardFailure = false;
       let caseOperationalError = false;
@@ -303,13 +368,7 @@ export async function executePlanRun(options: PlanRunOptions): Promise<PlanRunOu
           async () => {
             let failures: readonly SoftAssertionFailure[] = [];
             try {
-              failures = await createdSession.executeSteps(
-                preparedCase.caseId,
-                preparedCase.steps,
-                preparedCase.stepIdentities,
-                preparedCase.protectedValues,
-                (step) => steps.push(step),
-              );
+              failures = await executeCaseAttempts({ prepared: preparedCase, session: createdSession, ...(options.signal === undefined ? {} : { signal: options.signal }), ...(options.clock === undefined ? {} : { clock: options.clock }), activeTimer, attempts, steps });
             } finally {
               activeDurationMs = elapsedMilliseconds(activeTimer, options.clock);
             }
@@ -334,6 +393,7 @@ export async function executePlanRun(options: PlanRunOptions): Promise<PlanRunOu
           durationMs: activeDurationMs,
           softFailures,
           steps,
+          ...(preparedCase.retryCount > 0 || attempts.length > 1 ? { attempts } : {}),
           accessibilityFindings,
           effectiveSettings: getEffectiveSettings(options, createdSession, preparedCase.settings?.accessibility),
           diagnostics: [],
@@ -365,6 +425,7 @@ export async function executePlanRun(options: PlanRunOptions): Promise<PlanRunOu
         durationMs: activeDurationMs,
         softFailures,
         steps,
+        ...(preparedCase.retryCount > 0 || attempts.length > 1 ? { attempts } : {}),
         accessibilityFindings,
         effectiveSettings: getEffectiveSettings(options, session, preparedCase.settings?.accessibility),
         diagnostics: [
