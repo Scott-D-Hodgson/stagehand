@@ -2,6 +2,8 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { useTranslation } from 'i18next-vue';
 import localeCatalogue from '../../../../modules/localization/localeCatalogue.json';
+import { resolveDateValue } from '@stagehand/plan-schema';
+import { dateFormats } from '../../../../services/dateVariableService';
 
 interface BootstrapModal {
   dispose(): void;
@@ -16,7 +18,7 @@ const props = defineProps<{
   value: string;
   valueLabel: string;
   valueValidationMessage: string;
-  valueKind?: 'text' | 'number' | 'boolean';
+  valueKind?: 'text' | 'number' | 'boolean' | 'dateFormat';
 }>();
 
 const emit = defineEmits<{
@@ -35,6 +37,26 @@ let modal: BootstrapModal | undefined;
 let closing = false;
 const localeValidationVisible = ref(false);
 const valueValidationVisible = ref(false);
+
+/*
+Checks the value supplied for the current override type.
+---
+Inputs: The entered value and its expected kind.
+---
+Output: Whether the value must be corrected.
+*/
+function isValueInvalid(): boolean {
+  if (props.value.trim().length === 0) {
+    return true;
+  }
+  if (props.valueKind === 'number') {
+    return !Number.isFinite(Number(props.value));
+  }
+  if (props.valueKind === 'dateFormat') {
+    return !resolveDateValue({ base: '2000-01-01', today: '2000-01-01', format: props.value, locale: 'en-CA' }).resolved;
+  }
+  return false;
+}
 
 /*
 Closes the locale-override dialog without saving its fields.
@@ -118,7 +140,7 @@ Output: A saved override followed by a hidden dialog, or visible field feedback.
 */
 function save(): void {
   const localeIsInvalid = !props.locale;
-  const valueIsInvalid = props.value.trim().length === 0 || (props.valueKind === 'number' && !Number.isFinite(Number(props.value)));
+  const valueIsInvalid = isValueInvalid();
   localeValidationVisible.value = localeIsInvalid;
   valueValidationVisible.value = valueIsInvalid;
   if (localeIsInvalid || valueIsInvalid) {
@@ -216,11 +238,26 @@ onBeforeUnmount(() => modal?.dispose());
             id="locale-override-value"
             ref="valueInput"
             :value="props.value"
-            :class="['form-control', { 'is-invalid': valueValidationVisible && !props.value.trim() }]"
+            :class="['form-control', { 'is-invalid': valueValidationVisible && isValueInvalid() }]"
             rows="4"
             @blur="reportValueBlur"
             @input="valueValidationVisible = false; emit('update:value', ($event.target as HTMLTextAreaElement).value)"
           ></textarea>
+          <select
+            v-else-if="props.valueKind === 'dateFormat'"
+            id="locale-override-value"
+            class="form-select"
+            :value="dateFormats.includes(props.value as typeof dateFormats[number]) ? props.value : 'custom'"
+            @blur="reportValueBlur"
+            @change="emit('update:value', ($event.target as HTMLSelectElement).value === 'custom' ? '' : ($event.target as HTMLSelectElement).value)"
+          >
+            <option
+              v-for="format in dateFormats"
+              :key="format"
+              :value="format"
+            >{{ format }}</option>
+            <option value="custom">{{ t('editor.dateCustom') }}</option>
+          </select>
           <select
             v-else-if="props.valueKind === 'boolean'"
             id="locale-override-value"
@@ -238,15 +275,29 @@ onBeforeUnmount(() => modal?.dispose());
             id="locale-override-value"
             ref="valueInput"
             :value="props.value"
-            :class="['form-control', { 'is-invalid': valueValidationVisible && !props.value.trim() }]"
+            :class="['form-control', { 'is-invalid': valueValidationVisible && isValueInvalid() }]"
             :type="props.valueKind === 'number' ? 'number' : 'text'"
             @blur="reportValueBlur"
             @input="valueValidationVisible = false; emit('update:value', ($event.target as HTMLInputElement).value)"
           />
+          <input
+            v-if="props.valueKind === 'dateFormat' && !dateFormats.includes(props.value as typeof dateFormats[number])"
+            id="locale-override-custom"
+            ref="valueInput"
+            :class="['form-control', 'mt-2', { 'is-invalid': valueValidationVisible && isValueInvalid() }]"
+            :aria-label="t('editor.dateCustom')"
+            :value="props.value"
+            @blur="reportValueBlur"
+            @input="valueValidationVisible = false; emit('update:value', ($event.target as HTMLInputElement).value)"
+          />
           <div
-            v-if="valueValidationVisible && !props.value.trim()"
+            v-if="valueValidationVisible && isValueInvalid()"
             class="invalid-feedback d-block"
           >{{ props.valueValidationMessage }}</div>
+          <div
+            v-if="props.valueKind === 'dateFormat' && !dateFormats.includes(props.value as typeof dateFormats[number])"
+            class="form-text"
+          >{{ t('editor.dateFormatHelp') }}</div>
         </div>
         <div
           class="modal-footer"

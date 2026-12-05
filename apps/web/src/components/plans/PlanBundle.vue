@@ -18,6 +18,7 @@ import PlanPage from './pages/PlanPage.vue';
 import SharedStepsPage from '../sharedSteps/pages/SharedStepsPage.vue';
 import { createSharedSteps, findSharedStepsReferences, removeSharedSteps, renameSharedSteps, updateSharedSteps } from '../../services/sharedStepsService';
 import BooleanVariablePage from '../variables/pages/BooleanVariablePage.vue';
+import DateVariablePage from '../variables/pages/DateVariablePage.vue';
 import EnvironmentVariablePage from '../variables/pages/EnvironmentVariablePage.vue';
 import NumberVariablePage from '../variables/pages/NumberVariablePage.vue';
 import TextVariablePage from '../variables/pages/TextVariablePage.vue';
@@ -197,6 +198,9 @@ Output: A type-specific variable page component.
 */
 const selectedVariablePage = computed(
   () => {
+    if (selectedVariable.value?.type === 'date') {
+      return DateVariablePage;
+    }
     const defaultValue = selectedVariable.value?.default;
     if (typeof defaultValue === 'boolean') {
       return BooleanVariablePage;

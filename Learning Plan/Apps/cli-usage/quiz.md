@@ -28,4 +28,4 @@ Try answering these before reading the answers.
 8. It exercises passing and failing synthetic plans, a CLI checkpoint retry, and a runner retry after a deliberately closed Chromium page. It does not simulate a browser-process crash or establish comprehensive browser or accessibility coverage.
 9. Started steps, including the step that failed, appear with their zero-based expanded positions, outcomes, and durations. Steps that never started do not appear.
 10. Yes. If the page closes or Chromium disconnects, a remaining retry starts the Case from the beginning in a replacement session.
-11. It uses the CLI machine's local calendar date captured once per run, including retries. The editor cannot yet author Date variables and rejects ZIP imports that contain them.
+11. It uses the CLI machine's local calendar date captured once per run, including retries. The editor can author Date variables but still rejects ZIP imports that contain them.

@@ -2,8 +2,9 @@
 
 **Status:** In progress. Case retries and checkpoints work during plan
 execution, including replacement when the page closes or Chromium disconnects.
-Date variables resolve during CLI plan execution. Editor authoring and the
-other capabilities below remain future work.
+Date variables resolve during CLI plan execution and can be authored in the
+editor. Date recovery and ZIP round-trip verification and the other
+capabilities below remain future work.
 
 ## Objective
 
@@ -97,7 +98,7 @@ after this prioritised milestone work.
    modal doubles. The browser flow covers group checkpoint actions, Case
    references and previews, draft recovery, and ZIP export. Unit coverage
    checks draft copying and ZIP export/import with a shared checkpoint.
-4. **Date values:** Complete editor authoring and preview. The schemas accept typed Date
+4. **Date values:** Complete Date recovery and ZIP round-trip verification. The schemas accept typed Date
    definitions at plan, case, data-set, and step scope, with calendar-date,
    offset, format, and locale validation. Preparation resolves Date references
    using one local run date and the effective locale. The editor rejects ZIP
@@ -115,11 +116,16 @@ after this prioritised milestone work.
    tests, 13 CLI tests, four CLI browser tests, and two Phase 1 integration
    tests in the development container. The new Chromium check fills and asserts a synthetic, localized
    static Date value on a local page; it does not verify scheduled execution.
-   The editor draft foundation now copies and saves typed Date definitions and
-   independent locale maps. The development-container web type check and 115
-   web tests passed, including a focused copy/save test. Date creation, editing,
-   previews, locale controls, and ZIP import and round-trip verification remain
-   outstanding; draft copying alone does not establish recovery or import support.
+   The editor draft foundation copies and saves typed Date definitions and
+   independent locale maps. The editor can create and edit Date variables,
+   preview values, and manage localized formats. The ZIP import safeguard
+   remains until Date recovery and ZIP round-trip verification is complete.
+   The development-container editor checks passed 117 web unit tests, eight
+   browser tests, and the production build. The Date browser test covers
+   creation, field validation, unapplied-change confirmation, Apply, a localized
+   format override, and the card preview; it uses Bootstrap modal doubles.
+   The build reported a Vite bundle-size warning. Manual review with the real
+   Bootstrap dialogs in both interface languages remains outstanding.
 5. **Outcome notifications:** Define and implement per-attempt IFTTT
    notification configuration, payload, and delivery-failure behaviour. Test
    against a local HTTP receiver. Webhook keys must not appear in plans,

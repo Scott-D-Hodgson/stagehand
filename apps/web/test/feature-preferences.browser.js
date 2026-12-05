@@ -4,6 +4,74 @@ import { zipSync, strFromU8, strToU8, unzipSync } from 'fflate';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
 
+test('authors and edits Date variables with validated locale formats', async (t) => {
+  const server = await createServer({ configFile: 'vite.config.ts', server: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' });
+  await server.listen();
+  t.after(async () => server.close());
+  const browser = await chromium.launch({ headless: true });
+  t.after(async () => browser.close());
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.route('**/*', async (route) => {
+    if (new URL(route.request().url()).hostname === '127.0.0.1') {
+      await route.continue();
+    } else {
+      await route.abort();
+    }
+  });
+  await page.addInitScript(() => {
+    localStorage.setItem('stagehand.editor-features', JSON.stringify({ locale: true, variables: true }));
+    window.bootstrap = { Modal: class {
+      constructor(element) { this.element = element; }
+      show() { this.element.removeAttribute('aria-hidden'); this.element.style.display = 'block'; this.element.dispatchEvent(new Event('shown.bs.modal')); }
+      hide() { this.element.setAttribute('aria-hidden', 'true'); this.element.style.display = 'none'; this.element.dispatchEvent(new Event('hidden.bs.modal')); }
+      dispose() {}
+    }, Toast: class { show() {} hide() {} dispose() {} } };
+  });
+  await page.goto(server.resolvedUrls.local[0], { waitUntil: 'domcontentloaded' });
+  const plan = { version: 1, id: 'date-test', defaults: { locale: 'fr-CA' }, cases: [] };
+  const archive = zipSync({ 'plan.json': strToU8(JSON.stringify(plan)) });
+  await page.locator('input[type="file"]').first().setInputFiles({ name: 'synthetic.zip', mimeType: 'application/zip', buffer: Buffer.from(archive) });
+  await page.waitForURL('**/plan');
+  await page.locator('section[aria-labelledby="plan-variables-heading"]').getByRole('button', { name: 'Add' }).click();
+  await page.getByRole('button', { name: 'Date', exact: true }).click();
+  await page.locator('#variable-name').fill('booking');
+  assert.equal(await page.getByLabel('Base date').isVisible(), true);
+  assert.equal(await page.getByLabel('Offset (days)').isVisible(), true);
+  assert.equal(await page.getByLabel('Date format').isVisible(), true);
+  assert.equal(await page.locator('#date-base-kind').inputValue(), 'today');
+  assert.equal(await page.locator('#date-offset').inputValue(), '0');
+  assert.equal(await page.locator('#date-format-select').inputValue(), 'MM/dd/yyyy');
+  await page.locator('#date-offset').fill('');
+  await page.locator('#date-offset').blur();
+  assert.equal(await page.getByText('Enter a whole number of days.').isVisible(), true);
+  assert.equal(await page.getByRole('button', { name: 'Save', exact: true }).isDisabled(), true);
+  await page.locator('#date-offset').fill('29');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByText('booking', { exact: true }).first().click();
+  await page.waitForURL('**/plan/variable/**');
+  await page.locator('#date-base-kind').selectOption('static');
+  await page.getByLabel('Specific date').fill('2024-03-01');
+  await page.locator('#date-offset').fill('-1');
+  await page.getByRole('link', { name: 'Return', exact: true }).click();
+  await page.getByText('Leave this page without applying your changes?').waitFor();
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await page.getByRole('button', { name: 'Apply', exact: true }).click();
+  await page.getByRole('button', { name: 'Locales', exact: true }).click();
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await page.locator('#locale-override-locale').selectOption('fr-CA');
+  await page.locator('#locale-override-custom').fill('invalid');
+  await page.locator('#locale-override-custom').blur();
+  assert.equal(await page.getByText('Enter a valid date, whole-day offset, and format using yyyy, MM, and dd.').count(), 1);
+  await page.locator('#locale-override-value').selectOption('yyyy-MM-dd');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByText('fr-CA: yyyy-MM-dd', { exact: true }).waitFor();
+  await page.getByRole('link', { name: 'Return', exact: true }).click();
+  assert.match(await page.locator('article').filter({ hasText: 'booking' }).innerText(), /2024-02-29/);
+  assert.deepEqual(errors, []);
+});
+
 test('authors Case retries and checkpoint cards without losing them', async (t) => {
   const server = await createServer({ configFile: 'vite.config.ts', server: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' });
   await server.listen();

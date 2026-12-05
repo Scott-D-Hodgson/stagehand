@@ -87,6 +87,11 @@ onBeforeUnmount(() => modal?.dispose());
             <button
               class="btn btn-outline-secondary"
               type="button"
+              @click="choose('date')"
+            >{{ t('editor.variableTypeDate') }}</button>
+            <button
+              class="btn btn-outline-secondary"
+              type="button"
               @click="choose('number')"
             >{{ t('editor.variableTypeNumber') }}</button>
             <button

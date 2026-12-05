@@ -14,6 +14,9 @@ import type { VariableKind } from '../dialogs/VariableDialog.vue';
 import { showAppliedChanges } from '../../../modules/feedback/applyFeedback';
 import StepWatermark from '../../steps/StepWatermark.vue';
 import { stepActionIcons, type StepAction } from '../../steps/step-icons';
+import DateVariableFields from '../controls/DateVariableFields.vue';
+import { previewDateVariable } from '../../../services/dateVariableService';
+import type { DateVariableDefinitionDraft } from '../../../services/planDraftService';
 
 const props = defineProps<{
   definition: VariableDefinitionDraft;
@@ -52,8 +55,10 @@ const localeDialogOpen = ref(false);
 const originalLocale = ref<string>();
 const localeToRemove = ref<string>();
 const formValue = ref('');
+const dateForm = ref<DateVariableDefinitionDraft>({ type: 'date', base: 'today', offsetDays: 0, format: 'MM/dd/yyyy' });
 const valueBlurred = ref(false);
 const pendingNavigation = ref<string>();
+const pendingTab = ref<'default' | 'locales'>();
 let navigationConfirmed = false;
 
 /*
@@ -71,6 +76,11 @@ watch(() => props.definition.default, () => {
   formValue.value = readDefault(props.definition);
   valueBlurred.value = false;
 }, { immediate: true });
+watch(() => props.definition, (definition) => {
+  if (definition.type === 'date') {
+    dateForm.value = { ...definition, ...(definition.locales === undefined ? {} : { locales: { ...definition.locales } }) };
+  }
+}, { immediate: true });
 
 /*
 Determines whether the default form contains a valid value.
@@ -80,7 +90,7 @@ Inputs: The variable kind and form value.
 Output: Whether the default can be applied.
 */
 const defaultValid = computed(
-  () => formValue.value.trim().length > 0 && (variableKind.value !== 'number' || Number.isFinite(Number(formValue.value)))
+  () => props.definition.type === 'date' ? previewDateVariable({ ...dateForm.value, locales: {} }, props.plan.defaults.locale).resolved : formValue.value.trim().length > 0 && (variableKind.value !== 'number' || Number.isFinite(Number(formValue.value)))
 );
 
 /*
@@ -91,7 +101,7 @@ Inputs: The form and saved variable default.
 Output: Whether the form contains unapplied changes.
 */
 const defaultDirty = computed(
-  () => formValue.value !== readDefault(props.definition)
+  () => props.definition.type === 'date' ? JSON.stringify(dateForm.value) !== JSON.stringify(props.definition) : formValue.value !== readDefault(props.definition)
 );
 
 const removeNavigationGuard = router.beforeEach((to) => {
@@ -114,10 +124,35 @@ Output: Navigation to the confirmed destination.
 function discardChanges(): void {
   const destination = pendingNavigation.value;
   pendingNavigation.value = undefined;
+  if (pendingTab.value !== undefined) {
+    const tab = pendingTab.value;
+    pendingTab.value = undefined;
+    if (props.definition.type === 'date') {
+      dateForm.value = { ...props.definition, ...(props.definition.locales === undefined ? {} : { locales: { ...props.definition.locales } }) };
+    } else {
+      formValue.value = readDefault(props.definition);
+    }
+    selectedTab.value = tab;
+  }
   if (destination !== undefined) {
     navigationConfirmed = true;
     void router.push(destination);
   }
+}
+
+/*
+Switches variable panels after checking for unapplied changes.
+---
+Inputs: The requested panel.
+---
+Output: A selected panel or a discard confirmation.
+*/
+function changeTab(tab: 'default' | 'locales'): void {
+  if (selectedTab.value === 'default' && tab !== selectedTab.value && defaultDirty.value) {
+    pendingTab.value = tab;
+    return;
+  }
+  selectedTab.value = tab;
 }
 
 /*
@@ -128,7 +163,7 @@ Inputs: The variable default value.
 Output: Whether the default is not an environment-variable reference.
 */
 const supportsLocales = computed(
-  () => typeof props.definition.default !== 'object'
+  () => props.definition.type === 'date' || typeof props.definition.default !== 'object'
 );
 
 /*
@@ -161,7 +196,9 @@ Inputs: The variable default value.
 Output: The matching supported variable kind.
 */
 const variableKind = computed<VariableKind>(
-  () => typeof props.definition.default === 'boolean'
+  () => props.definition.type === 'date'
+    ? 'date'
+    : typeof props.definition.default === 'boolean'
     ? 'boolean'
     : typeof props.definition.default === 'number'
       ? 'number'
@@ -181,6 +218,16 @@ function saveLocale(): void {
   if (locale.value === '' || value.value === '') {
     return;
   }
+  if (props.definition.type === 'date') {
+    const locales = { ...props.definition.locales, [locale.value]: value.value };
+    if (originalLocale.value !== undefined && originalLocale.value !== locale.value) {
+      delete locales[originalLocale.value];
+    }
+    emit('update', { ...props.definition, locales });
+    locale.value = '';
+    value.value = '';
+    return;
+  }
   const defaultValue = props.definition.default;
   const localizedValue = typeof defaultValue === 'boolean'
     ? value.value === 'true'
@@ -193,9 +240,6 @@ function saveLocale(): void {
   const locales: Record<string, boolean | number | string> = { ...props.definition.locales, [locale.value]: localizedValue };
   if (originalLocale.value !== undefined && originalLocale.value !== locale.value) {
     delete locales[originalLocale.value];
-  }
-  if (props.definition.type === 'date') {
-    return;
   }
   emit('update', {
     ...props.definition,
@@ -242,6 +286,10 @@ Output: An updated definition with the entry omitted.
 */
 function removeLocale(selectedLocale: string): void {
   if (props.definition.type === 'date') {
+    const locales = { ...props.definition.locales };
+    delete locales[selectedLocale];
+    const { locales: _, ...definition } = props.definition;
+    emit('update', { ...definition, ...(Object.keys(locales).length === 0 ? {} : { locales }) });
     return;
   }
   const remainingLocales: Record<string, boolean | number | string> = { ...props.definition.locales };
@@ -287,6 +335,10 @@ Output: A definition update that preserves existing localized values.
 */
 function saveDefault(): void {
   if (props.definition.type === 'date') {
+    if (defaultValid.value && defaultDirty.value) {
+      emit('update', { ...dateForm.value });
+      showAppliedChanges();
+    }
     return;
   }
   if (!defaultValid.value || !defaultDirty.value) {
@@ -312,7 +364,7 @@ function saveDefault(): void {
         <button
           :class="['nav-link', { active: selectedTab === 'default' }]"
           type="button"
-          @click="selectedTab = 'default'"
+          @click="changeTab('default')"
         >{{ t('editor.defaultTab') }}</button>
       </li>
       <li
@@ -323,7 +375,7 @@ function saveDefault(): void {
         <button
           :class="['nav-link', { active: selectedTab === 'locales' }]"
           type="button"
-          @click="selectedTab = 'locales'"
+          @click="changeTab('locales')"
         >{{ t('editor.locales') }}</button>
       </li>
     </ul>
@@ -347,32 +399,41 @@ function saveDefault(): void {
           v-if="props.editing && editorFeatures.variables && !hasHiddenLocale"
           @submit.prevent="saveDefault"
         >
-          <label
-            class="form-label"
-            for="variable-page-value"
-          >{{ variableKind === 'environment' ? t('editor.environmentVariableName') : t('editor.value') }}</label>
-          <select
-            v-if="variableKind === 'boolean'"
-            id="variable-page-value"
-            v-model="formValue"
-            class="form-select"
-            @blur="valueBlurred = true"
-          >
-            <option value="true">{{ t('editor.booleanTrue') }}</option>
-            <option value="false">{{ t('editor.booleanFalse') }}</option>
-          </select>
-          <input
-            v-else
-            id="variable-page-value"
-            v-model="formValue"
-            :class="['form-control', { 'is-invalid': valueBlurred && !defaultValid }]"
-            :type="variableKind === 'number' ? 'number' : 'text'"
-            @blur="valueBlurred = true"
+          <DateVariableFields
+            v-if="variableKind === 'date'"
+            v-model="dateForm"
+            :locale="props.plan.defaults.locale"
           />
-          <div
-            v-if="valueBlurred && !defaultValid"
-            class="invalid-feedback d-block"
-          >{{ t('editor.variableValueRequired') }}</div>
+          <template
+            v-else
+          >
+            <label
+              class="form-label"
+              for="variable-page-value"
+            >{{ variableKind === 'environment' ? t('editor.environmentVariableName') : t('editor.value') }}</label>
+            <select
+              v-if="variableKind === 'boolean'"
+              id="variable-page-value"
+              v-model="formValue"
+              class="form-select"
+              @blur="valueBlurred = true"
+            >
+              <option value="true">{{ t('editor.booleanTrue') }}</option>
+              <option value="false">{{ t('editor.booleanFalse') }}</option>
+            </select>
+            <input
+              v-else
+              id="variable-page-value"
+              v-model="formValue"
+              :class="['form-control', { 'is-invalid': valueBlurred && !defaultValid }]"
+              :type="variableKind === 'number' ? 'number' : 'text'"
+              @blur="valueBlurred = true"
+            />
+            <div
+              v-if="valueBlurred && !defaultValid"
+              class="invalid-feedback d-block"
+            >{{ t('editor.variableValueRequired') }}</div>
+          </template>
           <button
             class="btn btn-primary mt-3"
             type="submit"
@@ -487,9 +548,9 @@ function saveDefault(): void {
       :locale="locale"
       :unavailable-locales="Object.keys(props.definition.locales ?? {}).filter((item) => item !== originalLocale)"
       :value="value"
-      :value-kind="variableKind === 'environment' ? 'text' : variableKind"
-      :value-label="t('editor.value')"
-      :value-validation-message="t('editor.variableValueRequired')"
+      :value-kind="variableKind === 'environment' ? 'text' : variableKind === 'date' ? 'dateFormat' : variableKind"
+      :value-label="variableKind === 'date' ? t('editor.dateFormat') : t('editor.value')"
+      :value-validation-message="variableKind === 'date' ? t('editor.dateInvalid') : t('editor.variableValueRequired')"
       @close="localeDialogOpen = false"
       @reset="locale = ''; value = ''"
       @save="saveLocale"
@@ -497,13 +558,13 @@ function saveDefault(): void {
       @update:value="value = $event"
     />
     <ConfirmationModal
-      v-if="pendingNavigation !== undefined"
+      v-if="pendingNavigation !== undefined || pendingTab !== undefined"
       :cancel-label="t('editor.cancel')"
       :confirm-label="t('editor.discardLocalEdits')"
       confirm-style="danger"
       :message="t('editor.discardUnappliedChangesConfirmation')"
       :title="t('editor.confirmationTitle')"
-      @cancel="pendingNavigation = undefined"
+      @cancel="pendingNavigation = undefined; pendingTab = undefined"
       @confirm="discardChanges"
     />
     <ConfirmationModal

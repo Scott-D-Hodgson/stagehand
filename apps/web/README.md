@@ -191,8 +191,12 @@ this repository.
   defaults without storing a protected value. These definitions are retained
   in recovery snapshots. Dedicated Variable pages author localized Text,
   Number, and Boolean values; their cards preview a matching Plan locale.
-  The draft service can copy and save typed Date definitions with independent
-  locale maps, but the editor cannot yet create, display, or edit them. ZIP
+  Date variables have a creation dialog and Variable page for a Today or fixed
+  base, day offset, format choices, custom formats, and locale-format overrides.
+  Their cards preview the value using the editor machine's local date and the
+  Plan locale. A Today preview is informational: the CLI uses the runner
+  machine's local date at execution, which may differ from the editor preview.
+  The draft service copies their locale maps independently. ZIP
   imports containing Date variables remain blocked; complete recovery and ZIP
   round trips for Date variables are not yet verified.
   The default form applies changes explicitly and gates unapplied navigation.

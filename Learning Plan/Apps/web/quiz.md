@@ -45,7 +45,7 @@ Use this quiz after completing the web editor course. Check answers against the 
 41. What happens to a plan's settings when an editor feature is hidden, and what does a warning offer?
 42. What can the editor currently do with shared-step groups, and what still needs to be implemented?
 43. How are Case retry defaults and checkpoint cards applied and preserved in Cases and shared groups?
-44. What does the Date draft-copying test establish, and what does it not establish?
+44. What do the Date draft-copying and browser tests establish, and what remains unverified?
 
 ## Answer key
 
@@ -92,4 +92,4 @@ Use this quiz after completing the web editor course. Check answers against the 
 41. The settings remain in the plan and still affect execution. A warning identifies hidden features and offers to enable their controls, individually when several apply. The combined dialog applies its switches on close. A hidden environment-backed value remains unknown until execution.
 42. With Shared Steps enabled, it can create a uniquely named group, author its steps, and reference it from a Case. The reference page previews the group's steps and applies a changed selection explicitly. Renaming updates references together; removal is blocked until references are cleared. Hiding the feature does not remove saved groups or references.
 43. The Case ID and validated additional retry count are applied together. The Case and shared-group choosers add read-only checkpoint cards with ordering, clone, and confirmed removal actions; recovery and valid ZIP round trips retain them. A Case calls a shared group by reference rather than copying its checkpoints.
-44. It checks that saving and copying preserves a Date definition and does not share its locale map. It does not establish Date authoring, display, recovery, or ZIP import and export.
+44. The draft test checks that saving and copying preserves a Date definition without sharing its locale map. The browser test exercises Date authoring, validation, Apply, a locale format, and a card preview using modal doubles. It does not establish real Bootstrap dialog behaviour or a Date recovery and ZIP round trip.
