@@ -13,7 +13,7 @@ import type {
 
 type PreparedValueResult =
   | { prepared: true; value: unknown; protectedValues?: string[] }
-  | { prepared: false; path: string; reason: "invalidLocale" | "invalidPreparedCase" | "missingVariable" | "unresolvedProtectedValue"; message: string; environmentVariable?: string };
+  | { prepared: false; path: string; reason: "invalidLocale" | "invalidPreparedCase" | "missingVariable" | "unresolvedProtectedValue" | "unsupportedDateVariable"; message: string; environmentVariable?: string };
 
 /*
 Checks whether a value is a whole-field variable reference.

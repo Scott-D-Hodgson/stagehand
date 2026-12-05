@@ -38,7 +38,7 @@ function validateNavigationVariableTypes(plan: unknown, caseFile: unknown, caseI
         const scopes = [step.variables, dataSet, isRecord(caseFile.dataSets) ? caseFile.dataSets.default : undefined, caseFile.variables, plan.variables];
         const scope = scopes.find((value) => isRecord(value) && Object.hasOwn(value, name));
         const definition = isRecord(scope) ? scope[name] : undefined;
-        if (isRecord(definition) && (typeof definition.default === "boolean" || typeof definition.default === "number")) {
+        if (isRecord(definition) && (definition.type === "date" || typeof definition.default === "boolean" || typeof definition.default === "number")) {
           issues.push({ path: `/caseFiles/${caseIndex}/steps/${index}${Array.isArray(shared) ? "" : "/url"}`, keyword: "invalidNavigationVariable", message: "Navigation variables must be text or environment variables." });
           break;
         }

@@ -35,6 +35,8 @@ export type {
   SelectCaseDataSetOptions,
   SelectCaseDataSetResult,
   VariableDefinition,
+  DateVariableDefinition,
+  ScalarVariableDefinition,
   VariableResolutionResult,
   SharedSteps,
 } from "./variables/types.js";

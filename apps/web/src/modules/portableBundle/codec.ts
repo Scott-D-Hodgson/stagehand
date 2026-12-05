@@ -63,6 +63,9 @@ export function decodePortableBundle(bytes: Uint8Array): PortableBundleDecodeRes
   if (!bundleValidation.valid) {
     return bundleValidation;
   }
+  if (containsUnsupportedDateVariable(planResult.value) || parsedCases.some(containsUnsupportedDateVariable)) {
+    return { valid: false, issues: [createIssue('/', 'unsupportedDateVariable', 'Date variables are not yet supported in the editor.')] };
+  }
   return {
     valid: true,
     draft: {
@@ -70,6 +73,24 @@ export function decodePortableBundle(bytes: Uint8Array): PortableBundleDecodeRes
       plan: planResult.value as PlanDraft,
     },
   };
+}
+
+/*
+Detects Date variables before opening a bundle in the editor.
+---
+Inputs: A parsed plan or case value.
+---
+Output: Whether it contains a Date variable the editor cannot preserve.
+*/
+function containsUnsupportedDateVariable(value: unknown): boolean {
+  if (Array.isArray(value)) {
+    return value.some(containsUnsupportedDateVariable);
+  }
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
+  const record = value as Record<string, unknown>;
+  return record.type === 'date' || Object.values(record).some(containsUnsupportedDateVariable);
 }
 
 /*

@@ -98,7 +98,7 @@ function validateCaseStepVariables(input: unknown): ValidationIssue[] {
       issues.push(...validateVariables(step.variables, `/steps/${stepIndex}/variables`));
       if (step.action === "navigate" && isRecord(step.url) && typeof step.url.var === "string" && isRecord(step.variables)) {
         const definition = step.variables[step.url.var];
-        if (isRecord(definition) && (typeof definition.default === "boolean" || typeof definition.default === "number")) {
+        if (isRecord(definition) && (definition.type === "date" || typeof definition.default === "boolean" || typeof definition.default === "number")) {
           issues.push({ path: `/steps/${stepIndex}/url`, keyword: "invalidNavigationVariable", message: "Navigation variables must be text or environment variables." });
         }
       }

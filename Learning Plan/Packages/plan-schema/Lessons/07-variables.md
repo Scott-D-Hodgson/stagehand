@@ -6,13 +6,13 @@
 
 
 
-A variable is a named fixed input. It lets an author reuse a value such as an email address, quantity, or true/false value without copying it into every step.
+A variable is a named input. It lets an author reuse a value such as an email address, quantity, or true/false value without copying it into every step.
 
 ## Names and ordinary values
 
 Variable names are non-empty and case-sensitive. `email`, `Email`, and `EMAIL` are three different names. A step uses a variable only with a whole-field reference such as `{ "var": "email" }`; ordinary text such as `${email}` remains ordinary text.
 
-An ordinary variable has a required `default` and may have locale-specific values. All values in one definition must have the same basic type.
+A scalar variable has a required `default` and may have locale-specific values. All values in one scalar definition must have the same basic type.
 
 | Type | What it represents | Example definition |
 | --- | --- | --- |
@@ -39,12 +39,14 @@ Variable references are supported only in specified step fields. A Case's
 
 ## Locale values
 
-Date variables are planned but cannot yet be defined in plans. The standalone
+Date variables can be defined in the shared schemas with a `type` of `date`,
+but cannot yet be prepared for execution or authored in the editor. The standalone
 `resolveDateValue` helper accepts an explicit run date, applies a day offset,
 and selects an exact-match locale format. For example, a supplied Today of
 `2026-12-05` plus 29 days formats as `01/03/2027` with `MM/dd/yyyy`.
 The caller must supply the date; the helper does not read the clock or prepare
-step values. See the [package reference](../../../../packages/plan-schema/README.md)
+step values. The editor rejects ZIP imports containing Date variables until it
+can preserve them. See the [package reference](../../../../packages/plan-schema/README.md)
 for its initial token limits and the remaining integration work.
 
 `locales` lets one definition supply a different same-type value for a run locale:
@@ -105,6 +107,6 @@ available to a step.
 - You can explain same-type locale variants and whole-definition replacement.
 - You can distinguish a protected environment reference from a literal text value.
 - You can state the scope order and explain why the first match wins.
-- You can distinguish the standalone date helper from the planned Date variable.
+- You can distinguish the standalone date helper and Date contract from planned execution support.
 
 [← Previous: bundle validation](06-bundle-validation.md) · [Course outline](../README.md) · [Next: data sets →](08-data-sets.md)

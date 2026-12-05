@@ -2,8 +2,8 @@
 
 **Status:** In progress. Case retries and checkpoints work during plan
 execution, including replacement when the page closes or Chromium disconnects.
-Date resolution has an initial standalone helper; Date variables and the other
-capabilities below remain future work.
+Date resolution has a standalone helper and a variable contract; Date variable
+execution and the other capabilities below remain future work.
 
 ## Objective
 
@@ -97,16 +97,21 @@ after this prioritised milestone work.
    modal doubles. The browser flow covers group checkpoint actions, Case
    references and previews, draft recovery, and ZIP export. Unit coverage
    checks draft copying and ZIP export/import with a shared checkpoint.
-4. **Date values:** Implement the Date variable contract, preparation and
-   runner integration, then editor authoring and preview. The standalone
+4. **Date values:** Complete Date variable preparation and runner integration,
+   then editor authoring and preview. The schemas now accept typed Date
+   definitions at plan, case, data-set, and step scope, with calendar-date,
+   offset, format, and locale validation. Preparation rejects a referenced Date
+   variable until execution is supported, and the editor rejects ZIP imports
+   containing Date variables until it can preserve them safely. The standalone
    `resolveDateValue` helper accepts a caller-supplied date, offset, format,
    locale, and format overrides; it is not connected to plan variables. Its
    initial format syntax accepts `yyyy`, `MM`, and `dd` with spaces and
    `/`, `.`, `,`, or `-` separators. Decide whether the custom format syntax
-   needs to support more before presenting it in the editor. Direct local
-   smoke checks passed; package tests could not run in the Windows checkout
-   because its TypeScript executable was not installed. Run the package tests
-   in the development container and verify the integrated behaviour later.
+   needs to support more before presenting it in the editor. The development-
+   container checks passed 87 plan-schema tests and 114 web tests, the runner-
+   core build, and the web production build. The web build reported a Vite
+   bundle-size warning. Integrated Date execution and editor behaviour still
+   need implementation and verification.
 5. **Outcome notifications:** Define and implement per-attempt IFTTT
    notification configuration, payload, and delivery-failure behaviour. Test
    against a local HTTP receiver. Webhook keys must not appear in plans,
@@ -143,9 +148,8 @@ verification.
 - Should results include source-level checkpoint identity beyond the current
   expanded step indexes and attempt boundaries? What other session-loss modes
   need detection, and how should partially completed side effects be handled?
-- What should the Date variable's JSON shape be, and which custom format tokens
-  and separators should be supported beyond the standalone helper's initial
-  subset?
+- Which custom format tokens and separators should be supported beyond the
+  standalone helper's initial subset?
 - What fields belong in notification payloads, and does delivery failure affect
   the Case or run outcome? Should notifications be settings, steps, or both?
 - Which Windows scheduling configurations will be supported, including whether
