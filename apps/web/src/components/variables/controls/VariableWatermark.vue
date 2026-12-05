@@ -12,7 +12,8 @@ Inputs: A variable definition.
 Output: Its Font Awesome icon class.
 */
 const icon = computed(
-  () => typeof props.definition.default === 'boolean' ? 'fa-solid fa-toggle-on'
+  () => props.definition.type === 'date' ? 'fa-solid fa-calendar'
+    : typeof props.definition.default === 'boolean' ? 'fa-solid fa-toggle-on'
     : typeof props.definition.default === 'number' ? 'fa-solid fa-hashtag'
       : typeof props.definition.default === 'object' ? 'fa-solid fa-computer' : 'fa-solid fa-font'
 );

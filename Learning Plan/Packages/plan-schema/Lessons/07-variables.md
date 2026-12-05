@@ -40,14 +40,14 @@ Variable references are supported only in specified step fields. A Case's
 ## Locale values
 
 Date variables can be defined in the shared schemas with a `type` of `date`,
-and prepared for execution, but cannot yet be authored in the editor. The standalone
+and prepared for execution; the editor can also author them. The standalone
 `resolveDateValue` helper accepts an explicit run date, applies a day offset,
 and selects an exact-match locale format. For example, a supplied Today of
 `2026-12-05` plus 29 days formats as `01/03/2027` with `MM/dd/yyyy`.
 The caller must supply the date; the helper does not read the clock or prepare
 step values by itself; variable preparation invokes it with the run date. The
-editor rejects ZIP imports containing Date variables until it
-can preserve them. See the [package reference](../../../../packages/plan-schema/README.md)
+editor rejects ZIP imports containing Date variables until recovery and ZIP
+round trips are verified. See the [package reference](../../../../packages/plan-schema/README.md)
 for its initial token limits and the remaining integration work.
 
 `locales` lets one definition supply a different same-type value for a run locale:

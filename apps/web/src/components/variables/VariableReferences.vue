@@ -100,6 +100,9 @@ Inputs: An optional variable definition.
 Output: The matching variable type.
 */
 function getVariableKind(definition: VariableDefinitionDraft | undefined): VariableKind {
+  if (definition?.type === 'date') {
+    return 'date';
+  }
   if (typeof definition?.default === 'boolean') {
     return 'boolean';
   }

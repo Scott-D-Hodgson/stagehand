@@ -30,7 +30,7 @@ Other supported Step fields still need their authoring controls.
 Navigate stores a `protocol` of `https://` or `http://` separately from its
 `url` address. The selector defaults to HTTPS. Enter an address such as
 `example.test/sign-in` without a protocol, or choose a Text or environment
-Plan variable containing that address. Boolean and Number variables are not
+Plan variable containing that address. Boolean, Number, and Date variables are not
 offered. Bundle validation checks known variable definitions, and preparation
 checks the resolved type and address before execution. The runner joins the
 protocol and resolved address; environment values are supplied to preparation,
@@ -46,8 +46,13 @@ shared-step data.
 The draft model also represents a Date definition separately from a scalar
 default. Its copy and save paths preserve the base, offset, format, and an
 independent locale-format map. A focused test covers those paths; it does not
-prove a complete recovery or ZIP round trip. The editor cannot yet create,
-display, or edit Date variables and still blocks ZIP imports containing them.
+prove a complete recovery or ZIP round trip. The editor can create and edit
+Date variables, preview their values, and manage locale formats. It still
+blocks ZIP imports containing them until those round trips are verified.
+The Date page uses a Today or fixed base, signed day offset, and a common or
+custom format. Locale overrides choose their own format. The card preview uses
+the editor machine's local date; a CLI run uses the runner machine's local date
+at the start of the run, so a Today preview can differ from execution.
 
 ## Current boundary
 
@@ -93,6 +98,9 @@ definitions.
 12. Add a literal associated-label locale override, switch its default to a
     localized variable, and apply. Confirm the former literal override is
     removed and the variable's localized value is used.
+13. Create a Date variable, try a fixed date and a negative offset, and choose
+    a format. Apply the change, add a locale format, and inspect the card
+    preview. Try leaving the default form with unapplied changes.
 
 ## You are ready when
 
@@ -101,7 +109,7 @@ definitions.
 - You can explain why preserving the scalar type matters.
 - You can explain how Navigate combines a protocol and address, and why its
   variable choices differ from Type and Fill.
-- You can distinguish Date draft copying from completed Date authoring and ZIP support.
+- You can distinguish Date authoring and draft copying from the unverified recovery and ZIP round trip.
 - You can identify the remaining M12.1 work without treating it as shipped.
 
 [Previous: Web editor source organization](41-web-editor-source-organization.md) · [Course outline](../README.md) · [Next: Feature visibility](43-feature-visibility.md)

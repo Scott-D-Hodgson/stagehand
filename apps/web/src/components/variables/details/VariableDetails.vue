@@ -5,6 +5,7 @@ import type { VariableDefinitionDraft } from '../../../services/planDraftService
 import { editorFeatures } from '../../../modules/preferences/featurePreferenceService';
 import { findActiveLocaleValue } from '../../../modules/preferences/hiddenLocaleService';
 import HiddenFeatureWarning from '../../controls/HiddenFeatureWarning.vue';
+import { previewDateVariable } from '../../../services/dateVariableService';
 
 const props = defineProps<{
   definition: VariableDefinitionDraft;
@@ -22,7 +23,9 @@ Inputs: One plan-variable definition.
 Output: A localized text, number, or boolean type name.
 */
 const variableType = computed(
-  () => typeof props.definition.default === 'boolean'
+  () => props.definition.type === 'date'
+    ? t('editor.variableTypeDate')
+    : typeof props.definition.default === 'boolean'
     ? t('editor.variableTypeBoolean')
     : typeof props.definition.default === 'number'
       ? t('editor.variableTypeNumber')
@@ -39,9 +42,15 @@ Inputs: One plan-variable definition.
 Output: Its literal default or the selected environment-variable name.
 */
 const defaultValue = computed(
-  () => typeof props.definition.default === 'object'
-    ? (editorFeatures.value.variables ? `$${props.definition.default.env}` : t('editor.hiddenVariableUnknown'))
-    : String(activeLocale.value === undefined ? props.definition.default : props.definition.locales?.[activeLocale.value])
+  () => {
+    if (props.definition.type === 'date') {
+      const preview = previewDateVariable(props.definition, props.planLocale ?? 'en-CA');
+      return preview.resolved ? preview.value : t('editor.variableValueRequired');
+    }
+    return typeof props.definition.default === 'object'
+      ? (editorFeatures.value.variables ? `$${props.definition.default.env}` : t('editor.hiddenVariableUnknown'))
+      : String(activeLocale.value === undefined ? props.definition.default : props.definition.locales?.[activeLocale.value]);
+  }
 );
 
 /*

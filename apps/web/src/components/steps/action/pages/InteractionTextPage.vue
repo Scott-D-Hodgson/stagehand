@@ -89,7 +89,7 @@ Output: Alphabetically ordered compatible variable entries.
 */
 const variableEntries = computed(
   () => Object.entries(props.variables)
-    .filter(([, definition]) => props.kind !== 'navigate' || (typeof definition.default !== 'boolean' && typeof definition.default !== 'number'))
+    .filter(([, definition]) => props.kind !== 'navigate' || (definition.type !== 'date' && typeof definition.default !== 'boolean' && typeof definition.default !== 'number'))
     .sort(([left], [right]) => left.localeCompare(right))
 );
 

@@ -2,8 +2,10 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useTranslation } from 'i18next-vue';
 import type { VariableDefinitionDraft } from '../../../services/planDraftService';
+import DateVariableFields from '../controls/DateVariableFields.vue';
+import { previewDateVariable } from '../../../services/dateVariableService';
 
-export type VariableKind = 'boolean' | 'environment' | 'number' | 'text';
+export type VariableKind = 'boolean' | 'date' | 'environment' | 'number' | 'text';
 
 interface BootstrapModal {
   dispose(): void;
@@ -33,6 +35,7 @@ const textValue = ref(readTextValue(props.definition));
 const numberValue = ref(readNumberValue(props.definition));
 const booleanValue = ref(readBooleanValue(props.definition));
 const environmentName = ref(readEnvironmentName(props.definition));
+const dateValue = ref(props.definition?.type === 'date' ? { ...props.definition, ...(props.definition.locales === undefined ? {} : { locales: { ...props.definition.locales } }) } : { type: 'date' as const, base: 'today', offsetDays: 0, format: 'MM/dd/yyyy' });
 let modal: BootstrapModal | undefined;
 
 /*
@@ -65,7 +68,7 @@ Inputs: The selected variable kind and local default fields.
 Output: Whether the variable has a valid default value.
 */
 const isValueValid = computed(
-  () => props.kind === 'boolean' || (props.kind === 'number' ? Number.isFinite(numberValue.value) : (props.kind === 'environment' ? environmentName.value.trim().length > 0 : textValue.value.length > 0))
+  () => props.kind === 'date' ? previewDateVariable({ ...dateValue.value, locales: {} }, 'en-CA').resolved : props.kind === 'boolean' || (props.kind === 'number' ? Number.isFinite(numberValue.value) : (props.kind === 'environment' ? environmentName.value.trim().length > 0 : textValue.value.length > 0))
 );
 
 /*
@@ -192,6 +195,9 @@ Inputs: The current local fields.
 Output: A supported plan-variable definition.
 */
 function createDefinition(): VariableDefinitionDraft {
+  if (props.kind === 'date') {
+    return { ...dateValue.value, ...(dateValue.value.locales === undefined ? {} : { locales: { ...dateValue.value.locales } }) };
+  }
   if (props.kind === 'boolean') {
     return { default: booleanValue.value };
   }
@@ -285,8 +291,13 @@ onBeforeUnmount(() => modal?.dispose());
             v-if="nameWasBlurred && !isNameValid"
             class="invalid-feedback d-block"
           >{{ hasDuplicateName ? t('editor.variableNameDuplicate') : t('editor.variableNameRequired') }}</div>
+          <DateVariableFields
+            v-if="props.kind === 'date'"
+            v-model="dateValue"
+            locale="en-CA"
+          />
           <template
-            v-if="props.kind === 'text' || props.kind === 'environment'"
+            v-else-if="props.kind === 'text' || props.kind === 'environment'"
           >
             <label
               class="form-label mt-3"
@@ -334,7 +345,7 @@ onBeforeUnmount(() => modal?.dispose());
             </select>
           </template>
           <div
-            v-if="props.kind !== 'boolean' && valueWasBlurred && !isValueValid"
+            v-if="props.kind !== 'boolean' && props.kind !== 'date' && valueWasBlurred && !isValueValid"
             class="invalid-feedback d-block"
           >{{ t('editor.variableValueRequired') }}</div>
         </div>

@@ -9,7 +9,7 @@ references are resolved from the process environment during preparation.
 Date variables can use a static date or Today, a signed day offset, and a
 format with optional exact-locale format overrides. Today is the machine's
 local calendar date captured once per run, including retries. The web editor
-does not yet author these variables and rejects ZIP imports containing them;
+can author them but still rejects ZIP imports containing them;
 see the [plan schema reference](../../packages/plan-schema/README.md) for the
 JSON shape and supported format tokens.
 
