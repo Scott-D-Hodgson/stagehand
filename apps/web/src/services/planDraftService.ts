@@ -63,6 +63,8 @@ export interface PlanDraft {
 
 export interface CaseDraft {
   id: string;
+  variables?: Record<string, VariableDefinitionDraft>;
+  dataSets?: Record<string, Record<string, VariableDefinitionDraft>>;
   settings?: Record<string, unknown> & {
     accessibility?: AccessibilitySettingsDraft;
     browser?: CaseBrowserSettingsDraft;
@@ -255,11 +257,7 @@ Output: A detached plan and case-document snapshot.
 */
 export function copyEditorBundleDraft(draft: EditorBundleDraft): EditorBundleDraft {
   return {
-    cases: Object.fromEntries(Object.entries(draft.cases).map(([path, caseDraft]) => [path, {
-      ...caseDraft,
-      ...(caseDraft.settings === undefined ? {} : { settings: copyPlainValue(caseDraft.settings) as CaseDraft['settings'] }),
-      steps: caseDraft.steps.map(copyPlainValue),
-    }])),
+    cases: Object.fromEntries(Object.entries(draft.cases).map(([path, caseDraft]) => [path, copyPlainValue(caseDraft) as CaseDraft])),
     plan: copyPlanDraft(draft.plan),
   };
 }

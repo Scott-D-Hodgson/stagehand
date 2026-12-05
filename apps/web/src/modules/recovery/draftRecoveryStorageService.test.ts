@@ -1,5 +1,6 @@
 ﻿import { IDBFactory } from 'fake-indexeddb'
 import { describe, expect, it } from 'vitest'
+import { reactive } from 'vue';
 import { createBundledEditorDraft, createBundledPlanDraft, updatePlanLocale } from '../../services/planDraftService'
 import {
   createDraftRecoveryRecord,
@@ -81,6 +82,25 @@ function writeLegacyRecord(indexedDb: IDBFactory, databaseName: string): Promise
 }
 
 describe('draft recovery storage', () => {
+  it('saves and restores reactive Date variables and references across scopes', async () => {
+    const { storage } = createTestStorage();
+    const draft = createBundledEditorDraft();
+    const date = { type: 'date' as const, base: 'today', offsetDays: 29, format: 'MM/dd/yyyy', locales: { 'fr-CA': 'yyyy-MM-dd' } };
+    draft.plan.variables = { booking: date };
+    draft.cases['cases/landing-page.json'] = {
+      ...draft.cases['cases/landing-page.json']!,
+      variables: { caseDate: date },
+      dataSets: { default: { dataDate: date } },
+      steps: [{ action: 'fill', locator: { css: '#date' }, value: { var: 'booking' }, variables: { stepDate: date } }],
+    };
+    const record = createDraftRecoveryRecord({ draft: reactive(draft), revision: 1, savedAt: '2026-12-05T12:00:00.000Z' });
+    expect(structuredClone(record)).toEqual(record);
+    await storage.save(record, 0);
+    expect(await storage.load()).toEqual({ kind: 'available', record });
+    date.locales['fr-CA'] = 'dd/MM/yyyy';
+    expect(record.draft.plan.variables?.booking?.locales?.['fr-CA']).toBe('yyyy-MM-dd');
+    expect(record.draft.cases['cases/landing-page.json']?.variables).toEqual({ caseDate: { ...date, locales: { 'fr-CA': 'yyyy-MM-dd' } } });
+  });
   it('reports an absent recovery record for a new database', async () => {
     const { storage } = createTestStorage()
     await expect(storage.load()).resolves.toEqual({ kind: 'absent' })

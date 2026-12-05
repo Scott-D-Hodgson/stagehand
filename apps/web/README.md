@@ -196,9 +196,11 @@ this repository.
   Their cards preview the value using the editor machine's local date and the
   Plan locale. A Today preview is informational: the CLI uses the runner
   machine's local date at execution, which may differ from the editor preview.
-  The draft service copies their locale maps independently. ZIP
-  imports containing Date variables remain blocked; complete recovery and ZIP
-  round trips for Date variables are not yet verified.
+  Draft copying preserves their locale maps and nested Case data independently.
+  Valid Date bundles can be imported and exported using the normal validation
+  and replacement confirmation; recovery and portable round trips have focused
+  automated coverage. The owner reported that Date import and export worked as
+  expected; manual review of the real dialogs in both interface languages remains.
   The default form applies changes explicitly and gates unapplied navigation.
   Renaming updates existing matching references in Cases and shared Steps;
   removal is blocked while matching references remain, including matches that

@@ -92,6 +92,31 @@ function createM11ConfigurationBundle(): EditorBundleDraft {
 }
 
 describe('M11 configuration portable-bundle preservation', () => {
+  it('round-trips Date definitions in each supported scope and their references', async () => {
+    const draft = createM11ConfigurationBundle();
+    const date = { type: 'date' as const, base: 'today', offsetDays: 29, format: 'MM/dd/yyyy', locales: { 'fr-CA': 'yyyy-MM-dd' } };
+    draft.plan.variables = { booking: date };
+    draft.plan.sharedSteps = { fillDate: [{ action: 'fill', locator: { css: '#date' }, value: { var: 'booking' } }] };
+    draft.cases['cases/account.json'] = {
+      ...draft.cases['cases/account.json']!,
+      variables: { caseDate: { ...date, base: '2024-03-01', offsetDays: -1 } },
+      dataSets: { default: { dataDate: date }, alternate: { dataDate: { ...date, format: 'dd/MM/yyyy' } } },
+      steps: [
+        { action: 'fill', locator: { css: '#date' }, value: { var: 'booking' }, variables: { stepDate: date } },
+        { action: 'sharedSteps', id: 'fillDate' },
+      ],
+    };
+    const { copyEditorBundleDraft } = await import('../../services/planDraftService');
+    const snapshot = copyEditorBundleDraft(draft);
+    const exported = preparePortableBundleExport(snapshot);
+    expect(exported.valid).toBe(true);
+    if (!exported.valid) {
+      return;
+    }
+    const imported = await readPortableBundleFile({ arrayBuffer: async () => Uint8Array.from(exported.bundle.bytes).buffer as ArrayBuffer });
+    expect(imported).toEqual({ valid: true, draft });
+    expect(snapshot.plan.variables?.booking?.locales).not.toBe(draft.plan.variables?.booking?.locales);
+  });
   it('preserves a shared checkpoint and its calling Case through recovery copying and ZIP round trips', async () => {
     const draft = createM11ConfigurationBundle();
     draft.plan.sharedSteps = { login: [{ action: 'retryCheckpoint' }, { action: 'navigate', protocol: 'https://', url: 'example.test' }] };
