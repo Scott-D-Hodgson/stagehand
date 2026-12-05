@@ -14,10 +14,10 @@
 | `validatePlanBundle` | Checks that a plan and its loaded cases agree. | Plan and parsed cases. | Valid confirmation or issues. |
 | `matchCaseReferences` | Matches plan case entries to available paths. | Plan and paths. | Matches or issues. |
 | `resolveVariable` / `resolveEnvironmentValue` | Resolve one ordinary or protected variable value. | Resolution options. | Value metadata or a safe failure. |
+| `resolveDateValue` | Format an explicitly supplied calendar date and offset. | Date, run date, format and locale options. | Formatted text or a failure. |
 | `selectCaseDataSet` | Chooses the effective case data set. | Case and selection options. | Selected variables or failure. |
 | `expandCaseSharedSteps` / `prepareCaseSharedSteps` | Expand reusable steps and prepare their values. | Case and shared-step options. | Expanded/prepared case or failure. |
 | `prepareCaseStep` / `prepareCase` | Prepare one step or all case steps before execution. | Preparation options. | Prepared data or a failure. |
-| `validatePlanSchema` / `validateCaseSchema` | Run only the JSON Schema portion of validation. | Unknown document value. | Valid confirmation or schema issues. |
 
 ## Types
 
@@ -27,7 +27,7 @@
 | `CaseReferenceMatch*` | Matched case-reference details. | Reference matching. |
 | `VariableDefinition`, `VariableValue`, `VariableResolutionResult` | Variable definitions and resolved values. | Variable functions. |
 | `NamedDataSet`, `SharedSteps`, `ExpandedCaseStep` | Data-set and shared-step structures. | Preparation and expansion. |
-| `PrepareCase*` / `Resolve*` option and result types | Input and output shapes for preparation/resolution helpers. | TypeScript callers. |
+| `PrepareCase*` / `Resolve*` option and result types, including `ResolveDateValueOptions` and `ResolveDateValueResult` | Input and output shapes for preparation/resolution helpers. | TypeScript callers. |
 
 The public values `planSchemaV1` and `caseSchemaV1` are the version 1 JSON Schema documents. Schema-aware tools and tests use them.
 
@@ -42,6 +42,8 @@ if (checked.valid) {
 ```
 
 Validation and preparation are separate on purpose: validation decides whether the document is acceptable; preparation resolves its selected values before browser work begins.
+The date helper is standalone; neither validation nor preparation accepts a
+Date variable yet.
 
 ## Try it
 

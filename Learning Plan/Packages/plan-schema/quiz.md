@@ -17,6 +17,7 @@ Use the package source and tests when needed. Answer in your own words.
 13. Practical task: add a synthetic invalid case test and explain the expected path and keyword before running it.
 14. Which public plan-schema functions validate a case and prepare it for execution?
 15. What do `retryCount: 2` and a retry checkpoint mean, and can the runner execute them today?
+16. What must a caller supply to `resolveDateValue`, and can a plan use a Date variable today?
 
 ## Answer key
 
@@ -35,3 +36,4 @@ Use the package source and tests when needed. Answer in your own words.
 13. A good answer predicts the exact field path and the schema or semantic rule, then confirms it through the public package import.
 14. `validateCase` checks the case; `prepareCase` prepares its selected values and steps.
 15. The count allows two additional attempts; checkpoints mark potential retry starting points and may occur in shared groups. Plan execution can replace a closed or disconnected session and restart the Case.
+16. The caller supplies a base, the run's Today date, a format and locale, with optional offset and locale formats. The helper is standalone; Date variable schema and execution support are not implemented.

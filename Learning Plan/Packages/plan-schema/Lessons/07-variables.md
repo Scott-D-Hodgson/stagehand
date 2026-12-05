@@ -39,6 +39,14 @@ Variable references are supported only in specified step fields. A Case's
 
 ## Locale values
 
+Date variables are planned but cannot yet be defined in plans. The standalone
+`resolveDateValue` helper accepts an explicit run date, applies a day offset,
+and selects an exact-match locale format. For example, a supplied Today of
+`2026-12-05` plus 29 days formats as `01/03/2027` with `MM/dd/yyyy`.
+The caller must supply the date; the helper does not read the clock or prepare
+step values. See the [package reference](../../../../packages/plan-schema/README.md)
+for its initial token limits and the remaining integration work.
+
 `locales` lets one definition supply a different same-type value for a run locale:
 
 ```json
@@ -86,6 +94,10 @@ The checks are ordered, not combined: a data-set definition is considered only w
 
 Define `greeting` at plan and case scope with different locale maps. Predict the value for `fr-CA` when the case definition has no `fr-CA` entry. Then define `attempts` as a number and predict its prepared value in a `type` step.
 
+Separately, predict the date helper's result for the example above when the
+offset is zero. Explain why calling the helper does not make a Date variable
+available to a step.
+
 ## You are ready when
 
 - You can state the case-sensitive naming rule and recognise a whole-field variable reference.
@@ -93,5 +105,6 @@ Define `greeting` at plan and case scope with different locale maps. Predict the
 - You can explain same-type locale variants and whole-definition replacement.
 - You can distinguish a protected environment reference from a literal text value.
 - You can state the scope order and explain why the first match wins.
+- You can distinguish the standalone date helper from the planned Date variable.
 
 [← Previous: bundle validation](06-bundle-validation.md) · [Course outline](../README.md) · [Next: data sets →](08-data-sets.md)

@@ -86,7 +86,18 @@ the maximum number of additional attempts, and omission means zero. A
 `{ "action": "retryCheckpoint" }` step marks a retry starting point; multiple
 checkpoints are allowed in a Case or its shared-step groups. The runner supports
 retries in an existing session and restarts from the beginning in a replacement
-session if the page closes or Chromium disconnects. Editor authoring is not yet implemented.
+session if the page closes or Chromium disconnects. The editor supports Case
+retry counts and checkpoints in Cases and shared-step groups.
+
+`resolveDateValue` is a standalone calendar-date helper, not a Date variable
+implementation. The caller supplies `today` as `YYYY-MM-DD`, a static date or
+`today` as the base, a locale, and a default format; an optional signed integer
+offset and locale-to-format map adjust the result. Locale tags are canonicalised
+before exact matching. It supports `yyyy`, `MM`, and `dd` tokens and spaces,
+slashes, periods, commas, and hyphens as separators; all three tokens must occur.
+It returns a formatted string or a failure. The caller is responsible for
+capturing the local run date. Schema support, variable preparation, runner and
+CLI integration, and editor authoring remain future work.
 
 Plan defaults are inherited by cases. A case may override its viewport, time zone, and accessibility settings, and explicit CLI settings will take precedence when execution is implemented. Headless mode is run-wide because it is selected when Chromium launches; locale is also run-scoped. Browser time zone is a separate setting. A plan, case, or case step may contain named, non-empty, case-sensitive variable definitions. Each definition has a required text, number, or boolean `default` value and optional locale values of the same type. A case `dataSets` object may contain a required `default` base set and optional named sets. Selecting a named set layers its supplied definitions over that base, so it needs only the values that differ. Bundle validation rejects duplicate named keys across cases. `selectCaseDataSet` returns the base set or layers an explicit per-case selection from the supplied bundle collection; it rejects an unknown name before browser work begins. The selected definitions take precedence over same-named case definitions but remain below step definitions. A plan may declare `sharedSteps`, keyed by stable IDs; a case calls one with `{ "action": "sharedSteps", "id": "signIn" }`. Validation rejects unknown calls, nested calls, and private variable definitions within shared steps. `expandCaseSharedSteps` replaces calls with detached steps and retains the calling case-step index, shared-step ID, and inner-step index. `prepareCaseSharedSteps` resolves those steps using the calling case/data-set context, validates the expanded case, and returns the same identity metadata. Neither helper executes a browser step. A case step may use a whole-field `{ "var": "name" }` reference for `navigate.url`, `type.text`, `fill.value`, `selectOption.value` or `label`, and assertion expected/associated-label values. `prepareCaseStep` creates a detached step with those supported references replaced and scalars converted to text for their text destinations; Navigate rejects Boolean and numeric values. `prepareCase` prepares every step without shared-step expansion. Preparation can resolve protected values from the caller-supplied environment map; these helpers do not read the process environment or start a browser.
 
