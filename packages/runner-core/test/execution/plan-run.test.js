@@ -4,8 +4,129 @@ import AxeBuilder from "@axe-core/playwright";
 import { chromium } from "playwright";
 import { createResultDocument, executePlanRun } from "@stagehand/runner-core";
 import { validateResult } from "@stagehand/result-model";
+import { createServer } from "node:http";
 
 afterEach(() => mock.restoreAll());
+
+test("notifies each retry attempt through IFTTT without exposing its key", async (t) => {
+  const requests = [];
+  const server = createServer(async (request, response) => {
+    let body = "";
+    for await (const chunk of request) body += chunk;
+    requests.push(JSON.parse(body));
+    response.writeHead(200);
+    response.end("ok");
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  t.after(async () => new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve())));
+  let calls = 0;
+  const browser = createBrowser({ page: { isClosed() { return false; }, async goto() { if (calls++ === 0) throw new Error("failed"); return null; } } });
+  mock.method(chromium, "launch", async () => browser.launch());
+  const urls = [];
+  const outcome = await executePlanRun({
+    locale: "en-CA",
+    environment: { IFTTT_KEY: "synthetic-secret" },
+    notificationTransport: async (url, init) => {
+      urls.push(String(url));
+      assert.equal(init.redirect, "error");
+      assert.ok(init.signal instanceof AbortSignal);
+      return await fetch(`http://127.0.0.1:${server.address().port}/`, init);
+    },
+    cases: [{ case: { version: 1, id: "case-a", settings: { retryCount: 1, notifications: { ifttt: { event: "stagehand", keyEnv: "IFTTT_KEY" } } }, steps: [{ action: "navigate", protocol: "https://", url: "example.test" }] } }],
+  });
+  assert.equal(outcome.status, "passed");
+  assert.deepEqual(requests, [{ value1: "case-a", value2: "1", value3: "error" }, { value1: "case-a", value2: "2", value3: "passed" }]);
+  assert.equal(urls[0], "https://maker.ifttt.com/trigger/stagehand/with/key/synthetic-secret");
+  assert.doesNotMatch(JSON.stringify(outcome), /synthetic-secret/);
+  const result = createResultDocument({ outcome, sourcePlan: { id: "test", version: 1, fingerprint: { algorithm: "sha256-v1", digest: "0".repeat(64) } }, startedAt: "2026-01-01T00:00:00.000Z", endedAt: "2026-01-01T00:00:01.000Z" });
+  assert.equal(validateResult(result).valid, true);
+  assert.doesNotMatch(JSON.stringify(result), /synthetic-secret/);
+});
+
+test("reports notification failure separately from a passing Case", async () => {
+  const browser = createBrowser({ page: { isClosed() { return false; }, async goto() { return null; } } });
+  mock.method(chromium, "launch", async () => browser.launch());
+  const outcome = await executePlanRun({ locale: "en-CA", environment: { IFTTT_KEY: "synthetic-secret" }, notificationTransport: async () => { throw new Error("synthetic-secret"); }, cases: [{ case: { version: 1, id: "case-a", settings: { notifications: { ifttt: { event: "stagehand", keyEnv: "IFTTT_KEY" } } }, steps: [{ action: "navigate", protocol: "https://", url: "example.test" }] } }] });
+  assert.equal(outcome.status, "passed");
+  assert.equal(outcome.cases[0].outcome.status, "passed");
+  assert.equal(outcome.cases[0].diagnostics[0].code, "notification.delivery");
+  assert.doesNotMatch(JSON.stringify(outcome), /synthetic-secret/);
+  const result = createResultDocument({ outcome, sourcePlan: { id: "test", version: 1, fingerprint: { algorithm: "sha256-v1", digest: "0".repeat(64) } }, startedAt: "2026-01-01T00:00:00.000Z", endedAt: "2026-01-01T00:00:01.000Z" });
+  assert.equal(validateResult(result).valid, true);
+});
+
+test("reports missing keys and unsuccessful responses without changing test outcomes", async () => {
+  mock.method(chromium, "launch", async () => createBrowser({ page: { isClosed() { return false; }, async goto() { return null; } } }).launch());
+  const caseFile = { version: 1, id: "case-a", settings: { notifications: { ifttt: { event: "stagehand", keyEnv: "IFTTT_KEY" } } }, steps: [{ action: "navigate", protocol: "https://", url: "example.test" }] };
+  let calls = 0;
+  const transport = async () => { calls += 1; return new Response("synthetic-secret", { status: 503 }); };
+  const missing = await executePlanRun({ locale: "en-CA", environment: {}, notificationTransport: transport, cases: [{ case: caseFile }] });
+  assert.equal(missing.status, "passed");
+  assert.equal(missing.cases[0].diagnostics[0].code, "notification.delivery");
+  assert.equal(calls, 0);
+  const failed = await executePlanRun({ locale: "en-CA", environment: { IFTTT_KEY: "synthetic-secret" }, notificationTransport: transport, cases: [{ case: caseFile }] });
+  assert.equal(failed.status, "passed");
+  assert.equal(failed.cases[0].diagnostics[0].code, "notification.delivery");
+  assert.equal(calls, 1);
+  assert.doesNotMatch(JSON.stringify(failed), /synthetic-secret/);
+});
+
+test("notification time does not turn a passing Case into a timeout", async () => {
+  let now = 0;
+  const browser = createBrowser({ page: { isClosed() { return false; }, async goto() { now = 599_999; return null; } } });
+  mock.method(chromium, "launch", async () => browser.launch());
+  const outcome = await executePlanRun({
+    locale: "en-CA",
+    clock: { now: () => now },
+    environment: { IFTTT_KEY: "synthetic-secret" },
+    notificationTransport: async () => { now += 5_000; throw new Error("delivery failed"); },
+    cases: [{ case: { version: 1, id: "case-a", settings: { notifications: { ifttt: { event: "stagehand", keyEnv: "IFTTT_KEY" } } }, steps: [{ action: "navigate", protocol: "https://", url: "example.test" }] } }],
+  });
+  assert.equal(outcome.status, "passed");
+  assert.equal(outcome.cases[0].outcome.status, "passed");
+  assert.equal(outcome.cases[0].diagnostics[0].code, "notification.delivery");
+});
+
+test("failed assertions remain failed when notification delivery fails", async () => {
+  const locator = { async waitFor() {}, async count() { return 1; }, async innerText() { return "wrong"; } };
+  const browser = createBrowser({ page: { isClosed() { return false; }, locator() { return locator; } } });
+  mock.method(chromium, "launch", async () => browser.launch());
+  const outcome = await executePlanRun({ locale: "en-CA", environment: { IFTTT_KEY: "synthetic-secret" }, notificationTransport: async () => new Response("", { status: 503 }), cases: [{ case: { version: 1, id: "case-a", settings: { notifications: { ifttt: { event: "stagehand", keyEnv: "IFTTT_KEY" } } }, steps: [{ action: "assertText", locator: { css: "h1" }, expected: { default: "expected" } }] } }] });
+  assert.equal(outcome.status, "failed");
+  assert.equal(outcome.cases[0].outcome.status, "failed");
+  assert.ok(outcome.cases[0].diagnostics.some((diagnostic) => diagnostic.code === "notification.delivery"));
+});
+
+test("reports an error when the initial Case session cannot be created", async () => {
+  const browser = createBrowser({ onNewPage() { throw new Error("session setup failed"); } });
+  mock.method(chromium, "launch", async () => browser.launch());
+  const payloads = [];
+  const outcome = await executePlanRun({
+    locale: "en-CA",
+    environment: { IFTTT_KEY: "synthetic-secret" },
+    notificationTransport: async (_url, init) => { payloads.push(JSON.parse(init.body)); return new Response("ok"); },
+    cases: [{ case: { version: 1, id: "case-a", settings: { notifications: { ifttt: { event: "stagehand", keyEnv: "IFTTT_KEY" } } }, steps: [] } }],
+  });
+  assert.equal(outcome.status, "error");
+  assert.deepEqual(payloads, [{ value1: "case-a", value2: "1", value3: "error" }]);
+  assert.doesNotMatch(JSON.stringify(outcome), /synthetic-secret/);
+});
+
+test("reports a failed Case when accessibility findings trigger its failure policy", async () => {
+  const browser = createBrowser({ page: { isClosed() { return false; }, async goto() { return null; } } });
+  mock.method(chromium, "launch", async () => browser.launch());
+  mock.method(AxeBuilder.prototype, "analyze", async () => accessibilityResults());
+  const payloads = [];
+  const outcome = await executePlanRun({
+    locale: "en-CA",
+    runSettings: { accessibility: { enabled: true, failOnViolation: true } },
+    environment: { IFTTT_KEY: "synthetic-secret" },
+    notificationTransport: async (_url, init) => { payloads.push(JSON.parse(init.body)); return new Response("ok"); },
+    cases: [{ case: { version: 1, id: "case-a", settings: { notifications: { ifttt: { event: "stagehand", keyEnv: "IFTTT_KEY" } } }, steps: [{ action: "navigate", protocol: "https://", url: "example.test" }] } }],
+  });
+  assert.equal(outcome.status, "failed");
+  assert.deepEqual(payloads, [{ value1: "case-a", value2: "1", value3: "failed" }]);
+});
 
 test("retries from the latest shared checkpoint in the same session and records attempts", async () => {
   const events = [];

@@ -35,6 +35,7 @@ export type ResultDiagnosticCode =
   | "browser.action"
   | "runner.infrastructure"
   | "cleanup.failure"
+  | "notification.delivery"
   | "result.output"
   | "run.cancelled";
 

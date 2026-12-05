@@ -92,6 +92,20 @@ function createM11ConfigurationBundle(): EditorBundleDraft {
 }
 
 describe('M11 configuration portable-bundle preservation', () => {
+  it('preserves Case notification configuration through recovery copying and ZIP round trips', async () => {
+    const draft = createM11ConfigurationBundle();
+    const current = draft.cases['cases/account.json']!;
+    draft.cases['cases/account.json'] = { ...current, settings: { ...current.settings, notifications: { ifttt: { event: 'stagehand_attempt', keyEnv: 'IFTTT_WEBHOOK_KEY' } } } };
+    const { copyEditorBundleDraft } = await import('../../services/planDraftService');
+    const snapshot = copyEditorBundleDraft(draft);
+    const exported = preparePortableBundleExport(snapshot);
+    expect(exported.valid).toBe(true);
+    if (!exported.valid) {
+      return;
+    }
+    const imported = await readPortableBundleFile({ arrayBuffer: async () => Uint8Array.from(exported.bundle.bytes).buffer as ArrayBuffer });
+    expect(imported).toEqual({ valid: true, draft });
+  });
   it('round-trips Date definitions in each supported scope and their references', async () => {
     const draft = createM11ConfigurationBundle();
     const date = { type: 'date' as const, base: 'today', offsetDays: 29, format: 'MM/dd/yyyy', locales: { 'fr-CA': 'yyyy-MM-dd' } };

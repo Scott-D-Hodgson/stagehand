@@ -76,6 +76,7 @@ Each retained diagnostic has a stable `code`, a severity, a safe message, and op
 | `browser.action` | A browser action cannot complete safely. | Case ID, step index, action, and a safe message. |
 | `runner.infrastructure` | The runner, browser lifecycle, or another shared facility fails. | Case ID/step index only when known, and a safe message. |
 | `cleanup.failure` | Cleanup adds a failure after execution. | Primary/secondary category and a safe message; retain the original cause internally. |
+| `notification.delivery` | M16 extension: an attempt notification could not be delivered. | A safe Case warning and attempt number; do not retain the webhook key or change the Case outcome. |
 | `result.output` | A later report write fails after execution ends. | The prior execution outcome and a safe output message. |
 | `run.cancelled` | Cancellation stops new work. | Completed-case counts and cancellation state. |
 

@@ -89,6 +89,13 @@ retries in an existing session and restarts from the beginning in a replacement
 session if the page closes or Chromium disconnects. The editor supports Case
 retry counts and checkpoints in Cases and shared-step groups.
 
+A Case can opt into per-attempt IFTTT notifications with
+`settings.notifications.ifttt`, containing an `event` name and a `keyEnv`
+environment-variable name. The schema accepts letters, digits, underscores,
+and hyphens in event names and conventional environment-variable names; it
+does not accept a webhook key in the Case document. Runner plan execution
+resolves the key separately and handles delivery.
+
 Date variables use an explicit type, a static calendar date or `today`, a
 format, an optional signed calendar-day offset, and optional locale formats:
 

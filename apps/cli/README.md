@@ -19,6 +19,31 @@ configured. If the page is closed or Chromium is disconnected after a failed
 attempt, a remaining retry starts from the Case beginning in a replacement session. A cleanup or session
 setup failure stops the Case with an operational error.
 
+An optional Case `settings.notifications.ifttt` object sends an IFTTT
+notification after each completed attempt:
+
+```json
+{
+  "settings": {
+    "notifications": {
+      "ifttt": { "event": "stagehand_attempt", "keyEnv": "IFTTT_WEBHOOK_KEY" }
+    }
+  }
+}
+```
+
+Set the named environment variable in the CLI process; the plan contains only
+its name. The standard IFTTT Webhooks trigger receives the Case ID, one-based
+attempt number, and attempt outcome as `value1`, `value2`, and `value3`.
+The runner posts to IFTTT with a five-second timeout and does not follow
+redirects. Missing keys, unsuccessful responses, and network failures produce a
+safe warning without changing the Case outcome or triggering another attempt.
+An initial Case-session setup failure is reported as attempt 1 with an `error`
+outcome. A run-wide browser startup failure occurs before any Case starts and
+does not produce a Case notification.
+Notification settings are currently authored in Case JSON; the web editor does
+not yet provide controls for them. See the [IFTTT Webhooks FAQ](https://help.ifttt.com/hc/en-us/articles/115010230347-Webhooks-service-FAQ).
+
 From the repository root, build the CLI and install the Playwright browser:
 
 ```sh

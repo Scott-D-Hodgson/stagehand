@@ -425,6 +425,22 @@
           "default": 0,
           "description": "Maximum additional Case attempts, shared across all retry checkpoints."
         },
+        "notifications": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["ifttt"],
+          "properties": {
+            "ifttt": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["event", "keyEnv"],
+              "properties": {
+                "event": { "type": "string", "minLength": 1, "pattern": "^[A-Za-z0-9_-]+$" },
+                "keyEnv": { "type": "string", "minLength": 1, "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" }
+              }
+            }
+          }
+        },
         "browser": { "$ref": "#/$defs/browserSettings" },
         "accessibility": { "$ref": "#/$defs/accessibilitySettings" }
       }

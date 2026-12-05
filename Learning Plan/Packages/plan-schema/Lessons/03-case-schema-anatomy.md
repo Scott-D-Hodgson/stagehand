@@ -36,6 +36,11 @@ marker may appear more than once in a Case or shared group. Plan execution can
 retry within an open session or restart from the Case beginning after a closed
 page or disconnected browser is replaced.
 
+An optional `settings.notifications.ifttt` object contains an `event` and
+`keyEnv`: the latter is the name of the environment variable holding the
+webhook key, not the key itself. Schema validation checks the configuration's
+shape; runner-core owns sending notifications and reporting delivery failures.
+
 ## Try it
 
 Open `case-v1.schema.json`. Compare a Navigate Step and an Assert text Step.
@@ -44,6 +49,7 @@ address or variable reference. The schema checks the protocol's shape; semantic
 and preparation checks handle the address and resolved variable type.
 Identify their shared `waitableStep` rules and the unique rules for navigation
 and expected text.
+Find the IFTTT setting and explain why a literal key is not a permitted field.
 
 ## You are ready when
 
@@ -51,5 +57,6 @@ and expected text.
 - You can explain why a step must match one recognised action shape.
 - You can distinguish a shared-step call marker from a browser action.
 - You can explain the current retry execution and session-replacement boundary.
+- You can distinguish a webhook key's environment-variable name from the key itself.
 
 [← Previous: plan schema anatomy](02-plan-schema-anatomy.md) · [Course outline](../README.md) · [Next: validation →](04-validation.md)

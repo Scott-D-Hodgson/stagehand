@@ -28,11 +28,13 @@ import { StepExecutionError } from "../steps/execute.js";
 import type { SoftAssertionFailure } from "../steps/types.js";
 import { elapsedMilliseconds, startElapsedTimer, type ElapsedTimer, type MonotonicClock } from "./timing.js";
 import { createCaseRetryState, recordRetryCheckpoint, takeCaseRetry } from "./retry-state.js";
+import { sendIftttNotification } from "./ifttt.js";
 
 export interface PlanRunOptions extends RunPreparationOptions {
   runSettings?: BrowserRunSettings;
   signal?: AbortSignal;
   clock?: MonotonicClock;
+  notificationTransport?: typeof fetch;
 }
 
 export interface ExecutedCase {
@@ -202,6 +204,36 @@ function getCleanupDiagnostic(error: unknown): ResultDiagnostic | undefined {
 }
 
 /*
+Reports one Case attempt through its configured IFTTT event.
+---
+Inputs: Prepared Case, environment, attempt outcome, and optional transport.
+---
+Output: A safe warning when delivery fails, or nothing when it succeeds or is disabled.
+*/
+async function notifyCaseAttempt(options: {
+  prepared: PreparedCaseExecution;
+  environment?: Readonly<Record<string, string | undefined>>;
+  notificationTransport?: typeof fetch;
+  attempt: number;
+  outcome: "passed" | "failed" | "error";
+}): Promise<ResultDiagnostic | undefined> {
+  const configuration = options.prepared.ifttt;
+  if (configuration === undefined) {
+    return undefined;
+  }
+  const key = options.environment !== undefined && Object.hasOwn(options.environment, configuration.keyEnv) ? options.environment[configuration.keyEnv] : undefined;
+  const sent = typeof key === "string" && key.length > 0 && await sendIftttNotification({
+    event: configuration.event,
+    key,
+    caseId: options.prepared.caseId,
+    attempt: options.attempt,
+    outcome: options.outcome,
+    ...(options.notificationTransport === undefined ? {} : { transport: options.notificationTransport }),
+  });
+  return sent ? undefined : { source: "notification", severity: "warning", code: "notification.delivery", message: `IFTTT notification for attempt ${options.attempt} could not be delivered.` };
+}
+
+/*
 Executes a Case with bounded retries and replaces a lost session.
 ---
 Inputs: The prepared Case, session, run signal, and attempt records.
@@ -216,6 +248,10 @@ async function executeCaseAttempts(options: {
   signal?: AbortSignal;
   attempts: ResultCaseAttempt[];
   steps: ResultStep[];
+  notificationWarnings: ResultDiagnostic[];
+  notificationTime: { milliseconds: number };
+  environment?: Readonly<Record<string, string | undefined>>;
+  notificationTransport?: typeof fetch;
   activeTimer: ElapsedTimer;
   clock?: MonotonicClock;
 }): Promise<readonly SoftAssertionFailure[]> {
@@ -241,11 +277,32 @@ async function executeCaseAttempts(options: {
     }
     options.steps.splice(0, options.steps.length, ...options.steps.filter((step) => step.index < startIndex), ...attemptSteps);
     failures = [...retainedFailures, ...failures];
+    if (elapsedMilliseconds(options.activeTimer, options.clock) - options.notificationTime.milliseconds >= ACTIVE_CASE_LIMIT_MS) {
+      error = new ActiveCaseLimitError();
+    }
     const hardFailure = error !== undefined && isHardAssertionFailure(error);
     const outcome = error === undefined ? (failures.length === 0 ? "passed" : "failed") : (hardFailure ? "failed" : "error");
-    options.attempts.push({ startIndex, outcome, steps: attemptSteps, diagnostics: error === undefined ? [] : [getCaseDiagnostic(error, hardFailure)] });
-    if (elapsedMilliseconds(options.activeTimer, options.clock) >= ACTIVE_CASE_LIMIT_MS) {
-      throw new ActiveCaseLimitError();
+    const attemptDiagnostics: ResultDiagnostic[] = error === undefined ? [] : [getCaseDiagnostic(error, hardFailure)];
+    if (options.prepared.ifttt !== undefined) {
+      const notificationTimer = startElapsedTimer(options.clock);
+      const currentSession = options.getSession();
+      const notificationOutcome = outcome === "passed" && currentSession.accessibility.failOnViolation && currentSession.getAccessibilityFindings().length > 0 ? "failed" : outcome;
+      const diagnostic = await notifyCaseAttempt({
+        prepared: options.prepared,
+        attempt: options.attempts.length + 1,
+        outcome: notificationOutcome,
+        ...(options.environment === undefined ? {} : { environment: options.environment }),
+        ...(options.notificationTransport === undefined ? {} : { notificationTransport: options.notificationTransport }),
+      });
+      options.notificationTime.milliseconds += elapsedMilliseconds(notificationTimer, options.clock);
+      if (diagnostic !== undefined) {
+        options.notificationWarnings.push(diagnostic);
+        attemptDiagnostics.push(diagnostic);
+      }
+    }
+    options.attempts.push({ startIndex, outcome, steps: attemptSteps, diagnostics: attemptDiagnostics });
+    if (error instanceof ActiveCaseLimitError) {
+      throw error;
     }
     if (outcome === "passed") {
       return failures;
@@ -362,6 +419,8 @@ export async function executePlanRun(options: PlanRunOptions): Promise<PlanRunOu
       let softFailures: readonly SoftAssertionFailure[] = [];
       const steps: ResultStep[] = [];
       const attempts: ResultCaseAttempt[] = [];
+      const notificationWarnings: ResultDiagnostic[] = [];
+      const notificationTime = { milliseconds: 0 };
       let accessibilityFindings: readonly ResultAccessibilityFinding[] = [];
       let hardFailure = false;
       let caseOperationalError = false;
@@ -420,9 +479,13 @@ export async function executePlanRun(options: PlanRunOptions): Promise<PlanRunOu
                 activeTimer,
                 attempts,
                 steps,
+                notificationWarnings,
+                notificationTime,
+                ...(options.environment === undefined ? {} : { environment: options.environment }),
+                ...(options.notificationTransport === undefined ? {} : { notificationTransport: options.notificationTransport }),
               });
             } finally {
-              activeDurationMs = elapsedMilliseconds(activeTimer, options.clock);
+              activeDurationMs = Math.max(0, Math.round(elapsedMilliseconds(activeTimer, options.clock) - notificationTime.milliseconds));
             }
             if (activeDurationMs >= ACTIVE_CASE_LIMIT_MS) {
               throw new ActiveCaseLimitError();
@@ -452,7 +515,7 @@ export async function executePlanRun(options: PlanRunOptions): Promise<PlanRunOu
           ...(preparedCase.retryCount > 0 || attempts.length > 1 ? { attempts } : {}),
           accessibilityFindings,
           effectiveSettings: getEffectiveSettings(options, session ?? createdSession, preparedCase.settings?.accessibility),
-          diagnostics: [],
+          diagnostics: notificationWarnings,
         });
         continue;
       } catch (error) {
@@ -467,9 +530,21 @@ export async function executePlanRun(options: PlanRunOptions): Promise<PlanRunOu
             ...(preparedCase.retryCount > 0 || attempts.length > 1 ? { attempts } : {}),
             accessibilityFindings: [...earlierFindings, ...(session?.getAccessibilityFindings() ?? [])],
             effectiveSettings: getEffectiveSettings(options, session, preparedCase.settings?.accessibility),
-            diagnostics: [],
+            diagnostics: notificationWarnings,
           });
           break;
+        }
+        if (attempts.length === 0) {
+          const diagnostic = await notifyCaseAttempt({
+            prepared: preparedCase,
+            attempt: 1,
+            outcome: "error",
+            ...(options.environment === undefined ? {} : { environment: options.environment }),
+            ...(options.notificationTransport === undefined ? {} : { notificationTransport: options.notificationTransport }),
+          });
+          if (diagnostic !== undefined) {
+            notificationWarnings.push(diagnostic);
+          }
         }
         caseError = error;
         hardFailure = isHardAssertionFailure(error);
@@ -500,6 +575,7 @@ export async function executePlanRun(options: PlanRunOptions): Promise<PlanRunOu
         diagnostics: [
           getCaseDiagnostic(caseError, hardFailure),
           ...(cleanupDiagnostic === undefined ? [] : [cleanupDiagnostic]),
+          ...notificationWarnings,
         ],
       });
     }

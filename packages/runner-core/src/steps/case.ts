@@ -43,7 +43,7 @@ export interface StepExecutionIdentity {
 export class CasePreparationError extends Error {
   caseId: string;
   path: string;
-  reason: "invalidCaseSteps" | "invalidLocale" | "invalidPreparedCase" | "missingVariable" | "nestedSharedSteps" | "unknownDataSet" | "unknownSharedSteps" | "unresolvedProtectedValue" | "invalidDateVariable" | "missingRunDate" | "unsupportedRetryPolicy";
+  reason: "invalidCaseSteps" | "invalidLocale" | "invalidPreparedCase" | "missingVariable" | "nestedSharedSteps" | "unknownDataSet" | "unknownSharedSteps" | "unresolvedProtectedValue" | "invalidDateVariable" | "missingRunDate" | "unsupportedNotificationPolicy" | "unsupportedRetryPolicy";
   issues?: ReadonlyArray<{ path: string; keyword: string; message: string }>;
   environmentVariable?: string;
   caseStepIndex?: number;
@@ -52,7 +52,7 @@ export class CasePreparationError extends Error {
   constructor(
     caseId: string,
     path: string,
-    reason: "invalidCaseSteps" | "invalidLocale" | "invalidPreparedCase" | "missingVariable" | "nestedSharedSteps" | "unknownDataSet" | "unknownSharedSteps" | "unresolvedProtectedValue" | "invalidDateVariable" | "missingRunDate" | "unsupportedRetryPolicy",
+    reason: "invalidCaseSteps" | "invalidLocale" | "invalidPreparedCase" | "missingVariable" | "nestedSharedSteps" | "unknownDataSet" | "unknownSharedSteps" | "unresolvedProtectedValue" | "invalidDateVariable" | "missingRunDate" | "unsupportedNotificationPolicy" | "unsupportedRetryPolicy",
     message: string,
     issues?: ReadonlyArray<{ path: string; keyword: string; message: string }>,
     identity?: StepExecutionIdentity,
@@ -87,6 +87,7 @@ export interface PreparedCaseExecution {
   stepIdentities: readonly StepExecutionIdentity[];
   protectedValues: readonly string[];
   retryCount: number;
+  ifttt?: { event: string; keyEnv: string };
   settings?: CaseSettings;
 }
 
@@ -168,6 +169,11 @@ export function prepareCaseForExecution(
     );
   }
   const settings = prepared.case.settings;
+  const notifications = settings !== null && typeof settings === "object" && "notifications" in settings ? settings.notifications : undefined;
+  const ifttt = notifications !== null && typeof notifications === "object" && "ifttt" in notifications ? notifications.ifttt : undefined;
+  if (!allowRetry && ifttt !== undefined) {
+    throw new CasePreparationError(getCaseId(options.case), "/settings/notifications", "unsupportedNotificationPolicy", "Case notifications require plan execution.");
+  }
   if (!allowRetry && settings !== null && typeof settings === "object" && "retryCount" in settings && settings.retryCount !== 0) {
     throw new CasePreparationError(getCaseId(options.case), "/settings/retryCount", "unsupportedRetryPolicy", "Case retries are not supported by the runner yet.");
   }
@@ -181,6 +187,7 @@ export function prepareCaseForExecution(
   return {
     caseId: getCaseId(prepared.case),
     retryCount: settings !== null && typeof settings === "object" && "retryCount" in settings && typeof settings.retryCount === "number" ? settings.retryCount : 0,
+    ...(ifttt !== null && typeof ifttt === "object" && "event" in ifttt && typeof ifttt.event === "string" && "keyEnv" in ifttt && typeof ifttt.keyEnv === "string" ? { ifttt: { event: ifttt.event, keyEnv: ifttt.keyEnv } } : {}),
     steps: prepared.case.steps as ExecutableStep[],
     protectedValues: prepared.protectedValues ?? [],
     stepIdentities: prepared.steps.map((step) => ({

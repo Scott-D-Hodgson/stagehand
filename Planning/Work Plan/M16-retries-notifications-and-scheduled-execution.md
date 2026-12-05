@@ -3,8 +3,9 @@
 **Status:** In progress. Case retries and checkpoints work during plan
 execution, including replacement when the page closes or Chromium disconnects.
 Date variables resolve during CLI plan execution and can be authored in the
-editor. Date recovery and ZIP round trips have focused automated coverage;
-the other capabilities below remain future work.
+editor. Date recovery and ZIP round trips have focused automated coverage.
+Case-level IFTTT notifications are implemented with local-receiver tests;
+live delivery, editor controls, and scheduled execution remain future work.
 
 ## Objective
 
@@ -43,8 +44,9 @@ after this prioritised milestone work.
 - Reuse the existing authenticated session where possible. If the session is
   lost, start a new session and retry from the Case beginning within the same
   limit.
-- Send an IFTTT notification after each attempt. Notification shape and
-  failure handling remain open.
+- Use optional Case-level IFTTT settings to send a notification after each
+  attempt with Case ID, attempt number, and outcome. Delivery failures are
+  reported separately and do not change the Case outcome.
 - Add a Date variable with a static calendar date or Today as its base, a
   signed day offset, a default format, and exact-match locale format overrides.
   Provide common format choices and a custom format option in the editor.
@@ -134,11 +136,18 @@ after this prioritised milestone work.
    warning. The owner reported that import and export worked as expected. The
    browser tests do not replace manual review with real dialogs in both
    interface languages.
-5. **Outcome notifications:** Define and implement per-attempt IFTTT
-   notification configuration, payload, and delivery-failure behaviour. Test
-   against a local HTTP receiver. Webhook keys must not appear in plans,
-   source control, diagnostics, results, or persisted editor state. Whether
-   notifications are Case settings, steps, or both remains open.
+5. **Outcome notifications:** Case settings can name an IFTTT event and an
+   environment variable holding its key. Plan execution posts each completed
+   attempt's Case ID, number, and outcome using IFTTT's three-value trigger.
+   Delivery failures produce a warning without changing the Case outcome. The
+   request has a five-second timeout and does not follow redirects. Tests use a
+   local HTTP receiver and synthetic keys; live IFTTT delivery is not yet
+   verified, and editor authoring is not yet implemented. Keys must not appear in plans,
+   source control, diagnostics, results, or persisted editor state.
+   Development-container checks passed 91 plan-schema tests, 213 runner tests,
+   26 result-model tests, 14 CLI tests, 120 web tests, and two Phase 1 integration
+   tests. The runner checks include retry notifications, delivery failures,
+   accessibility outcomes, Case-session setup errors, timing, and secret handling.
 6. **Windows execution:** Document and verify noninteractive scheduling,
    working directory, environment, browser availability, output, and exit
    codes. Investigate Node.js single-executable application packaging, including
@@ -172,8 +181,8 @@ verification.
   need detection, and how should partially completed side effects be handled?
 - Which custom format tokens and separators should be supported beyond the
   standalone helper's initial subset?
-- What fields belong in notification payloads, and does delivery failure affect
-  the Case or run outcome? Should notifications be settings, steps, or both?
+- Should a later notification feature also support explicit notification steps
+  or payload fields beyond the initial Case ID, attempt number, and outcome?
 - Which Windows scheduling configurations will be supported, including whether
   a task can run while its user is signed out?
 - Is a Node-based scheduled command sufficient initially, and must a single

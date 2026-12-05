@@ -17,6 +17,14 @@ import {
   validatePlanBundle,
 } from "@stagehand/plan-schema";
 
+test("validates Case IFTTT notification configuration without accepting a key", () => {
+  const base = { version: 1, id: "sample", steps: [] };
+  assert.equal(validateCase({ ...base, settings: { notifications: { ifttt: { event: "test_event", keyEnv: "IFTTT_KEY" } } } }).valid, true);
+  for (const ifttt of [{ event: "", keyEnv: "IFTTT_KEY" }, { event: "test/event", keyEnv: "IFTTT_KEY" }, { event: "test", keyEnv: "BAD-NAME" }, { event: "test", keyEnv: "IFTTT_KEY", key: "secret" }, { event: "test" }]) {
+    assert.equal(validateCase({ ...base, settings: { notifications: { ifttt } } }).valid, false);
+  }
+});
+
 function readFixture(path) {
   return JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
 }

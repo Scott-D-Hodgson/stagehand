@@ -51,6 +51,12 @@ test('maps plan and case settings to the runner and reports a passing run', asyn
   assert.match(harness.stdout[0], /Run: passed/);
 });
 
+test('reports notification warnings without changing a passing exit code', async () => {
+  const harness = createHarness({ cases: [{ caseId: 'example', outcome: { status: 'passed' }, diagnostics: [{ source: 'notification', severity: 'warning', code: 'notification.delivery', message: 'IFTTT notification for attempt 1 could not be delivered.' }], softFailures: [] }] });
+  assert.equal(await runCli(['run', 'plan.json'], harness.dependencies), 0);
+  assert.match(harness.stderr.join('\n'), /IFTTT notification for attempt 1 could not be delivered/);
+});
+
 test('rejects invalid arguments and loaded plans without starting the runner', async () => {
   const harness = createHarness();
   assert.equal(await runCli(['run'], harness.dependencies), 3);

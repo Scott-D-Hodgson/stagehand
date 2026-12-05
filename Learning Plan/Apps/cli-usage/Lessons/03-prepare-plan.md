@@ -23,10 +23,20 @@ the Case from the beginning. Cleanup or replacement setup failure stops the
 Case with an operational error. Detection currently covers a closed page or a
 disconnected Chromium process; it does not identify every possible unusable state.
 
+A Case can also name an IFTTT event and the environment variable holding its
+webhook key. Each completed attempt sends the Case ID, attempt number, and
+outcome. A delivery warning does not change the Case result. The key itself
+belongs in the CLI environment, not the plan. See the [CLI reference](../../../../apps/cli/README.md)
+for the Case JSON and the current editor limitation.
+
 ## Try it
 
 Export or obtain a synthetic plan and identify its ZIP path from your CLI terminal. If using extracted files instead, locate the plan JSON and its referenced cases.
+In a synthetic Case, identify the notification event and environment-variable
+name without adding a real webhook key to the Case file.
 
 ## You are ready when
 
 You can identify either the ZIP or plan JSON to run and explain why referenced case paths matter.
+You can also explain why notification configuration stores a key's environment
+variable name rather than the key.
