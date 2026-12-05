@@ -45,10 +45,13 @@ shared-step data.
 
 The draft model also represents a Date definition separately from a scalar
 default. Its copy and save paths preserve the base, offset, format, and an
-independent locale-format map. A focused test covers those paths; it does not
-prove a complete recovery or ZIP round trip. The editor can create and edit
-Date variables, preview their values, and manage locale formats. It still
-blocks ZIP imports containing them until those round trips are verified.
+independent locale-format map. Focused tests cover reactive recovery and ZIP
+round trips, including Case, data-set, and Step variable scopes. The editor can
+create and edit Date variables, preview their values, manage locale formats,
+and import valid bundles containing them.
+The owner reported that Date import and export worked as expected. Automated
+browser coverage uses modal doubles, so inspect the real dialogs separately in
+both interface languages.
 The Date page uses a Today or fixed base, signed day offset, and a common or
 custom format. Locale overrides choose their own format. The card preview uses
 the editor machine's local date; a CLI run uses the runner machine's local date
@@ -109,7 +112,7 @@ definitions.
 - You can explain why preserving the scalar type matters.
 - You can explain how Navigate combines a protocol and address, and why its
   variable choices differ from Type and Fill.
-- You can distinguish Date authoring and draft copying from the unverified recovery and ZIP round trip.
+- You can explain how Date authoring, recovery, and ZIP round trips preserve definitions and references.
 - You can identify the remaining M12.1 work without treating it as shipped.
 
 [Previous: Web editor source organization](41-web-editor-source-organization.md) · [Course outline](../README.md) · [Next: Feature visibility](43-feature-visibility.md)

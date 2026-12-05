@@ -15,7 +15,7 @@ days, and a default format with locale-specific alternatives. The CLI captures
 Today from the running machine's local calendar once per run, so Cases and
 retries use the same date. See the [Date variable reference](../../../../packages/plan-schema/README.md)
 for the JSON form and format tokens. The web editor can author these variables
-but cannot yet import ZIP bundles containing them.
+and import valid ZIP bundles containing them.
 
 The CLI can use a Case retry count and checkpoint markers. If a failed attempt
 leaves the page closed or Chromium disconnected, a remaining retry creates a new session and starts

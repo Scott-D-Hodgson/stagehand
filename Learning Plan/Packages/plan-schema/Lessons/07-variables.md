@@ -46,8 +46,8 @@ and selects an exact-match locale format. For example, a supplied Today of
 `2026-12-05` plus 29 days formats as `01/03/2027` with `MM/dd/yyyy`.
 The caller must supply the date; the helper does not read the clock or prepare
 step values by itself; variable preparation invokes it with the run date. The
-editor rejects ZIP imports containing Date variables until recovery and ZIP
-round trips are verified. See the [package reference](../../../../packages/plan-schema/README.md)
+editor accepts valid ZIP imports containing Date variables. See the
+[package reference](../../../../packages/plan-schema/README.md)
 for its initial token limits and the remaining integration work.
 
 `locales` lets one definition supply a different same-type value for a run locale:

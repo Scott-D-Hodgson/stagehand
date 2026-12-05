@@ -72,6 +72,61 @@ test('authors and edits Date variables with validated locale formats', async (t)
   assert.deepEqual(errors, []);
 });
 
+test('imports, recovers, exports and reimports Date variables and references', async (t) => {
+  const server = await createServer({ configFile: 'vite.config.ts', server: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' });
+  await server.listen();
+  t.after(async () => server.close());
+  const browser = await chromium.launch({ headless: true });
+  t.after(async () => browser.close());
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.route('**/*', async (route) => {
+    if (new URL(route.request().url()).hostname === '127.0.0.1') {
+      await route.continue();
+    } else {
+      await route.abort();
+    }
+  });
+  await page.addInitScript(() => {
+    localStorage.setItem('stagehand.editor-features', JSON.stringify({ locale: true, variables: true }));
+    window.bootstrap = { Modal: class {
+      constructor(element) { this.element = element; }
+      show() { this.element.removeAttribute('aria-hidden'); this.element.style.display = 'block'; this.element.dispatchEvent(new Event('shown.bs.modal')); }
+      hide() { this.element.setAttribute('aria-hidden', 'true'); this.element.style.display = 'none'; this.element.dispatchEvent(new Event('hidden.bs.modal')); }
+      dispose() {}
+    }, Toast: class { show() {} hide() {} dispose() {} } };
+  });
+  await page.goto(server.resolvedUrls.local[0], { waitUntil: 'domcontentloaded' });
+  const date = { type: 'date', base: '2024-03-01', offsetDays: -1, format: 'MM/dd/yyyy', locales: { 'fr-CA': 'yyyy-MM-dd' } };
+  const plan = { version: 1, id: 'date-roundtrip', defaults: { locale: 'fr-CA' }, variables: { booking: date }, cases: [{ path: 'case.json' }] };
+  const testCase = { version: 1, id: 'example', variables: { caseDate: date }, dataSets: { default: { dataDate: date } }, steps: [{ action: 'fill', locator: { css: '#date' }, value: { var: 'booking' }, variables: { stepDate: date } }] };
+  const archive = zipSync({ 'plan.json': strToU8(JSON.stringify(plan)), 'case.json': strToU8(JSON.stringify(testCase)) });
+  await page.locator('input[type="file"]').first().setInputFiles({ name: 'date.zip', mimeType: 'application/zip', buffer: Buffer.from(archive) });
+  await page.waitForURL('**/plan');
+  assert.match(await page.locator('article').filter({ hasText: 'booking' }).innerText(), /2024-02-29/);
+  await page.getByText('Saved locally.', { exact: true }).waitFor();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Yes', exact: true }).click();
+  await page.waitForURL('**/plan');
+  assert.match(await page.locator('article').filter({ hasText: 'booking' }).innerText(), /2024-02-29/);
+  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download', exact: true }).click();
+  const stream = await (await downloadPromise).createReadStream();
+  const chunks = [];
+  for await (const chunk of stream) { chunks.push(chunk); }
+  const bytes = Buffer.concat(chunks);
+  const entries = unzipSync(bytes);
+  assert.deepEqual(JSON.parse(strFromU8(entries['plan.json'])).variables, plan.variables);
+  assert.deepEqual(JSON.parse(strFromU8(entries['case.json'])), testCase);
+  await page.locator('input[type="file"]').first().setInputFiles({ name: 'date-export.zip', mimeType: 'application/zip', buffer: bytes });
+  await page.getByText('Discard the current plan and import the selected bundle?').waitFor();
+  await page.getByRole('button', { name: 'Import', exact: true }).last().click();
+  assert.match(await page.locator('article').filter({ hasText: 'booking' }).innerText(), /2024-02-29/);
+  assert.deepEqual(errors, []);
+});
+
 test('authors Case retries and checkpoint cards without losing them', async (t) => {
   const server = await createServer({ configFile: 'vite.config.ts', server: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' });
   await server.listen();

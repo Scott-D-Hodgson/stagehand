@@ -25,8 +25,8 @@ The package validates v1 plan/case shapes, semantic locale/time-zone/URL rules, 
 The schemas accept Date variables with a static or Today base, an optional day
 offset, and locale-specific formats. The standalone date helper resolves a
 supplied calendar date and format independently. Preparation resolves Date
-references with a supplied run date; the editor can author them but still
-rejects ZIP imports containing them.
+references with a supplied run date; the editor can author them and import
+valid ZIP bundles containing them.
 
 ```mermaid
 flowchart LR

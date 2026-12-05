@@ -3,8 +3,8 @@
 **Status:** In progress. Case retries and checkpoints work during plan
 execution, including replacement when the page closes or Chromium disconnects.
 Date variables resolve during CLI plan execution and can be authored in the
-editor. Date recovery and ZIP round-trip verification and the other
-capabilities below remain future work.
+editor. Date recovery and ZIP round trips have focused automated coverage;
+the other capabilities below remain future work.
 
 ## Objective
 
@@ -98,34 +98,42 @@ after this prioritised milestone work.
    modal doubles. The browser flow covers group checkpoint actions, Case
    references and previews, draft recovery, and ZIP export. Unit coverage
    checks draft copying and ZIP export/import with a shared checkpoint.
-4. **Date values:** Complete Date recovery and ZIP round-trip verification. The schemas accept typed Date
+4. **Date values:** The schemas accept typed Date
    definitions at plan, case, data-set, and step scope, with calendar-date,
    offset, format, and locale validation. Preparation resolves Date references
-   using one local run date and the effective locale. The editor rejects ZIP
-   imports containing Date variables until it can preserve them safely. The standalone
+   using one local run date and the effective locale. The editor accepts valid
+   ZIP imports containing Date variables. The standalone
    `resolveDateValue` helper accepts a caller-supplied date, offset, format,
    locale, and format overrides and is used during variable preparation. Its
    initial format syntax accepts `yyyy`, `MM`, and `dd` with spaces and
-   `/`, `.`, `,`, or `-` separators. Decide whether the custom format syntax
-   needs to support more before presenting it in the editor. The development-
+   `/`, `.`, `,`, or `-` separators. The editor offers those formats and a
+   custom option; additional tokens and separators remain an open decision. The development-
    container checks passed 87 plan-schema tests and 114 web tests, the runner-
    core build, and the web production build. The web build reported a Vite
-   bundle-size warning. Editor authoring and end-to-end scheduled execution
-   still need implementation and verification.
+   bundle-size warning. End-to-end scheduled execution still needs
+   implementation and verification.
    The Date execution slice passed 90 plan-schema tests, 205 runner-core
    tests, 13 CLI tests, four CLI browser tests, and two Phase 1 integration
    tests in the development container. The new Chromium check fills and asserts a synthetic, localized
    static Date value on a local page; it does not verify scheduled execution.
    The editor draft foundation copies and saves typed Date definitions and
    independent locale maps. The editor can create and edit Date variables,
-   preview values, and manage localized formats. The ZIP import safeguard
-   remains until Date recovery and ZIP round-trip verification is complete.
+   preview values, and manage localized formats. Date ZIP import now uses the
+   usual shared validation and replacement confirmation.
    The development-container editor checks passed 117 web unit tests, eight
    browser tests, and the production build. The Date browser test covers
    creation, field validation, unapplied-change confirmation, Apply, a localized
    format override, and the card preview; it uses Bootstrap modal doubles.
    The build reported a Vite bundle-size warning. Manual review with the real
    Bootstrap dialogs in both interface languages remains outstanding.
+   Focused tests cover reactive recovery and ZIP round trips for Date definitions
+   across plan, Case, data-set, and step scopes. A browser check imports,
+   restores, exports, and re-imports a synthetic Date bundle using modal doubles.
+   The development-container checks passed 119 web unit tests, nine browser
+   tests, and the production build; the build reported a Vite bundle-size
+   warning. The owner reported that import and export worked as expected. The
+   browser tests do not replace manual review with real dialogs in both
+   interface languages.
 5. **Outcome notifications:** Define and implement per-attempt IFTTT
    notification configuration, payload, and delivery-failure behaviour. Test
    against a local HTTP receiver. Webhook keys must not appear in plans,
