@@ -41,8 +41,8 @@ safe warning without changing the Case outcome or triggering another attempt.
 An initial Case-session setup failure is reported as attempt 1 with an `error`
 outcome. A run-wide browser startup failure occurs before any Case starts and
 does not produce a Case notification.
-Notification settings are currently authored in Case JSON; the web editor does
-not yet provide controls for them. See the [IFTTT Webhooks FAQ](https://help.ifttt.com/hc/en-us/articles/115010230347-Webhooks-service-FAQ).
+In the web editor, enable the Notifications feature and use the Case
+Notifications panel to author these settings. See the [IFTTT Webhooks FAQ](https://help.ifttt.com/hc/en-us/articles/115010230347-Webhooks-service-FAQ).
 
 From the repository root, build the CLI and install the Playwright browser:
 

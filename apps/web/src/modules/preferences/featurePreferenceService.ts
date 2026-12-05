@@ -1,9 +1,9 @@
 import { ref } from 'vue';
 
-export type EditorFeature = 'locale' | 'variables' | 'browser' | 'overrides' | 'accessibility' | 'sharedSteps';
+export type EditorFeature = 'locale' | 'variables' | 'browser' | 'overrides' | 'accessibility' | 'sharedSteps' | 'notifications';
 export type EditorFeatures = Record<EditorFeature, boolean>;
 const storageKey = 'stagehand.editor-features';
-export const defaultEditorFeatures: Readonly<EditorFeatures> = { locale: false, variables: false, browser: false, overrides: false, accessibility: false, sharedSteps: false };
+export const defaultEditorFeatures: Readonly<EditorFeatures> = { locale: false, variables: false, browser: false, overrides: false, accessibility: false, sharedSteps: false, notifications: false };
 
 /*
 Reads saved visibility preferences without changing plan data.

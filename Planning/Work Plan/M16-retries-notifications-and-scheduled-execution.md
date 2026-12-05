@@ -4,8 +4,9 @@
 execution, including replacement when the page closes or Chromium disconnects.
 Date variables resolve during CLI plan execution and can be authored in the
 editor. Date recovery and ZIP round trips have focused automated coverage.
-Case-level IFTTT notifications are implemented with local-receiver tests;
-live delivery, editor controls, and scheduled execution remain future work.
+Case-level IFTTT notifications are implemented with local-receiver tests, and
+the editor can configure them. Live delivery, manual editor verification, and
+scheduled execution remain outstanding.
 
 ## Objective
 
@@ -142,8 +143,17 @@ after this prioritised milestone work.
    Delivery failures produce a warning without changing the Case outcome. The
    request has a five-second timeout and does not follow redirects. Tests use a
    local HTTP receiver and synthetic keys; live IFTTT delivery is not yet
-   verified, and editor authoring is not yet implemented. Keys must not appear in plans,
-   source control, diagnostics, results, or persisted editor state.
+   verified. The editor's Case Notifications panel authors the event and the
+   key's environment-variable name, with local validation and Apply. A feature
+   preference can hide the panel without deleting its configuration. Keys must
+   not appear in plans, source control, diagnostics, results, or persisted
+   editor state. The editor slice passed 122 web unit tests, type-check, and a
+   focused browser test in the development container. A production build also
+   passed before the final unsaved-form visibility adjustment; the browser test
+   and type-check passed after it. The browser test uses Bootstrap modal doubles and covers feature visibility,
+   validation, recovery, and ZIP export/import. Real-dialog manual verification
+   in both interface languages remains outstanding. The build reported Vite's
+   bundle-size warning.
    Development-container checks passed 91 plan-schema tests, 213 runner tests,
    26 result-model tests, 14 CLI tests, 120 web tests, and two Phase 1 integration
    tests. The runner checks include retry notifications, delivery failures,

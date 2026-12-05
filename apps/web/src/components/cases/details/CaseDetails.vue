@@ -7,6 +7,7 @@ import { validateCase, type ValidationIssue } from '@stagehand/plan-schema';
 import { defaultAccessibilitySettings, defaultPlanBrowserSettings, type AccessibilitySettingsDraft, type CaseBrowserSettingsDraft, type CaseDraft, type PlanBrowserSettingsDraft } from '../../../services/planDraftService';
 import AccessibilityTagSelector from '../../controls/AccessibilityTagSelector.vue';
 import ConfirmationModal from '../../controls/dialogs/ConfirmationModal.vue';
+import HiddenFeatureWarning from '../../controls/HiddenFeatureWarning.vue';
 import { showAppliedChanges } from '../../../modules/feedback/applyFeedback';
 
 interface CaseBrowserFormSettings {
@@ -46,6 +47,7 @@ const emit = defineEmits<{
   'update:browser': [path: string, browser: CaseBrowserSettingsDraft | undefined];
   'update:case-id': [path: string, id: string];
   'update:defaults': [path: string, id: string, retryCount: number];
+  'update:notifications': [path: string, notifications: { ifttt: { event: string; keyEnv: string } } | undefined];
   'update:timeout': [path: string, timeout: unknown | undefined];
 }>();
 
@@ -63,12 +65,7 @@ Output: The selected case draft, when present.
 const selectedCase = computed(
   () => props.caseDrafts[props.casePath]
 );
-const selectedDetailsCard = ref<'accessibility' | 'browser' | 'default' | 'overrides'>('default');
-watch(editorFeatures, (features) => {
-  if ((selectedDetailsCard.value === 'overrides' && !features.overrides) || (selectedDetailsCard.value === 'browser' && !features.browser) || (selectedDetailsCard.value === 'accessibility' && !features.accessibility)) {
-    selectedDetailsCard.value = 'default';
-  }
-});
+const selectedDetailsCard = ref<'accessibility' | 'browser' | 'default' | 'notifications' | 'overrides'>('default');
 const browserSettingsWereBlurred = ref(false);
 const timeoutWasBlurred = ref(false);
 const formCaseId = ref('');
@@ -76,7 +73,95 @@ const formTimeout = ref<unknown>();
 const formRetryCount = ref<number | string>(0);
 const retryCountWasBlurred = ref(false);
 const pendingNavigation = ref<string>();
-const pendingPanel = ref<'accessibility' | 'browser' | 'default' | 'overrides'>();
+const pendingPanel = ref<'accessibility' | 'browser' | 'default' | 'notifications' | 'overrides'>();
+const notificationEnabled = ref(false);
+const notificationEvent = ref('');
+const notificationKeyEnv = ref('');
+const notificationEventBlurred = ref(false);
+const notificationKeyBlurred = ref(false);
+
+/*
+Checks the IFTTT event name against the Case contract.
+---
+Inputs: The local event field.
+---
+Output: Whether the event name is valid.
+*/
+const notificationEventValid = computed(
+  () => /^[A-Za-z0-9_-]+$/.test(notificationEvent.value)
+);
+
+/*
+Checks the environment-variable name against the Case contract.
+---
+Inputs: The local environment-variable name.
+---
+Output: Whether the name is valid.
+*/
+const notificationKeyValid = computed(
+  () => /^[A-Za-z_][A-Za-z0-9_]*$/.test(notificationKeyEnv.value)
+);
+
+/*
+Detects unapplied notification changes.
+---
+Inputs: The saved configuration and local form.
+---
+Output: Whether the notification form has changed.
+*/
+const hasUnappliedNotifications = computed(
+  () => {
+    const saved = selectedCase.value?.settings?.notifications?.ifttt;
+    return notificationEnabled.value !== (saved !== undefined) || (notificationEnabled.value && (notificationEvent.value !== (saved?.event ?? '') || notificationKeyEnv.value !== (saved?.keyEnv ?? '')));
+  }
+);
+
+/*
+Checks whether the local notification form can be applied.
+---
+Inputs: Enablement and both local field validations.
+---
+Output: Whether the pending configuration is valid.
+*/
+const notificationsValid = computed(
+  () => !notificationEnabled.value || (notificationEventValid.value && notificationKeyValid.value)
+);
+watch([editorFeatures, hasUnappliedNotifications], ([features, dirty]) => {
+  if ((selectedDetailsCard.value === 'overrides' && !features.overrides) || (selectedDetailsCard.value === 'browser' && !features.browser) || (selectedDetailsCard.value === 'accessibility' && !features.accessibility) || (selectedDetailsCard.value === 'notifications' && !features.notifications && !dirty)) {
+    selectedDetailsCard.value = 'default';
+  }
+});
+
+/*
+Restores the notification form from the selected Case.
+---
+Inputs: The saved Case settings.
+---
+Output: Local form fields and cleared validation visibility.
+*/
+function resetNotificationForm(): void {
+  const saved = selectedCase.value?.settings?.notifications?.ifttt;
+  notificationEnabled.value = saved !== undefined;
+  notificationEvent.value = saved?.event ?? '';
+  notificationKeyEnv.value = saved?.keyEnv ?? '';
+  notificationEventBlurred.value = false;
+  notificationKeyBlurred.value = false;
+}
+
+/*
+Applies a valid notification configuration to the selected Case.
+---
+Inputs: The local notification form and selected Case path.
+---
+Output: One Case update and an applied-changes acknowledgement.
+*/
+function applyNotifications(): void {
+  if (!props.casePath || !notificationsValid.value || !hasUnappliedNotifications.value) {
+    return;
+  }
+  emit('update:notifications', props.casePath, notificationEnabled.value ? { ifttt: { event: notificationEvent.value, keyEnv: notificationKeyEnv.value } } : undefined);
+  showAppliedChanges();
+}
 let navigationConfirmed = false;
 
 /*
@@ -352,6 +437,7 @@ watch(selectedCase, (caseDraft) => {
   formTimeout.value = caseDraft?.settings?.timeout;
   formBrowserSettings.value = caseDraft?.settings?.browser === undefined ? undefined : createCaseBrowserFormSettings(caseDraft.settings.browser);
   formAccessibilitySettings.value = caseDraft?.settings?.accessibility === undefined ? undefined : structuredClone(toRaw(caseDraft.settings.accessibility));
+  resetNotificationForm();
 }, { immediate: true });
 
 /*
@@ -387,8 +473,8 @@ Inputs: The requested panel.
 ---
 Output: A panel selection or a discard confirmation.
 */
-function selectDetailsPanel(panel: 'accessibility' | 'browser' | 'default' | 'overrides'): void {
-  if (panel !== selectedDetailsCard.value && selectedDetailsCard.value === 'default' && hasUnappliedDefaults.value) {
+function selectDetailsPanel(panel: 'accessibility' | 'browser' | 'default' | 'notifications' | 'overrides'): void {
+  if (panel !== selectedDetailsCard.value && ((selectedDetailsCard.value === 'default' && hasUnappliedDefaults.value) || (selectedDetailsCard.value === 'notifications' && hasUnappliedNotifications.value))) {
     pendingPanel.value = panel;
     return;
   }
@@ -403,6 +489,7 @@ Inputs: A confirmed panel or route change.
 Output: Restored form values and the requested transition.
 */
 function discardUnappliedDefaults(): void {
+  resetNotificationForm();
   formCaseId.value = selectedCase.value?.id ?? '';
   const retryCount = selectedCase.value?.settings?.retryCount;
   formRetryCount.value = retryCount === undefined ? 0 : typeof retryCount === 'number' || typeof retryCount === 'string' ? retryCount : '';
@@ -421,7 +508,7 @@ function discardUnappliedDefaults(): void {
 }
 
 const removeNavigationGuard = router.beforeEach((to) => {
-  if (navigationConfirmed || route.name !== 'case' || !props.editing || !hasUnappliedDefaults.value) {
+  if (navigationConfirmed || route.name !== 'case' || !props.editing || (!hasUnappliedDefaults.value && !hasUnappliedNotifications.value)) {
     navigationConfirmed = false;
     return true;
   }
@@ -656,7 +743,10 @@ function formatBrowserSettingIssue(issue: ValidationIssue | undefined): string {
   <h1
     class="h2"
     id="case-details-heading"
-  >{{ `${caseIndex + 1}. ${selectedCase?.id ?? casePath}` }}</h1>
+  >{{ `${caseIndex + 1}. ${selectedCase?.id ?? casePath}` }}<HiddenFeatureWarning
+    v-if="!editorFeatures.notifications && selectedCase?.settings?.notifications"
+    feature="notifications"
+  /></h1>
   <ul
     class="nav nav-pills my-3"
   >
@@ -714,6 +804,20 @@ function formatBrowserSettingIssue(issue: ValidationIssue | undefined): string {
         :aria-selected="selectedDetailsCard === 'accessibility'"
         @click="selectDetailsPanel('accessibility')"
       >{{ t('editor.accessibilityTab') }}</button>
+    </li>
+    <li
+      v-if="editorFeatures.notifications || hasUnappliedNotifications"
+      class="nav-item"
+      role="presentation"
+    >
+      <button
+        :id="`case-notifications-card-${caseIndex}`"
+        :class="['nav-link', { active: selectedDetailsCard === 'notifications' }]"
+        type="button"
+        :aria-controls="`case-notifications-panel-${caseIndex}`"
+        :aria-selected="selectedDetailsCard === 'notifications'"
+        @click="selectDetailsPanel('notifications')"
+      >{{ t('editor.notifications') }}</button>
     </li>
   </ul>
   <section
@@ -896,6 +1000,83 @@ function formatBrowserSettingIssue(issue: ValidationIssue | undefined): string {
               </dl>
             </div>
           </div>
+        </template>
+      </div>
+    </div>
+    <div
+      v-if="selectedCase && selectedDetailsCard === 'notifications'"
+      :id="`case-notifications-panel-${caseIndex}`"
+      class="card shadow-sm bg-body-tertiary"
+      :aria-labelledby="`case-notifications-card-${caseIndex}`"
+    >
+      <div class="card-body">
+        <h2 class="h3">{{ t('editor.notifications') }}</h2>
+        <template v-if="editing">
+          <div class="form-check form-switch">
+            <input
+              v-model="notificationEnabled"
+              :id="`case-notifications-enabled-${caseIndex}`"
+              class="form-check-input"
+              type="checkbox"
+            />
+            <label
+              class="form-check-label"
+              :for="`case-notifications-enabled-${caseIndex}`"
+            >{{ t('editor.iftttEnable') }}</label>
+          </div>
+          <template v-if="notificationEnabled">
+            <label
+              class="form-label mt-3"
+              :for="`case-notifications-event-${caseIndex}`"
+            >{{ t('editor.iftttEvent') }}</label>
+            <input
+              v-model="notificationEvent"
+              :id="`case-notifications-event-${caseIndex}`"
+              :class="['form-control', { 'is-invalid': notificationEventBlurred && !notificationEventValid }]"
+              :aria-describedby="notificationEventBlurred && !notificationEventValid ? `case-notifications-event-error-${caseIndex}` : undefined"
+              @blur="notificationEventBlurred = true"
+            />
+            <div
+              v-if="notificationEventBlurred && !notificationEventValid"
+              :id="`case-notifications-event-error-${caseIndex}`"
+              class="invalid-feedback d-block"
+            >{{ t('editor.iftttEventInvalid') }}</div>
+            <label
+              class="form-label mt-3"
+              :for="`case-notifications-key-env-${caseIndex}`"
+            >{{ t('editor.iftttKeyEnv') }}</label>
+            <input
+              v-model="notificationKeyEnv"
+              :id="`case-notifications-key-env-${caseIndex}`"
+              :class="['form-control', { 'is-invalid': notificationKeyBlurred && !notificationKeyValid }]"
+              :aria-describedby="notificationKeyBlurred && !notificationKeyValid ? `case-notifications-key-help-${caseIndex} case-notifications-key-error-${caseIndex}` : `case-notifications-key-help-${caseIndex}`"
+              @blur="notificationKeyBlurred = true"
+            />
+            <div
+              :id="`case-notifications-key-help-${caseIndex}`"
+              class="form-text"
+            >{{ t('editor.iftttHelp') }}</div>
+            <div
+              v-if="notificationKeyBlurred && !notificationKeyValid"
+              :id="`case-notifications-key-error-${caseIndex}`"
+              class="invalid-feedback d-block"
+            >{{ t('editor.iftttKeyEnvInvalid') }}</div>
+          </template>
+          <button
+            class="btn btn-primary mt-3"
+            type="button"
+            :disabled="!notificationsValid || !hasUnappliedNotifications"
+            @click="applyNotifications"
+          >{{ t('editor.apply') }}</button>
+        </template>
+        <template v-else>
+          <dl v-if="selectedCase.settings?.notifications?.ifttt" class="mb-0">
+            <dt>{{ t('editor.iftttEvent') }}</dt>
+            <dd>{{ selectedCase.settings.notifications.ifttt.event }}</dd>
+            <dt>{{ t('editor.iftttKeyEnv') }}</dt>
+            <dd class="mb-0">{{ selectedCase.settings.notifications.ifttt.keyEnv }}</dd>
+          </dl>
+          <p v-else class="mb-0">{{ t('editor.iftttNotEnabled') }}</p>
         </template>
       </div>
     </div>

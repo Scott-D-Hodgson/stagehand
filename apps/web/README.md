@@ -275,6 +275,14 @@ this repository.
   bundle. A two-tab conflict opens a blocking resolution dialog; the author
   must discard paused local edits or replace the newer saved draft before
   continuing.
+- The Case **Notifications** panel optionally configures an IFTTT event and
+  the name of the environment variable containing its webhook key. The key
+  itself is supplied to the CLI environment and is never entered in the editor.
+  The Notifications feature must be enabled to show the panel; hiding it
+  preserves configured settings and identifies them with a warning.
+  Apply saves valid changes to the draft; turning off the switch inside the
+  panel and applying removes the Case configuration while preserving its other
+  settings. Hiding the feature is a separate, non-destructive preference.
 - Plan, Case, Step, and Wait settings use local mini-forms: field edits remain
   local until a valid **Apply** action updates the editor draft. Apply remains
   disabled for invalid data and fields show feedback on blur. Step and Wait

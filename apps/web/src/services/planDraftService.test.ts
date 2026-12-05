@@ -1,7 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { addCaseReference, cloneCaseStep, copyEditorBundleDraft, copyPlanDraft, createBundledEditorDraft, createBundledPlanDraft, createEmptyEditorDraft, moveCaseReference, moveCaseStep, removeCaseReference, removePlanVariable, savePlanVariable, updateCaseAccessibilitySettings, updateCaseAssertionSoft, updateCaseBrowserSettings, updateCaseDefaults, updateCaseInteractionScrollIntoView, updateCaseReference, updateCaseStepTimeout, updateCaseStepWaitList, updateCaseTimeout, updatePlanAccessibilitySettings, updatePlanBrowserSettings, updatePlanLocale, updatePlanTimeout } from './planDraftService';
+import { addCaseReference, cloneCaseStep, copyEditorBundleDraft, copyPlanDraft, createBundledEditorDraft, createBundledPlanDraft, createEmptyEditorDraft, moveCaseReference, moveCaseStep, removeCaseReference, removePlanVariable, savePlanVariable, updateCaseAccessibilitySettings, updateCaseAssertionSoft, updateCaseBrowserSettings, updateCaseDefaults, updateCaseInteractionScrollIntoView, updateCaseNotifications, updateCaseReference, updateCaseStepTimeout, updateCaseStepWaitList, updateCaseTimeout, updatePlanAccessibilitySettings, updatePlanBrowserSettings, updatePlanLocale, updatePlanTimeout } from './planDraftService';
 
 describe('plan draft', () => {
+  it('adds and removes IFTTT settings without changing other Case settings', () => {
+    const original = { version: 1 as const, id: 'case', settings: { retryCount: 2 }, steps: [] };
+    const notifications = { ifttt: { event: 'case_done', keyEnv: 'IFTTT_KEY' } };
+    const updated = updateCaseNotifications(original, notifications);
+    expect(updated.settings).toEqual({ retryCount: 2, notifications });
+    notifications.ifttt.event = 'changed';
+    expect(updated.settings?.notifications?.ifttt.event).toBe('case_done');
+    expect(original.settings).toEqual({ retryCount: 2 });
+    expect(updateCaseNotifications(updated, undefined)).toEqual(original);
+    expect(updateCaseNotifications({ version: 1, id: 'case', steps: [], settings: { notifications: updated.settings!.notifications! } }, undefined).settings).toBeUndefined();
+  });
   it('copies and saves Date variable definitions without sharing locale maps', () => {
     const date = { type: 'date' as const, base: 'today', offsetDays: 29, format: 'MM/dd/yyyy', locales: { 'fr-CA': 'yyyy-MM-dd' } };
     const plan = savePlanVariable(createBundledPlanDraft(), 'booking', date);
