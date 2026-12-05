@@ -1,5 +1,7 @@
 # Lesson 6: Troubleshoot and verify
 
+> “How can I tell whether my CLI setup works?” — Nora “Node Navigator” Finch, Test Author
+
 [Previous](05-environment-and-cancellation.md) · [Course outline](../README.md) · [Skill check](../quiz.md)
 
 Use the message and exit code to choose what to check:
@@ -19,7 +21,12 @@ To check that this checkout can run a local synthetic page in Chromium, run from
 npm run test:browser --workspace @stagehand/cli
 ```
 
-This check creates its own local test page and runs passing and failing synthetic plans. It verifies that narrow workflow, not every browser feature or accessibility scenario.
+This check creates a local test page and runs passing and failing synthetic
+plans. It checks a CLI retry after a shared checkpoint, including reuse of a
+synthetic session cookie, and a runner retry after the test deliberately closes
+a Chromium page, including session cleanup. It
+does not simulate a browser-process crash or verify every browser feature or
+accessibility scenario.
 
 ## Try it
 
@@ -28,3 +35,5 @@ Run the local browser check after setup. If it fails, use its output and the set
 ## You are ready when
 
 You can locate the relevant setup step and describe what the local browser check proves.
+
+[Previous](05-environment-and-cancellation.md) · [Course outline](../README.md) · [Skill check](../quiz.md)

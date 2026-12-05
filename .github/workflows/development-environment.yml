@@ -146,6 +146,12 @@ jobs:
       - name: Test CLI application
         run: npm test --workspace @stagehand/cli
 
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Test CLI in Chromium
+        run: npm run test:browser --workspace @stagehand/cli
+
   plan-engine:
     name: Test plan-engine package (${{ matrix.os }})
     runs-on: ${{ matrix.os }}

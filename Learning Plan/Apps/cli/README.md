@@ -19,7 +19,7 @@ This course follows a plan from the command line into the existing Stagehand loa
 
 ## Current boundary
 
-The `run` command accepts a JSON plan with referenced case files or an editor-exported ZIP and runs cases sequentially. An explicit `--output` path writes a validated, redacted JSON result for a completed pass or failure, preserving existing files with numbered names. Further run options and data-set selection are future work. The current local-page browser check covers synthetic passing and failing plans; it is not comprehensive browser or axe coverage.
+The `run` command accepts a JSON plan with referenced case files or an editor-exported ZIP and runs cases sequentially. An explicit `--output` path writes a validated, redacted JSON result for a completed pass or failure, preserving existing files with numbered names. Further run options and data-set selection are future work. The local Chromium check covers synthetic passing and failing plans, a CLI retry with a shared checkpoint and session cookie, and runner recovery after the test closes a real page. It does not simulate a browser-process crash or establish comprehensive browser or axe coverage.
 
 ## Lessons
 

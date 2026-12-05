@@ -4,9 +4,11 @@ import { createServer } from 'node:http';
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import test from 'node:test';
+import test, { mock } from 'node:test';
 import { strToU8, zipSync } from 'fflate';
 import { validateResult } from '@stagehand/result-model';
+import { executePlanRun } from '@stagehand/runner-core';
+import { chromium } from 'playwright';
 
 /*
 Invokes the built CLI as a separate process.
@@ -89,4 +91,147 @@ test('runs passing and failing plans against a local page in Chromium', async (t
   assert.deepEqual(failedResult.cases[0].steps.map((step) => step.outcome), ['passed', 'passed', 'passed', 'failed']);
   assert.equal(failedResult.cases[0].steps[3].assertions[0].mode, 'hard');
   assert.doesNotMatch(JSON.stringify(failedResult), /Example/);
+});
+
+test('retries a failed assertion after a shared checkpoint in Chromium', async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), 'stagehand-retry-'));
+  const requests = [];
+  const workCookies = [];
+  let workVisits = 0;
+  const server = createServer((request, response) => {
+    requests.push(request.url);
+    if (request.url === '/start') {
+      response.setHeader('set-cookie', 'stagehand_synthetic=present; Path=/; HttpOnly; SameSite=Lax');
+    }
+    if (request.url === '/work') {
+      workCookies.push(request.headers.cookie ?? '');
+    }
+    const value = request.url === '/work' && ++workVisits > 1 && (request.headers.cookie ?? '').includes('stagehand_synthetic=present') ? 'Ready' : 'Waiting';
+    response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+    response.end(`<!doctype html><title>Retry test</title><h1>${value}</h1>`);
+  });
+  t.after(async () => {
+    await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+    await rm(directory, { recursive: true, force: true });
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const port = server.address().port;
+  await mkdir(join(directory, 'cases'));
+  const plan = {
+    version: 1,
+    id: 'retry-example',
+    defaults: { locale: 'en-CA' },
+    cases: [{ path: 'cases/example.json' }],
+    sharedSteps: { checkpoint: [{ action: 'retryCheckpoint' }] },
+  };
+  const caseFile = {
+    version: 1,
+    id: 'retry-case',
+    settings: { retryCount: 1 },
+    steps: [
+      { action: 'navigate', protocol: 'http://', url: `127.0.0.1:${port}/start` },
+      { action: 'sharedSteps', id: 'checkpoint' },
+      { action: 'navigate', protocol: 'http://', url: `127.0.0.1:${port}/work` },
+      { action: 'assertText', locator: { css: 'h1' }, expected: { default: 'Ready' } },
+    ],
+  };
+  const planPath = join(directory, 'plan.json');
+  const outputPath = join(directory, 'result.json');
+  await writeFile(planPath, JSON.stringify(plan));
+  await writeFile(join(directory, 'cases/example.json'), JSON.stringify(caseFile));
+  const result = await invoke(planPath, outputPath);
+  assert.equal(result.code, 0, result.stderr);
+  const document = JSON.parse(await readFile(outputPath, 'utf8'));
+  assert.deepEqual(validateResult(document), { valid: true });
+  assert.deepEqual(document.cases[0].attempts.map(({ startIndex, outcome }) => ({ startIndex, outcome })), [
+    { startIndex: 0, outcome: 'failed' },
+    { startIndex: 2, outcome: 'passed' },
+  ]);
+  assert.equal(requests.filter((url) => url === '/start').length, 1);
+  assert.equal(requests.filter((url) => url === '/work').length, 2);
+  assert.ok(workCookies.every((cookie) => cookie.includes('stagehand_synthetic=present')));
+});
+
+/*
+Wraps a Playwright object while preserving method receivers.
+---
+Inputs: The original object and replacement methods.
+---
+Output: A proxy exposing the replacements and bound original methods.
+*/
+function wrapPlaywright(target, replacements) {
+  return new Proxy(target, {
+    get(object, key) {
+      if (key in replacements) {
+        return replacements[key];
+      }
+      const value = Reflect.get(object, key, object);
+      return typeof value === 'function' ? value.bind(object) : value;
+    },
+  });
+}
+
+test('restarts after a real Chromium page closes and cleans up both sessions', async (t) => {
+  const requests = [];
+  const server = createServer((request, response) => {
+    requests.push(request.url);
+    response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+    response.end('<!doctype html><title>Session test</title><h1>Ready</h1>');
+  });
+  t.after(async () => {
+    mock.restoreAll();
+    await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const port = server.address().port;
+  const originalLaunch = chromium.launch.bind(chromium);
+  const pages = [];
+  let browser;
+  let closeFirstPage = true;
+  mock.method(chromium, 'launch', async (options) => {
+    browser = await originalLaunch(options);
+    return wrapPlaywright(browser, {
+      newContext: async (contextOptions) => {
+        const context = await browser.newContext(contextOptions);
+        return wrapPlaywright(context, {
+          newPage: async () => {
+            const page = await context.newPage();
+            pages.push(page);
+            return wrapPlaywright(page, {
+              goto: async (url, gotoOptions) => {
+                if (url.endsWith('/work') && closeFirstPage) {
+                  closeFirstPage = false;
+                  await page.close();
+                }
+                return await page.goto(url, gotoOptions);
+              },
+            });
+          },
+        });
+      },
+    });
+  });
+  const outcome = await executePlanRun({
+    locale: 'en-CA',
+    cases: [{ case: {
+      version: 1,
+      id: 'session-case',
+      settings: { retryCount: 1 },
+      steps: [
+        { action: 'navigate', protocol: 'http://', url: `127.0.0.1:${port}/start` },
+        { action: 'retryCheckpoint' },
+        { action: 'navigate', protocol: 'http://', url: `127.0.0.1:${port}/work` },
+      ],
+    } }],
+  });
+  assert.equal(outcome.status, 'passed', outcome.operationalError?.message);
+  assert.deepEqual(outcome.cases[0].attempts.map(({ startIndex, outcome: status }) => ({ startIndex, status })), [
+    { startIndex: 0, status: 'error' },
+    { startIndex: 0, status: 'passed' },
+  ]);
+  assert.equal(requests.filter((url) => url === '/start').length, 2);
+  assert.equal(requests.filter((url) => url === '/work').length, 1);
+  assert.equal(pages.length, 2);
+  assert.ok(pages.every((page) => page.isClosed()));
+  assert.equal(browser.isConnected(), false);
 });
