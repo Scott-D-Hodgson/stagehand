@@ -191,6 +191,10 @@ this repository.
   defaults without storing a protected value. These definitions are retained
   in recovery snapshots. Dedicated Variable pages author localized Text,
   Number, and Boolean values; their cards preview a matching Plan locale.
+  The draft service can copy and save typed Date definitions with independent
+  locale maps, but the editor cannot yet create, display, or edit them. ZIP
+  imports containing Date variables remain blocked; complete recovery and ZIP
+  round trips for Date variables are not yet verified.
   The default form applies changes explicitly and gates unapplied navigation.
   Renaming updates existing matching references in Cases and shared Steps;
   removal is blocked while matching references remain, including matches that

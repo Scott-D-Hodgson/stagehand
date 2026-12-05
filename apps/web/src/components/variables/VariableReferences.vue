@@ -121,7 +121,12 @@ Output: An immutable plan-variable update and closed dialog.
 */
 function saveVariable(name: string, definition: VariableDefinitionDraft, previousName: string | undefined): void {
   const existing = previousName === undefined ? undefined : props.plan.variables?.[previousName];
-  emit('save', name, { ...definition, ...(existing?.locales === undefined ? {} : { locales: existing.locales }) }, previousName);
+  if (definition.type === 'date') {
+    emit('save', name, definition, previousName);
+    showDialog.value = false;
+    return;
+  }
+  emit('save', name, { ...definition, ...(existing?.type === 'date' || existing?.locales === undefined ? {} : { locales: existing.locales }) }, previousName);
   showDialog.value = false;
 }
 

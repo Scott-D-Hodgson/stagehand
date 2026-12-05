@@ -67,6 +67,8 @@ This course explains the foundation of the local-first Stagehand web editor. The
 - How M8 established the editor foundation and how M9 grows controlled case and step authoring.
 - How the first M12.1 variable forms preserve typed plan-level defaults while
   keeping protected values out of browser storage.
+  - How draft copying preserves a Date definition while its editor interface
+    and ZIP support remain unfinished.
 - How Navigate, Type, Fill, Select option, Assert Text, Assert HTML, and Assert Value Steps select a Plan variable, preview its locale-aware value,
   and appear in the variable's matching-Step list.
 

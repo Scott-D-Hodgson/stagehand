@@ -28,10 +28,22 @@ export interface EnvironmentVariableReferenceDraft {
 
 export type VariableValueDraft = boolean | number | string | EnvironmentVariableReferenceDraft;
 
-export interface VariableDefinitionDraft {
+export interface ScalarVariableDefinitionDraft {
+  type?: never;
   default: VariableValueDraft;
   locales?: Record<string, boolean | number | string>;
 }
+
+export interface DateVariableDefinitionDraft {
+  type: 'date';
+  default?: never;
+  base: string;
+  offsetDays?: number;
+  format: string;
+  locales?: Record<string, string>;
+}
+
+export type VariableDefinitionDraft = ScalarVariableDefinitionDraft | DateVariableDefinitionDraft;
 
 export interface PlanDraft {
   version: 1;
@@ -205,10 +217,22 @@ Inputs: Plan-level variable definitions from an editable draft.
 Output: Independent variable definitions suitable for a plain snapshot.
 */
 function copyPlanVariables(variables: Record<string, VariableDefinitionDraft>): Record<string, VariableDefinitionDraft> {
-  return Object.fromEntries(Object.entries(variables).map(([name, definition]) => [name, {
-    default: copyVariableValue(definition.default),
-    ...(definition.locales === undefined ? {} : { locales: { ...definition.locales } }),
-  }]));
+  return Object.fromEntries(Object.entries(variables).map(([name, definition]) => [name, copyVariableDefinition(definition)]));
+}
+
+/*
+Copies a scalar or Date variable without retaining nested values.
+---
+Inputs: An editor variable definition.
+---
+Output: An independent variable definition.
+*/
+function copyVariableDefinition(definition: VariableDefinitionDraft): VariableDefinitionDraft {
+  if ('type' in definition && definition.type === 'date') {
+    return { ...definition, ...(definition.locales === undefined ? {} : { locales: { ...definition.locales } }) };
+  }
+  const scalar = definition as ScalarVariableDefinitionDraft;
+  return { default: copyVariableValue(scalar.default), ...(scalar.locales === undefined ? {} : { locales: { ...scalar.locales } }) };
 }
 
 /*
@@ -403,10 +427,7 @@ export function savePlanVariable(plan: PlanDraft, name: string, definition: Vari
   if (previousName !== undefined && previousName !== name) {
     delete variables[previousName];
   }
-  variables[name] = {
-    default: copyVariableValue(definition.default),
-    ...(definition.locales === undefined ? {} : { locales: { ...definition.locales } }),
-  };
+  variables[name] = copyVariableDefinition(definition);
   return { ...plan, variables };
 }
 

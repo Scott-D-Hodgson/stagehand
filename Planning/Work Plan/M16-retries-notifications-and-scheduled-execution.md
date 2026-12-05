@@ -115,6 +115,11 @@ after this prioritised milestone work.
    tests, 13 CLI tests, four CLI browser tests, and two Phase 1 integration
    tests in the development container. The new Chromium check fills and asserts a synthetic, localized
    static Date value on a local page; it does not verify scheduled execution.
+   The editor draft foundation now copies and saves typed Date definitions and
+   independent locale maps. The development-container web type check and 115
+   web tests passed, including a focused copy/save test. Date creation, editing,
+   previews, locale controls, and ZIP import and round-trip verification remain
+   outstanding; draft copying alone does not establish recovery or import support.
 5. **Outcome notifications:** Define and implement per-attempt IFTTT
    notification configuration, payload, and delivery-failure behaviour. Test
    against a local HTTP receiver. Webhook keys must not appear in plans,

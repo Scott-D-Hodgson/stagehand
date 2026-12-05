@@ -190,9 +190,12 @@ function saveLocale(): void {
   if (typeof localizedValue === 'number' && !Number.isFinite(localizedValue)) {
     return;
   }
-  const locales = { ...props.definition.locales, [locale.value]: localizedValue };
+  const locales: Record<string, boolean | number | string> = { ...props.definition.locales, [locale.value]: localizedValue };
   if (originalLocale.value !== undefined && originalLocale.value !== locale.value) {
     delete locales[originalLocale.value];
+  }
+  if (props.definition.type === 'date') {
+    return;
   }
   emit('update', {
     ...props.definition,
@@ -238,7 +241,10 @@ Inputs: A locale entry selected for removal.
 Output: An updated definition with the entry omitted.
 */
 function removeLocale(selectedLocale: string): void {
-  const remainingLocales = { ...props.definition.locales };
+  if (props.definition.type === 'date') {
+    return;
+  }
+  const remainingLocales: Record<string, boolean | number | string> = { ...props.definition.locales };
   delete remainingLocales[selectedLocale];
   const { locales: _, ...definition } = props.definition;
   emit('update', {
@@ -280,6 +286,9 @@ Inputs: The variable name and replacement definition.
 Output: A definition update that preserves existing localized values.
 */
 function saveDefault(): void {
+  if (props.definition.type === 'date') {
+    return;
+  }
   if (!defaultValid.value || !defaultDirty.value) {
     return;
   }
