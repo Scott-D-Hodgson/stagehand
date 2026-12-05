@@ -4,6 +4,16 @@ import { createBundledEditorDraft } from '../../services/planDraftService';
 import { decodePortableBundle, encodePortableBundle } from './codec';
 
 describe('portable bundle codec', () => {
+  it('rejects Date variables until the editor can preserve them', () => {
+    const plan = { version: 1, id: 'plan', cases: [], variables: { booking: { type: 'date', base: 'today', format: 'MM/dd/yyyy' } } };
+    const archive = zipSync({ 'plan.json': strToU8(JSON.stringify(plan)) });
+    const result = decodePortableBundle(archive);
+    expect(result.valid).toBe(false);
+    if (!result.valid) {
+      expect(result.issues).toContainEqual(expect.objectContaining({ keyword: 'unsupportedDateVariable' }));
+    }
+  });
+
   it('round-trips a valid plan and its referenced case at the exact relative path', () => {
     const draft = createBundledEditorDraft();
     draft.plan.id = 'portable-plan';

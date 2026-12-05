@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { resolveDateValue } from "../dist/index.js";
+import { prepareCaseStep, resolveDateValue, validateCase, validatePlan, validatePlanBundle } from "../dist/index.js";
 
 test("resolves today across a year boundary with an exact locale override", () => {
   const options = { base: "today", today: "2026-12-05", offsetDays: 29, format: "MM/dd/yyyy", locales: { "fr-CA": "yyyy-MM-dd" }, locale: "fr-CA" };
@@ -17,4 +17,40 @@ test("rejects invalid dates, offsets and custom formats", () => {
   assert.equal(resolveDateValue(options).resolved, false);
   assert.equal(resolveDateValue({ ...options, base: "2025-02-28", offsetDays: 1.5 }).resolved, false);
   assert.equal(resolveDateValue({ ...options, base: "2025-02-28", format: "MM/dd/yy" }).resolved, false);
+});
+
+test("validates Date definitions in plan, case, data-set and step scopes", () => {
+  const date = { type: "date", base: "today", offsetDays: 29, format: "MM/dd/yyyy", locales: { "fr-CA": "yyyy-MM-dd" } };
+  assert.equal(validatePlan({ version: 1, id: "plan", cases: [], variables: { booking: date } }).valid, true);
+  assert.equal(validateCase({ version: 1, id: "case", variables: { booking: { ...date, base: "2024-02-29", offsetDays: -1 } }, dataSets: { default: { booking: date } }, steps: [{ action: "navigate", protocol: "https://", url: "example.invalid", variables: { booking: date } }] }).valid, true);
+});
+
+test("rejects invalid Date definitions and canonical duplicate locales", () => {
+  const date = { type: "date", base: "today", format: "MM/dd/yyyy" };
+  const invalid = [
+    { ...date, base: "2025-02-29" },
+    { ...date, offsetDays: 1.5 },
+    { ...date, format: "MM/dd/yy" },
+    { ...date, locales: { "fr-CA": "MM/dd/yy" } },
+    { ...date, locales: { "fr-CA": "yyyy-MM-dd", "fr-ca": "dd/MM/yyyy" } },
+    { ...date, extra: true },
+  ];
+  for (const definition of invalid) {
+    assert.equal(validatePlan({ version: 1, id: "plan", cases: [], variables: { date: definition } }).valid, false);
+    assert.equal(validateCase({ version: 1, id: "case", steps: [], variables: { date: definition } }).valid, false);
+  }
+});
+
+test("refuses to prepare a Date variable until execution supports it", () => {
+  const result = prepareCaseStep({ step: { action: "fill", locator: { css: "#date" }, value: { var: "booking" } }, stepIndex: 0, locale: "en-CA", planVariables: { booking: { type: "date", base: "today", format: "MM/dd/yyyy" } } });
+  assert.equal(result.prepared, false);
+  assert.equal(result.reason, "unsupportedDateVariable");
+});
+
+test("rejects Date variables as navigation addresses", () => {
+  const date = { type: "date", base: "today", format: "MM/dd/yyyy" };
+  const plan = { version: 1, id: "plan", cases: [{ path: "case.json" }], variables: { target: date } };
+  const caseFile = { version: 1, id: "case", steps: [{ action: "navigate", protocol: "https://", url: { var: "target" } }] };
+  assert.equal(validatePlanBundle(plan, [caseFile]).valid, false);
+  assert.equal(validateCase({ ...caseFile, steps: [{ ...caseFile.steps[0], variables: { target: date } }] }).valid, false);
 });

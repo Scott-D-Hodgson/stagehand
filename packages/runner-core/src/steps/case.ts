@@ -41,7 +41,7 @@ export interface StepExecutionIdentity {
 export class CasePreparationError extends Error {
   caseId: string;
   path: string;
-  reason: "invalidCaseSteps" | "invalidLocale" | "invalidPreparedCase" | "missingVariable" | "nestedSharedSteps" | "unknownDataSet" | "unknownSharedSteps" | "unresolvedProtectedValue" | "unsupportedRetryPolicy";
+  reason: "invalidCaseSteps" | "invalidLocale" | "invalidPreparedCase" | "missingVariable" | "nestedSharedSteps" | "unknownDataSet" | "unknownSharedSteps" | "unresolvedProtectedValue" | "unsupportedDateVariable" | "unsupportedRetryPolicy";
   issues?: ReadonlyArray<{ path: string; keyword: string; message: string }>;
   environmentVariable?: string;
   caseStepIndex?: number;
@@ -50,7 +50,7 @@ export class CasePreparationError extends Error {
   constructor(
     caseId: string,
     path: string,
-    reason: "invalidCaseSteps" | "invalidLocale" | "invalidPreparedCase" | "missingVariable" | "nestedSharedSteps" | "unknownDataSet" | "unknownSharedSteps" | "unresolvedProtectedValue" | "unsupportedRetryPolicy",
+    reason: "invalidCaseSteps" | "invalidLocale" | "invalidPreparedCase" | "missingVariable" | "nestedSharedSteps" | "unknownDataSet" | "unknownSharedSteps" | "unresolvedProtectedValue" | "unsupportedDateVariable" | "unsupportedRetryPolicy",
     message: string,
     issues?: ReadonlyArray<{ path: string; keyword: string; message: string }>,
     identity?: StepExecutionIdentity,

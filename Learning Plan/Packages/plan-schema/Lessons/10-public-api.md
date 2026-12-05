@@ -26,6 +26,7 @@
 | `ValidationResult` / `ValidationIssue` | A validation answer and its issue details. | Validation functions. |
 | `CaseReferenceMatch*` | Matched case-reference details. | Reference matching. |
 | `VariableDefinition`, `VariableValue`, `VariableResolutionResult` | Variable definitions and resolved values. | Variable functions. |
+| `DateVariableDefinition` / `ScalarVariableDefinition` | The Date and scalar forms of a variable definition. | Variable consumers. |
 | `NamedDataSet`, `SharedSteps`, `ExpandedCaseStep` | Data-set and shared-step structures. | Preparation and expansion. |
 | `PrepareCase*` / `Resolve*` option and result types, including `ResolveDateValueOptions` and `ResolveDateValueResult` | Input and output shapes for preparation/resolution helpers. | TypeScript callers. |
 
@@ -42,8 +43,8 @@ if (checked.valid) {
 ```
 
 Validation and preparation are separate on purpose: validation decides whether the document is acceptable; preparation resolves its selected values before browser work begins.
-The date helper is standalone; neither validation nor preparation accepts a
-Date variable yet.
+The date helper is standalone. Validation accepts Date variable definitions,
+but preparation rejects references to them until execution support is added.
 
 ## Try it
 

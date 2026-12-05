@@ -22,8 +22,11 @@ If you checked any item, this course is relevant.
 
 The package validates v1 plan/case shapes, semantic locale/time-zone/URL rules, case references, parsed bundles, variable definitions, data sets, and shared steps. Case `dataSets.default` provides base values; a selected named set layers its changes over that base. It expands `{ "action": "sharedSteps", "id": "..." }` calls with source identity, then prepares variable references using the calling case's selected context. A Case may specify a retry count and checkpoint markers, including in shared groups; plan execution can replace a session when the page closes or Chromium disconnects. An `{ "env": "NAME" }` reference remains unresolved until a caller supplies an environment map; preparation returns effective values separately for caller-owned redaction. The package does not read files, execute shared steps, read `process.env`, or start a browser. The development-container suite passed 80 tests for the earlier retry-contract slice.
 
-The public date helper resolves a supplied calendar date and format independently.
-Date variables in plans and their execution and editor support are still planned.
+The schemas accept Date variables with a static or Today base, an optional day
+offset, and locale-specific formats. The standalone date helper resolves a
+supplied calendar date and format independently. Preparation rejects Date
+variable references until execution supports them; the editor cannot yet
+author them and rejects ZIP imports containing them.
 
 ```mermaid
 flowchart LR

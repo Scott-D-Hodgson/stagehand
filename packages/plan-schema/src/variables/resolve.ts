@@ -1,5 +1,6 @@
 import type {
   ResolveVariableOptions,
+  ScalarVariableDefinition,
   VariableDefinition,
   VariableValue,
   VariableResolutionResult,
@@ -12,7 +13,7 @@ Inputs: Variable definition and locale.
 ---
 Output: The effective variable value.
 */
-function selectLocaleValue(definition: VariableDefinition, locale: string): VariableValue {
+function selectLocaleValue(definition: ScalarVariableDefinition, locale: string): VariableValue {
   for (const [localeKey, value] of Object.entries(definition.locales ?? {})) {
     if (Intl.getCanonicalLocales(localeKey)[0] === locale) {
       return value;
@@ -52,6 +53,9 @@ export function resolveVariable(options: ResolveVariableOptions): VariableResolu
     if (variables !== undefined && Object.hasOwn(variables, options.name)) {
       const definition = variables[options.name];
       if (definition !== undefined) {
+        if (!("default" in definition)) {
+          return { resolved: false, reason: "unsupportedDateVariable", message: "Date variables are not yet supported during preparation." };
+        }
         return { resolved: true, value: selectLocaleValue(definition, locale), source };
       }
     }

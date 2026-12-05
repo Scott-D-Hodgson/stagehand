@@ -1,5 +1,6 @@
 import { escapeJsonPointerSegment, isRecord } from "../json.js";
 import type { ValidationIssue } from "./types.js";
+import { resolveDateValue } from "../variables/date.js";
 
 /*
 Checks one locale tag.
@@ -100,10 +101,27 @@ export function validateVariables(input: unknown, path: string): ValidationIssue
   }
   const issues: ValidationIssue[] = [];
   for (const [name, definition] of Object.entries(input)) {
+    const variablePath = `${path}/${escapeJsonPointerSegment(name)}`;
     issues.push(...validateLocalizedValues(
       definition,
-      `${path}/${escapeJsonPointerSegment(name)}`,
+      variablePath,
     ));
+    if (isRecord(definition) && definition.type === "date" && typeof definition.base === "string" && typeof definition.format === "string") {
+      const baseResult = resolveDateValue({ base: definition.base, today: "2000-01-01", format: definition.format, locale: "en-CA" });
+      if (!baseResult.resolved) {
+        issues.push({ path: variablePath, keyword: "invalidDateVariable", message: baseResult.message });
+      }
+      if (isRecord(definition.locales)) {
+        for (const [locale, format] of Object.entries(definition.locales)) {
+          if (typeof format === "string") {
+            const result = resolveDateValue({ base: "2000-01-01", today: "2000-01-01", format, locale: "en-CA" });
+            if (!result.resolved) {
+              issues.push({ path: `${variablePath}/locales/${escapeJsonPointerSegment(locale)}`, keyword: "invalidDateFormat", message: result.message });
+            }
+          }
+        }
+      }
+    }
   }
   return issues;
 }
