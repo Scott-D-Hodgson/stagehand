@@ -92,6 +92,20 @@ function createM11ConfigurationBundle(): EditorBundleDraft {
 }
 
 describe('M11 configuration portable-bundle preservation', () => {
+  it('preserves a shared checkpoint and its calling Case through recovery copying and ZIP round trips', async () => {
+    const draft = createM11ConfigurationBundle();
+    draft.plan.sharedSteps = { login: [{ action: 'retryCheckpoint' }, { action: 'navigate', protocol: 'https://', url: 'example.test' }] };
+    draft.cases['cases/account.json']!.steps.push({ action: 'sharedSteps', id: 'login' });
+    const { copyEditorBundleDraft } = await import('../../services/planDraftService');
+    const snapshot = copyEditorBundleDraft(draft);
+    const exported = preparePortableBundleExport(snapshot);
+    expect(exported.valid).toBe(true);
+    if (!exported.valid) {
+      return;
+    }
+    const imported = await readPortableBundleFile({ arrayBuffer: async () => Uint8Array.from(exported.bundle.bytes).buffer as ArrayBuffer });
+    expect(imported).toEqual({ valid: true, draft });
+  });
   it('retains action and assertion variable references through recovery copying and ZIP export and import', async () => {
     const draft = createM11ConfigurationBundle();
     draft.plan.variables = { email: { default: { env: 'STAGEHAND_EMAIL' } } };

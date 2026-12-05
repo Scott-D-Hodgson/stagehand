@@ -561,7 +561,7 @@ test('identifies and repairs a missing shared group in a recovered draft', async
   await page.getByText('Shared group "missing" is unavailable. Choose an existing group.').waitFor({ state: 'detached' });
 });
 
-test('renames shared groups atomically, blocks referenced removal, and preserves recovery and export', async (t) => {
+test('authors shared checkpoints, preserves Case references, and protects group rename and removal', async (t) => {
   const server = await createServer({ configFile: 'vite.config.ts', server: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' });
   await server.listen();
   t.after(async () => server.close());
@@ -592,6 +592,36 @@ test('renames shared groups atomically, blocks referenced removal, and preserves
   await page.locator('input[type="file"]').first().setInputFiles({ name: 'synthetic.zip', mimeType: 'application/zip', buffer: Buffer.from(archive) });
   await page.waitForURL('**/plan');
   const card = (name) => page.locator('article').filter({ has: page.getByRole('link', { name, exact: true }) });
+  await page.getByRole('link', { name: 'login', exact: true }).click();
+  await page.waitForURL('**/plan/shared-steps/login');
+  const steps = page.locator('section[aria-label="Case details"]');
+  await steps.getByRole('button', { name: 'Add', exact: true }).click();
+  assert.equal(await page.getByRole('button', { name: 'Shared Steps', exact: true }).count(), 0);
+  await page.getByRole('button', { name: 'Retry checkpoint', exact: true }).click();
+  const checkpoint = steps.locator('article').filter({ hasText: '2. Retry checkpoint' });
+  await checkpoint.waitFor();
+  assert.equal(await checkpoint.getByRole('button', { name: 'Edit', exact: true }).count(), 0);
+  await checkpoint.getByText('2. Retry checkpoint').click();
+  assert.match(page.url(), /\/plan\/shared-steps\/login$/);
+  await checkpoint.getByRole('button', { name: 'Clone', exact: true }).click();
+  await page.getByRole('button', { name: 'Yes', exact: true }).click();
+  await steps.getByText('3. Retry checkpoint', { exact: true }).waitFor();
+  await steps.locator('article').filter({ hasText: '3. Retry checkpoint' }).getByRole('button', { name: 'Promote' }).click();
+  await steps.locator('article').filter({ hasText: '2. Retry checkpoint' }).getByRole('button', { name: 'Remove' }).click();
+  await page.getByRole('button', { name: 'Remove', exact: true }).last().click();
+  await steps.getByText('3. Retry checkpoint', { exact: true }).waitFor({ state: 'detached' });
+  plan.sharedSteps.login.push({ action: 'retryCheckpoint' });
+  await page.getByRole('link', { name: 'Return', exact: true }).click();
+  await page.waitForURL('**/plan');
+  await page.getByRole('link', { name: '1. one', exact: true }).click();
+  await page.waitForURL('**/plan/card/0');
+  await page.getByRole('link', { name: '1. Shared Steps', exact: true }).click();
+  await page.waitForURL('**/plan/card/0/step/0');
+  await page.getByText('2. Retry checkpoint', { exact: true }).waitFor();
+  await page.getByRole('link', { name: 'Return', exact: true }).click();
+  await page.waitForURL('**/plan/card/0');
+  await page.getByRole('link', { name: 'Return', exact: true }).click();
+  await page.waitForURL('**/plan');
   await card('login').getByRole('button', { name: 'Remove', exact: true }).evaluate((element) => element.click());
   await page.getByText('cases/one.json: /steps/0/id', { exact: true }).waitFor();
   await page.getByText('cases/two.json: /steps/1/id', { exact: true }).waitFor();
@@ -612,7 +642,29 @@ test('renames shared groups atomically, blocks referenced removal, and preserves
   await card('unused').getByRole('button', { name: 'Remove', exact: true }).evaluate((element) => element.click());
   await page.locator('#confirmation-heading').locator('xpath=ancestor::div[contains(@class,"modal-content")]').getByRole('button', { name: 'Remove', exact: true }).evaluate((element) => element.click());
   await card('unused').waitFor({ state: 'detached' });
-  await page.getByText('Saved locally.', { exact: true }).waitFor();
+  let savedGroup;
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    savedGroup = await page.evaluate(async () => {
+      const request = indexedDB.open('stagehand-editor-recovery');
+      const database = await new Promise((resolve, reject) => {
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      const read = database.transaction('drafts').objectStore('drafts').get('active-plan');
+      const record = await new Promise((resolve, reject) => {
+        read.onsuccess = () => resolve(read.result);
+        read.onerror = () => reject(read.error);
+      });
+      database.close();
+      return record?.draft?.plan?.sharedSteps;
+    });
+    if (savedGroup?.['sign-in']?.[1]?.action === 'retryCheckpoint' && savedGroup?.unused === undefined) {
+      break;
+    }
+    await page.waitForTimeout(100);
+  }
+  assert.equal(savedGroup?.['sign-in']?.[1]?.action, 'retryCheckpoint');
+  assert.equal(savedGroup?.unused, undefined);
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: 'Yes', exact: true }).evaluate((element) => element.click());
   await page.waitForURL('**/plan');

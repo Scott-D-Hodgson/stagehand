@@ -5,8 +5,8 @@ zero as the default. Apply saves the Case ID and retry count together; invalid
 counts show feedback on blur, and a dirty form asks before navigation or a
 panel change. Case steps can include read-only retry checkpoint cards with
 promote, demote, clone, and confirmed removal actions. Checkpoints have no
-editable fields or dedicated Step page. Checkpoint authoring inside shared
-groups is still future work.
+editable fields or dedicated Step page. The same checkpoint chooser and card
+controls are available within shared-step groups.
 
 This workspace contains the local-first Stagehand Vue editor. [M8](../../Planning/Work%20Plan/M8-editor-foundation-and-document-state.md) established the Vite, Vue, TypeScript, localization, recovery, and conflict-handling foundation. [M9](../../Planning/Work%20Plan/M9-basic-plan-and-case-authoring.md) added controlled plan and case authoring: editable case references and documents, Navigate, Click, Type, Fill, Select option, Assert text, Assert HTML, and Assert value steps, initial expandable case-reference workspaces, and adjacent reordering. [M10](../../Planning/Work%20Plan/M10-local-import-and-export.md) completed the browser-safe portable ZIP codec, validated protected import, valid-only browser download, and the representative round-trip walkthrough. [M11](../../Planning/Work%20Plan/M11-configuration-and-localized-assertions.md) completed localized assertion values, supported plan/case browser configuration, plan/case/step timeout inheritance, generalized Before/After waits, local applied forms, and the route-oriented presentation. Shared-step and data-set authoring remain open in [M12](../../Planning/Work%20Plan/M12-variables-data-sets-and-shared-steps.md); the separate CLI can already execute supported plans.
 

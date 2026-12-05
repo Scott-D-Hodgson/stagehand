@@ -8,7 +8,7 @@ interface BootstrapModal {
   show(): void;
 }
 
-const props = defineProps<{ allowCheckpoint?: boolean; allowSharedSteps?: boolean }>();
+const props = defineProps<{ allowSharedSteps?: boolean }>();
 type StepChoice = 'assertHtml' | 'assertText' | 'assertValue' | 'click' | 'fill' | 'navigate' | 'retryCheckpoint' | 'selectOption' | 'sharedSteps' | 'type';
 
 const emit = defineEmits<{
@@ -136,7 +136,6 @@ onBeforeUnmount(() => modal?.dispose());
               @click="choose('assertValue')"
             >{{ t('editor.assertValue') }}</button>
             <button
-              v-if="props.allowCheckpoint"
               class="btn btn-outline-secondary"
               type="button"
               @click="choose('retryCheckpoint')"

@@ -24,8 +24,8 @@ There are no additional fields, so selection immediately adds the marker. Its
 read-only card has no dedicated Step page or Edit action; it can be promoted,
 demoted, cloned, and removed using the existing confirmation dialogs.
 Checkpoints are retained by browser-local recovery and valid ZIP export/import.
-The schema also permits them within shared-step groups, but the group chooser
-does not yet author them.
+The shared-group chooser offers the same checkpoint card and controls. A Case
+can call that group without copying the marker into its own step list.
 
 The runner uses the Case-wide retry count and latest reached checkpoint while
 the session remains open. If a failed attempt leaves the page closed or
@@ -39,12 +39,15 @@ In a synthetic Case, enter an invalid retry count and blur the field. Correct it
 change the Case ID, and apply both. Add two checkpoints, promote one, clone it,
 then remove one after confirmation. Export the plan and inspect its Case JSON;
 restore the browser-local draft and confirm the count and steps remain.
+Add a checkpoint to a shared-step group and reference that group from a Case.
+Check the Case preview, then confirm the marker survives recovery and a ZIP
+export/import round trip.
 
 ## You are ready when
 
 - You can explain why Apply is disabled for an invalid or unchanged form.
 - You can identify the retry count and checkpoint markers in a Case document.
-- You can distinguish implemented Case authoring from future shared-group authoring.
+- You can explain how Case and shared-group checkpoint authoring differ from a Case's reference to a group.
 - You can describe what the browser test verifies and why its Bootstrap modal doubles do not replace a manual dialog review.
 
 [Previous: Shared-step groups](44-shared-step-groups.md) · [Course outline](../README.md) · [Next: Skill check](../quiz.md)

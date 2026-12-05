@@ -26,7 +26,8 @@ after this prioritised milestone work.
   persisted authentication state is not part of the agreed scope.
 - The schema accepts `settings.retryCount` as the maximum number of additional
   attempts, defaulting to zero, and `retryCheckpoint` steps within Cases and
-  shared groups. The editor does not yet author them.
+  shared groups. The editor authors the Case retry count and checkpoints in
+  Cases and shared groups.
 - [ATR-028](../Backlog/epics/E04-cli/stories/ATR-028.md) covers externally
   scheduled execution and remains proposed.
 
@@ -77,8 +78,8 @@ after this prioritised milestone work.
    execution has not yet been verified for this change.
 3. **Editor authoring:** Add Case retry settings and movable checkpoint steps,
    including shared-group authoring, with appropriate validation and recovery.
-   The current slice adds the Case retry count and Case checkpoint cards;
-   adding checkpoints to shared groups remains a later slice.
+   The editor supports the Case retry count and checkpoint cards in Cases and
+   shared groups. Shared-group calls remain limited to one level.
    The development-container web unit suite passed 111 tests, the production
    build passed with a Vite bundle-size warning, and all seven browser tests
    passed using Bootstrap modal doubles. A subsequent focused browser test
@@ -86,6 +87,12 @@ after this prioritised milestone work.
    the retry labels in English and French. The browser flow covered a dirty-form
    navigation prompt, checkpoint actions, ZIP export, and draft recovery.
    A manual review using the actual Bootstrap dialogs remains outstanding.
+   The shared-group checkpoint slice passed 113 web unit tests, the production
+   build, and seven browser tests in the development container; the build
+   reported a Vite bundle-size warning and the browser tests use Bootstrap
+   modal doubles. The browser flow covers group checkpoint actions, Case
+   references and previews, draft recovery, and ZIP export. Unit coverage
+   checks draft copying and ZIP export/import with a shared checkpoint.
 4. **Date values:** Define and implement local date offsets and formatting,
    including the agreed 29-day and `MM/dd/yyyy` example, using synthetic data.
 5. **Outcome notifications:** Define and implement per-attempt IFTTT
