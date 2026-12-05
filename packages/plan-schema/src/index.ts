@@ -9,6 +9,8 @@ export type {
   CaseReferenceMatchResult,
 } from "./references/types.js";
 export { resolveVariable } from "./variables/resolve.js";
+export { resolveDateValue } from "./variables/date.js";
+export type { ResolveDateValueOptions, ResolveDateValueResult } from "./variables/date.js";
 export { resolveEnvironmentValue } from "./variables/environment.js";
 export { selectCaseDataSet } from "./variables/data-set.js";
 export { prepareCase, prepareCaseStep } from "./variables/prepare.js";

@@ -2,7 +2,8 @@
 
 **Status:** In progress. Case retries and checkpoints work during plan
 execution, including replacement when the page closes or Chromium disconnects.
-The other capabilities below remain future work.
+Date resolution has an initial standalone helper; Date variables and the other
+capabilities below remain future work.
 
 ## Objective
 
@@ -43,8 +44,11 @@ after this prioritised milestone work.
   limit.
 - Send an IFTTT notification after each attempt. Notification shape and
   failure handling remain open.
-- Support a local date offset of 29 days and `MM/dd/yyyy` formatting as a
-  concrete date-calculation use case; its representation remains open.
+- Add a Date variable with a static calendar date or Today as its base, a
+  signed day offset, a default format, and exact-match locale format overrides.
+  Provide common format choices and a custom format option in the editor.
+  Today is the runner machine's local calendar date, captured once per plan
+  run. A 29-day offset and `MM/dd/yyyy` are a concrete example.
 
 ## Work items and proposed PR slices
 
@@ -93,8 +97,16 @@ after this prioritised milestone work.
    modal doubles. The browser flow covers group checkpoint actions, Case
    references and previews, draft recovery, and ZIP export. Unit coverage
    checks draft copying and ZIP export/import with a shared checkpoint.
-4. **Date values:** Define and implement local date offsets and formatting,
-   including the agreed 29-day and `MM/dd/yyyy` example, using synthetic data.
+4. **Date values:** Implement the Date variable contract, preparation and
+   runner integration, then editor authoring and preview. The standalone
+   `resolveDateValue` helper accepts a caller-supplied date, offset, format,
+   locale, and format overrides; it is not connected to plan variables. Its
+   initial format syntax accepts `yyyy`, `MM`, and `dd` with spaces and
+   `/`, `.`, `,`, or `-` separators. Decide whether the custom format syntax
+   needs to support more before presenting it in the editor. Direct local
+   smoke checks passed; package tests could not run in the Windows checkout
+   because its TypeScript executable was not installed. Run the package tests
+   in the development container and verify the integrated behaviour later.
 5. **Outcome notifications:** Define and implement per-attempt IFTTT
    notification configuration, payload, and delivery-failure behaviour. Test
    against a local HTTP receiver. Webhook keys must not appear in plans,
@@ -131,7 +143,9 @@ verification.
 - Should results include source-level checkpoint identity beyond the current
   expanded step indexes and attempt boundaries? What other session-loss modes
   need detection, and how should partially completed side effects be handled?
-- How should local date offsets and formatting be represented in the contract?
+- What should the Date variable's JSON shape be, and which custom format tokens
+  and separators should be supported beyond the standalone helper's initial
+  subset?
 - What fields belong in notification payloads, and does delivery failure affect
   the Case or run outcome? Should notifications be settings, steps, or both?
 - Which Windows scheduling configurations will be supported, including whether
