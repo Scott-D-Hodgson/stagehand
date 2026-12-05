@@ -4,7 +4,7 @@
 
 [Previous: Plan-level variables](42-plan-level-variable-foundations.md) · [Course outline](../README.md) · [Next: Shared-step groups](44-shared-step-groups.md)
 
-Editor features are interface preferences, not plan settings. The header lets the author reveal Locale, Variables, Browser, Overrides, Accessibility, and Shared Steps controls as needed. The simpler interface is the default; choices are saved in browser local storage and remain separate from recovery and exported plans.
+Editor features are interface preferences, not plan settings. The header lets the author reveal Locale, Variables, Browser, Overrides, Accessibility, Shared Steps, and Notifications controls as needed. The simpler interface is the default; choices are saved in browser local storage and remain separate from recovery and exported plans.
 
 Hiding a feature does not remove its existing settings. A saved plan locale still controls execution even when locale controls are hidden. A hidden variable preview uses the current plan locale and applicable variable scopes; an environment-backed value is supplied by the runner and cannot be known by the browser.
 

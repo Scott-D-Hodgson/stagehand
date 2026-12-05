@@ -2,10 +2,18 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defaultEditorFeatures, editorFeatures, readEditorFeatures, setEditorFeature } from './featurePreferenceService';
 import { findActiveLocaleValue } from './hiddenLocaleService';
 import { resolveHiddenVariable } from './hiddenVariableService';
+import { hiddenCaseFeatures } from './hiddenFeatureUsageService';
 
 afterEach(() => { editorFeatures.value = { ...defaultEditorFeatures }; });
 
 describe('editor feature preferences', () => {
+  it('warns about hidden Case notifications without modifying their configuration', () => {
+    const caseDraft = { version: 1 as const, id: 'example', steps: [], settings: { notifications: { ifttt: { event: 'attempt', keyEnv: 'IFTTT_KEY' } } } };
+    expect(hiddenCaseFeatures(caseDraft, undefined)).toContain('notifications');
+    setEditorFeature('notifications', true, { setItem: () => undefined });
+    expect(hiddenCaseFeatures(caseDraft, undefined)).not.toContain('notifications');
+    expect(caseDraft.settings.notifications.ifttt).toEqual({ event: 'attempt', keyEnv: 'IFTTT_KEY' });
+  });
   it('defaults to a simple interface and reads only explicitly enabled known flags', () => {
     expect(readEditorFeatures()).toEqual(defaultEditorFeatures);
     expect(readEditorFeatures({ getItem: () => '{"locale":true,"variables":"true","unknown":true}' })).toEqual({ ...defaultEditorFeatures, locale: true });

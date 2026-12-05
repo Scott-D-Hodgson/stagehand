@@ -66,6 +66,7 @@ export interface CaseDraft {
   variables?: Record<string, VariableDefinitionDraft>;
   dataSets?: Record<string, Record<string, VariableDefinitionDraft>>;
   settings?: Record<string, unknown> & {
+    notifications?: { ifttt: { event: string; keyEnv: string } };
     accessibility?: AccessibilitySettingsDraft;
     browser?: CaseBrowserSettingsDraft;
     retryCount?: unknown;
@@ -73,6 +74,25 @@ export interface CaseDraft {
   };
   steps: unknown[];
   version: 1;
+}
+
+/*
+Replaces or removes a Case's IFTTT notification configuration.
+---
+Inputs: The Case and its optional notification configuration.
+---
+Output: An independent Case preserving all unrelated settings.
+*/
+export function updateCaseNotifications(caseDraft: CaseDraft, notifications: { ifttt: { event: string; keyEnv: string } } | undefined): CaseDraft {
+  if (notifications === undefined) {
+    const { notifications: _, ...settings } = caseDraft.settings ?? {};
+    if (Object.keys(settings).length === 0) {
+      const { settings: _settings, ...withoutSettings } = caseDraft;
+      return withoutSettings;
+    }
+    return { ...caseDraft, settings };
+  }
+  return { ...caseDraft, settings: { ...caseDraft.settings, notifications: { ifttt: { ...notifications.ifttt } } } };
 }
 
 export interface EditorBundleDraft {

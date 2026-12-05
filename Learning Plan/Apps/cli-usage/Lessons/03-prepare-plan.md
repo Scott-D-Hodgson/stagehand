@@ -27,7 +27,8 @@ A Case can also name an IFTTT event and the environment variable holding its
 webhook key. Each completed attempt sends the Case ID, attempt number, and
 outcome. A delivery warning does not change the Case result. The key itself
 belongs in the CLI environment, not the plan. See the [CLI reference](../../../../apps/cli/README.md)
-for the Case JSON and the current editor limitation.
+for the Case JSON. In the web editor, enable Notifications in Features to
+configure the event and environment-variable name on the Case page.
 
 ## Try it
 

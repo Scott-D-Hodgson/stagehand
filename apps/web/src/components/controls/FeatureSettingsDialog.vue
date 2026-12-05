@@ -7,7 +7,7 @@ const emit = defineEmits<{ close: [] }>();
 const props = defineProps<{ features?: EditorFeature[]; showReasons?: boolean }>();
 const { t } = useTranslation();
 const modalElement = ref<HTMLElement>();
-const features: EditorFeature[] = props.features === undefined ? ['locale', 'variables', 'browser', 'overrides', 'accessibility', 'sharedSteps'] : [...props.features];
+const features: EditorFeature[] = props.features === undefined ? ['locale', 'variables', 'browser', 'overrides', 'accessibility', 'sharedSteps', 'notifications'] : [...props.features];
 const pendingFeatures = ref({ ...editorFeatures.value });
 let modal: { dispose(): void; hide(): void; show(): void } | undefined;
 

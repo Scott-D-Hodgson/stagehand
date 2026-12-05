@@ -4,6 +4,114 @@ import { zipSync, strFromU8, strToU8, unzipSync } from 'fflate';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
 
+test('authors Case notifications with validation and preserves them in export and recovery', async (t) => {
+  const server = await createServer({ configFile: 'vite.config.ts', server: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' });
+  await server.listen();
+  t.after(async () => server.close());
+  const browser = await chromium.launch({ headless: true });
+  t.after(async () => browser.close());
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.route('**/*', async (route) => {
+    if (new URL(route.request().url()).hostname === '127.0.0.1') {
+      await route.continue();
+    } else {
+      await route.abort();
+    }
+  });
+  await page.addInitScript(() => {
+    localStorage.setItem('stagehand.editor-features', JSON.stringify({ notifications: true }));
+    window.bootstrap = { Modal: class {
+      constructor(element) { this.element = element; }
+      show() { this.element.removeAttribute('aria-hidden'); this.element.style.display = 'block'; this.element.dispatchEvent(new Event('shown.bs.modal')); }
+      hide() { this.element.setAttribute('aria-hidden', 'true'); this.element.style.display = 'none'; this.element.dispatchEvent(new Event('hidden.bs.modal')); }
+      dispose() {}
+    }, Toast: class { show() {} hide() {} dispose() {} } };
+  });
+  await page.goto(server.resolvedUrls.local[0], { waitUntil: 'domcontentloaded' });
+  const plan = { version: 1, id: 'synthetic', defaults: { locale: 'en-CA' }, cases: [{ path: 'cases/example.json' }] };
+  const testCase = { version: 1, id: 'example', settings: { retryCount: 2 }, steps: [{ action: 'navigate', protocol: 'https://', url: 'example.test' }] };
+  const archive = zipSync({ 'plan.json': strToU8(JSON.stringify(plan)), 'cases/example.json': strToU8(JSON.stringify(testCase)) });
+  await page.locator('input[type="file"]').first().setInputFiles({ name: 'synthetic.zip', mimeType: 'application/zip', buffer: Buffer.from(archive) });
+  await page.waitForURL('**/plan');
+  await page.getByRole('link', { name: '1. example', exact: true }).click();
+  await page.getByRole('button', { name: 'Notifications', exact: true }).click();
+  await page.getByLabel('Enable IFTTT notifications').check();
+  const event = page.getByLabel('Event name');
+  const keyEnv = page.getByLabel('Webhook key environment variable name');
+  await event.fill('bad/event');
+  await event.blur();
+  await keyEnv.fill('BAD-NAME');
+  await keyEnv.blur();
+  assert.equal(await page.getByText('Use letters, numbers, underscores, or hyphens.').isVisible(), true);
+  assert.equal(await page.getByRole('button', { name: 'Apply', exact: true }).isDisabled(), true);
+  await event.fill('case_attempt');
+  await keyEnv.fill('IFTTT_KEY');
+  await page.getByRole('button', { name: 'Features', exact: true }).click();
+  await page.locator('#feature-notifications').uncheck();
+  await page.locator('#features-heading').locator('..').locator('button').click();
+  assert.equal(await event.inputValue(), 'case_attempt');
+  await page.getByRole('button', { name: 'Features', exact: true }).click();
+  await page.locator('#feature-notifications').check();
+  await page.locator('#features-heading').locator('..').locator('button').click();
+  await page.getByRole('link', { name: 'Return', exact: true }).click();
+  await page.getByText('Leave this page without applying your changes?').waitFor();
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await page.getByRole('button', { name: 'Apply', exact: true }).click();
+  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download', exact: true }).click();
+  const stream = await (await downloadPromise).createReadStream();
+  const chunks = [];
+  for await (const chunk of stream) { chunks.push(chunk); }
+  const exported = unzipSync(Buffer.concat(chunks));
+  const exportedCase = JSON.parse(strFromU8(exported['cases/example.json']));
+  assert.deepEqual(exportedCase.settings, { retryCount: 2, notifications: { ifttt: { event: 'case_attempt', keyEnv: 'IFTTT_KEY' } } });
+  let saved;
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    saved = await page.evaluate(async () => {
+      const request = indexedDB.open('stagehand-editor-recovery');
+      const database = await new Promise((resolve, reject) => { request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
+      const read = database.transaction('drafts').objectStore('drafts').get('active-plan');
+      const record = await new Promise((resolve, reject) => { read.onsuccess = () => resolve(read.result); read.onerror = () => reject(read.error); });
+      database.close();
+      return record?.draft?.cases?.['cases/example.json'];
+    });
+    if (saved?.settings?.notifications?.ifttt?.event === 'case_attempt') { break; }
+    await page.waitForTimeout(100);
+  }
+  assert.deepEqual(saved?.settings, exportedCase.settings);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Yes', exact: true }).click();
+  await page.waitForURL('**/plan/card/0');
+  await page.getByRole('button', { name: 'Notifications', exact: true }).click();
+  assert.equal(await page.getByLabel('Event name').inputValue(), 'case_attempt');
+  assert.equal(await page.getByLabel('Webhook key environment variable name').inputValue(), 'IFTTT_KEY');
+  await page.getByRole('button', { name: 'View', exact: true }).click();
+  assert.equal(await page.getByText('case_attempt', { exact: true }).isVisible(), true);
+  assert.equal(await page.getByText('IFTTT_KEY', { exact: true }).isVisible(), true);
+  await page.locator('input[type="file"]').first().setInputFiles({ name: 'notifications-export.zip', mimeType: 'application/zip', buffer: Buffer.concat(chunks) });
+  await page.getByText('Discard the current plan and import the selected bundle?').waitFor();
+  await page.getByRole('button', { name: 'Import', exact: true }).last().click();
+  await page.getByRole('button', { name: 'Notifications', exact: true }).click();
+  assert.equal(await page.getByText('case_attempt', { exact: true }).isVisible(), true);
+  assert.equal(await page.getByText('IFTTT_KEY', { exact: true }).isVisible(), true);
+  await page.getByRole('button', { name: 'Features', exact: true }).click();
+  await page.locator('#feature-notifications').uncheck();
+  await page.locator('#features-heading').locator('..').locator('button').click();
+  assert.equal(await page.getByRole('button', { name: 'Notifications', exact: true }).count(), 0);
+  await page.getByRole('link', { name: 'Return', exact: true }).click();
+  const warning = page.locator('article').filter({ hasText: '1. example' }).getByRole('button', { name: 'Feature: Notifications' });
+  await warning.click();
+  await page.getByRole('button', { name: 'Enabled', exact: true }).click();
+  await page.getByRole('link', { name: '1. example', exact: true }).click();
+  await page.getByRole('button', { name: 'Notifications', exact: true }).click();
+  assert.equal(await page.getByText('case_attempt', { exact: true }).isVisible(), true);
+  assert.equal(await page.getByText('IFTTT_KEY', { exact: true }).isVisible(), true);
+  assert.deepEqual(errors, []);
+});
+
 test('authors and edits Date variables with validated locale formats', async (t) => {
   const server = await createServer({ configFile: 'vite.config.ts', server: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' });
   await server.listen();

@@ -59,6 +59,7 @@ export function hiddenPlanFeatures(plan: PlanDraft): EditorFeature[] {
     overrides: plan.defaults.timeout !== undefined && plan.defaults.timeout !== 30_000,
     accessibility: customAccessibility,
     sharedSteps: Object.keys(plan.sharedSteps ?? {}).length > 0,
+    notifications: false,
   };
   return (Object.keys(used) as EditorFeature[]).filter((feature) => used[feature] && !editorFeatures.value[feature]);
 }
@@ -82,6 +83,7 @@ export function hiddenCaseFeatures(caseDraft: CaseDraft | undefined, planVariabl
     overrides: caseDraft.settings?.timeout !== undefined || caseDraft.steps.some((step) => typeof step === 'object' && step !== null && (('timeout' in step && step.timeout !== undefined) || ('scrollIntoView' in step && step.scrollIntoView === false) || ('soft' in step && step.soft === true))),
     accessibility: caseDraft.settings?.accessibility !== undefined,
     sharedSteps: caseDraft.steps.some((step) => typeof step === 'object' && step !== null && 'action' in step && step.action === 'sharedSteps'),
+    notifications: caseDraft.settings?.notifications !== undefined,
   };
   return (Object.keys(used) as EditorFeature[]).filter((feature) => used[feature] && !editorFeatures.value[feature]);
 }
