@@ -19,6 +19,7 @@ function createM11ConfigurationBundle(): EditorBundleDraft {
           accessibility: { enabled: false, failOnViolation: false, tags: [] },
           browser: { timeZone: 'Europe/Paris', viewport: { height: 900, width: 1440 } },
           timeout: 20_000,
+          retryCount: 2,
         },
         steps: [
           {
@@ -71,6 +72,7 @@ function createM11ConfigurationBundle(): EditorBundleDraft {
             locator: { name: 'Email', role: 'textbox' },
             soft: true,
           },
+          { action: 'retryCheckpoint' },
         ],
         version: 1,
       },

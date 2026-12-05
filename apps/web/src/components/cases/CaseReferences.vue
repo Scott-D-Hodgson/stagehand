@@ -34,6 +34,7 @@ const emit = defineEmits<{
   'update:accessibility': [path: string, accessibility: AccessibilitySettingsDraft | undefined];
   'update:browser': [path: string, browser: CaseBrowserSettingsDraft | undefined];
   'update:case-id': [path: string, id: string];
+  'update:defaults': [path: string, id: string, retryCount: number];
   'update:steps': [path: string, steps: unknown[]];
   'update:timeout': [path: string, timeout: unknown | undefined];
 }>();
@@ -226,6 +227,7 @@ onBeforeUnmount(() => { modal?.dispose(); });
         @update:accessibility="updateAccessibilitySettings"
         @update:browser="updateBrowserSettings"
         @update:case-id="updateCaseId"
+        @update:defaults="(path, id, retryCount) => emit('update:defaults', path, id, retryCount)"
         @update:steps="updateSteps"
         @update:timeout="updateTimeout"
       />

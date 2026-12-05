@@ -25,6 +25,7 @@ const emit = defineEmits<{
   'update:accessibility': [path: string, accessibility: AccessibilitySettingsDraft | undefined];
   'update:browser': [path: string, browser: CaseBrowserSettingsDraft | undefined];
   'update:case-id': [path: string, id: string];
+  'update:defaults': [path: string, id: string, retryCount: number];
   'update:steps': [path: string, steps: unknown[]];
   'update:timeout': [path: string, timeout: unknown | undefined];
 }>();
@@ -51,6 +52,7 @@ const { t } = useTranslation();
     @update:accessibility="(path, accessibility) => emit('update:accessibility', path, accessibility)"
     @update:browser="(path, browser) => emit('update:browser', path, browser)"
     @update:case-id="(path, id) => emit('update:case-id', path, id)"
+    @update:defaults="(path, id, retryCount) => emit('update:defaults', path, id, retryCount)"
     @update:timeout="(path, timeout) => emit('update:timeout', path, timeout)"
   />
   <StepReferences

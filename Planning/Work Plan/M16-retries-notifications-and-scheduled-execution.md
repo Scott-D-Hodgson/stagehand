@@ -77,6 +77,15 @@ after this prioritised milestone work.
    execution has not yet been verified for this change.
 3. **Editor authoring:** Add Case retry settings and movable checkpoint steps,
    including shared-group authoring, with appropriate validation and recovery.
+   The current slice adds the Case retry count and Case checkpoint cards;
+   adding checkpoints to shared groups remains a later slice.
+   The development-container web unit suite passed 111 tests, the production
+   build passed with a Vite bundle-size warning, and all seven browser tests
+   passed using Bootstrap modal doubles. A subsequent focused browser test
+   covered additional invalid counts, and a focused localization test checked
+   the retry labels in English and French. The browser flow covered a dirty-form
+   navigation prompt, checkpoint actions, ZIP export, and draft recovery.
+   A manual review using the actual Bootstrap dialogs remains outstanding.
 4. **Date values:** Define and implement local date offsets and formatting,
    including the agreed 29-day and `MM/dd/yyyy` example, using synthetic data.
 5. **Outcome notifications:** Define and implement per-attempt IFTTT

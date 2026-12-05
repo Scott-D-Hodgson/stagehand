@@ -1,6 +1,8 @@
 # Lesson 44: Shared-step groups
 
-[Previous: Feature visibility](43-feature-visibility.md) · [Course outline](../README.md) · [Next: Skill check](../quiz.md)
+> “How can I reuse a group of Steps without copying it into every Case?” — Greta “Group Guide” Morin, Developer
+
+[Previous: Feature visibility](43-feature-visibility.md) · [Course outline](../README.md) · [Next: Case retries and checkpoints](45-case-retries-and-checkpoints.md)
 
 ## Goal
 
@@ -36,4 +38,4 @@ The focused unit tests cover group creation and updates, rename and removal depe
 - You can distinguish authoring a group's steps from referencing that group in a Case.
 - You can explain how a rename preserves references and why removal may be blocked.
 
-[Previous: Feature visibility](43-feature-visibility.md) · [Course outline](../README.md) · [Next: Skill check](../quiz.md)
+[Previous: Feature visibility](43-feature-visibility.md) · [Course outline](../README.md) · [Next: Case retries and checkpoints](45-case-retries-and-checkpoints.md)

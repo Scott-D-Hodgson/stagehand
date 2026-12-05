@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { addCaseReference, cloneCaseStep, copyEditorBundleDraft, copyPlanDraft, createBundledEditorDraft, createBundledPlanDraft, createEmptyEditorDraft, moveCaseReference, moveCaseStep, removeCaseReference, removePlanVariable, savePlanVariable, updateCaseAccessibilitySettings, updateCaseAssertionSoft, updateCaseBrowserSettings, updateCaseInteractionScrollIntoView, updateCaseReference, updateCaseStepTimeout, updateCaseStepWaitList, updateCaseTimeout, updatePlanAccessibilitySettings, updatePlanBrowserSettings, updatePlanLocale, updatePlanTimeout } from './planDraftService';
+import { addCaseReference, cloneCaseStep, copyEditorBundleDraft, copyPlanDraft, createBundledEditorDraft, createBundledPlanDraft, createEmptyEditorDraft, moveCaseReference, moveCaseStep, removeCaseReference, removePlanVariable, savePlanVariable, updateCaseAccessibilitySettings, updateCaseAssertionSoft, updateCaseBrowserSettings, updateCaseDefaults, updateCaseInteractionScrollIntoView, updateCaseReference, updateCaseStepTimeout, updateCaseStepWaitList, updateCaseTimeout, updatePlanAccessibilitySettings, updatePlanBrowserSettings, updatePlanLocale, updatePlanTimeout } from './planDraftService';
 
 describe('plan draft', () => {
+  it('applies a Case identifier and retry count without changing its other settings or source', () => {
+    const original = { version: 1 as const, id: 'before', settings: { timeout: 5_000 }, steps: [{ action: 'retryCheckpoint' }] };
+    const result = updateCaseDefaults(original, 'after', 2);
+    expect(result).toEqual({ version: 1, id: 'after', settings: { timeout: 5_000, retryCount: 2 }, steps: [{ action: 'retryCheckpoint' }] });
+    expect(original.id).toBe('before');
+    expect(updateCaseDefaults({ version: 1, id: 'test', steps: [] }, 'test', 0).settings).toBeUndefined();
+  });
   it('creates a fresh bundled plan with its case reference', () => {
     expect(createBundledPlanDraft()).toEqual({
       version: 1,

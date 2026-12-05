@@ -5,14 +5,16 @@ import IconOnlyButton from '../controls/IconOnlyButton.vue';
 import { stepActionIcons } from './step-icons';
 import StepWatermark from './StepWatermark.vue';
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   actionLabel: string;
   editing: boolean;
   index: number;
   invalid: boolean;
   stepCount: number;
   timeout: unknown;
-}>();
+  navigable?: boolean;
+  editable?: boolean;
+}>(), { editable: true, navigable: true });
 
 const emit = defineEmits<{
   clone: [];
@@ -42,6 +44,7 @@ const actionIcon = computed(
     [t('editor.click')]: stepActionIcons.click,
     [t('editor.fill')]: stepActionIcons.fill,
     [t('editor.navigate')]: stepActionIcons.navigate,
+    [t('editor.retryCheckpoint')]: stepActionIcons.retryCheckpoint,
     [t('editor.selectOption')]: stepActionIcons.selectOption,
     [t('editor.sharedSteps')]: stepActionIcons.sharedSteps,
     [t('editor.type')]: stepActionIcons.type,
@@ -65,12 +68,12 @@ const actionIcon = computed(
         class="position-relative z-1 d-flex align-items-center justify-content-between gap-3"
       >
         <RouterLink
-          v-if="sharedStepsId !== undefined"
+          v-if="props.navigable !== false && sharedStepsId !== undefined"
           :to="{ name: 'shared-step', params: { sharedStepsId, stepIndex: props.index } }"
           class="text-decoration-none"
         >{{ props.index + 1 }}. {{ props.actionLabel }}</RouterLink>
         <RouterLink
-          v-else-if="caseIndex !== undefined"
+          v-else-if="props.navigable !== false && caseIndex !== undefined"
           :to="{ name: 'step', params: { cardIndex: caseIndex, stepIndex: props.index } }"
           class="text-decoration-none"
         >{{ props.index + 1 }}. {{ props.actionLabel }}</RouterLink>
@@ -111,6 +114,7 @@ const actionIcon = computed(
             @click="emit('move', 1)"
           />
           <IconOnlyButton
+            v-if="props.editable !== false"
             class="btn btn-outline-secondary bg-body"
             icon="fa-solid fa-pen"
             :label="t('editor.edit')"

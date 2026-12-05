@@ -54,6 +54,7 @@ export interface CaseDraft {
   settings?: Record<string, unknown> & {
     accessibility?: AccessibilitySettingsDraft;
     browser?: CaseBrowserSettingsDraft;
+    retryCount?: unknown;
     timeout?: unknown;
   };
   steps: unknown[];
@@ -508,6 +509,20 @@ export function updateCaseTimeout(caseDraft: CaseDraft, timeout: unknown | undef
       timeout,
     },
   };
+}
+
+/*
+Applies the Case identifier and retry count as one immutable update.
+---
+Inputs: A Case draft, identifier, and validated additional retry count.
+---
+Output: An updated Case preserving its other settings and steps.
+*/
+export function updateCaseDefaults(caseDraft: CaseDraft, id: string, retryCount: number): CaseDraft {
+  if (retryCount === 0 && caseDraft.settings?.retryCount === undefined) {
+    return { ...caseDraft, id };
+  }
+  return { ...caseDraft, id, settings: { ...caseDraft.settings, retryCount } };
 }
 
 /*

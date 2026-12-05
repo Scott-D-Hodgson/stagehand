@@ -34,4 +34,14 @@ describe('validation issue pluralization', () => {
     expect(english.t('editor.conflictTitle')).toBe('Resolve draft conflict');
     expect(french.t('editor.conflictTitle')).toBe('Résoudre le conflit de brouillon');
   });
+
+  it('provides retry authoring labels in both supported interface languages', async () => {
+    for (const locale of ['en-CA', 'fr-CA']) {
+      const instance = i18next.createInstance();
+      await instance.init({ lng: locale, resources: interfaceResources });
+      for (const key of ['retryCount', 'retryCountInvalid', 'retryCheckpoint']) {
+        expect(instance.t(`editor.${key}`)).not.toBe(`editor.${key}`);
+      }
+    }
+  });
 })

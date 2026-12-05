@@ -160,6 +160,15 @@ watch(() => props.caseDrafts[props.casePath]?.steps, (steps) => {
 
 watch(() => [props.casePath, stepIndex.value], () => { pendingLiteralLocales = undefined; });
 
+watch(selectedStep, (step) => {
+  if (typeof step !== 'object' || step === null || !('action' in step) || step.action !== 'retryCheckpoint') {
+    return;
+  }
+  void router.replace(props.sharedStepsId === undefined
+    ? { name: 'case', params: { cardIndex: props.caseIndex } }
+    : { name: 'shared-steps', params: { sharedStepsId: props.sharedStepsId } });
+}, { immediate: true });
+
 /*
 Copies reactive step values into plain data without structured cloning proxies.
 ---
