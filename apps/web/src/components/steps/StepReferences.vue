@@ -420,7 +420,7 @@ Output: A visible dialog with fields reset for a new step.
 function chooseStep(action: 'assertHtml' | 'assertText' | 'assertValue' | 'click' | 'fill' | 'navigate' | 'retryCheckpoint' | 'selectOption' | 'sharedSteps' | 'type'): void {
   stepChooserOpen.value = false;
   if (action === 'retryCheckpoint') {
-    if (selectedCase.value !== undefined && props.sharedStepsId === undefined) {
+    if (selectedCase.value !== undefined) {
       emit('update:steps', props.selectedPath, [...selectedCase.value.steps, { action: 'retryCheckpoint' }]);
     }
     return;
@@ -1835,7 +1835,6 @@ function openStep(index: number, event: MouseEvent): void {
     />
     <StepChooserDialog
       v-if="stepChooserOpen"
-      :allow-checkpoint="props.sharedStepsId === undefined"
       :allow-shared-steps="props.sharedStepsId === undefined && editorFeatures.sharedSteps"
       @choose="chooseStep"
       @close="stepChooserOpen = false"

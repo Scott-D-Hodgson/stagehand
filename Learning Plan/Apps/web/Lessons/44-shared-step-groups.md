@@ -16,6 +16,10 @@ The plan's `sharedSteps` property maps each group name to a list of step objects
 
 Open a group card to see its steps. The group page reuses the Case step cards and dialogs for adding, editing, cloning, removing, and reordering supported steps. A step's page also supports its Before and After waits. A Return link goes back to the group or Plan page. When recovering a draft, valid group, step, and wait routes can be restored; missing descendants fall back to their nearest valid parent.
 
+The group chooser also offers **Retry checkpoint**. It adds a read-only marker
+card with ordering, clone, and confirmed removal actions; it has no Step page.
+A Case that calls the group uses the marker through its reference.
+
 With Shared Steps enabled, choose it from a Case's step chooser and select an existing group. The Case stores its identifier, so changing the group definition does not require copying its steps into each Case. The reference step page previews the selected group's cards read-only, using the calling Case's variable context. Choosing another group updates the preview; Apply saves the selection. A missing group is identified on the Case and reference cards and its step page, where the author can select an available group. Renaming a group updates its references in the same editor draft; removal is blocked while any references remain, and otherwise requires confirmation. The shared contract allows one level of reuse; a shared group cannot call another group.
 
 Use the group card's Edit action to rename it. The name rules are the same as for creation, and the group and all matching Case references change together. Remove identifies each blocking document and step path when the group is referenced. After those references are removed or changed, a confirmation protects the group from accidental deletion. The dependency check also accounts for an invalid nested call retained in a recovered draft; it does not permit creating nested calls.
