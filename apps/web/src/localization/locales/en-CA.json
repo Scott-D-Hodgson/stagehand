@@ -295,7 +295,10 @@
     "conflictTitle": "Resolve draft conflict",
     "conflictDetected": "Another tab saved newer changes. Your local edits are paused.",
     "discardLocalEdits": "Discard local edits",
-    "replaceSavedDraft": "Replace saved draft"
+    "replaceSavedDraft": "Replace saved draft",
+    "retryCheckpoint": "Retry checkpoint",
+    "retryCount": "Additional retries",
+    "retryCountInvalid": "Enter a whole number from 0 to 9007199254740991."
   },
   "guidance": {
     "neutral": {

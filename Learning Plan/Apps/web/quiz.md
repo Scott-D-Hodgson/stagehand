@@ -44,6 +44,7 @@ Use this quiz after completing the web editor course. Check answers against the 
 40. What happens when a Plan variable with existing references is renamed or removed, and why might protection be conservative?
 41. What happens to a plan's settings when an editor feature is hidden, and what does a warning offer?
 42. What can the editor currently do with shared-step groups, and what still needs to be implemented?
+43. How are Case retry defaults and checkpoint cards applied and preserved, and where can checkpoints not yet be authored?
 
 ## Answer key
 
@@ -89,3 +90,4 @@ Use this quiz after completing the web editor course. Check answers against the 
 40. An unambiguous rename updates matching Case and shared-Step references; removal is blocked and their paths are shown. Narrower definitions can shadow Plan variables, so ambiguous renames are blocked and removal can also be blocked by a same-named reference that resolves to a narrower definition.
 41. The settings remain in the plan and still affect execution. A warning identifies hidden features and offers to enable their controls, individually when several apply. The combined dialog applies its switches on close. A hidden environment-backed value remains unknown until execution.
 42. With Shared Steps enabled, it can create a uniquely named group, author its steps, and reference it from a Case. The reference page previews the group's steps and applies a changed selection explicitly. Renaming updates references together; removal is blocked until references are cleared. Hiding the feature does not remove saved groups or references.
+43. The Case ID and validated additional retry count are applied together. The Case step chooser adds a read-only checkpoint card with ordering, clone, and confirmed removal actions; recovery and valid ZIP round trips retain it. The shared-group chooser does not yet add checkpoints.

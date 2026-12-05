@@ -29,6 +29,7 @@ import SelectOptionStepDetails from './action/details/SelectOptionStepDetails.vu
 import TypeStepDetails from './action/details/TypeStepDetails.vue';
 import SharedStepsReferenceDialog from '../sharedSteps/dialogs/SharedStepsReferenceDialog.vue';
 import SharedStepsReferenceDetails from '../sharedSteps/details/SharedStepsReferenceDetails.vue';
+import RetryCheckpointDetails from './details/RetryCheckpointDetails.vue';
 import { isMissingSharedReference } from '../../services/sharedReferenceService';
 
 interface LocaleOverride {
@@ -416,8 +417,14 @@ Inputs: The action selected in the step chooser.
 ---
 Output: A visible dialog with fields reset for a new step.
 */
-function chooseStep(action: 'assertHtml' | 'assertText' | 'assertValue' | 'click' | 'fill' | 'navigate' | 'selectOption' | 'sharedSteps' | 'type'): void {
+function chooseStep(action: 'assertHtml' | 'assertText' | 'assertValue' | 'click' | 'fill' | 'navigate' | 'retryCheckpoint' | 'selectOption' | 'sharedSteps' | 'type'): void {
   stepChooserOpen.value = false;
+  if (action === 'retryCheckpoint') {
+    if (selectedCase.value !== undefined && props.sharedStepsId === undefined) {
+      emit('update:steps', props.selectedPath, [...selectedCase.value.steps, { action: 'retryCheckpoint' }]);
+    }
+    return;
+  }
   if (action === 'sharedSteps') {
     if (props.sharedStepsId === undefined && editorFeatures.value.sharedSteps) {
       editingSharedReferenceIndex.value = undefined;
@@ -1224,7 +1231,7 @@ Inputs: A raw case-step value.
 Output: Its action identifier, or Navigate as the legacy display fallback.
 */
 function getStepAction(step: unknown): string {
-  return (step as { action?: string }).action ?? 'navigate';
+  return typeof step === 'object' && step !== null ? (step as { action?: string }).action ?? 'navigate' : 'navigate';
 }
 
 /*
@@ -1236,6 +1243,9 @@ Output: The action label shown in the step card header.
 */
 function getStepActionLabel(step: unknown): string {
   const action = getStepAction(step);
+  if (action === 'retryCheckpoint') {
+    return t('editor.retryCheckpoint');
+  }
   if (action === 'sharedSteps') {
     return t('editor.sharedSteps');
   }
@@ -1503,6 +1513,7 @@ Output: The component that renders that step's card.
 */
 function getStepDetailComponent(step: unknown) {
   const action = getStepAction(step);
+  if (action === 'retryCheckpoint') return RetryCheckpointDetails;
   if (action === 'sharedSteps') return SharedStepsReferenceDetails;
   if (action === 'click') return ClickStepDetails;
   if (action === 'type') return TypeStepDetails;
@@ -1575,6 +1586,9 @@ Output: Navigation to the matching step route.
 */
 function openStep(index: number, event: MouseEvent): void {
   if (props.preview) {
+    return;
+  }
+  if (getStepAction(selectedCase.value?.steps[index]) === 'retryCheckpoint') {
     return;
   }
   if ((event.target as HTMLElement).closest('button, input, select, textarea, a')) {
@@ -1821,6 +1835,7 @@ function openStep(index: number, event: MouseEvent): void {
     />
     <StepChooserDialog
       v-if="stepChooserOpen"
+      :allow-checkpoint="props.sharedStepsId === undefined"
       :allow-shared-steps="props.sharedStepsId === undefined && editorFeatures.sharedSteps"
       @choose="chooseStep"
       @close="stepChooserOpen = false"

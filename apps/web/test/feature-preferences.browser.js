@@ -4,6 +4,116 @@ import { zipSync, strFromU8, strToU8, unzipSync } from 'fflate';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
 
+test('authors Case retries and checkpoint cards without losing them', async (t) => {
+  const server = await createServer({ configFile: 'vite.config.ts', server: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' });
+  await server.listen();
+  t.after(async () => server.close());
+  const browser = await chromium.launch({ headless: true });
+  t.after(async () => browser.close());
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.route('**/*', async (route) => {
+    if (new URL(route.request().url()).hostname === '127.0.0.1') {
+      await route.continue();
+    } else {
+      await route.abort();
+    }
+  });
+  await page.addInitScript(() => {
+    window.bootstrap = { Modal: class {
+      constructor(element) { this.element = element; }
+      show() { this.element.removeAttribute('aria-hidden'); this.element.style.display = 'block'; this.element.dispatchEvent(new Event('shown.bs.modal')); }
+      hide() { this.element.setAttribute('aria-hidden', 'true'); this.element.style.display = 'none'; this.element.dispatchEvent(new Event('hidden.bs.modal')); }
+      dispose() {}
+    }, Toast: class { show() {} hide() {} dispose() {} } };
+  });
+  await page.goto(server.resolvedUrls.local[0], { waitUntil: 'domcontentloaded' });
+  const plan = { version: 1, id: 'synthetic', defaults: { locale: 'en-CA' }, cases: [{ path: 'cases/example.json' }] };
+  const testCase = { version: 1, id: 'example', settings: { timeout: 5000 }, steps: [{ action: 'navigate', protocol: 'https://', url: 'example.test' }] };
+  const archive = zipSync({ 'plan.json': strToU8(JSON.stringify(plan)), 'cases/example.json': strToU8(JSON.stringify(testCase)) });
+  await page.locator('input[type="file"]').first().setInputFiles({ name: 'synthetic.zip', mimeType: 'application/zip', buffer: Buffer.from(archive) });
+  await page.waitForURL('**/plan');
+  await page.getByRole('link', { name: '1. example', exact: true }).click();
+  await page.waitForURL('**/plan/card/0');
+  const count = page.locator('#case-retry-count-0');
+  assert.equal(await count.inputValue(), '0');
+  await count.fill('');
+  await count.blur();
+  assert.equal(await page.getByText('Enter a whole number from 0 to 9007199254740991.').count(), 1);
+  assert.equal(await page.getByRole('button', { name: 'Apply', exact: true }).isDisabled(), true);
+  for (const invalid of ['-1', '1.5', '9007199254740992']) {
+    await count.fill(invalid);
+    await count.blur();
+    assert.equal(await page.getByRole('button', { name: 'Apply', exact: true }).isDisabled(), true);
+    assert.equal(await page.getByText('Enter a whole number from 0 to 9007199254740991.').count(), 1);
+  }
+  await count.fill('2');
+  await page.getByRole('link', { name: 'Return', exact: true }).click();
+  await page.getByText('Leave this page without applying your changes?').waitFor();
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  assert.equal(await count.inputValue(), '2');
+  await page.locator('#case-id-0').fill('updated-case');
+  await page.getByRole('button', { name: 'Apply', exact: true }).click();
+  await page.getByRole('heading', { name: '1. updated-case', exact: true }).waitFor();
+  const steps = page.locator('section[aria-label="Case details"]');
+  await steps.getByRole('button', { name: 'Add', exact: true }).click();
+  await page.getByRole('button', { name: 'Retry checkpoint', exact: true }).click();
+  const checkpoint = steps.locator('article').filter({ hasText: '2. Retry checkpoint' });
+  await checkpoint.waitFor();
+  assert.equal(await checkpoint.getByRole('button', { name: 'Edit', exact: true }).count(), 0);
+  await checkpoint.getByText('2. Retry checkpoint').click();
+  assert.match(page.url(), /\/plan\/card\/0$/);
+  await checkpoint.getByRole('button', { name: 'Clone', exact: true }).click();
+  await page.getByRole('button', { name: 'Yes', exact: true }).click();
+  await steps.getByText('3. Retry checkpoint', { exact: true }).waitFor();
+  await steps.locator('article').filter({ hasText: '3. Retry checkpoint' }).getByRole('button', { name: 'Promote' }).click();
+  await steps.locator('article').filter({ hasText: '2. Retry checkpoint' }).getByRole('button', { name: 'Remove' }).click();
+  await page.getByRole('button', { name: 'Remove', exact: true }).last().click();
+  await steps.getByText('3. Retry checkpoint', { exact: true }).waitFor({ state: 'detached' });
+  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download', exact: true }).click();
+  const stream = await (await downloadPromise).createReadStream();
+  const chunks = [];
+  for await (const chunk of stream) { chunks.push(chunk); }
+  const exported = unzipSync(Buffer.concat(chunks));
+  const exportedCase = JSON.parse(strFromU8(exported['cases/example.json']));
+  assert.equal(exportedCase.id, 'updated-case');
+  assert.deepEqual(exportedCase.settings, { timeout: 5000, retryCount: 2 });
+  assert.deepEqual(exportedCase.steps, [testCase.steps[0], { action: 'retryCheckpoint' }]);
+  let saved;
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    saved = await page.evaluate(async () => {
+      const request = indexedDB.open('stagehand-editor-recovery');
+      const database = await new Promise((resolve, reject) => {
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      const read = database.transaction('drafts').objectStore('drafts').get('active-plan');
+      const record = await new Promise((resolve, reject) => {
+        read.onsuccess = () => resolve(read.result);
+        read.onerror = () => reject(read.error);
+      });
+      database.close();
+      return record?.draft?.cases?.['cases/example.json'];
+    });
+    if (saved?.id === 'updated-case' && saved?.settings?.retryCount === 2 && saved?.steps?.length === 2 && saved.steps[1]?.action === 'retryCheckpoint') {
+      break;
+    }
+    await page.waitForTimeout(100);
+  }
+  assert.equal(saved?.id, 'updated-case');
+  assert.equal(saved?.settings?.retryCount, 2);
+  assert.equal(saved?.steps?.[1]?.action, 'retryCheckpoint');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Yes', exact: true }).click();
+  await page.waitForURL('**/plan/card/0');
+  assert.equal(await page.locator('#case-retry-count-0').inputValue(), '2');
+  await page.getByText('2. Retry checkpoint', { exact: true }).waitFor();
+  assert.deepEqual(errors, []);
+});
+
 test('hidden settings preserve imported values and can be enabled from a warning', async (t) => {
   const server = await createServer({ configFile: 'vite.config.ts', server: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' });
   await server.listen();

@@ -1,10 +1,13 @@
 ﻿<script setup lang="ts">
 import { editorFeatures } from '../../../modules/preferences/featurePreferenceService';
-import { computed, ref, toRaw, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, toRaw, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { useTranslation } from 'i18next-vue';
 import { validateCase, type ValidationIssue } from '@stagehand/plan-schema';
 import { defaultAccessibilitySettings, defaultPlanBrowserSettings, type AccessibilitySettingsDraft, type CaseBrowserSettingsDraft, type CaseDraft, type PlanBrowserSettingsDraft } from '../../../services/planDraftService';
 import AccessibilityTagSelector from '../../controls/AccessibilityTagSelector.vue';
+import ConfirmationModal from '../../controls/dialogs/ConfirmationModal.vue';
+import { showAppliedChanges } from '../../../modules/feedback/applyFeedback';
 
 interface CaseBrowserFormSettings {
   timeZone?: string;
@@ -42,10 +45,13 @@ const emit = defineEmits<{
   'update:accessibility': [path: string, accessibility: AccessibilitySettingsDraft | undefined];
   'update:browser': [path: string, browser: CaseBrowserSettingsDraft | undefined];
   'update:case-id': [path: string, id: string];
+  'update:defaults': [path: string, id: string, retryCount: number];
   'update:timeout': [path: string, timeout: unknown | undefined];
 }>();
 
 const { t } = useTranslation();
+const route = useRoute();
+const router = useRouter();
 
 /*
 Determines the case currently addressed by this page.
@@ -67,6 +73,11 @@ const browserSettingsWereBlurred = ref(false);
 const timeoutWasBlurred = ref(false);
 const formCaseId = ref('');
 const formTimeout = ref<unknown>();
+const formRetryCount = ref<number | string>(0);
+const retryCountWasBlurred = ref(false);
+const pendingNavigation = ref<string>();
+const pendingPanel = ref<'accessibility' | 'browser' | 'default' | 'overrides'>();
+let navigationConfirmed = false;
 
 /*
 Determines the browser settings inherited from the plan.
@@ -255,6 +266,28 @@ const isFormCaseIdValid = computed(
 );
 
 /*
+Determines whether the Case retry count is valid.
+---
+Inputs: The local retry-count value.
+---
+Output: Whether it is a non-negative safe integer.
+*/
+const isFormRetryCountValid = computed(
+  () => typeof formRetryCount.value === 'number' && Number.isSafeInteger(formRetryCount.value) && formRetryCount.value >= 0
+);
+
+/*
+Determines whether the Case default form contains unapplied changes.
+---
+Inputs: The local default fields and selected Case.
+---
+Output: Whether leaving would discard a local change.
+*/
+const hasUnappliedDefaults = computed(
+  () => selectedCase.value !== undefined && (formCaseId.value !== selectedCase.value.id || formRetryCount.value !== (selectedCase.value.settings?.retryCount ?? 0))
+);
+
+/*
 Determines whether the local timeout form value is valid.
 ---
 Inputs: The optional timeout form value.
@@ -309,8 +342,13 @@ const hasInvalidFormViewportHeight = computed(
   () => formBrowserSettings.value !== undefined && !isPositiveViewportValue(formBrowserSettings.value.viewport.height)
 );
 
+watch([() => props.casePath, () => selectedCase.value?.id, () => selectedCase.value?.settings?.retryCount], ([, id, retryCount]) => {
+  formCaseId.value = id ?? '';
+  formRetryCount.value = retryCount === undefined ? 0 : typeof retryCount === 'number' || typeof retryCount === 'string' ? retryCount : '';
+  retryCountWasBlurred.value = false;
+}, { immediate: true });
+
 watch(selectedCase, (caseDraft) => {
-  formCaseId.value = caseDraft?.id ?? '';
   formTimeout.value = caseDraft?.settings?.timeout;
   formBrowserSettings.value = caseDraft?.settings?.browser === undefined ? undefined : createCaseBrowserFormSettings(caseDraft.settings.browser);
   formAccessibilitySettings.value = caseDraft?.settings?.accessibility === undefined ? undefined : structuredClone(toRaw(caseDraft.settings.accessibility));
@@ -335,11 +373,62 @@ Inputs: A non-empty case identifier.
 Output: One persisted case-ID update.
 */
 function applyCaseId(): void {
-  if (!props.casePath || !isFormCaseIdValid.value) {
+  if (!props.casePath || !isFormCaseIdValid.value || !isFormRetryCountValid.value || typeof formRetryCount.value !== 'number' || !hasUnappliedDefaults.value) {
     return;
   }
-  emit('update:case-id', props.casePath, formCaseId.value);
+  emit('update:defaults', props.casePath, formCaseId.value, formRetryCount.value);
+  showAppliedChanges();
 }
+
+/*
+Requests a Case settings panel without discarding an unapplied default form.
+---
+Inputs: The requested panel.
+---
+Output: A panel selection or a discard confirmation.
+*/
+function selectDetailsPanel(panel: 'accessibility' | 'browser' | 'default' | 'overrides'): void {
+  if (panel !== selectedDetailsCard.value && selectedDetailsCard.value === 'default' && hasUnappliedDefaults.value) {
+    pendingPanel.value = panel;
+    return;
+  }
+  selectedDetailsCard.value = panel;
+}
+
+/*
+Discards the Case default form and continues the pending transition.
+---
+Inputs: A confirmed panel or route change.
+---
+Output: Restored form values and the requested transition.
+*/
+function discardUnappliedDefaults(): void {
+  formCaseId.value = selectedCase.value?.id ?? '';
+  const retryCount = selectedCase.value?.settings?.retryCount;
+  formRetryCount.value = retryCount === undefined ? 0 : typeof retryCount === 'number' || typeof retryCount === 'string' ? retryCount : '';
+  retryCountWasBlurred.value = false;
+  if (pendingPanel.value !== undefined) {
+    selectedDetailsCard.value = pendingPanel.value;
+    pendingPanel.value = undefined;
+    return;
+  }
+  const destination = pendingNavigation.value;
+  pendingNavigation.value = undefined;
+  if (destination !== undefined) {
+    navigationConfirmed = true;
+    void router.push(destination);
+  }
+}
+
+const removeNavigationGuard = router.beforeEach((to) => {
+  if (navigationConfirmed || route.name !== 'case' || !props.editing || !hasUnappliedDefaults.value) {
+    navigationConfirmed = false;
+    return true;
+  }
+  pendingNavigation.value = to.fullPath;
+  return false;
+});
+onBeforeUnmount(removeNavigationGuard);
 
 /*
 Creates or removes the current case browser override.
@@ -581,7 +670,7 @@ function formatBrowserSettingIssue(issue: ValidationIssue | undefined): string {
         type="button"
         :aria-controls="`case-default-panel-${caseIndex}`"
         :aria-selected="selectedDetailsCard === 'default'"
-        @click="selectedDetailsCard = 'default'"
+        @click="selectDetailsPanel('default')"
       >{{ t('editor.defaultTab') }}</button>
     </li>
     <li
@@ -595,7 +684,7 @@ function formatBrowserSettingIssue(issue: ValidationIssue | undefined): string {
         type="button"
         :aria-controls="`case-overrides-panel-${caseIndex}`"
         :aria-selected="selectedDetailsCard === 'overrides'"
-        @click="selectedDetailsCard = 'overrides'"
+        @click="selectDetailsPanel('overrides')"
       >{{ t('editor.overridesTab') }}</button>
     </li>
     <li
@@ -609,7 +698,7 @@ function formatBrowserSettingIssue(issue: ValidationIssue | undefined): string {
         type="button"
         :aria-controls="`case-browser-panel-${caseIndex}`"
         :aria-selected="selectedDetailsCard === 'browser'"
-        @click="selectedDetailsCard = 'browser'"
+        @click="selectDetailsPanel('browser')"
       >{{ t('editor.browserTab') }}</button>
     </li>
     <li
@@ -623,7 +712,7 @@ function formatBrowserSettingIssue(issue: ValidationIssue | undefined): string {
         type="button"
         :aria-controls="`case-accessibility-panel-${caseIndex}`"
         :aria-selected="selectedDetailsCard === 'accessibility'"
-        @click="selectedDetailsCard = 'accessibility'"
+        @click="selectDetailsPanel('accessibility')"
       >{{ t('editor.accessibilityTab') }}</button>
     </li>
   </ul>
@@ -657,10 +746,30 @@ function formatBrowserSettingIssue(issue: ValidationIssue | undefined): string {
             class="form-control"
             @input="changeCaseId(($event.target as HTMLInputElement).value)"
           />
+          <label
+            class="form-label mt-3"
+            :for="`case-retry-count-${caseIndex}`"
+          >{{ t('editor.retryCount') }}</label>
+          <input
+            :id="`case-retry-count-${caseIndex}`"
+            :class="['form-control', { 'is-invalid': retryCountWasBlurred && !isFormRetryCountValid }]"
+            :aria-describedby="retryCountWasBlurred && !isFormRetryCountValid ? `case-retry-error-${caseIndex}` : undefined"
+            min="0"
+            step="1"
+            type="number"
+            :value="formRetryCount"
+            @blur="retryCountWasBlurred = true"
+            @input="formRetryCount = ($event.target as HTMLInputElement).value === '' ? '' : Number(($event.target as HTMLInputElement).value)"
+          />
+          <div
+            v-if="retryCountWasBlurred && !isFormRetryCountValid"
+            :id="`case-retry-error-${caseIndex}`"
+            class="invalid-feedback d-block"
+          >{{ t('editor.retryCountInvalid') }}</div>
           <button
             class="btn btn-primary mt-3"
             type="button"
-            :disabled="!isFormCaseIdValid"
+            :disabled="!isFormCaseIdValid || !isFormRetryCountValid || !hasUnappliedDefaults"
             @click="applyCaseId"
           >{{ t('editor.apply') }}</button>
         </template>
@@ -670,6 +779,8 @@ function formatBrowserSettingIssue(issue: ValidationIssue | undefined): string {
               <dl class="mb-0">
                 <dt><span>{{ t('editor.caseIdPrefix') }}</span><abbr :title="t('editor.identifierExpansion')">{{ t('editor.identifierAbbreviation') }}</abbr><span>{{ t('editor.caseIdSuffix') }}</span></dt>
                 <dd>{{ selectedCase.id }}</dd>
+                <dt>{{ t('editor.retryCount') }}</dt>
+                <dd>{{ selectedCase.settings?.retryCount ?? 0 }}</dd>
               </dl>
             </div>
           </div>
@@ -790,6 +901,15 @@ function formatBrowserSettingIssue(issue: ValidationIssue | undefined): string {
     </div>
     <slot />
   </section>
+  <ConfirmationModal
+    v-if="pendingNavigation || pendingPanel"
+    :cancel-label="t('editor.cancel')"
+    :confirm-label="t('editor.discardLocalEdits')"
+    :message="t('editor.discardUnappliedChangesConfirmation')"
+    :title="t('editor.confirmationTitle')"
+    @cancel="pendingNavigation = undefined; pendingPanel = undefined"
+    @confirm="discardUnappliedDefaults"
+  />
 </template>
 
 <style scoped>

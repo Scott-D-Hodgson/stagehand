@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useTranslation } from 'i18next-vue';
 import type { ValidationIssue } from '@stagehand/plan-schema';
-import { addCaseReference, createBundledEditorDraft, createCaseDraft, moveCaseReference, removeCaseReference, removePlanVariable, savePlanVariable, updateCaseAccessibilitySettings, updateCaseBrowserSettings, updateCaseReference, updateCaseTimeout, updatePlanAccessibilitySettings, updatePlanBrowserSettings, updatePlanLocale, updatePlanTimeout, type AccessibilitySettingsDraft, type CaseBrowserSettingsDraft, type CaseDraft, type PlanBrowserSettingsDraft, type PlanDraft, type VariableDefinitionDraft } from '../../services/planDraftService';
+import { addCaseReference, createBundledEditorDraft, createCaseDraft, moveCaseReference, removeCaseReference, removePlanVariable, savePlanVariable, updateCaseAccessibilitySettings, updateCaseBrowserSettings, updateCaseDefaults, updateCaseReference, updateCaseTimeout, updatePlanAccessibilitySettings, updatePlanBrowserSettings, updatePlanLocale, updatePlanTimeout, type AccessibilitySettingsDraft, type CaseBrowserSettingsDraft, type CaseDraft, type PlanBrowserSettingsDraft, type PlanDraft, type VariableDefinitionDraft } from '../../services/planDraftService';
 import { validateEditorPlan } from '../../services/validationService';
 import { preparePortableBundleExport, type PreparedPortableBundleExport } from '../../modules/portableBundle/exportService';
 import { readPortableBundleFile } from '../../modules/portableBundle/importService';
@@ -397,6 +397,20 @@ function changeCaseId(path: string, id: string): void {
 }
 
 /*
+Applies the Case default form as one draft update.
+---
+Inputs: The Case path, identifier, and validated additional retry count.
+---
+Output: An immutable Case-draft collection update.
+*/
+function changeCaseDefaults(path: string, id: string, retryCount: number): void {
+  const caseDraft = props.caseDrafts[path];
+  if (caseDraft !== undefined) {
+    emit('update:case-drafts', { ...props.caseDrafts, [path]: updateCaseDefaults(caseDraft, id, retryCount) });
+  }
+}
+
+/*
 Updates or clears browser overrides for one case document.
 ---
 Inputs: A case-reference path and optional case-browser settings.
@@ -782,6 +796,7 @@ function cancelConfirmation(): void {
     @update:accessibility="changeCaseAccessibilitySettings"
     @update:browser="changeCaseBrowserSettings"
     @update:case-id="changeCaseId"
+    @update:defaults="changeCaseDefaults"
     @update:plan-accessibility="changePlanAccessibilitySettings"
     @update:plan-browser="changePlanBrowserSettings"
     @update:plan-locale="changePlanLocale"
@@ -849,6 +864,7 @@ function cancelConfirmation(): void {
     @update:accessibility="changeCaseAccessibilitySettings"
     @update:browser="changeCaseBrowserSettings"
     @update:case-id="changeCaseId"
+    @update:defaults="changeCaseDefaults"
     @update:steps="changeCaseSteps"
     @update:timeout="changeCaseTimeout"
   />
