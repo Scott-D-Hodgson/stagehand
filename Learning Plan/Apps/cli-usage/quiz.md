@@ -24,6 +24,6 @@ Try answering these before reading the answers.
 5. Set the named variable in the CLI process environment using an appropriate secure method.
 6. Cancellation prevents new case work but does not forcibly interrupt the active step or undo completed actions.
 7. Supply `--output` and a path. The CLI preserves existing files, selects a numbered name, and reports the actual path. A terminal summary alone does not create a file.
-8. It exercises passing and failing synthetic plans against a local page in Chromium; it does not establish comprehensive browser or accessibility coverage.
+8. It exercises passing and failing synthetic plans, a CLI checkpoint retry, and a runner retry after a deliberately closed Chromium page. It does not simulate a browser-process crash or establish comprehensive browser or accessibility coverage.
 9. Started steps, including the step that failed, appear with their zero-based expanded positions, outcomes, and durations. Steps that never started do not appear.
 10. Yes. If the page closes or Chromium disconnects, a remaining retry starts the Case from the beginning in a replacement session.

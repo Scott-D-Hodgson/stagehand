@@ -9,7 +9,12 @@ The public [`src/index.ts`](../../../../packages/runner-core/src/index.ts) re-ex
 
 Run `npm test --workspace @stagehand/runner-core`. The owner reports that current development-container test execution passed. These tests use browser and axe doubles, so they verify orchestration, mapping, error handling, and cleanup logic without proving successful real Chromium/axe behaviour.
 
-Actual Chromium/axe testing remains deferred until Stagehand has a project-owned test site. Historical runs and owner-reported CI evidence must remain labelled as historical or owner-reported.
+The [CLI browser check](../../../Apps/cli/Lessons/06-tests-and-chromium.md)
+also exercises runner retries in real Chromium against a local synthetic page.
+The test deliberately closes a page to check replacement; it does not simulate
+a Chromium process crash. Comprehensive real-browser axe assessment remains
+outstanding. Historical runs and owner-reported CI evidence must remain labelled
+as historical or owner-reported.
 
 ```mermaid
 flowchart LR
@@ -22,10 +27,13 @@ flowchart LR
     E --> B
     E --> U
     T[Mocked tests] --> O[Orchestration evidence]
-    R[Future project-owned test site] -. needed for .-> C[Real Chromium and axe evidence]
+    L[Local Chromium fixture] --> C[Retry and page-closure evidence]
+    R[Future accessibility checks] -. needed for .-> AX[Broader axe evidence]
 ```
 
-The upper row shows how consumers reach supported APIs. The lower row separates what the current doubles prove from the real-browser evidence that remains deferred.
+The upper row shows how consumers reach supported APIs. The lower row separates
+double-based tests, the limited local Chromium retry check, and broader axe
+evidence that remains outstanding.
 
 ## Try it
 

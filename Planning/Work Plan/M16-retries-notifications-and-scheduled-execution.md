@@ -57,8 +57,8 @@ after this prioritised milestone work.
    error handling, attempt results, and protections against repeating an
    already successful side effect. The runner now retries in an open session
    and records attempt boundaries. Closed-page and disconnected-browser retries
-   now replace the session. Further result semantics and end-to-end browser
-   verification remain outstanding. Update
+   now replace the session. Further result semantics and broader end-to-end
+   browser verification remain outstanding. Update
    the execution policy deliberately.
    The development-container checks for this slice passed 196 runner tests,
    26 result-model tests, 13 CLI tests, and two Phase 1 integration tests; a
@@ -67,7 +67,14 @@ after this prioritised milestone work.
    For the session-replacement slice, the development-container runner suite
    passed 203 tests. The CLI's 13 tests and both Phase 1 integration tests passed
    before the final scan-loss adjustment; the final runner suite covers that
-   adjustment. Session-loss verification uses browser doubles.
+   adjustment. The CLI's local Chromium check now exercises a failed assertion
+   and shared checkpoint through the CLI, including reuse of a synthetic
+   session cookie, and deliberately closes a real page to verify runner session
+   replacement and cleanup. This controlled test does
+   not simulate a Chromium process crash. All three CLI browser tests and three
+   package-boundary checks passed in the development container as the `node`
+   user. The CLI browser check is configured in GitHub Actions; its remote
+   execution has not yet been verified for this change.
 3. **Editor authoring:** Add Case retry settings and movable checkpoint steps,
    including shared-group authoring, with appropriate validation and recovery.
 4. **Date values:** Define and implement local date offsets and formatting,

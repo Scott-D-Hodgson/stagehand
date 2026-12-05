@@ -76,8 +76,12 @@ npm run test:browser --workspace @stagehand/cli
 ```
 
 The local browser check runs synthetic passing and failing plans against a
-temporary loopback page. It does not establish comprehensive browser or axe
-coverage.
+temporary loopback page. It also checks a CLI retry after a shared checkpoint,
+including reuse of a synthetic session cookie, and a runner retry after the
+test deliberately closes a real Chromium page.
+The latter verifies session replacement and cleanup; it does not simulate a
+Chromium process crash. These checks do not establish comprehensive browser or
+axe coverage.
 
 ZIP input is selected by its `.zip` extension, regardless of letter case, and
 validated in memory before execution; it is not extracted to disk. Archives

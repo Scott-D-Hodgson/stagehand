@@ -21,5 +21,5 @@ Answer before checking the explanations below.
 4. A failed test returns 1; an operational error returns 4.
 5. It prevents new case work; it does not forcibly interrupt an active step or undo actions.
 6. The reference names an environment variable; the value comes from the process environment. Supported diagnostics redact protected values, but arbitrary literals and evidence still require care.
-7. It runs synthetic passing and failing plans against a local page in an actual Chromium browser; it is not comprehensive browser or axe coverage.
+7. It runs synthetic passing and failing plans, checks a CLI retry with a shared checkpoint and session cookie, and forces a real page to close to check runner recovery. It does not simulate a browser-process crash or establish comprehensive browser or axe coverage.
 8. Additional options and data-set selection remain future work. An explicit `--output` already writes a validated result for a completed pass or failure.
