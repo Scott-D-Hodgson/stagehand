@@ -12,6 +12,7 @@
 | --- | --- | --- | --- |
 | `startBrowserRun` | Launches Chromium and creates isolated case sessions. | Run settings. | Browser-run lifecycle. |
 | `prepareCaseForExecution` / `prepareRunForExecution` | Resolve selected variables and shared steps before browser work. | Case/run preparation options. | Prepared steps and protected-value details. |
+| `getLocalRunDate` | Capture a machine-local calendar date. | An optional JavaScript `Date`. | A `YYYY-MM-DD` string. |
 | `executePlanRun` | Prepares and runs selected cases sequentially. | Plan-run options. | In-memory run outcome. |
 | `createResultDocument` | Converts an outcome into checked result JSON. | Outcome, source plan, timestamps, and protected values. | Valid result document. |
 | `determineCaseOutcome` / `summarizeRunOutcome` | Apply M6 status precedence. | Known case/run facts. | Case or run outcome. |

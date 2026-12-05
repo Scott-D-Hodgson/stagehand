@@ -1,6 +1,28 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CasePreparationError, prepareRunForExecution } from "@stagehand/runner-core";
+import { CasePreparationError, getLocalRunDate, prepareRunForExecution } from "@stagehand/runner-core";
+
+test("uses one supplied run date across cases and shared steps", () => {
+  const date = { type: "date", base: "today", offsetDays: 29, format: "MM/dd/yyyy", locales: { "fr-CA": "yyyy-MM-dd" } };
+  const step = { action: "fill", locator: { css: "#date" }, value: { var: "booking" } };
+  const prepared = prepareRunForExecution({
+    locale: "fr-CA",
+    today: "2026-12-05",
+    planVariables: { booking: date },
+    sharedSteps: { enterDate: [step] },
+    cases: [
+      { case: { version: 1, id: "first", settings: { retryCount: 1 }, steps: [step] } },
+      { case: { version: 1, id: "second", steps: [{ action: "sharedSteps", id: "enterDate" }] } },
+    ],
+  });
+  assert.deepEqual(prepared.cases.map((item) => item.steps[0].value), ["2027-01-03", "2027-01-03"]);
+  assert.equal(prepared.cases[0].retryCount, 1);
+});
+
+test("captures local calendar fields without converting to UTC", () => {
+  const local = new Date(2026, 11, 5, 23, 30);
+  assert.equal(getLocalRunDate(local), "2026-12-05");
+});
 
 test("prepares retry policies and shared checkpoints without starting a browser", () => {
   const caseFile = { version: 1, id: "booking", steps: [] };

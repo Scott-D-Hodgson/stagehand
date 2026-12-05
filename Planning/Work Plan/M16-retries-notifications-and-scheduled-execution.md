@@ -2,8 +2,8 @@
 
 **Status:** In progress. Case retries and checkpoints work during plan
 execution, including replacement when the page closes or Chromium disconnects.
-Date resolution has a standalone helper and a variable contract; Date variable
-execution and the other capabilities below remain future work.
+Date variables resolve during CLI plan execution. Editor authoring and the
+other capabilities below remain future work.
 
 ## Objective
 
@@ -97,21 +97,24 @@ after this prioritised milestone work.
    modal doubles. The browser flow covers group checkpoint actions, Case
    references and previews, draft recovery, and ZIP export. Unit coverage
    checks draft copying and ZIP export/import with a shared checkpoint.
-4. **Date values:** Complete Date variable preparation and runner integration,
-   then editor authoring and preview. The schemas now accept typed Date
+4. **Date values:** Complete editor authoring and preview. The schemas accept typed Date
    definitions at plan, case, data-set, and step scope, with calendar-date,
-   offset, format, and locale validation. Preparation rejects a referenced Date
-   variable until execution is supported, and the editor rejects ZIP imports
-   containing Date variables until it can preserve them safely. The standalone
+   offset, format, and locale validation. Preparation resolves Date references
+   using one local run date and the effective locale. The editor rejects ZIP
+   imports containing Date variables until it can preserve them safely. The standalone
    `resolveDateValue` helper accepts a caller-supplied date, offset, format,
-   locale, and format overrides; it is not connected to plan variables. Its
+   locale, and format overrides and is used during variable preparation. Its
    initial format syntax accepts `yyyy`, `MM`, and `dd` with spaces and
    `/`, `.`, `,`, or `-` separators. Decide whether the custom format syntax
    needs to support more before presenting it in the editor. The development-
    container checks passed 87 plan-schema tests and 114 web tests, the runner-
    core build, and the web production build. The web build reported a Vite
-   bundle-size warning. Integrated Date execution and editor behaviour still
-   need implementation and verification.
+   bundle-size warning. Editor authoring and end-to-end scheduled execution
+   still need implementation and verification.
+   The Date execution slice passed 90 plan-schema tests, 205 runner-core
+   tests, 13 CLI tests, four CLI browser tests, and two Phase 1 integration
+   tests in the development container. The new Chromium check fills and asserts a synthetic, localized
+   static Date value on a local page; it does not verify scheduled execution.
 5. **Outcome notifications:** Define and implement per-attempt IFTTT
    notification configuration, payload, and delivery-failure behaviour. Test
    against a local HTTP receiver. Webhook keys must not appear in plans,

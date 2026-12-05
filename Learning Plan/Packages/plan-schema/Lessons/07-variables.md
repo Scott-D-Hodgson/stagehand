@@ -40,12 +40,13 @@ Variable references are supported only in specified step fields. A Case's
 ## Locale values
 
 Date variables can be defined in the shared schemas with a `type` of `date`,
-but cannot yet be prepared for execution or authored in the editor. The standalone
+and prepared for execution, but cannot yet be authored in the editor. The standalone
 `resolveDateValue` helper accepts an explicit run date, applies a day offset,
 and selects an exact-match locale format. For example, a supplied Today of
 `2026-12-05` plus 29 days formats as `01/03/2027` with `MM/dd/yyyy`.
 The caller must supply the date; the helper does not read the clock or prepare
-step values. The editor rejects ZIP imports containing Date variables until it
+step values by itself; variable preparation invokes it with the run date. The
+editor rejects ZIP imports containing Date variables until it
 can preserve them. See the [package reference](../../../../packages/plan-schema/README.md)
 for its initial token limits and the remaining integration work.
 
@@ -97,8 +98,7 @@ The checks are ordered, not combined: a data-set definition is considered only w
 Define `greeting` at plan and case scope with different locale maps. Predict the value for `fr-CA` when the case definition has no `fr-CA` entry. Then define `attempts` as a number and predict its prepared value in a `type` step.
 
 Separately, predict the date helper's result for the example above when the
-offset is zero. Explain why calling the helper does not make a Date variable
-available to a step.
+offset is zero. Explain why preparation needs a supplied run date for Today.
 
 ## You are ready when
 
@@ -107,6 +107,6 @@ available to a step.
 - You can explain same-type locale variants and whole-definition replacement.
 - You can distinguish a protected environment reference from a literal text value.
 - You can state the scope order and explain why the first match wins.
-- You can distinguish the standalone date helper and Date contract from planned execution support.
+- You can explain the roles of the date helper, variable preparation, and run date.
 
 [← Previous: bundle validation](06-bundle-validation.md) · [Course outline](../README.md) · [Next: data sets →](08-data-sets.md)

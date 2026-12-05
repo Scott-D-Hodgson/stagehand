@@ -10,6 +10,7 @@ import type { CaseSettings } from "../browser/types.js";
 
 export interface CaseExecutionOptions {
   case: Readonly<Record<string, unknown>>;
+  today?: string;
   planVariables?: Readonly<Record<string, VariableDefinition>>;
   dataSets?: readonly NamedDataSet[];
   selectedDataSet?: string;
@@ -26,6 +27,7 @@ export interface RunCaseSelection {
 export interface RunPreparationOptions {
   cases: readonly RunCaseSelection[];
   locale: string;
+  today?: string;
   planVariables?: Readonly<Record<string, VariableDefinition>>;
   dataSets?: readonly NamedDataSet[];
   sharedSteps?: SharedSteps;
@@ -41,7 +43,7 @@ export interface StepExecutionIdentity {
 export class CasePreparationError extends Error {
   caseId: string;
   path: string;
-  reason: "invalidCaseSteps" | "invalidLocale" | "invalidPreparedCase" | "missingVariable" | "nestedSharedSteps" | "unknownDataSet" | "unknownSharedSteps" | "unresolvedProtectedValue" | "unsupportedDateVariable" | "unsupportedRetryPolicy";
+  reason: "invalidCaseSteps" | "invalidLocale" | "invalidPreparedCase" | "missingVariable" | "nestedSharedSteps" | "unknownDataSet" | "unknownSharedSteps" | "unresolvedProtectedValue" | "invalidDateVariable" | "missingRunDate" | "unsupportedRetryPolicy";
   issues?: ReadonlyArray<{ path: string; keyword: string; message: string }>;
   environmentVariable?: string;
   caseStepIndex?: number;
@@ -50,7 +52,7 @@ export class CasePreparationError extends Error {
   constructor(
     caseId: string,
     path: string,
-    reason: "invalidCaseSteps" | "invalidLocale" | "invalidPreparedCase" | "missingVariable" | "nestedSharedSteps" | "unknownDataSet" | "unknownSharedSteps" | "unresolvedProtectedValue" | "unsupportedDateVariable" | "unsupportedRetryPolicy",
+    reason: "invalidCaseSteps" | "invalidLocale" | "invalidPreparedCase" | "missingVariable" | "nestedSharedSteps" | "unknownDataSet" | "unknownSharedSteps" | "unresolvedProtectedValue" | "invalidDateVariable" | "missingRunDate" | "unsupportedRetryPolicy",
     message: string,
     issues?: ReadonlyArray<{ path: string; keyword: string; message: string }>,
     identity?: StepExecutionIdentity,
@@ -104,6 +106,17 @@ function getCaseId(value: Readonly<Record<string, unknown>>): string {
 }
 
 /*
+Captures the machine's local calendar date for a run.
+---
+Inputs: A date, defaulting to the current time.
+---
+Output: Local date in YYYY-MM-DD form.
+*/
+export function getLocalRunDate(date: Date = new Date()): string {
+  return `${String(date.getFullYear()).padStart(4, "0")}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+/*
 Prepares one case before browser work starts.
 ---
 Inputs: Case options and locale.
@@ -131,6 +144,7 @@ export function prepareCaseForExecution(
   const prepared = prepareCaseSharedSteps({
     case: options.case,
     locale,
+    today: options.today ?? getLocalRunDate(),
     sharedSteps: options.sharedSteps ?? {},
     ...(options.environment === undefined ? {} : { environment: options.environment }),
     ...(options.planVariables === undefined ? {} : { planVariables: options.planVariables }),
@@ -185,10 +199,12 @@ Inputs: Run preparation options.
 Output: Prepared run data.
 */
 export function prepareRunForExecution(options: RunPreparationOptions): PreparedRunExecution {
+  const today = options.today ?? getLocalRunDate();
   return {
     cases: options.cases.map((selection) => {
       const prepared = prepareCaseForExecution({
         case: selection.case,
+        today,
         ...(selection.selectedDataSet === undefined ? {} : { selectedDataSet: selection.selectedDataSet }),
         ...(options.planVariables === undefined ? {} : { planVariables: options.planVariables }),
         ...(options.dataSets === undefined ? {} : { dataSets: options.dataSets }),

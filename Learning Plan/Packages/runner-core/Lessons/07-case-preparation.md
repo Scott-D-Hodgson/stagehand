@@ -13,6 +13,12 @@ This is a case-session boundary. Chromium and the session already exist when `ex
 
 `prepareRunForExecution` is the browser-free part of that boundary. It takes a caller-selected list of cases plus the same locale, data-set, shared-step, and environment inputs, then returns all prepared cases without opening or receiving a browser session. `executePlanRun` calls it before launching Chromium.
 
+For a Today-based Date variable, the runner captures the machine's local
+calendar date once for the plan preparation, unless the caller supplies
+`today`. Each Case and retry uses its already prepared value. This date comes
+from the machine running the CLI, not the configured browser time zone or the
+monotonic clock used to measure elapsed time.
+
 ```mermaid
 flowchart LR
     subgraph R[runner-core]
@@ -46,10 +52,14 @@ another session from starting. The attempt history is retained in the run outcom
 
 Place a valid navigation step before a later missing variable. Then replace the missing-variable case with an unknown selected data-set name. Explain why navigation still does not occur in either case.
 
+Prepare two Cases with a Today-based Date variable and an explicit `today`.
+Explain why both prepared values stay the same if a retry occurs after midnight.
+
 ## You are ready when
 
 - You can distinguish preparation from step-by-step resolution.
 - You can state the current browser-startup boundary honestly.
 - You can distinguish plan retries, session replacement, and the direct Case API.
+- You can explain where the Date variable's run date comes from and how retries reuse it.
 
 [← Previous: step dispatch](06-step-dispatch.md) · [Course outline](../README.md) · [Next: accessibility scans →](08-accessibility-scans.md)

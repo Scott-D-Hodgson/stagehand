@@ -55,6 +55,7 @@ export type SelectCaseDataSetResult =
 export interface ResolveVariableOptions {
   name: string;
   locale: string;
+  today?: string;
   planVariables?: Readonly<Record<string, VariableDefinition>>;
   caseVariables?: Readonly<Record<string, VariableDefinition>>;
   stepVariables?: Readonly<Record<string, VariableDefinition>>;
@@ -62,13 +63,14 @@ export interface ResolveVariableOptions {
 }
 
 export type VariableResolutionResult =
-  | { resolved: true; value: VariableValue; source: "plan" | "case" | "dataSet" | "step" }
-  | { resolved: false; reason: "invalidLocale" | "missingVariable" | "unsupportedDateVariable"; message: string };
+  | { resolved: true; value: VariableValue; source: "plan" | "case" | "dataSet" | "step"; kind?: "date" }
+  | { resolved: false; reason: "invalidLocale" | "missingVariable" | "invalidDateVariable" | "missingRunDate"; message: string };
 
 export interface PrepareCaseStepOptions {
   step: Readonly<Record<string, unknown>>;
   stepIndex: number;
   locale: string;
+  today?: string;
   environment?: Readonly<Record<string, string | undefined>>;
   planVariables?: Readonly<Record<string, VariableDefinition>>;
   caseVariables?: Readonly<Record<string, VariableDefinition>>;
@@ -77,11 +79,12 @@ export interface PrepareCaseStepOptions {
 
 export type PrepareCaseStepResult =
   | { prepared: true; step: Record<string, unknown>; protectedValues?: string[] }
-  | { prepared: false; path: string; reason: "invalidLocale" | "invalidPreparedCase" | "missingVariable" | "unresolvedProtectedValue" | "unsupportedDateVariable"; message: string; environmentVariable?: string };
+  | { prepared: false; path: string; reason: "invalidLocale" | "invalidPreparedCase" | "missingVariable" | "unresolvedProtectedValue" | "invalidDateVariable" | "missingRunDate"; message: string; environmentVariable?: string };
 
 export interface PrepareCaseOptions {
   case: Readonly<Record<string, unknown>>;
   locale: string;
+  today?: string;
   environment?: Readonly<Record<string, string | undefined>>;
   planVariables?: Readonly<Record<string, VariableDefinition>>;
   dataSetVariables?: Readonly<Record<string, VariableDefinition>>;
@@ -114,6 +117,7 @@ export type ExpandCaseSharedStepsResult =
 
 export interface PrepareCaseSharedStepsOptions extends ExpandCaseSharedStepsOptions {
   locale: string;
+  today?: string;
   environment?: Readonly<Record<string, string | undefined>>;
   planVariables?: Readonly<Record<string, VariableDefinition>>;
   dataSetVariables?: Readonly<Record<string, VariableDefinition>>;
@@ -124,7 +128,7 @@ export type PrepareCaseSharedStepsResult =
   | {
       prepared: false;
       path: string;
-      reason: "invalidCaseSteps" | "invalidLocale" | "invalidPreparedCase" | "missingVariable" | "nestedSharedSteps" | "unknownSharedSteps" | "unresolvedProtectedValue" | "unsupportedDateVariable";
+      reason: "invalidCaseSteps" | "invalidLocale" | "invalidPreparedCase" | "missingVariable" | "nestedSharedSteps" | "unknownSharedSteps" | "unresolvedProtectedValue" | "invalidDateVariable" | "missingRunDate";
       message: string;
       issues?: ValidationIssue[];
       caseStepIndex?: number;
@@ -138,7 +142,7 @@ export type PrepareCaseResult =
   | {
       prepared: false;
       path: string;
-      reason: "invalidLocale" | "invalidPreparedCase" | "missingVariable" | "unresolvedProtectedValue" | "unsupportedDateVariable";
+      reason: "invalidLocale" | "invalidPreparedCase" | "missingVariable" | "unresolvedProtectedValue" | "invalidDateVariable" | "missingRunDate";
       message: string;
       issues?: ValidationIssue[];
       environmentVariable?: string;

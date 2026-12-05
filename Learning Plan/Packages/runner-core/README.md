@@ -7,6 +7,7 @@ This course teaches how Stagehand controls a browser session, executes validated
 - How one browser run manages isolated case sessions and cleanup.
 - How locators, waits, actions, assertions, and step dispatch work together.
 - How variables, selected data sets, and shared steps are prepared before case-step dispatch.
+- How one local calendar date is shared by Date variables in a plan run.
 - How accessibility settings, scans, mapping, and collection remain separate responsibilities.
 - How the coordinator records started steps and adapts them into result documents.
 
@@ -25,6 +26,10 @@ Plan execution uses the private retry-state helper to retry and record attempt
 boundaries. When a page closes or Chromium disconnects, a remaining retry starts
 the Case in a replacement session. The direct Case-session API still rejects
 retry policies and checkpoints.
+
+Plan preparation captures or accepts a local calendar date once and passes it
+to Date variable preparation. Prepared steps are reused for retries; browser
+time-zone settings and elapsed-time measurement do not choose that run date.
 
 ```mermaid
 flowchart LR

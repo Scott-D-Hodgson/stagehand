@@ -93,6 +93,31 @@ test('runs passing and failing plans against a local page in Chromium', async (t
   assert.doesNotMatch(JSON.stringify(failedResult), /Example/);
 });
 
+test('resolves a localized Date variable in a Chromium run', async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), 'stagehand-date-'));
+  const server = createServer((_request, response) => {
+    response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+    response.end('<!doctype html><title>Date test</title><input id="date">');
+  });
+  t.after(async () => {
+    await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+    await rm(directory, { recursive: true, force: true });
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const plan = { version: 1, id: 'date-plan', defaults: { locale: 'fr-CA' }, variables: { date: { type: 'date', base: '2026-12-05', offsetDays: 29, format: 'MM/dd/yyyy', locales: { 'fr-CA': 'yyyy-MM-dd' } } }, cases: [{ path: 'case.json' }] };
+  const caseFile = { version: 1, id: 'date-case', steps: [
+    { action: 'navigate', protocol: 'http://', url: `127.0.0.1:${server.address().port}/` },
+    { action: 'fill', locator: { css: '#date' }, value: { var: 'date' } },
+    { action: 'assertValue', locator: { css: '#date' }, expected: { default: '2027-01-03' } },
+  ] };
+  await writeFile(join(directory, 'plan.json'), JSON.stringify(plan));
+  await writeFile(join(directory, 'case.json'), JSON.stringify(caseFile));
+  const result = await invoke(join(directory, 'plan.json'), join(directory, 'result.json'));
+  assert.equal(result.code, 0, result.stderr);
+  assert.match(result.stdout, /Run: passed/);
+  assert.equal(validateResult(JSON.parse(await readFile(join(directory, 'result.json'), 'utf8'))).valid, true);
+});
+
 test('retries a failed assertion after a shared checkpoint in Chromium', async (t) => {
   const directory = await mkdtemp(join(tmpdir(), 'stagehand-retry-'));
   const requests = [];

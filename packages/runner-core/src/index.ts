@@ -59,7 +59,7 @@ export { LocatorResolutionError } from "./locators.js";
 export { WaitExecutionError } from "./waits.js";
 export { StepExecutionError } from "./steps/execute.js";
 export { CasePreparationError } from "./steps/case.js";
-export { prepareRunForExecution } from "./steps/case.js";
+export { getLocalRunDate, prepareRunForExecution } from "./steps/case.js";
 export { startBrowserRun } from "./browser/run.js";
 export { determineCaseOutcome } from "./outcomes/case.js";
 export type { CaseOutcome, CaseOutcomeCategory, CaseOutcomeFacts } from "./outcomes/case.js";
