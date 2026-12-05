@@ -1,6 +1,6 @@
 import { loadPlanFile } from '@stagehand/plan-engine';
 import type { SharedSteps, VariableDefinition } from '@stagehand/plan-schema';
-import { createResultDocument, executePlanRun, prepareRunForExecution, type BrowserRunSettings, type CaseSettings, type PlanRunOptions, type PlanRunOutcome } from '@stagehand/runner-core';
+import { createResultDocument, executePlanRun, getLocalRunDate, prepareRunForExecution, type BrowserRunSettings, type CaseSettings, type PlanRunOptions, type PlanRunOutcome } from '@stagehand/runner-core';
 import { loadPortablePlan } from './portable-plan.js';
 import { writeResultFile } from './result-file.js';
 
@@ -80,6 +80,7 @@ export async function runCli(args: readonly string[], dependencies: CliDependenc
   const runOptions: PlanRunOptions = {
     cases,
     locale,
+    today: getLocalRunDate(),
     runSettings,
     environment: { ...dependencies.environment },
     ...(plan.variables === undefined ? {} : { planVariables: plan.variables }),

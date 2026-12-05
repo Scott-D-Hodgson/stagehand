@@ -6,6 +6,13 @@ the plan's locale, browser, timeout, accessibility, variables, and shared-step
 settings, plus case settings and default data sets. Environment-variable
 references are resolved from the process environment during preparation.
 
+Date variables can use a static date or Today, a signed day offset, and a
+format with optional exact-locale format overrides. Today is the machine's
+local calendar date captured once per run, including retries. The web editor
+does not yet author these variables and rejects ZIP imports containing them;
+see the [plan schema reference](../../packages/plan-schema/README.md) for the
+JSON shape and supported format tokens.
+
 Case retry counts and checkpoints support retries in the existing open browser
 session. The Case result includes individual attempts when retries are
 configured. If the page is closed or Chromium is disconnected after a failed

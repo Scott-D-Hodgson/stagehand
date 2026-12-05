@@ -32,6 +32,14 @@ The `assertValue` slice builds and passes all 81 runner-core tests locally on Wi
 
 `prepareRunForExecution({ cases, locale, planVariables?, dataSets?, sharedSteps?, environment? })` applies those same preparation rules to a caller-supplied list of cases and returns their detached prepared steps. It does not launch or receive a browser session, execute a step, or read `process.env`. `executePlanRun` calls it before browser startup.
 
+Preparation captures the machine's local calendar date once for a plan run and
+uses it for Today-based Date variables across the prepared Cases and retries.
+Callers can provide `today` in `YYYY-MM-DD` form to use an explicit run date;
+`getLocalRunDate` returns the local calendar date, optionally for a supplied
+JavaScript `Date`. This calendar date is separate from the monotonic clock used
+to measure elapsed execution time. The CLI supplies the captured date again
+when preparing protected values for result-file redaction.
+
 `determineCaseOutcome(facts)` is a browser-free M6 policy helper. It returns `passed`, `failed`, `cancelled`, or `error` with the deciding category from already-known case facts. Operational errors take priority over cancellation; cancellation takes priority over functional failures; configured accessibility findings fail a case while unconfigured findings do not. It does not execute steps, aggregate runs, or create result JSON.
 
 `summarizeRunOutcome(facts)` is the matching browser-free M6 run helper. It counts completed case outcomes and returns the overall status. It applies `error`, then `cancelled`, then `failed`, then `passed`; operational failure or cancellation before a case starts are represented separately from the completed-case counts. It does not manage browser work, time, cancellation requests, or result JSON.

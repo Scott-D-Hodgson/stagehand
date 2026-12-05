@@ -45,7 +45,8 @@ function createHarness(outcome = {}) {
 test('maps plan and case settings to the runner and reports a passing run', async () => {
   const harness = createHarness();
   assert.equal(await runCli(['run', 'plan.json'], harness.dependencies), 0);
-  assert.deepEqual(harness.calls[0], { cases: [{ case: caseFile, settings: caseFile.settings }], locale: 'fr-CA', runSettings: { timeout: 1200, browser: { headless: true }, accessibility: { enabled: false } }, environment: { SAMPLE: 'synthetic' }, planVariables: plan.variables, sharedSteps: plan.sharedSteps });
+  assert.match(harness.calls[0].today, /^\d{4}-\d{2}-\d{2}$/);
+  assert.deepEqual(harness.calls[0], { cases: [{ case: caseFile, settings: caseFile.settings }], locale: 'fr-CA', today: harness.calls[0].today, runSettings: { timeout: 1200, browser: { headless: true }, accessibility: { enabled: false } }, environment: { SAMPLE: 'synthetic' }, planVariables: plan.variables, sharedSteps: plan.sharedSteps });
   assert.match(harness.stderr[0], /authorized/);
   assert.match(harness.stdout[0], /Run: passed/);
 });

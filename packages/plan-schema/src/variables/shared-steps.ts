@@ -166,6 +166,7 @@ export function prepareCaseSharedSteps(options: PrepareCaseSharedStepsOptions): 
       step: expandedStep.step,
       stepIndex: expandedStep.sharedStepIndex ?? expandedStep.caseStepIndex,
       locale: options.locale,
+      ...(options.today === undefined ? {} : { today: options.today }),
       ...(options.environment === undefined ? {} : { environment: options.environment }),
       ...(options.planVariables === undefined ? {} : { planVariables: options.planVariables }),
       ...(caseVariables === undefined ? {} : { caseVariables }),

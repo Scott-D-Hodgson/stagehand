@@ -10,6 +10,13 @@ For example, if extraction produces a plan at `my-plan/plan.json` and a case it 
 
 Review the plan's target and browser settings before running it. Use only a site you are authorised to test and consider what its actions might change. A plan can use environment-variable references; prepare those separately as described in [lesson 5](05-environment-and-cancellation.md).
 
+A Date variable can use a fixed date or Today, a signed offset in calendar
+days, and a default format with locale-specific alternatives. The CLI captures
+Today from the running machine's local calendar once per run, so Cases and
+retries use the same date. See the [Date variable reference](../../../../packages/plan-schema/README.md)
+for the JSON form and format tokens. The web editor cannot yet author these
+variables or import ZIP bundles containing them.
+
 The CLI can use a Case retry count and checkpoint markers. If a failed attempt
 leaves the page closed or Chromium disconnected, a remaining retry creates a new session and starts
 the Case from the beginning. Cleanup or replacement setup failure stops the

@@ -17,6 +17,7 @@
 15. What does a step result record, and what happens to steps after a hard failure?
 16. How do plan execution and direct Case execution differ for retry policies?
 17. What does the private retry-state helper decide, and does it execute a retry?
+18. How does plan preparation choose Today for Date variables, and what happens across retries?
 
 ## Answer key
 
@@ -37,3 +38,4 @@
 15. It records each started step's zero-based expanded index, outcome, and duration, including waits and automatic accessibility assessment. Earlier soft failures and the stopping hard failure remain; unstarted steps are absent. Source-level shared-step identity is not yet serialized.
 16. Plan execution retries in an open session or replaces a closed or disconnected session; the direct Case-session API still rejects retry policies and checkpoints.
 17. It spends a Case-wide retry and selects the next starting position. The plan execution loop uses it; the helper itself does not manage a browser session.
+18. It captures the runner machine's local date once, unless the caller supplies `today`. Cases are prepared using that date and retries reuse the prepared steps.

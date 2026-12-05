@@ -36,4 +36,4 @@ Use the package source and tests when needed. Answer in your own words.
 13. A good answer predicts the exact field path and the schema or semantic rule, then confirms it through the public package import.
 14. `validateCase` checks the case; `prepareCase` prepares its selected values and steps.
 15. The count allows two additional attempts; checkpoints mark potential retry starting points and may occur in shared groups. Plan execution can replace a closed or disconnected session and restart the Case.
-16. The caller supplies a base, the run's Today date, a format and locale, with optional offset and locale formats. The schema accepts Date definitions, but the helper is standalone and execution does not yet support Date references.
+16. The caller supplies a base, the run's Today date, a format and locale, with optional offset and locale formats. The schema accepts Date definitions and CLI plan execution prepares their references using one local run date.

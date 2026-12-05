@@ -5,6 +5,7 @@ import type {
   VariableValue,
   VariableResolutionResult,
 } from "./types.js";
+import { resolveDateValue } from "./date.js";
 
 /*
 Chooses a localized value or its default.
@@ -54,7 +55,20 @@ export function resolveVariable(options: ResolveVariableOptions): VariableResolu
       const definition = variables[options.name];
       if (definition !== undefined) {
         if (!("default" in definition)) {
-          return { resolved: false, reason: "unsupportedDateVariable", message: "Date variables are not yet supported during preparation." };
+          if (definition.base === "today" && options.today === undefined) {
+            return { resolved: false, reason: "missingRunDate", message: "The run's local date is required to resolve Today." };
+          }
+          const result = resolveDateValue({
+            base: definition.base,
+            today: options.today ?? definition.base,
+            format: definition.format,
+            locale,
+            ...(definition.offsetDays === undefined ? {} : { offsetDays: definition.offsetDays }),
+            ...(definition.locales === undefined ? {} : { locales: definition.locales }),
+          });
+          return result.resolved
+            ? { resolved: true, value: result.value, source, kind: "date" }
+            : { resolved: false, reason: "invalidDateVariable", message: result.message };
         }
         return { resolved: true, value: selectLocaleValue(definition, locale), source };
       }

@@ -41,10 +41,28 @@ test("rejects invalid Date definitions and canonical duplicate locales", () => {
   }
 });
 
-test("refuses to prepare a Date variable until execution supports it", () => {
+test("prepares a localized Date variable using the supplied run date", () => {
+  const result = prepareCaseStep({ step: { action: "fill", locator: { css: "#date" }, value: { var: "booking" } }, stepIndex: 0, locale: "fr-CA", today: "2026-12-05", planVariables: { booking: { type: "date", base: "today", offsetDays: 29, format: "MM/dd/yyyy", locales: { "fr-CA": "yyyy-MM-dd" } } } });
+  assert.equal(result.prepared, true);
+  assert.equal(result.step.value, "2027-01-03");
+});
+
+test("requires a supplied run date for Today variables", () => {
   const result = prepareCaseStep({ step: { action: "fill", locator: { css: "#date" }, value: { var: "booking" } }, stepIndex: 0, locale: "en-CA", planVariables: { booking: { type: "date", base: "today", format: "MM/dd/yyyy" } } });
   assert.equal(result.prepared, false);
-  assert.equal(result.reason, "unsupportedDateVariable");
+  assert.equal(result.reason, "missingRunDate");
+});
+
+test("prepares a static date with a negative offset without a run date", () => {
+  const result = prepareCaseStep({ step: { action: "fill", locator: { css: "#date" }, value: { var: "booking" } }, stepIndex: 0, locale: "en-CA", planVariables: { booking: { type: "date", base: "2024-03-01", offsetDays: -1, format: "MM/dd/yyyy" } } });
+  assert.equal(result.prepared, true);
+  assert.equal(result.step.value, "02/29/2024");
+});
+
+test("reports an out-of-range calculated date before execution", () => {
+  const result = prepareCaseStep({ step: { action: "fill", locator: { css: "#date" }, value: { var: "booking" } }, stepIndex: 0, locale: "en-CA", planVariables: { booking: { type: "date", base: "9999-12-31", offsetDays: 1, format: "MM/dd/yyyy" } } });
+  assert.equal(result.prepared, false);
+  assert.equal(result.reason, "invalidDateVariable");
 });
 
 test("rejects Date variables as navigation addresses", () => {

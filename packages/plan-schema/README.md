@@ -98,9 +98,10 @@ format, an optional signed calendar-day offset, and optional locale formats:
 
 The schemas accept Date definitions at plan, case, data-set, and step scope.
 Validation checks the date, safe integer offset, format syntax, and locale keys.
-Preparation explicitly rejects a referenced Date variable until runner support
-is implemented. The editor rejects ZIP imports containing Date variables until
-it can preserve and edit them safely.
+Preparation resolves referenced Date variables using the supplied run date and
+effective locale. A Today-based variable needs a caller-supplied `today` value;
+invalid or out-of-range results fail preparation. The editor rejects ZIP imports
+containing Date variables until it can preserve and edit them safely.
 
 `resolveDateValue` is a standalone calendar-date helper. The caller supplies
 `today` as `YYYY-MM-DD`, a static date or
@@ -109,8 +110,9 @@ offset and locale-to-format map adjust the result. Locale tags are canonicalised
 before exact matching. It supports `yyyy`, `MM`, and `dd` tokens and spaces,
 slashes, periods, commas, and hyphens as separators; all three tokens must occur.
 It returns a formatted string or a failure. The caller is responsible for
-capturing the local run date. Variable preparation, runner and
-CLI integration, and editor authoring remain future work.
+capturing the local run date. Runner plan preparation captures the machine's
+local date once and shares it across Cases. CLI runs also reuse that date when
+preparing result-file redaction values. Editor authoring remains future work.
 
 Plan defaults are inherited by cases. A case may override its viewport, time zone, and accessibility settings, and explicit CLI settings will take precedence when execution is implemented. Headless mode is run-wide because it is selected when Chromium launches; locale is also run-scoped. Browser time zone is a separate setting. A plan, case, or case step may contain named, non-empty, case-sensitive variable definitions. Scalar definitions have a required text, number, or boolean `default` value and optional locale values of the same type; Date definitions use the separate typed form shown above. A case `dataSets` object may contain a required `default` base set and optional named sets. Selecting a named set layers its supplied definitions over that base, so it needs only the values that differ. Bundle validation rejects duplicate named keys across cases. `selectCaseDataSet` returns the base set or layers an explicit per-case selection from the supplied bundle collection; it rejects an unknown name before browser work begins. The selected definitions take precedence over same-named case definitions but remain below step definitions. A plan may declare `sharedSteps`, keyed by stable IDs; a case calls one with `{ "action": "sharedSteps", "id": "signIn" }`. Validation rejects unknown calls, nested calls, and private variable definitions within shared steps. `expandCaseSharedSteps` replaces calls with detached steps and retains the calling case-step index, shared-step ID, and inner-step index. `prepareCaseSharedSteps` resolves those steps using the calling case/data-set context, validates the expanded case, and returns the same identity metadata. Neither helper executes a browser step. A case step may use a whole-field `{ "var": "name" }` reference for `navigate.url`, `type.text`, `fill.value`, `selectOption.value` or `label`, and assertion expected/associated-label values. `prepareCaseStep` creates a detached step with those supported references replaced and scalars converted to text for their text destinations; Navigate rejects Boolean, numeric, and Date definitions. `prepareCase` prepares every step without shared-step expansion. Preparation can resolve protected values from the caller-supplied environment map; these helpers do not read the process environment or start a browser.
 
