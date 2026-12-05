@@ -2,6 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { addCaseReference, cloneCaseStep, copyEditorBundleDraft, copyPlanDraft, createBundledEditorDraft, createBundledPlanDraft, createEmptyEditorDraft, moveCaseReference, moveCaseStep, removeCaseReference, removePlanVariable, savePlanVariable, updateCaseAccessibilitySettings, updateCaseAssertionSoft, updateCaseBrowserSettings, updateCaseDefaults, updateCaseInteractionScrollIntoView, updateCaseReference, updateCaseStepTimeout, updateCaseStepWaitList, updateCaseTimeout, updatePlanAccessibilitySettings, updatePlanBrowserSettings, updatePlanLocale, updatePlanTimeout } from './planDraftService';
 
 describe('plan draft', () => {
+  it('copies and saves Date variable definitions without sharing locale maps', () => {
+    const date = { type: 'date' as const, base: 'today', offsetDays: 29, format: 'MM/dd/yyyy', locales: { 'fr-CA': 'yyyy-MM-dd' } };
+    const plan = savePlanVariable(createBundledPlanDraft(), 'booking', date);
+    const copy = copyPlanDraft(plan);
+    date.locales['fr-CA'] = 'dd/MM/yyyy';
+    expect(plan.variables?.booking).toEqual({ type: 'date', base: 'today', offsetDays: 29, format: 'MM/dd/yyyy', locales: { 'fr-CA': 'yyyy-MM-dd' } });
+    expect(copy.variables?.booking).toEqual(plan.variables?.booking);
+    expect(copy.variables?.booking?.locales).not.toBe(plan.variables?.booking?.locales);
+  });
   it('applies a Case identifier and retry count without changing its other settings or source', () => {
     const original = { version: 1 as const, id: 'before', settings: { timeout: 5_000 }, steps: [{ action: 'retryCheckpoint' }] };
     const result = updateCaseDefaults(original, 'after', 2);

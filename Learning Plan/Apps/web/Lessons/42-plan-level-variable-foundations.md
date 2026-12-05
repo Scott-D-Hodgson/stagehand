@@ -40,8 +40,14 @@ not stored by the editor. An address still needs a valid host.
 
 The draft service copies variable definitions when it creates a recovery or
 other plain-data snapshot. This prevents a later form edit from mutating the
-previous snapshot by reference. The same rule applies to the plan's future
+previous snapshot by reference. The same rule applies to the plan's
 shared-step data.
+
+The draft model also represents a Date definition separately from a scalar
+default. Its copy and save paths preserve the base, offset, format, and an
+independent locale-format map. A focused test covers those paths; it does not
+prove a complete recovery or ZIP round trip. The editor cannot yet create,
+display, or edit Date variables and still blocks ZIP imports containing them.
 
 ## Current boundary
 
@@ -51,7 +57,7 @@ falling back to the default otherwise. The default form applies changes only
 after Apply, and leaving with unapplied edits requests confirmation. The
 Environment form continues to accept only an environment-variable name.
 
-This slice does not yet author data sets, shared Steps, Case- or Step-level
+The editor does not yet author data sets, Case- or Step-level
 definitions, or references in other Step fields. Imported Cases and shared Steps may
 already contain references. An unambiguous Plan-variable rename updates
 matching references, and removal is blocked with their document paths while
@@ -95,6 +101,7 @@ definitions.
 - You can explain why preserving the scalar type matters.
 - You can explain how Navigate combines a protocol and address, and why its
   variable choices differ from Type and Fill.
+- You can distinguish Date draft copying from completed Date authoring and ZIP support.
 - You can identify the remaining M12.1 work without treating it as shipped.
 
 [Previous: Web editor source organization](41-web-editor-source-organization.md) · [Course outline](../README.md) · [Next: Feature visibility](43-feature-visibility.md)
