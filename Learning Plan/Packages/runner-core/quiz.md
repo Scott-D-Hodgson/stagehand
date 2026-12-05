@@ -18,6 +18,7 @@
 16. How do plan execution and direct Case execution differ for retry policies?
 17. What does the private retry-state helper decide, and does it execute a retry?
 18. How does plan preparation choose Today for Date variables, and what happens across retries?
+19. What happens when a configured attempt notification cannot be delivered?
 
 ## Answer key
 
@@ -39,3 +40,4 @@
 16. Plan execution retries in an open session or replaces a closed or disconnected session; the direct Case-session API still rejects retry policies and checkpoints.
 17. It spends a Case-wide retry and selects the next starting position. The plan execution loop uses it; the helper itself does not manage a browser session.
 18. It captures the runner machine's local date once, unless the caller supplies `today`. Cases are prepared using that date and retries reuse the prepared steps.
+19. Plan execution records a safe notification warning. The Case outcome and retry decisions remain based on the test, not notification delivery.

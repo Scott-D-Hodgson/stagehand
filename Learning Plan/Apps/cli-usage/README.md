@@ -7,6 +7,7 @@ This course is for someone who wants to run a Stagehand test plan. You do not ne
 - Prepare the current repository-based CLI and install Playwright Chromium.
 - Prepare a plan and the files it references.
 - Configure Case retries and understand when a lost session is replaced.
+- Configure a Case's IFTTT event without storing its webhook key in the plan.
 - Understand how Date variables use the run's local calendar date.
 - Run the plan and interpret its output and exit status.
 - Request a JSON result file without overwriting an earlier result.

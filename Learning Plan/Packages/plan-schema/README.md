@@ -28,6 +28,10 @@ supplied calendar date and format independently. Preparation resolves Date
 references with a supplied run date; the editor can author them and import
 valid ZIP bundles containing them.
 
+Case notification configuration names an IFTTT event and the environment
+variable holding its key. The schema checks that configuration; sending and
+failure reporting belong to runner-core.
+
 ```mermaid
 flowchart LR
     subgraph E[plan-engine]

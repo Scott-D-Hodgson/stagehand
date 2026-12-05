@@ -32,6 +32,19 @@ The `assertValue` slice builds and passes all 81 runner-core tests locally on Wi
 
 `prepareRunForExecution({ cases, locale, planVariables?, dataSets?, sharedSteps?, environment? })` applies those same preparation rules to a caller-supplied list of cases and returns their detached prepared steps. It does not launch or receive a browser session, execute a step, or read `process.env`. `executePlanRun` calls it before browser startup.
 
+Plan execution can send an IFTTT notification after each completed Case
+attempt, using the event and environment-variable name from the Case and a
+key from the caller-supplied environment map. A delivery failure is a safe
+`notification.delivery` warning and does not alter the Case outcome. The
+request is bounded by five seconds, does not follow redirects, and its duration
+is excluded from active Case time. The direct Case-session API rejects
+notification settings instead of silently ignoring them. The optional
+`notificationTransport` lets tests supply a transport; plan files cannot
+configure a different endpoint.
+Initial Case-session setup failures send an `error` notification for attempt 1;
+run-wide browser startup failures occur before a Case starts and are not sent
+as Case notifications.
+
 Preparation captures the machine's local calendar date once for a plan run and
 uses it for Today-based Date variables across the prepared Cases and retries.
 Callers can provide `today` in `YYYY-MM-DD` form to use an explicit run date;

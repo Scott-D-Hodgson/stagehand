@@ -5,6 +5,15 @@ import { CasePreparationError, StepExecutionError, startBrowserRun } from "@stag
 
 afterEach(() => mock.restoreAll());
 
+test("direct Case execution rejects notification settings instead of silently ignoring them", async () => {
+  const { run, session } = await createSession({});
+  try {
+    await assert.rejects(() => session.executeCase({ case: { version: 1, id: "example", settings: { notifications: { ifttt: { event: "stagehand", keyEnv: "IFTTT_KEY" } } }, steps: [] } }), (error) => error instanceof CasePreparationError && error.reason === "unsupportedNotificationPolicy");
+  } finally {
+    await run.close();
+  }
+});
+
 async function createSession(page, settings = {}) {
   const browser = {
     async newContext() {

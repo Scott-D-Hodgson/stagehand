@@ -18,6 +18,7 @@ Use the package source and tests when needed. Answer in your own words.
 14. Which public plan-schema functions validate a case and prepare it for execution?
 15. What do `retryCount: 2` and a retry checkpoint mean, and can the runner execute them today?
 16. What must a caller supply to `resolveDateValue`, and can a plan use a Date variable today?
+17. What does a Case store for IFTTT notifications, and which package sends them?
 
 ## Answer key
 
@@ -37,3 +38,4 @@ Use the package source and tests when needed. Answer in your own words.
 14. `validateCase` checks the case; `prepareCase` prepares its selected values and steps.
 15. The count allows two additional attempts; checkpoints mark potential retry starting points and may occur in shared groups. Plan execution can replace a closed or disconnected session and restart the Case.
 16. The caller supplies a base, the run's Today date, a format and locale, with optional offset and locale formats. The schema accepts Date definitions and CLI plan execution prepares their references using one local run date.
+17. It stores an event name and the name of the environment variable holding the key. The schema validates the shape; runner-core sends notifications during plan execution.

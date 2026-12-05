@@ -8,6 +8,7 @@ This course teaches how Stagehand controls a browser session, executes validated
 - How locators, waits, actions, assertions, and step dispatch work together.
 - How variables, selected data sets, and shared steps are prepared before case-step dispatch.
 - How one local calendar date is shared by Date variables in a plan run.
+- How per-attempt notifications report failures without changing Case outcomes.
 - How accessibility settings, scans, mapping, and collection remain separate responsibilities.
 - How the coordinator records started steps and adapts them into result documents.
 

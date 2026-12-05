@@ -15,6 +15,7 @@ Try answering these before reading the answers.
 9. Which steps appear in a result after a hard failure?
 10. Can the CLI execute a schema-valid Case with a positive retry count today?
 11. Which date does a Today-based variable use, and can the editor author it yet?
+12. Where does an IFTTT key belong, and what happens if a notification fails?
 
 ## Suggested answers
 
@@ -29,3 +30,4 @@ Try answering these before reading the answers.
 9. Started steps, including the step that failed, appear with their zero-based expanded positions, outcomes, and durations. Steps that never started do not appear.
 10. Yes. If the page closes or Chromium disconnects, a remaining retry starts the Case from the beginning in a replacement session.
 11. It uses the CLI machine's local calendar date captured once per run, including retries. The editor can author Date variables and import valid ZIP bundles containing them.
+12. The Case names an environment variable, and the key is supplied in the CLI process environment. A delivery warning is reported separately without changing the Case outcome.

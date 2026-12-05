@@ -44,9 +44,17 @@ private `retry-state.ts` helper to spend a Case-wide budget and resume after
 the latest checkpoint in an open session. If the page closes or Chromium
 disconnects, a remaining retry starts from the Case beginning in a replacement
 session. The direct `executeCase` API still rejects retry policies and checkpoints.
+It also rejects Case notification settings; notifications are handled by plan
+execution, not silently ignored by the direct Case-session API.
 Replacement consumes the same Case-wide retry budget. If cleanup or setup fails,
 execution stops with an operational error; cancellation during cleanup prevents
 another session from starting. The attempt history is retained in the run outcome.
+
+When configured, plan execution sends an IFTTT notification after each completed
+attempt. The environment map supplies the protected key; the Case supplies only
+the event and environment-variable name. A failed delivery adds a safe warning
+without changing the Case outcome. Its bounded delivery time is excluded from
+active Case time.
 
 ## Try it
 
