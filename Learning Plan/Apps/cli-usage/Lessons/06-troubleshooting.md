@@ -2,7 +2,7 @@
 
 > “How can I tell whether my CLI setup works?” — Nora “Node Navigator” Finch, Test Author
 
-[Previous](05-environment-and-cancellation.md) · [Course outline](../README.md) · [Skill check](../quiz.md)
+[Previous](05-environment-and-cancellation.md) · [Course outline](../README.md) · [Next: Windows scheduling](07-windows-scheduling.md)
 
 Use the message and exit code to choose what to check:
 
@@ -36,4 +36,4 @@ Run the local browser check after setup. If it fails, use its output and the set
 
 You can locate the relevant setup step and describe what the local browser check proves.
 
-[Previous](05-environment-and-cancellation.md) · [Course outline](../README.md) · [Skill check](../quiz.md)
+[Previous](05-environment-and-cancellation.md) · [Course outline](../README.md) · [Next: Windows scheduling](07-windows-scheduling.md)

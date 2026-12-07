@@ -5,8 +5,11 @@ execution, including replacement when the page closes or Chromium disconnects.
 Date variables resolve during CLI plan execution and can be authored in the
 editor. Date recovery and ZIP round trips have focused automated coverage.
 Case-level IFTTT notifications are implemented with local-receiver tests, and
-the editor can configure them. Live delivery, manual editor verification, and
-scheduled execution remain outstanding.
+the editor can configure them. The owner verified live delivery from the dev
+container. The owner reported successful manually started Windows tasks under
+both Task Scheduler logon modes and confirmed that a timed trigger worked while
+signed out. Executable packaging and broader manual editor verification remain
+outstanding.
 
 ## Objective
 
@@ -142,8 +145,10 @@ after this prioritised milestone work.
    attempt's Case ID, number, and outcome using IFTTT's three-value trigger.
    Delivery failures produce a warning without changing the Case outcome. The
    request has a five-second timeout and does not follow redirects. Tests use a
-   local HTTP receiver and synthetic keys; live IFTTT delivery is not yet
-   verified. The editor's Case Notifications panel authors the event and the
+   local HTTP receiver and synthetic keys. The owner subsequently reported a
+   passing dev-container CLI run and a live phone notification, and reported a
+   passing run with accessibility scanning enabled against the project's site.
+   The editor's Case Notifications panel authors the event and the
    key's environment-variable name, with local validation and Apply. A feature
    preference can hide the panel without deleting its configuration. Keys must
    not appear in plans, source control, diagnostics, results, or persisted
@@ -161,7 +166,39 @@ after this prioritised milestone work.
 6. **Windows execution:** Document and verify noninteractive scheduling,
    working directory, environment, browser availability, output, and exit
    codes. Investigate Node.js single-executable application packaging, including
-   Playwright runtime dependencies and browser binaries.
+   Playwright runtime dependencies and browser binaries. The CLI README now
+   provides a direct Node-based Task Scheduler action and prerequisites. The
+   owner reported Windows Chromium installation, a passing CLI run, and manually
+   started tasks under their Windows account in both logged-on-only and
+   run-whether-logged-on-or-not modes. Both tasks returned `0x0` and delivered
+   a live IFTTT notification. The owner also confirmed that a timed trigger
+   worked while signed out. The owner subsequently reported that a manually
+   started task wrote a result file with a numbered filename while preserving
+   the existing result. A missing Windows workspace dependency initially caused
+   Node to exit before the CLI started; reinstalling the Windows dependencies
+   and rebuilding restored the run. Sharing one `node_modules` directory with a
+   Linux dev container can disrupt the Windows installation.
+   A Windows Node 26.12.1 single-executable probe generated an executable from
+   the built CLI entry point, but it failed before help because `./cli.js` was
+   not embedded. Packaging the module graph and Playwright runtime assets needs
+   further work. A follow-up Windows prototype bundled the Stagehand code but
+   loaded Playwright and axe externally from the checkout. It displayed help,
+   ran a synthetic local Chromium plan and an accessibility scan, and produced
+   a result validated by result-model. The owner reported that a previous
+   isolated prototype ran a real plan, wrote a result, and delivered an IFTTT
+   notification. A follow-up build script pins Rolldown, checks and copies the
+   external browser packages and notices to a fresh folder, and generated an
+   isolated Windows package. A local Chromium and accessibility run passed and
+   wrote a validated result. The owner subsequently reported that manually
+   started package tasks under both logon modes returned `0x0`, delivered IFTTT
+   notifications, and wrote result files. A timed signed-out package run and
+   another machine remain unverified; Chromium is installed separately. The
+   copied notices do not yet include the embedded Node runtime's full licence
+   and bundled dependency notices. Package resolution may also fall back to an
+   ancestor `node_modules` directory if sidecar files are missing. A fresh
+   dependency install followed by a full package build has not been verified;
+   reported builds used an existing Windows installation. Resolve these
+   boundaries before distributing the package.
 7. **End-to-end verification:** Exercise a synthetic local workflow with
    authentication, date values, retry checkpoints, notifications, and the
    selected Windows scheduling path. Record observed results and limitations.
