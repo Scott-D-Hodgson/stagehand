@@ -2,6 +2,10 @@
 
 This package publishes the initial versioned JSON Schema definitions and runtime schema validators for Stagehand plans and case files. The schemas use JSON Schema Draft 2020-12; each document's integer `version` is Stagehand's own contract version.
 
+Plans and Cases may include an optional non-empty `name` for human-readable
+display. Their `id` remains required and retains its existing identity role;
+documents without a name remain valid.
+
 Import the schemas from the package's single public entry point:
 
 ```js

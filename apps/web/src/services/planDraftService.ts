@@ -48,6 +48,7 @@ export type VariableDefinitionDraft = ScalarVariableDefinitionDraft | DateVariab
 export interface PlanDraft {
   version: 1;
   id: string;
+  name?: string;
   defaults: {
     accessibility?: AccessibilitySettingsDraft;
     browser?: PlanBrowserSettingsDraft;
@@ -63,6 +64,7 @@ export interface PlanDraft {
 
 export interface CaseDraft {
   id: string;
+  name?: string;
   variables?: Record<string, VariableDefinitionDraft>;
   dataSets?: Record<string, Record<string, VariableDefinitionDraft>>;
   settings?: Record<string, unknown> & {
@@ -208,6 +210,7 @@ export function copyPlanDraft(plan: PlanDraft): PlanDraft {
   return {
     version: plan.version,
     id: plan.id,
+    ...(plan.name === undefined ? {} : { name: plan.name }),
     defaults: {
       ...(plan.defaults.accessibility === undefined ? {} : { accessibility: copyAccessibilitySettings(plan.defaults.accessibility) }),
       ...(plan.defaults.browser === undefined ? {} : { browser: copyPlanBrowserSettings(plan.defaults.browser) }),
@@ -557,11 +560,13 @@ Inputs: A Case draft, identifier, and validated additional retry count.
 ---
 Output: An updated Case preserving its other settings and steps.
 */
-export function updateCaseDefaults(caseDraft: CaseDraft, id: string, retryCount: number): CaseDraft {
+export function updateCaseDefaults(caseDraft: CaseDraft, id: string, retryCount: number, name?: string): CaseDraft {
+  const { name: _previousName, ...withoutName } = caseDraft;
+  const updated = { ...withoutName, id, ...(name === undefined ? {} : { name }) };
   if (retryCount === 0 && caseDraft.settings?.retryCount === undefined) {
-    return { ...caseDraft, id };
+    return updated;
   }
-  return { ...caseDraft, id, settings: { ...caseDraft.settings, retryCount } };
+  return { ...updated, settings: { ...caseDraft.settings, retryCount } };
 }
 
 /*

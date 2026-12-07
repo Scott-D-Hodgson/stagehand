@@ -61,6 +61,8 @@ This course explains the foundation of the local-first Stagehand web editor. The
   navigation gates prevent partial editor changes from being autosaved.
 - How the Case Default form and checkpoint cards author retry behaviour while
   preserving the distinction between Case and shared-group authoring.
+- How optional Plan and Case names stay separate from IDs through Apply,
+  recovery, and portable bundles.
 - How Assert Value's optional associated-label check keeps its own localized
   expectation while remaining an always-soft assertion.
 - How representative editor configuration survives recovery and portable ZIP
@@ -145,5 +147,6 @@ the deepest valid route and otherwise falls back through Step, Case, and Plan.
 43. [Feature visibility and preserved settings](Lessons/43-feature-visibility.md)
 44. [Shared-step groups](Lessons/44-shared-step-groups.md)
 45. [Case retries and checkpoints](Lessons/45-case-retries-and-checkpoints.md)
+46. [Plan and Case names](Lessons/46-plan-and-case-names.md)
 
 Finish with the [course skill check](quiz.md).

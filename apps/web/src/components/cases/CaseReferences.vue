@@ -34,7 +34,7 @@ const emit = defineEmits<{
   'update:accessibility': [path: string, accessibility: AccessibilitySettingsDraft | undefined];
   'update:browser': [path: string, browser: CaseBrowserSettingsDraft | undefined];
   'update:case-id': [path: string, id: string];
-  'update:defaults': [path: string, id: string, retryCount: number];
+  'update:defaults': [path: string, id: string, retryCount: number, name: string | undefined];
   'update:steps': [path: string, steps: unknown[]];
   'update:timeout': [path: string, timeout: unknown | undefined];
 }>();
@@ -227,7 +227,7 @@ onBeforeUnmount(() => { modal?.dispose(); });
         @update:accessibility="updateAccessibilitySettings"
         @update:browser="updateBrowserSettings"
         @update:case-id="updateCaseId"
-        @update:defaults="(path, id, retryCount) => emit('update:defaults', path, id, retryCount)"
+        @update:defaults="(path, id, retryCount, name) => emit('update:defaults', path, id, retryCount, name)"
         @update:steps="updateSteps"
         @update:timeout="updateTimeout"
       />
@@ -243,7 +243,7 @@ onBeforeUnmount(() => { modal?.dispose(); });
               :steps="caseDrafts[caseReference.path]?.steps ?? []"
             />
             <h3 class="h4 position-relative z-1">
-              <RouterLink :to="{ name: 'case', params: { cardIndex: index } }" class="stretched-link text-decoration-none">{{ index + 1 }}. {{ caseDrafts[caseReference.path]?.id ?? caseReference.path }}</RouterLink>
+              <RouterLink :to="{ name: 'case', params: { cardIndex: index } }" class="stretched-link text-decoration-none">{{ index + 1 }}. {{ caseDrafts[caseReference.path]?.name ?? caseDrafts[caseReference.path]?.id ?? caseReference.path }}</RouterLink>
               <span
                 class="position-relative z-2"
               ><HiddenFeatureWarning

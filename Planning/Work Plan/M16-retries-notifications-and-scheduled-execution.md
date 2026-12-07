@@ -208,6 +208,38 @@ after this prioritised milestone work.
    authentication, date values, retry checkpoints, notifications, and the
    selected Windows scheduling path. Record observed results and limitations.
 
+## Additional requested capabilities
+
+The owner requested the following capabilities before returning to the wider
+editor plan. Their contract and interaction details need decisions and
+verification except where an implemented slice is identified below.
+
+- **Clock-time wait:** Add a Before/After wait that asynchronously waits until
+  a specified clock time. Define the time zone, treatment of a time already
+  passed, daylight-saving transitions, and cancellation before implementation.
+  An asynchronous wait must not block the Node event loop; it does not by
+  itself introduce parallel Case execution.
+- **Human-readable names:** Add names to Plans and Cases alongside their IDs,
+  including editor authoring, display, validation, recovery, and portable ZIP
+  round trips. The first slice adds optional non-empty names; the editor falls
+  back to the ID when a name is absent. IDs remain required and continue to
+  identify the documents. The editor applies each name in its Plan or Case
+  Default form. The Windows schema suite passed 92 tests; the dev-container
+  editor passed 123 unit tests, 11 browser tests using modal doubles, type-check,
+  and the production build, which reported Vite's bundle-size warning. The
+  browser checks cover Apply, gates, recovery, ZIP export/import, and clearing
+  names. A real-dialog bilingual visual review remains outstanding.
+- **Descriptions:** Allow authors to describe Plans, Cases, Steps, and Waits.
+  Define the contract and authoring/display behaviour, including shared Steps,
+  recovery, and portable ZIP round trips.
+- **Selector plus content:** Add a locator that combines CSS or XPath with an
+  entered text or HTML condition. Define exact versus partial matching, text
+  normalization, HTML semantics, localization, and multiple-match behaviour;
+  verify it through the schema, runner, waits, and editor.
+
+Break these into focused PR slices after the behaviour decisions are made.
+The full M16 integration workflow should also exercise the agreed capabilities.
+
 The contract was prioritised first; the order of later slices is proposed.
 Each implementation slice includes appropriate tests, documentation, and
 self-review. Use synthetic targets and a local notification receiver for

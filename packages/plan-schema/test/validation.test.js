@@ -17,6 +17,19 @@ import {
   validatePlanBundle,
 } from "@stagehand/plan-schema";
 
+test("accepts optional human-readable Plan and Case names", () => {
+  const plan = { version: 1, id: "plan-id", cases: [] };
+  const caseFile = { version: 1, id: "case-id", steps: [] };
+  assert.equal(validatePlan(plan).valid, true);
+  assert.equal(validateCase(caseFile).valid, true);
+  assert.equal(validatePlan({ ...plan, name: "Plan name" }).valid, true);
+  assert.equal(validateCase({ ...caseFile, name: "Case name" }).valid, true);
+  for (const name of ["", 42, null]) {
+    assert.equal(validatePlan({ ...plan, name }).valid, false);
+    assert.equal(validateCase({ ...caseFile, name }).valid, false);
+  }
+});
+
 test("validates Case IFTTT notification configuration without accepting a key", () => {
   const base = { version: 1, id: "sample", steps: [] };
   assert.equal(validateCase({ ...base, settings: { notifications: { ifttt: { event: "test_event", keyEnv: "IFTTT_KEY" } } } }).valid, true);

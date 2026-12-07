@@ -230,14 +230,16 @@ watch(() => route.params.cardIndex, (routeIndex) => {
 }, { immediate: true });
 
 /*
-Emits a draft with the raw plan-locale text preserved.
+Applies the Plan Default form as one draft update.
 ---
-Inputs: A new locale value from plan details.
+Inputs: An optional name and changed locale.
 ---
-Output: An updated plan draft.
+Output: An immutable Plan draft update.
 */
-function changePlanLocale(locale: string): void {
-  emit('update:plan', updatePlanLocale(props.plan, locale));
+function changePlanDefaults(name: string | undefined, locale: string | undefined): void {
+  const { name: _previousName, ...plan } = props.plan;
+  const updated = { ...plan, ...(name === undefined ? {} : { name }) };
+  emit('update:plan', locale === undefined ? updated : updatePlanLocale(updated, locale));
 }
 
 /*
@@ -407,10 +409,10 @@ Inputs: The Case path, identifier, and validated additional retry count.
 ---
 Output: An immutable Case-draft collection update.
 */
-function changeCaseDefaults(path: string, id: string, retryCount: number): void {
+function changeCaseDefaults(path: string, id: string, retryCount: number, name: string | undefined): void {
   const caseDraft = props.caseDrafts[path];
   if (caseDraft !== undefined) {
-    emit('update:case-drafts', { ...props.caseDrafts, [path]: updateCaseDefaults(caseDraft, id, retryCount) });
+    emit('update:case-drafts', { ...props.caseDrafts, [path]: updateCaseDefaults(caseDraft, id, retryCount, name) });
   }
 }
 
@@ -817,7 +819,7 @@ function cancelConfirmation(): void {
     @update:defaults="changeCaseDefaults"
     @update:plan-accessibility="changePlanAccessibilitySettings"
     @update:plan-browser="changePlanBrowserSettings"
-    @update:plan-locale="changePlanLocale"
+    @update:plan-defaults="changePlanDefaults"
     @update:plan-timeout="changePlanTimeout"
     @update:plan-variable="changePlanVariable"
     @remove:plan-variable="removeVariable"

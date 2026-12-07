@@ -1,5 +1,6 @@
 ﻿<script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { useTranslation } from 'i18next-vue';
 import { defaultAccessibilitySettings, defaultPlanBrowserSettings, type AccessibilitySettingsDraft, type PlanBrowserSettingsDraft, type PlanDraft } from '../../../services/planDraftService';
 import type { ValidationIssue } from '@stagehand/plan-schema';
@@ -8,6 +9,8 @@ import { editorFeatures } from '../../../modules/preferences/featurePreferenceSe
 import HiddenFeatureWarning from '../../controls/HiddenFeatureWarning.vue';
 import { hiddenPlanFeatures } from '../../../modules/preferences/hiddenFeatureUsageService';
 import AccessibilityTagSelector from '../../controls/AccessibilityTagSelector.vue';
+import ConfirmationModal from '../../controls/dialogs/ConfirmationModal.vue';
+import { showAppliedChanges } from '../../../modules/feedback/applyFeedback';
 
 interface BrowserFormSettings {
   headless?: boolean;
@@ -36,24 +39,86 @@ const props = defineProps<{
 const emit = defineEmits<{
   'update:browser': [browser: PlanBrowserSettingsDraft];
   'update:accessibility': [accessibility: AccessibilitySettingsDraft];
-  'update:locale': [locale: string];
+  'update:defaults': [name: string | undefined, locale: string | undefined];
   'update:timeout': [timeout: number | string | undefined];
   validate: [];
 }>();
 
 const { t } = useTranslation();
-const selectedDetailsCard = ref<'accessibility' | 'browser' | 'default' | 'overrides'>('default');
+const route = useRoute();
+const router = useRouter();
+const formPlanName = ref(props.plan.name ?? '');
+const pendingNameNavigation = ref<string>();
+const pendingPlanPanel = ref<'accessibility' | 'browser' | 'default' | 'overrides'>();
+let nameNavigationConfirmed = false;
 
 /*
-Determines whether the plan settings section has any visible controls.
+Determines whether the Plan name contains unapplied edits.
 ---
-Inputs: The user's editor feature preferences.
+Inputs: The saved Plan name and local form value.
 ---
-Output: Whether to show the plan settings section.
+Output: Whether navigation would discard an edit.
 */
-const showPlanSettings = computed(
-  () => editorFeatures.value.locale || editorFeatures.value.browser || editorFeatures.value.overrides || editorFeatures.value.accessibility
+const hasUnappliedPlanName = computed(
+  () => formPlanName.value !== (props.plan.name ?? '')
 );
+
+watch(() => props.plan.name, (name) => {
+  formPlanName.value = name ?? '';
+});
+
+/*
+Applies the Plan Default form.
+---
+Inputs: The local Plan name and optional locale.
+---
+Output: One Plan update and confirmation feedback.
+*/
+function applyPlanDefaults(): void {
+  if (!hasUnappliedPlanDefaults.value || (editorFeatures.value.locale && !isFormLocaleValid.value)) {
+    return;
+  }
+  const name = formPlanName.value.trim() === '' ? undefined : formPlanName.value;
+  const locale = editorFeatures.value.locale && formLocale.value !== props.plan.defaults.locale ? formLocale.value : undefined;
+  formPlanName.value = name ?? '';
+  emit('update:defaults', name, locale);
+  showAppliedChanges();
+}
+
+/*
+Discards the Plan Default form and continues the pending transition.
+---
+Inputs: The pending route or panel and saved Plan defaults.
+---
+Output: Restored local form state and the requested transition.
+*/
+function discardPlanDefaults(): void {
+  formPlanName.value = props.plan.name ?? '';
+  formLocale.value = props.plan.defaults.locale;
+  localeWasBlurred.value = false;
+  if (pendingPlanPanel.value !== undefined) {
+    selectedDetailsCard.value = pendingPlanPanel.value;
+    pendingPlanPanel.value = undefined;
+    return;
+  }
+  const destination = pendingNameNavigation.value;
+  pendingNameNavigation.value = undefined;
+  if (destination !== undefined) {
+    nameNavigationConfirmed = true;
+    void router.push(destination);
+  }
+}
+
+const removePlanNameGuard = router.beforeEach((to) => {
+  if (nameNavigationConfirmed || route.name !== 'plan' || !hasUnappliedPlanDefaults.value) {
+    nameNavigationConfirmed = false;
+    return true;
+  }
+  pendingNameNavigation.value = to.fullPath;
+  return false;
+});
+onBeforeUnmount(removePlanNameGuard);
+const selectedDetailsCard = ref<'accessibility' | 'browser' | 'default' | 'overrides'>('default');
 
 /*
 Finds non-default plan settings hidden by feature preferences.
@@ -72,6 +137,32 @@ watch(editorFeatures, (features) => {
 });
 const localeWasBlurred = ref(false);
 const formLocale = ref(props.plan.defaults.locale);
+
+/*
+Determines whether the Plan Default form contains unapplied changes.
+---
+Inputs: The local name and visible locale values and the saved Plan.
+---
+Output: Whether applying or leaving would affect unsaved changes.
+*/
+const hasUnappliedPlanDefaults = computed(
+  () => hasUnappliedPlanName.value || (editorFeatures.value.locale && formLocale.value !== props.plan.defaults.locale)
+);
+
+/*
+Requests a Plan settings panel without discarding the Default form.
+---
+Inputs: The requested panel.
+---
+Output: The panel selection or a discard confirmation.
+*/
+function selectPlanPanel(panel: 'accessibility' | 'browser' | 'default' | 'overrides'): void {
+  if (panel !== selectedDetailsCard.value && selectedDetailsCard.value === 'default' && hasUnappliedPlanDefaults.value) {
+    pendingPlanPanel.value = panel;
+    return;
+  }
+  selectedDetailsCard.value = panel;
+}
 const timeoutWasBlurred = ref(false);
 const browserSettingsWereBlurred = ref(false);
 const formTimeout = ref<number | string | undefined>(readTimeoutValue(props.plan.defaults.timeout));
@@ -365,21 +456,6 @@ function changePlanLocale(event: Event): void {
 }
 
 /*
-Applies the valid local Plan Locale form to the active plan draft.
----
-Inputs: The selected supported locale.
----
-Output: One persisted plan-locale update.
-*/
-function applyPlanLocale(): void {
-  localeWasBlurred.value = true;
-  if (!isFormLocaleValid.value) {
-    return;
-  }
-  emit('update:locale', formLocale.value);
-}
-
-/*
 Marks the plan-locale field as ready to show shared validation feedback.
 ---
 Inputs: The plan-locale blur event.
@@ -537,12 +613,15 @@ function formatBrowserSettingIssue(issue: { message: string } | undefined): stri
   <h1
     class="h2"
     id="plan-details-heading"
-  >{{ plan.id }}<HiddenFeatureWarning
+  >{{ plan.name ?? plan.id }}<HiddenFeatureWarning
     v-if="hiddenFeatures.length > 0"
     :features="hiddenFeatures"
   /></h1>
+  <p
+    v-if="plan.name"
+    class="text-body-secondary"
+  >{{ plan.id }}</p>
   <ul
-    v-if="showPlanSettings"
     class="nav nav-pills my-3"
   >
     <li
@@ -555,7 +634,7 @@ function formatBrowserSettingIssue(issue: { message: string } | undefined): stri
         type="button"
         :aria-controls="'plan-default-panel'"
         :aria-selected="selectedDetailsCard === 'default'"
-        @click="selectedDetailsCard = 'default'"
+        @click="selectPlanPanel('default')"
       >{{ t('editor.defaultTab') }}</button>
     </li>
     <li
@@ -569,7 +648,7 @@ function formatBrowserSettingIssue(issue: { message: string } | undefined): stri
         type="button"
         :aria-controls="'plan-overrides-panel'"
         :aria-selected="selectedDetailsCard === 'overrides'"
-        @click="selectedDetailsCard = 'overrides'"
+        @click="selectPlanPanel('overrides')"
       >{{ t('editor.overridesTab') }}</button>
     </li>
     <li
@@ -583,7 +662,7 @@ function formatBrowserSettingIssue(issue: { message: string } | undefined): stri
         type="button"
         :aria-controls="'plan-browser-panel'"
         :aria-selected="selectedDetailsCard === 'browser'"
-        @click="selectedDetailsCard = 'browser'"
+        @click="selectPlanPanel('browser')"
       >{{ t('editor.browserTab') }}</button>
     </li>
     <li
@@ -597,12 +676,11 @@ function formatBrowserSettingIssue(issue: { message: string } | undefined): stri
         type="button"
         :aria-controls="'plan-accessibility-panel'"
         :aria-selected="selectedDetailsCard === 'accessibility'"
-        @click="selectedDetailsCard = 'accessibility'"
+        @click="selectPlanPanel('accessibility')"
       >{{ t('editor.accessibilityTab') }}</button>
     </li>
   </ul>
   <section
-    v-if="showPlanSettings"
     class="mb-3"
     aria-labelledby="plan-details-heading"
   >
@@ -616,61 +694,74 @@ function formatBrowserSettingIssue(issue: { message: string } | undefined): stri
         class="card-body"
       >
         <template
-          v-if="editing && editorFeatures.locale"
+          v-if="editing"
         >
           <label
             class="form-label"
-            for="plan-locale"
-          >{{ t('editor.planLocale') }}</label>
-          <select
-            id="plan-locale"
-            :aria-describedby="shouldShowPlanLocaleIssues ? 'plan-locale-error' : undefined"
-            :class="['form-select', { 'is-invalid': shouldShowPlanLocaleIssues }]"
-            :value="formLocale"
-            @blur="validatePlanLocale"
-            @change="changePlanLocale"
+            for="plan-name"
+          >{{ t('editor.displayName') }}</label>
+          <input
+            v-model="formPlanName"
+            id="plan-name"
+            class="form-control"
+          />
+          <template
+            v-if="editorFeatures.locale"
           >
-            <option
-              v-if="hasUnknownPlanLocale"
-              :value="plan.defaults.locale"
-              disabled
-            >{{ plan.defaults.locale }}</option>
-            <option
-              v-for="locale in localeCatalogue"
-              :key="locale"
-              :value="locale"
-            >{{ locale }}</option>
-          </select>
-          <div
-            v-if="shouldShowPlanLocaleIssues"
-            id="plan-locale-error"
-            class="invalid-feedback d-block"
-          >{{ planLocaleIssues[0]?.message }}</div>
+            <label
+              class="form-label mt-3"
+              for="plan-locale"
+            >{{ t('editor.planLocale') }}</label>
+            <select
+              id="plan-locale"
+              :class="['form-select', { 'is-invalid': shouldShowPlanLocaleIssues }]"
+              :aria-describedby="shouldShowPlanLocaleIssues ? 'plan-locale-error' : undefined"
+              :value="formLocale"
+              @blur="validatePlanLocale"
+              @change="changePlanLocale"
+            >
+              <option
+                v-if="hasUnknownPlanLocale"
+                :value="plan.defaults.locale"
+                disabled
+              >{{ plan.defaults.locale }}</option>
+              <option
+                v-for="locale in localeCatalogue"
+                :key="locale"
+                :value="locale"
+              >{{ locale }}</option>
+            </select>
+            <div
+              v-if="shouldShowPlanLocaleIssues"
+              id="plan-locale-error"
+              class="invalid-feedback d-block"
+            >{{ planLocaleIssues[0]?.message }}</div>
+          </template>
           <button
             class="btn btn-primary mt-3"
             type="button"
-            :disabled="!isFormLocaleValid"
-            @click="applyPlanLocale"
+            :disabled="!hasUnappliedPlanDefaults || (editorFeatures.locale && !isFormLocaleValid)"
+            @click="applyPlanDefaults"
           >{{ t('editor.apply') }}</button>
         </template>
-        <template
-          v-else-if="editorFeatures.locale || plan.defaults.locale !== 'en-CA'"
-        >
+        <template v-else>
           <dl
             class="mb-0"
           >
-            <dt
-              class="form-label"
-            >{{ t('editor.planLocale') }}</dt>
-            <dd
-              class="mb-0"
-            >{{ plan.defaults.locale }}</dd>
+            <dt>{{ t('editor.displayName') }}</dt>
+            <dd>{{ plan.name ?? plan.id }}</dd>
+            <template
+              v-if="editorFeatures.locale || plan.defaults.locale !== 'en-CA'"
+            >
+              <dt
+                class="form-label"
+              >{{ t('editor.planLocale') }}</dt>
+              <dd
+                class="mb-0"
+              >{{ plan.defaults.locale }}</dd>
+            </template>
           </dl>
         </template>
-        <p
-          v-else
-          class="mb-0"
-        >{{ t('editor.simplePlanSettings') }}</p>
       </div>
     </div>
     <div
@@ -947,6 +1038,15 @@ function formatBrowserSettingIssue(issue: { message: string } | undefined): stri
     </div>
     <slot />
   </section>
+  <ConfirmationModal
+    v-if="pendingNameNavigation || pendingPlanPanel"
+    :cancel-label="t('editor.cancel')"
+    :confirm-label="t('editor.discardLocalEdits')"
+    :message="t('editor.discardUnappliedChangesConfirmation')"
+    :title="t('editor.confirmationTitle')"
+    @cancel="pendingNameNavigation = undefined; pendingPlanPanel = undefined"
+    @confirm="discardPlanDefaults"
+  />
 </template>
 
 <style scoped>
