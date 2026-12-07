@@ -8,6 +8,9 @@
   },
   "scripts": {
     "build": "npm run build --workspace @stagehand/plan-engine && npm run build --workspace @stagehand/runner-core && tsc -p tsconfig.json",
+    "build:windows-package": "npm run build && node packaging/windows/build.mjs",
+    "test:windows-package": "npm run build && node --test packaging/windows/build.test.mjs",
+    "test:windows-package:browser": "npm run build && node --test packaging/windows/build.browser.test.mjs",
     "test": "npm run build && node --test test/cli.test.js",
     "test:browser": "npm run build && node --test test/real-browser.test.js"
   },

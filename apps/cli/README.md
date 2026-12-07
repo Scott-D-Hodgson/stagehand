@@ -156,26 +156,40 @@ notifications, and wrote result files. The package task was started manually;
 a timed signed-out package run and use on another machine have not been
 verified. Chromium remains a separate installation.
 
-For investigation from the repository root after the normal CLI build:
+To build an experimental Windows x64 package from the repository root:
 
 ```powershell
-node apps/cli/experiments/sea-prototype.mjs
+npm.cmd run build:windows-package --workspace @stagehand/cli
 ```
 
-The script prints a fresh `tmp/sea-package-.../package` folder for each build.
+The script prints a fresh `artifacts/windows-x64/stagehand-.../package` folder
+for each build, containing `stagehand.exe`, sidecar dependencies, the Node
+runtime's licence, and the project and third-party notices.
 Copy that entire folder, not just the executable. The script requires the
 specified installed runtime package versions and checks their dependency
 metadata before copying them. Rolldown is an explicit pinned CLI development
 dependency. Its generated-import bridge is intentionally checked and may need
-revision when dependencies change. A fresh `npm ci` followed by the complete
-package build has not yet been verified; the reported builds used the existing
-Windows dependency installation. Output is ignored local build material, not
-a supported release or installer. The copied notices do not yet include the
-embedded Node.js runtime's full licence and bundled dependency notices; address
-that before distributing the package. Module resolution can search ancestor
-`node_modules` folders if a sidecar dependency is missing, so a successful run
-inside a checkout does not by itself prove the package is complete. Chromium
-installation and broader portability still require verification.
+revision when dependencies change. The executable checks that each required
+sidecar resolves inside its own package before loading it, rejecting a missing
+dependency even if an ancestor has a copy. An isolated Windows checkout passed
+both `npm ci --ignore-scripts` and a normal `npm ci`, followed by the package
+build, sidecar and licence tests, and a packaged Chromium ZIP run with
+accessibility scanning and a validated result. The owner subsequently reported
+that the revised package ran successfully from an isolated folder and from a
+manually started Task Scheduler task, delivered IFTTT notifications, and wrote
+result files.
+Output is ignored local build material, not a supported release or installer;
+further redistribution review, Chromium installation on another machine, and
+a timed signed-out run of the revised package remain outstanding. The owner
+deferred the signed-out check to avoid interrupting other processes.
+
+With the pinned Windows x64 Node version and installed Chromium, run the
+focused package checks from the repository root:
+
+```powershell
+npm.cmd run test:windows-package --workspace @stagehand/cli
+npm.cmd run test:windows-package:browser --workspace @stagehand/cli
+```
 
 The result records each started step's zero-based position in the expanded
 execution order, outcome, and duration, including the step that stops execution.

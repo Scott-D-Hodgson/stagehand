@@ -191,14 +191,19 @@ after this prioritised milestone work.
    isolated Windows package. A local Chromium and accessibility run passed and
    wrote a validated result. The owner subsequently reported that manually
    started package tasks under both logon modes returned `0x0`, delivered IFTTT
-   notifications, and wrote result files. A timed signed-out package run and
-   another machine remain unverified; Chromium is installed separately. The
-   copied notices do not yet include the embedded Node runtime's full licence
-   and bundled dependency notices. Package resolution may also fall back to an
-   ancestor `node_modules` directory if sidecar files are missing. A fresh
-   dependency install followed by a full package build has not been verified;
-   reported builds used an existing Windows installation. Resolve these
-   boundaries before distributing the package.
+   notifications, and wrote result files. The build now lives under the CLI's
+   Windows packaging folder, writes fresh ignored artifacts, includes the Node
+   runtime licence and project notices, and refuses missing or misplaced
+   sidecars even when an ancestor package is available. In an isolated Windows
+   checkout, both `npm ci --ignore-scripts` and a normal `npm ci`, the full
+   package build, sidecar and licence regression, and packaged Chromium ZIP and
+   accessibility test passed. The 14 CLI tests and three package-boundary
+   checks passed after the first install. The owner subsequently reported a
+   successful isolated run of the revised package and a manually started Task
+   Scheduler run with `0x0`, IFTTT notification, and a result file. The owner
+   deferred the timed signed-out check to avoid interrupting other processes.
+   Another machine and broader redistribution review remain outstanding;
+   Chromium is installed separately.
 7. **End-to-end verification:** Exercise a synthetic local workflow with
    authentication, date values, retry checkpoints, notifications, and the
    selected Windows scheduling path. Record observed results and limitations.
@@ -230,10 +235,12 @@ verification.
   standalone helper's initial subset?
 - Should a later notification feature also support explicit notification steps
   or payload fields beyond the initial Case ID, attempt number, and outcome?
-- Which Windows scheduling configurations will be supported, including whether
-  a task can run while its user is signed out?
-- Is a Node-based scheduled command sufficient initially, and must a single
-  executable include a browser? Packaging feasibility remains unverified.
+- Which Windows scheduling configurations will be supported? The owner
+  verified a timed signed-out run of the repository-based CLI; the revised
+  package's timed signed-out run is deferred.
+- Must a distributable executable include a browser? The experimental folder
+  works with separately installed Chromium; wider packaging and redistribution
+  remain to be verified.
 
 ## Estimate and learning references
 
