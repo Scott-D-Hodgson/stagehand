@@ -19,8 +19,8 @@ catalogue grows.
 
 The current component boundary is deliberately small: `App` owns application
 preferences and the active draft, `AppHeader` owns shell controls, `PlanBundle`
-coordinates the plan view, and its children present plan details, read-only case
-references, and the shared-contract assessment. Its initial automated and
+coordinates the plan view, and its children present plan details and read-only
+case references. Its initial automated and
 forwarded-browser checks have passed, but that evidence does not complete later
 M8 document, recovery, or accessibility work.
 
@@ -30,12 +30,15 @@ Keep four kinds of information separate: contract data that can eventually be ex
 
 ## Try it
 
-Open the M8 work plan and list one acceptance check for each remaining M8 slice. Then explain why preserving a raw invalid locale is safer than silently replacing it with `en-CA`.
+Open the completed M8 work plan and list one acceptance check for each of its
+original slices. Then explain why preserving a raw invalid locale is safer than
+silently replacing it with `en-CA`.
 
 ## You are ready when
 
-- You can name the remaining M8 slices and their boundaries.
-- You will not add a plan name or description without a contract decision.
+- You can name the original M8 slices and their boundaries.
+- You can explain why document fields require a contract decision. Optional
+  Plan and Case names were subsequently added; descriptions remain planned.
 - You can distinguish an invalid draft from valid exportable document data.
 
 [← Previous: focused editor tests](04-focused-editor-tests.md) · [Course outline](../README.md) · [Next: recovery storage →](06-recovery-storage-foundation.md)

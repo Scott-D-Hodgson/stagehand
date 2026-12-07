@@ -26,7 +26,7 @@ const emit = defineEmits<{
   'update:browser': [path: string, browser: CaseBrowserSettingsDraft | undefined];
   'update:case-id': [path: string, id: string];
   'update:notifications': [path: string, notifications: { ifttt: { event: string; keyEnv: string } } | undefined];
-  'update:defaults': [path: string, id: string, retryCount: number];
+  'update:defaults': [path: string, id: string, retryCount: number, name: string | undefined];
   'update:steps': [path: string, steps: unknown[]];
   'update:timeout': [path: string, timeout: unknown | undefined];
 }>();
@@ -54,7 +54,7 @@ const { t } = useTranslation();
     @update:browser="(path, browser) => emit('update:browser', path, browser)"
     @update:case-id="(path, id) => emit('update:case-id', path, id)"
     @update:notifications="(path, notifications) => emit('update:notifications', path, notifications)"
-    @update:defaults="(path, id, retryCount) => emit('update:defaults', path, id, retryCount)"
+    @update:defaults="(path, id, retryCount, name) => emit('update:defaults', path, id, retryCount, name)"
     @update:timeout="(path, timeout) => emit('update:timeout', path, timeout)"
   />
   <StepReferences

@@ -156,7 +156,7 @@ const breadcrumbs = computed<Array<{ label: string; to?: RouteLocationRaw }>>(
     if (route.name === 'home') {
       return [];
     }
-    const items: Array<{ label: string; to?: RouteLocationRaw }> = [{ label: editorDraft.value.plan.id, to: { name: 'plan' } }];
+    const items: Array<{ label: string; to?: RouteLocationRaw }> = [{ label: editorDraft.value.plan.name ?? editorDraft.value.plan.id, to: { name: 'plan' } }];
     if (route.name === 'shared-steps' || route.name === 'shared-step' || route.name === 'shared-wait') {
       const sharedStepsId = String(route.params.sharedStepsId);
       const stepIndex = Number(route.params.stepIndex);
@@ -184,7 +184,7 @@ const breadcrumbs = computed<Array<{ label: string; to?: RouteLocationRaw }>>(
     const stepIndex = Number(route.params.stepIndex);
     const step = editorDraft.value.cases[caseReference?.path ?? '']?.steps[stepIndex] as { action?: string } | undefined;
     if (caseReference !== undefined) {
-      items.push({ label: `${caseIndex + 1}. ${editorDraft.value.cases[caseReference.path]?.id ?? caseReference.path}`, to: { name: 'case', params: { cardIndex: caseIndex } } });
+      items.push({ label: `${caseIndex + 1}. ${editorDraft.value.cases[caseReference.path]?.name ?? editorDraft.value.cases[caseReference.path]?.id ?? caseReference.path}`, to: { name: 'case', params: { cardIndex: caseIndex } } });
     }
     if (route.name === 'step' || route.name === 'wait') {
       const action = step?.action?.replace(/([A-Z])/g, ' $1').replace(/^./, (letter) => letter.toUpperCase()) ?? 'Step';

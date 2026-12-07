@@ -2,6 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { addCaseReference, cloneCaseStep, copyEditorBundleDraft, copyPlanDraft, createBundledEditorDraft, createBundledPlanDraft, createEmptyEditorDraft, moveCaseReference, moveCaseStep, removeCaseReference, removePlanVariable, savePlanVariable, updateCaseAccessibilitySettings, updateCaseAssertionSoft, updateCaseBrowserSettings, updateCaseDefaults, updateCaseInteractionScrollIntoView, updateCaseNotifications, updateCaseReference, updateCaseStepTimeout, updateCaseStepWaitList, updateCaseTimeout, updatePlanAccessibilitySettings, updatePlanBrowserSettings, updatePlanLocale, updatePlanTimeout } from './planDraftService';
 
 describe('plan draft', () => {
+  it('preserves optional names in copies and Case default updates', () => {
+    const plan = { ...createBundledPlanDraft(), name: 'Readable plan' };
+    const original = { version: 1 as const, id: 'case-id', name: 'Readable case', steps: [], settings: { timeout: 5000 } };
+    const updated = updateCaseDefaults(original, 'case-id', 0, 'Changed case');
+    expect(copyPlanDraft(plan).name).toBe('Readable plan');
+    expect(copyEditorBundleDraft({ plan, cases: { 'case.json': original } }).cases['case.json']?.name).toBe('Readable case');
+    expect(updated.name).toBe('Changed case');
+    expect(updated.settings).toEqual({ timeout: 5000 });
+    expect(updateCaseDefaults(updated, 'case-id', 0).name).toBeUndefined();
+    expect(original.name).toBe('Readable case');
+  });
   it('adds and removes IFTTT settings without changing other Case settings', () => {
     const original = { version: 1 as const, id: 'case', settings: { retryCount: 2 }, steps: [] };
     const notifications = { ifttt: { event: 'case_done', keyEnv: 'IFTTT_KEY' } };

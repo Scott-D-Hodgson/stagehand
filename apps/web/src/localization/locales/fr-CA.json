@@ -1,5 +1,6 @@
 {
   "editor": {
+    "displayName": "Nom (facultatif)",
     "featuresTitle": "Fonctionnalités",
     "featuresExplanation": "Choisissez les fonctionnalités à afficher. Les paramètres masqués restent dans votre plan et s’appliquent toujours à son exécution.",
     "feature_locale": "Paramètres régionaux",

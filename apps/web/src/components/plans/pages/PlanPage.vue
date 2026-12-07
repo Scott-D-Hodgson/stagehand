@@ -25,10 +25,10 @@ const emit = defineEmits<{
   'update:accessibility': [path: string, accessibility: AccessibilitySettingsDraft | undefined];
   'update:browser': [path: string, browser: CaseBrowserSettingsDraft | undefined];
   'update:case-id': [path: string, id: string];
-  'update:defaults': [path: string, id: string, retryCount: number];
+  'update:defaults': [path: string, id: string, retryCount: number, name: string | undefined];
+  'update:plan-defaults': [name: string | undefined, locale: string | undefined];
   'update:plan-accessibility': [accessibility: AccessibilitySettingsDraft];
   'update:plan-browser': [browser: PlanBrowserSettingsDraft];
-  'update:plan-locale': [locale: string];
   'update:plan-timeout': [timeout: number | string | undefined];
   'update:plan-variable': [name: string, definition: VariableDefinitionDraft, previousName: string | undefined];
   'remove:plan-variable': [name: string];
@@ -51,7 +51,7 @@ const emit = defineEmits<{
     :validation-requested="props.validationRequested"
     @update:accessibility="emit('update:plan-accessibility', $event)"
     @update:browser="emit('update:plan-browser', $event)"
-    @update:locale="emit('update:plan-locale', $event)"
+    @update:defaults="(name, locale) => emit('update:plan-defaults', name, locale)"
     @update:timeout="emit('update:plan-timeout', $event)"
     @validate="emit('validate')"
   />
@@ -94,7 +94,7 @@ const emit = defineEmits<{
     @update:accessibility="(path, accessibility) => emit('update:accessibility', path, accessibility)"
     @update:browser="(path, browser) => emit('update:browser', path, browser)"
     @update:case-id="(path, id) => emit('update:case-id', path, id)"
-    @update:defaults="(path, id, retryCount) => emit('update:defaults', path, id, retryCount)"
+    @update:defaults="(path, id, retryCount, name) => emit('update:defaults', path, id, retryCount, name)"
     @update:steps="(path, steps) => emit('update:steps', path, steps)"
     @update:timeout="(path, timeout) => emit('update:timeout', path, timeout)"
   />

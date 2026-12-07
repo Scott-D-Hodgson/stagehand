@@ -46,7 +46,7 @@ const emit = defineEmits<{
   'update:accessibility': [path: string, accessibility: AccessibilitySettingsDraft | undefined];
   'update:browser': [path: string, browser: CaseBrowserSettingsDraft | undefined];
   'update:case-id': [path: string, id: string];
-  'update:defaults': [path: string, id: string, retryCount: number];
+  'update:defaults': [path: string, id: string, retryCount: number, name: string | undefined];
   'update:notifications': [path: string, notifications: { ifttt: { event: string; keyEnv: string } } | undefined];
   'update:timeout': [path: string, timeout: unknown | undefined];
 }>();
@@ -69,6 +69,7 @@ const selectedDetailsCard = ref<'accessibility' | 'browser' | 'default' | 'notif
 const browserSettingsWereBlurred = ref(false);
 const timeoutWasBlurred = ref(false);
 const formCaseId = ref('');
+const formCaseName = ref('');
 const formTimeout = ref<unknown>();
 const formRetryCount = ref<number | string>(0);
 const retryCountWasBlurred = ref(false);
@@ -369,7 +370,7 @@ Inputs: The local default fields and selected Case.
 Output: Whether leaving would discard a local change.
 */
 const hasUnappliedDefaults = computed(
-  () => selectedCase.value !== undefined && (formCaseId.value !== selectedCase.value.id || formRetryCount.value !== (selectedCase.value.settings?.retryCount ?? 0))
+  () => selectedCase.value !== undefined && (formCaseId.value !== selectedCase.value.id || formCaseName.value !== (selectedCase.value.name ?? '') || formRetryCount.value !== (selectedCase.value.settings?.retryCount ?? 0))
 );
 
 /*
@@ -427,8 +428,9 @@ const hasInvalidFormViewportHeight = computed(
   () => formBrowserSettings.value !== undefined && !isPositiveViewportValue(formBrowserSettings.value.viewport.height)
 );
 
-watch([() => props.casePath, () => selectedCase.value?.id, () => selectedCase.value?.settings?.retryCount], ([, id, retryCount]) => {
+watch([() => props.casePath, () => selectedCase.value?.id, () => selectedCase.value?.settings?.retryCount, () => selectedCase.value?.name], ([, id, retryCount, name]) => {
   formCaseId.value = id ?? '';
+  formCaseName.value = name ?? '';
   formRetryCount.value = retryCount === undefined ? 0 : typeof retryCount === 'number' || typeof retryCount === 'string' ? retryCount : '';
   retryCountWasBlurred.value = false;
 }, { immediate: true });
@@ -462,7 +464,9 @@ function applyCaseId(): void {
   if (!props.casePath || !isFormCaseIdValid.value || !isFormRetryCountValid.value || typeof formRetryCount.value !== 'number' || !hasUnappliedDefaults.value) {
     return;
   }
-  emit('update:defaults', props.casePath, formCaseId.value, formRetryCount.value);
+  const name = formCaseName.value.trim() === '' ? undefined : formCaseName.value;
+  formCaseName.value = name ?? '';
+  emit('update:defaults', props.casePath, formCaseId.value, formRetryCount.value, name);
   showAppliedChanges();
 }
 
@@ -491,6 +495,7 @@ Output: Restored form values and the requested transition.
 function discardUnappliedDefaults(): void {
   resetNotificationForm();
   formCaseId.value = selectedCase.value?.id ?? '';
+  formCaseName.value = selectedCase.value?.name ?? '';
   const retryCount = selectedCase.value?.settings?.retryCount;
   formRetryCount.value = retryCount === undefined ? 0 : typeof retryCount === 'number' || typeof retryCount === 'string' ? retryCount : '';
   retryCountWasBlurred.value = false;
@@ -743,7 +748,7 @@ function formatBrowserSettingIssue(issue: ValidationIssue | undefined): string {
   <h1
     class="h2"
     id="case-details-heading"
-  >{{ `${caseIndex + 1}. ${selectedCase?.id ?? casePath}` }}<HiddenFeatureWarning
+  >{{ `${caseIndex + 1}. ${selectedCase?.name ?? selectedCase?.id ?? casePath}` }}<HiddenFeatureWarning
     v-if="!editorFeatures.notifications && selectedCase?.settings?.notifications"
     feature="notifications"
   /></h1>
@@ -849,6 +854,15 @@ function formatBrowserSettingIssue(issue: ValidationIssue | undefined): string {
             :value="formCaseId"
             class="form-control"
             @input="changeCaseId(($event.target as HTMLInputElement).value)"
+          />
+          <label
+            class="form-label mt-3"
+            :for="`case-name-${caseIndex}`"
+          >{{ t('editor.displayName') }}</label>
+          <input
+            v-model="formCaseName"
+            :id="`case-name-${caseIndex}`"
+            class="form-control"
           />
           <label
             class="form-label mt-3"

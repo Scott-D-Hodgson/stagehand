@@ -2,7 +2,7 @@
 
 > “How can an author choose where a Case retries without changing its data until Apply?” — Renee “Retry Ranger” Ross, Developer
 
-[Previous: Shared-step groups](44-shared-step-groups.md) · [Course outline](../README.md) · [Next: Skill check](../quiz.md)
+[Previous: Shared-step groups](44-shared-step-groups.md) · [Course outline](../README.md) · [Next: Plan and Case names](46-plan-and-case-names.md)
 
 ## Case defaults
 
@@ -69,4 +69,4 @@ apply, and confirm the other Case settings remain.
 - You can distinguish hiding notification controls from removing the Case's notification configuration, and know where the key belongs.
 - You can describe what the browser test verifies and why its Bootstrap modal doubles do not replace a manual dialog review.
 
-[Previous: Shared-step groups](44-shared-step-groups.md) · [Course outline](../README.md) · [Next: Skill check](../quiz.md)
+[Previous: Shared-step groups](44-shared-step-groups.md) · [Course outline](../README.md) · [Next: Plan and Case names](46-plan-and-case-names.md)

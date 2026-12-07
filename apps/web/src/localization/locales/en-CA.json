@@ -1,5 +1,6 @@
 {
   "editor": {
+    "displayName": "Name (optional)",
     "featuresTitle": "Features",
     "featuresExplanation": "Choose which features to show. Hidden settings stay in your plan and still apply when it runs.",
     "feature_locale": "Locales",

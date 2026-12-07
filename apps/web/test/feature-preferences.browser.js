@@ -4,6 +4,97 @@ import { zipSync, strFromU8, strToU8, unzipSync } from 'fflate';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
 
+test('applies Plan and Case names and retains them in recovery and ZIP export', async (t) => {
+  const server = await createServer({ configFile: 'vite.config.ts', server: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' });
+  await server.listen();
+  t.after(async () => server.close());
+  const browser = await chromium.launch({ headless: true });
+  t.after(async () => browser.close());
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.route('**/*', async (route) => {
+    if (new URL(route.request().url()).hostname === '127.0.0.1') {
+      await route.continue();
+    } else {
+      await route.abort();
+    }
+  });
+  await page.addInitScript(() => {
+    window.bootstrap = { Modal: class {
+      constructor(element) { this.element = element; }
+      show() { this.element.removeAttribute('aria-hidden'); this.element.style.display = 'block'; this.element.dispatchEvent(new Event('shown.bs.modal')); }
+      hide() { this.element.setAttribute('aria-hidden', 'true'); this.element.style.display = 'none'; this.element.dispatchEvent(new Event('hidden.bs.modal')); }
+      dispose() {}
+    }, Toast: class { show() {} hide() {} dispose() {} } };
+  });
+  await page.goto(server.resolvedUrls.local[0], { waitUntil: 'domcontentloaded' });
+  const plan = { version: 1, id: 'plan-id', defaults: { locale: 'en-CA' }, cases: [{ path: 'case.json' }] };
+  const caseFile = { version: 1, id: 'case-id', steps: [{ action: 'navigate', protocol: 'https://', url: 'example.test' }] };
+  const archive = zipSync({ 'plan.json': strToU8(JSON.stringify(plan)), 'case.json': strToU8(JSON.stringify(caseFile)) });
+  await page.locator('input[type="file"]').first().setInputFiles({ name: 'names.zip', mimeType: 'application/zip', buffer: Buffer.from(archive) });
+  await page.waitForURL('**/plan');
+  await page.getByRole('button', { name: 'Features', exact: true }).click();
+  await page.locator('#feature-locale').check();
+  await page.locator('#feature-browser').check();
+  await page.locator('#features-heading').locator('..').locator('button').click();
+  await page.locator('#plan-name').fill('Readable plan');
+  await page.locator('#plan-locale').selectOption('fr-CA');
+  await page.getByRole('button', { name: 'Browser', exact: true }).click();
+  await page.getByText('Leave this page without applying your changes?').waitFor();
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  assert.equal(await page.locator('#plan-name').inputValue(), 'Readable plan');
+  assert.equal(await page.locator('#plan-locale').inputValue(), 'fr-CA');
+  await page.getByRole('link', { name: '1. case-id', exact: true }).click();
+  await page.getByText('Leave this page without applying your changes?').waitFor();
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await page.locator('#plan-name').locator('..').getByRole('button', { name: 'Apply', exact: true }).click();
+  await page.getByRole('heading', { name: 'Readable plan', exact: true }).waitFor();
+  await page.getByRole('link', { name: '1. case-id', exact: true }).click();
+  await page.waitForURL('**/plan/card/0');
+  await page.locator('#case-name-0').fill('Readable case');
+  await page.getByRole('link', { name: 'Return', exact: true }).click();
+  await page.getByText('Leave this page without applying your changes?').waitFor();
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  assert.equal(await page.locator('#case-name-0').inputValue(), 'Readable case');
+  await page.getByRole('button', { name: 'Apply', exact: true }).click();
+  await page.getByRole('heading', { name: '1. Readable case', exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download', exact: true }).click();
+  const stream = await (await downloadPromise).createReadStream();
+  const chunks = [];
+  for await (const chunk of stream) { chunks.push(chunk); }
+  const exported = unzipSync(Buffer.concat(chunks));
+  assert.equal(JSON.parse(strFromU8(exported['plan.json'])).name, 'Readable plan');
+  assert.equal(JSON.parse(strFromU8(exported['plan.json'])).defaults.locale, 'fr-CA');
+  assert.equal(JSON.parse(strFromU8(exported['case.json'])).name, 'Readable case');
+  await page.getByText('Saved locally.', { exact: true }).waitFor();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Yes', exact: true }).click();
+  await page.waitForURL('**/plan/card/0');
+  await page.getByRole('heading', { name: '1. Readable case', exact: true }).waitFor();
+  assert.equal(await page.locator('#case-name-0').inputValue(), 'Readable case');
+  await page.getByRole('link', { name: 'Return', exact: true }).click();
+  await page.getByRole('heading', { name: 'Readable plan', exact: true }).waitFor();
+  assert.equal(await page.locator('#plan-name').inputValue(), 'Readable plan');
+  await page.locator('input[type="file"]').first().setInputFiles({ name: 'names-export.zip', mimeType: 'application/zip', buffer: Buffer.concat(chunks) });
+  await page.getByText('Discard the current plan and import the selected bundle?').waitFor();
+  await page.getByRole('button', { name: 'Import', exact: true }).last().click();
+  await page.getByRole('heading', { name: 'Readable plan', exact: true }).waitFor();
+  await page.getByRole('link', { name: '1. Readable case', exact: true }).waitFor();
+  await page.locator('#plan-name').fill('   ');
+  await page.locator('#plan-name').locator('..').getByRole('button', { name: 'Apply', exact: true }).click();
+  await page.getByRole('heading', { name: 'plan-id', exact: true }).waitFor();
+  assert.equal(await page.locator('#plan-name').inputValue(), '');
+  await page.getByRole('link', { name: '1. Readable case', exact: true }).click();
+  await page.locator('#case-name-0').fill('   ');
+  await page.getByRole('button', { name: 'Apply', exact: true }).click();
+  await page.getByRole('heading', { name: '1. case-id', exact: true }).waitFor();
+  assert.equal(await page.locator('#case-name-0').inputValue(), '');
+  assert.deepEqual(errors, []);
+});
+
 test('authors Case notifications with validation and preserves them in export and recovery', async (t) => {
   const server = await createServer({ configFile: 'vite.config.ts', server: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' });
   await server.listen();
@@ -382,7 +473,7 @@ test('hidden settings preserve imported values and can be enabled from a warning
   assert.equal(await page.locator('#plan-overrides-card').count(), 0);
   assert.equal(await page.locator('#plan-accessibility-card').count(), 0);
   assert.equal(await page.getByRole('heading', { name: 'Variables', exact: true }).count(), 0);
-  assert.equal(await page.locator('#plan-default-card').count(), 0);
+  assert.equal(await page.locator('#plan-default-card').count(), 1);
   const planWarning = page.locator('#plan-details-heading button');
   const warningTitle = await planWarning.getAttribute('title');
   for (const feature of ['Locales', 'Variables', 'Browser settings', 'Overrides', 'Accessibility']) {
