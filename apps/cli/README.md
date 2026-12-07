@@ -89,6 +89,94 @@ result creation or write failure exits with code `4`. Further command options
 and data-set selection are later slices. Production-target identification and
 production-specific acknowledgement remain deferred to [TE-019](../../Planning/Backlog/technical-enablers/te-019-production-target-identification-and-warning.md).
 
+## Windows Task Scheduler
+
+The owner reported successful manually started Task Scheduler runs under their
+Windows account in both logged-on-only and run-whether-logged-on-or-not modes.
+Both returned `0x0` and delivered an IFTTT notification. The owner also
+confirmed that a timed trigger worked while signed out.
+
+This repository-based setup uses the current Node-based CLI; it is not a packaged
+single executable. Install the pinned Node.js/npm versions, the repository
+dependencies, and Playwright Chromium on Windows for the account that will run
+the task. A dev-container installation and its browser cache do not supply the
+Windows installation. Build from the Windows checkout and first run the plan
+successfully in an ordinary Windows terminal under that account.
+
+Create a Task Scheduler action with these fields, substituting absolute paths:
+
+| Field | Example |
+| --- | --- |
+| Program/script | `C:\Program Files\nodejs\node.exe` |
+| Add arguments | `"C:\stagehand\apps\cli\dist\main.js" run "C:\stagehand\plans\synthetic.zip" --output "C:\stagehand\results\result.json"` |
+| Start in | `C:\stagehand` |
+
+The output directory must already exist and be writable. Existing result
+files are preserved with numbered names. A result is written only for completed
+passing or failing runs; inspect Task Scheduler's last-run result and the CLI
+exit codes above for other outcomes. The direct action does not capture console
+output. Use an appropriate logging wrapper if console diagnostics are needed;
+protect its output because plans and target evidence may contain sensitive data.
+
+Set the plan's required environment variables, including any IFTTT key, in a
+way available to the scheduled Windows account. A variable exported only in a
+dev-container or interactive terminal is not automatically available to a
+scheduled task. Use an approved secret-injection method; do not put keys in
+the task arguments, plan, or source-controlled files. Verify the task account's
+permissions, working directory, environment, network, and browser cache before
+unattended use. Playwright normally stores Windows browser binaries under
+`%USERPROFILE%\AppData\Local\ms-playwright`; a shared browser location requires
+the same `PLAYWRIGHT_BROWSERS_PATH` at installation and execution.
+
+References: [Microsoft Task Scheduler actions](https://learn.microsoft.com/powershell/module/scheduledtasks/new-scheduledtaskaction),
+[Playwright browser installation](https://playwright.dev/docs/browsers), and
+[Node.js single-executable applications](https://nodejs.org/api/single-executable-applications.html).
+Node's single-executable support does not by itself establish how to package
+Stagehand's Playwright dependencies and browser binaries; that investigation is
+separate from this direct Node setup.
+
+An initial Windows investigation with Node 26.12.1 generated an executable by
+embedding the built CLI entry point directly. The executable failed before
+displaying help because its relative `./cli.js` import was not embedded. A
+working package therefore needs a deliberate module and asset strategy. In
+particular, the CLI, shared workspaces, Playwright, axe, and their runtime
+assets must be verified together; Chromium remains a separate installation in
+the current setup. This probe does not establish a working packaged CLI.
+
+An experimental follow-up bundles the Stagehand CLI and shared workspaces into
+one Node single-executable entry point and assembles a folder with the pinned
+Playwright, axe, and runtime dependencies. The folder includes project and
+third-party notices. With Windows Node 26.12.1, an isolated copy displayed help,
+ran a synthetic local Chromium plan with an accessibility scan, and wrote a
+result that passed result-model validation. The owner also reported a previous
+isolated prototype passed a real plan and delivered an IFTTT notification.
+The owner subsequently reported that the assembled package ran from Task
+Scheduler under both account logon modes, returned `0x0`, delivered IFTTT
+notifications, and wrote result files. The package task was started manually;
+a timed signed-out package run and use on another machine have not been
+verified. Chromium remains a separate installation.
+
+For investigation from the repository root after the normal CLI build:
+
+```powershell
+node apps/cli/experiments/sea-prototype.mjs
+```
+
+The script prints a fresh `tmp/sea-package-.../package` folder for each build.
+Copy that entire folder, not just the executable. The script requires the
+specified installed runtime package versions and checks their dependency
+metadata before copying them. Rolldown is an explicit pinned CLI development
+dependency. Its generated-import bridge is intentionally checked and may need
+revision when dependencies change. A fresh `npm ci` followed by the complete
+package build has not yet been verified; the reported builds used the existing
+Windows dependency installation. Output is ignored local build material, not
+a supported release or installer. The copied notices do not yet include the
+embedded Node.js runtime's full licence and bundled dependency notices; address
+that before distributing the package. Module resolution can search ancestor
+`node_modules` folders if a sidecar dependency is missing, so a successful run
+inside a checkout does not by itself prove the package is complete. Chromium
+installation and broader portability still require verification.
+
 The result records each started step's zero-based position in the expanded
 execution order, outcome, and duration, including the step that stops execution.
 Step duration includes its waits and automatic accessibility assessment.
