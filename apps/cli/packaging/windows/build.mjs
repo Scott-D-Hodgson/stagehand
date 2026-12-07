@@ -1,22 +1,32 @@
 import { cp, mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { rolldown } from 'rolldown';
 
+const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
+process.chdir(repositoryRoot);
+
 /*
-Builds an experimental Windows executable with external browser dependencies.
+Builds an experimental Windows package with checked sidecar dependencies.
 ---
 Inputs: A built CLI and the workspace's installed Rolldown, Playwright, and axe packages.
 ---
-Output: A fresh package under tmp containing the executable, runtime packages, and notices.
+Output: A fresh package under artifacts containing the executable, runtime packages, and notices.
 */
-async function buildPrototype() {
+async function buildPackage() {
   if (process.platform !== 'win32') {
     throw new Error('This prototype must be built on Windows.');
   }
-  const temporaryRoot = resolve('tmp');
+  if (process.arch !== 'x64') {
+    throw new Error('This package build requires x64 Node.js.');
+  }
+  if (process.versions.node !== '26.12.1') {
+    throw new Error('Build the package with the pinned Node.js version 26.12.1.');
+  }
+  const temporaryRoot = resolve('artifacts/windows-x64');
   await mkdir(temporaryRoot, { recursive: true });
-  const directory = await mkdtemp(resolve(temporaryRoot, 'sea-package-'));
+  const directory = await mkdtemp(resolve(temporaryRoot, 'stagehand-'));
   const packageDirectory = resolve(directory, 'package');
   await mkdir(packageDirectory);
   const dependencies = [
@@ -37,9 +47,10 @@ async function buildPrototype() {
   }
   await cp(resolve('LICENSE'), resolve(packageDirectory, 'LICENSE'), { errorOnExist: true, force: false });
   await cp(resolve('THIRD-PARTY-NOTICES.md'), resolve(packageDirectory, 'THIRD-PARTY-NOTICES.md'), { errorOnExist: true, force: false });
+  await cp(resolve(dirname(process.execPath), 'LICENSE'), resolve(packageDirectory, 'NODE-LICENSE.txt'), { errorOnExist: true, force: false });
   const bundlePath = resolve(directory, 'external.mjs');
   const bridgePath = resolve(directory, 'bridge.mjs');
-  const executablePath = resolve(packageDirectory, 'stagehand-prototype.exe');
+  const executablePath = resolve(packageDirectory, 'stagehand.exe');
   const configurationPath = resolve(directory, 'sea.json');
   const bundle = await rolldown({ input: 'apps/cli/dist/main.js', platform: 'node', external: ['playwright', '@axe-core/playwright'] });
   try {
@@ -49,7 +60,26 @@ async function buildPrototype() {
   }
   const source = await readFile(bundlePath, 'utf8');
   const imports = 'import AxeBuilder from "@axe-core/playwright";\nimport { chromium, errors } from "playwright";\nimport { createRequire } from "module";';
-  const bridge = 'import { createRequire } from "node:module";\nconst seaRequire = createRequire(process.execPath);\nconst AxeBuilder = seaRequire("@axe-core/playwright");\nconst { chromium, errors } = seaRequire("playwright");';
+  const bridge = `import { createRequire } from "node:module";
+import { realpathSync as seaRealpath } from "node:fs";
+import { dirname as seaDirname, join as seaJoin, relative as seaRelative, isAbsolute as seaIsAbsolute } from "node:path";
+const seaRequire = createRequire(process.execPath);
+const seaModules = seaJoin(seaDirname(process.execPath), "node_modules");
+for (const name of ["playwright", "playwright-core", "@axe-core/playwright", "axe-core"]) {
+  try {
+    const modulesRoot = seaRealpath(seaModules);
+    const packageRoot = seaRealpath(seaJoin(seaModules, name));
+    const packageLocation = seaRelative(modulesRoot, packageRoot);
+    const entryLocation = seaRelative(packageRoot, seaRealpath(seaRequire.resolve(name)));
+    if (!packageLocation || packageLocation.startsWith("..") || seaIsAbsolute(packageLocation) || !entryLocation || entryLocation.startsWith("..") || seaIsAbsolute(entryLocation)) {
+      throw new Error("Dependency is outside the package.");
+    }
+  } catch {
+    throw new Error("Missing or invalid packaged dependency: " + name);
+  }
+}
+const AxeBuilder = seaRequire("@axe-core/playwright");
+const { chromium, errors } = seaRequire("playwright");`;
   if (!source.includes(imports)) {
     throw new Error('The generated imports changed; review the experimental dependency bridge.');
   }
@@ -62,4 +92,4 @@ async function buildPrototype() {
   process.stdout.write(`Experimental package: ${packageDirectory}\n`);
 }
 
-await buildPrototype();
+await buildPackage();

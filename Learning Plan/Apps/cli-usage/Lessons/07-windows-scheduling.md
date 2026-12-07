@@ -44,10 +44,15 @@ use on another machine remain unverified. See the CLI README for the
 prototype's build prerequisites, redistribution caveats, and limits.
 
 The executable embeds Node and bundled Stagehand code; the folder also holds
-separate Playwright and axe packages. Moving only the executable leaves those
-dependencies behind. A successful run inside the repository is not enough to
-prove the folder is complete, because Node can also look in parent directories
-for missing packages. A fresh-install package build remains to be checked.
+separate Playwright and axe packages and licence notices. Moving only the
+executable leaves those dependencies behind. The executable checks its own
+sidecars before loading them, even if parent directories contain packages.
+Fresh Windows installs with `npm ci --ignore-scripts` and normal `npm ci`, and
+the package build, passed with focused licence, missing-sidecar, and local
+Chromium checks. The owner also reported a successful isolated run and a
+manually started Task Scheduler run of the revised package, with notification
+and result file. A timed signed-out run of that package was deferred, and use
+on another machine still needs verification.
 
 ## Try it
 

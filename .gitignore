@@ -159,3 +159,4 @@ vite.config.ts.timestamp-*
 # Local experimental SEA build output
 /tmp/sea-prototype/
 /tmp/sea-package-*/
+/artifacts/
