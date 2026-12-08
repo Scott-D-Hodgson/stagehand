@@ -65,6 +65,8 @@ This course explains the foundation of the local-first Stagehand web editor. The
   recovery, and portable bundles.
 - How optional Plan and Case descriptions use the same Default forms and
   survive recovery and portable bundles without changing document identity.
+- How Step descriptions use local Default forms, discard prompts, cloning,
+  recovery, and portable bundles, including shared-group checkpoints.
 - How Assert Value's optional associated-label check keeps its own localized
   expectation while remaining an always-soft assertion.
 - How representative editor configuration survives recovery and portable ZIP
@@ -87,7 +89,8 @@ This course explains the foundation of the local-first Stagehand web editor. The
 ## Current boundary
 
 The M16 authoring slices add the retry count to the Case Default form and
-read-only checkpoint cards to both the Case and shared-group step choosers.
+checkpoint cards to both the Case and shared-group step choosers. The cards
+now link to a Step page for the optional description.
 
 M8, M9, M10, and M11 are complete. The application has a Vite/Vue/TypeScript foundation, Bootstrap-styled shell, public shared-schema validation, focused Vitest checks, Light/Dark/System and interface-language preferences, Canadian English/French resources, IndexedDB recovery, explicit two-tab conflict resolution, editable case-reference paths, in-memory version 1 case documents, New plan creation, validated Navigate, Click, Type, Fill, Select option, Assert text, Assert HTML, and Assert value Step forms, animated adjacent reordering, and concise shared-validation feedback on affected Steps and Cases. M10 supplies a pure browser-safe ZIP codec, browser ZIP selection with blocking validation and replacement confirmation, valid-only browser download after filename confirmation, and clean representative round-trip evidence. M11 adds a maintained locale catalogue, localized assertion and associated-label values, supported browser and accessibility settings, timeout inheritance, Hard/Soft assertion behaviour, scrolling controls, recovery-aware Home/Plan/Case/Step/Wait routes, responsive summary grids, and ordered Before/After waits. Plan, Case, Step, and Wait panels retain edits locally until a valid explicit Apply action; Step and Wait routes gate valid unapplied changes before navigation, and an application-shell Bootstrap toast confirms applied Step or Wait changes. Wait and locale removal require explicit confirmation. The completed code-organization refactor groups Vue components by their owning feature, keeps shared document behaviour in `src/services/`, and bounds feature capabilities in `src/modules/`. M12.1 is in progress: the editor authors plan-level Text, Number, Boolean, environment-variable-name, and Date definitions, plus localized values or formats on dedicated Variable pages. Navigate, Type, Fill, Select option, and the default Assert Text, Assert HTML, Assert Value, and associated-label expectations can reference a Plan variable; assertion cards preview their locale-aware expected value; Navigate restricts references to Text and environment variables and stores its HTTP/HTTPS protocol separately; Variable pages link matching Case Steps. Step cloning requires confirmation and appends an independent complete copy. Matching references are protected during Plan-variable rename and removal, with conservative handling of narrower definitions. Assertion variable defaults use the locales of their variables. Feature visibility preferences simplify the editor without changing saved plan settings, and warnings expose hidden features in use. The editor can create named shared-step groups, author their steps, and reference them from Cases. Data-set authoring, further Step forms, and running plans from the editor remain deferred; the separate CLI can execute supported plans.
 
@@ -150,5 +153,6 @@ the deepest valid route and otherwise falls back through Step, Case, and Plan.
 44. [Shared-step groups](Lessons/44-shared-step-groups.md)
 45. [Case retries and checkpoints](Lessons/45-case-retries-and-checkpoints.md)
 46. [Plan and Case names](Lessons/46-plan-and-case-names.md)
+47. [Step descriptions](Lessons/47-step-descriptions.md)
 
 Finish with the [course skill check](quiz.md).

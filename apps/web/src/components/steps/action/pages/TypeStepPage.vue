@@ -3,7 +3,7 @@ import type { VariableDefinitionDraft } from '../../../../services/planDraftServ
 import InteractionTextPage from './InteractionTextPage.vue';
 
 const props = defineProps<{ after: unknown[]; before: unknown[]; editing: boolean; index: number; inheritedTimeout: number; name: string; planLocale: string; role: string; scrollIntoView: boolean; text: string | { var: string }; timeout: unknown; variables: Record<string, VariableDefinitionDraft> }>();
-const emit = defineEmits<{ 'update:after': [items: unknown[]]; 'update:before': [items: unknown[]]; 'update:locator': [locator: { name?: string; role: string }]; 'update:scroll-into-view': [enabled: boolean]; 'update:timeout': [timeout: number | string]; 'update:text': [text: string | { var: string }]; save: [] }>();
+const emit = defineEmits<{ 'update:after': [items: unknown[]]; 'update:before': [items: unknown[]]; 'update:locator': [locator: { name?: string; role: string }]; 'update:scroll-into-view': [enabled: boolean]; 'update:timeout': [timeout: number | string]; 'update:text': [text: string | { var: string }]; save: [defaultPanel?: boolean] }>();
 </script>
 
 <template>
@@ -21,7 +21,7 @@ const emit = defineEmits<{ 'update:after': [items: unknown[]]; 'update:before': 
     :text="props.text"
     :timeout="props.timeout"
     :variables="props.variables"
-    @save="emit('save')"
+    @save="emit('save', $event)"
     @update:after="emit('update:after', $event)"
     @update:before="emit('update:before', $event)"
     @update:locator="emit('update:locator', $event)"

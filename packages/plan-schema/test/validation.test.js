@@ -43,6 +43,29 @@ test("accepts optional plain-text Plan and Case descriptions", () => {
   }
 });
 
+test("validates descriptions on all Case and shared Step types", () => {
+  const steps = [
+    { action: "navigate", protocol: "https://", url: "example.com" },
+    { action: "click", locator: { role: "button" } },
+    { action: "type", locator: { role: "textbox" }, text: "value" },
+    { action: "fill", locator: { role: "textbox" }, value: "value" },
+    { action: "selectOption", locator: { role: "combobox" }, value: "value" },
+    { action: "assertText", locator: { role: "heading" }, expected: { default: "value" } },
+    { action: "assertHtml", locator: { role: "heading" }, expected: { default: "value" } },
+    { action: "assertValue", locator: { role: "textbox" }, expected: { default: "value" } },
+    { action: "retryCheckpoint" },
+    { action: "sharedSteps", id: "group" },
+  ];
+  for (const step of steps) {
+    assert.equal(validateCase({ version: 1, id: "case", steps: [{ ...step, description: "Line one\nLine two" }] }).valid, true, step.action);
+    for (const description of ["", 42, null]) {
+      assert.equal(validateCase({ version: 1, id: "case", steps: [{ ...step, description }] }).valid, false, step.action);
+    }
+  }
+  const plan = { ...planWithReferences("cases/example.json"), sharedSteps: { group: [{ action: "retryCheckpoint", description: "Shared checkpoint" }] } };
+  assert.equal(validatePlanBundle(plan, [{ version: 1, id: "case", steps: [{ action: "sharedSteps", id: "group", description: "Call the group" }] }]).valid, true);
+});
+
 test("validates Case IFTTT notification configuration without accepting a key", () => {
   const base = { version: 1, id: "sample", steps: [] };
   assert.equal(validateCase({ ...base, settings: { notifications: { ifttt: { event: "test_event", keyEnv: "IFTTT_KEY" } } } }).valid, true);

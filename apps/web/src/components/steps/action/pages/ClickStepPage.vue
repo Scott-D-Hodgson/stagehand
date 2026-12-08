@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import StepDescription from '../../StepDescription.vue';
+import { inject } from 'vue';
 import { editorFeatures } from '../../../../modules/preferences/featurePreferenceService';
 import { ref, watch } from 'vue';
 import { useTranslation } from 'i18next-vue';
@@ -7,8 +9,9 @@ import ScrollIntoViewOption from '../../ScrollIntoViewOption.vue';
 import StepTimeoutOverride from '../../StepTimeoutOverride.vue';
 
 const props = defineProps<{ after: unknown[]; before: unknown[]; editing: boolean; index: number; inheritedTimeout: number; name: string; role: string; scrollIntoView: boolean; timeout: unknown }>();
-const emit = defineEmits<{ 'update:after': [items: unknown[]]; 'update:before': [items: unknown[]]; 'update:locator': [locator: { name?: string; role: string }]; 'update:scroll-into-view': [enabled: boolean]; 'update:timeout': [timeout: number | string]; save: [] }>();
+const emit = defineEmits<{ 'update:after': [items: unknown[]]; 'update:before': [items: unknown[]]; 'update:locator': [locator: { name?: string; role: string }]; 'update:scroll-into-view': [enabled: boolean]; 'update:timeout': [timeout: number | string]; save: [defaultPanel?: boolean] }>();
 const { t } = useTranslation();
+const requestStepPanelChange = inject<(changePanel: () => void) => void>('stagehandRequestStepPanelChange', (changePanel) => changePanel());
 const selectedTab = ref<'default' | 'overrides' | 'waits'>('default');
 watch(editorFeatures, (features) => {
   if ((selectedTab.value === 'overrides' && !features.overrides)) {
@@ -58,7 +61,7 @@ Output: A synchronized local step followed by an Apply request.
 */
 function applyDefault(): void {
   updateLocator();
-  emit('save');
+  emit('save', true);
 }
 
 </script>
@@ -78,7 +81,7 @@ function applyDefault(): void {
         <button
           :class="['nav-link', { active: selectedTab === 'default' }]"
           type="button"
-          @click="selectedTab = 'default'"
+          @click="requestStepPanelChange(() => { selectedTab = 'default'; })"
         >{{ t('editor.defaultTab') }}</button>
       </li>
       <li
@@ -89,7 +92,7 @@ function applyDefault(): void {
         <button
           :class="['nav-link', { active: selectedTab === 'overrides' }]"
           type="button"
-          @click="selectedTab = 'overrides'"
+          @click="requestStepPanelChange(() => { selectedTab = 'overrides'; })"
         >{{ t('editor.overridesTab') }}</button>
       </li>
       <li
@@ -99,7 +102,7 @@ function applyDefault(): void {
         <button
           :class="['nav-link', { active: selectedTab === 'waits' }]"
           type="button"
-          @click="selectedTab = 'waits'"
+          @click="requestStepPanelChange(() => { selectedTab = 'waits'; })"
         >{{ t('editor.waits') }}</button>
       </li>
     </ul>
@@ -119,6 +122,9 @@ function applyDefault(): void {
           <section
             v-if="selectedTab === 'default'"
           >
+            <StepDescription
+              :editing="true"
+            />
             <label
               class="form-label"
               :for="`click-role-${props.index}`"
@@ -176,6 +182,9 @@ function applyDefault(): void {
           </section>
         </template>
         <dl v-else-if="selectedTab === 'default'" class="mb-0">
+          <StepDescription
+            :editing="false"
+          />
           <dt>Role</dt>
           <dd>{{ props.role }}</dd>
           <dt>{{ t('editor.accessibleName') }}</dt>

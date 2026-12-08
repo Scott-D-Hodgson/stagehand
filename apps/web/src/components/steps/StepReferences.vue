@@ -1588,9 +1588,6 @@ function openStep(index: number, event: MouseEvent): void {
   if (props.preview) {
     return;
   }
-  if (getStepAction(selectedCase.value?.steps[index]) === 'retryCheckpoint') {
-    return;
-  }
   if ((event.target as HTMLElement).closest('button, input, select, textarea, a')) {
     return;
   }

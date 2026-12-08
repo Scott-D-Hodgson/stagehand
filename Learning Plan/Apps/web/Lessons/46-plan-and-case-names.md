@@ -2,7 +2,7 @@
 
 > “How can a plan have a readable title without changing its identity?” — Naomi “Name Navigator” Nguyen, Developer
 
-[Previous: Case retries and checkpoints](45-case-retries-and-checkpoints.md) · [Course outline](../README.md) · [Next: Skill check](../quiz.md)
+[Previous: Case retries and checkpoints](45-case-retries-and-checkpoints.md) · [Course outline](../README.md) · [Next: Step descriptions](47-step-descriptions.md)
 
 Plans and Cases require an ID and may also have a non-empty `name`. The ID
 continues to identify the document; the name gives authors a readable label.
@@ -22,8 +22,8 @@ Plans and Cases can also have an optional plain-text `description`, edited in
 the same Default form as the name. It can span multiple lines and is displayed
 as text in View mode. Applying an empty or whitespace-only description removes
 it; cancelling a dirty form leaves the saved description unchanged. Applied
-descriptions survive recovery and ZIP export/import. Step and Wait descriptions
-are separate future work.
+descriptions survive recovery and ZIP export/import. Step descriptions are
+covered in the next lesson; Wait descriptions remain future work.
 
 The schema and editor tests cover optional names and independent copies. The
 browser check exercises applying both Plan defaults, navigation and panel
@@ -52,4 +52,4 @@ description and confirm the name remains.
 - You can describe what the automated recovery and ZIP check verifies, and
   what still needs a real-dialog review.
 
-[Previous: Case retries and checkpoints](45-case-retries-and-checkpoints.md) · [Course outline](../README.md) · [Next: Skill check](../quiz.md)
+[Previous: Case retries and checkpoints](45-case-retries-and-checkpoints.md) · [Course outline](../README.md) · [Next: Step descriptions](47-step-descriptions.md)

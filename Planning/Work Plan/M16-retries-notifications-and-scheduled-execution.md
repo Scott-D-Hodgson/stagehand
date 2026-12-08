@@ -236,8 +236,12 @@ verification except where an implemented slice is identified below.
   optional description. The development-container checks passed 93 schema
   tests, 123 web unit tests, 11 browser tests using modal doubles, web
   type-check, and the production build; the build reported Vite's bundle-size
-  warning. Real-dialog visual review remains outstanding. Step and Wait
-  descriptions, including shared Steps, remain future slices.
+  warning. Real-dialog visual review remains outstanding. A subsequent slice
+  adds Step descriptions, including shared Steps and retry checkpoints. The
+  development-container checks passed 94 schema tests, 123 web unit tests,
+  11 browser tests with modal doubles, and the web production build, which
+  reported Vite's bundle-size warning. Manual review remains outstanding.
+  Wait descriptions remain future work.
 - **Selector plus content:** Add a locator that combines CSS or XPath with an
   entered text or HTML condition. Define exact versus partial matching, text
   normalization, HTML semantics, localization, and multiple-match behaviour;

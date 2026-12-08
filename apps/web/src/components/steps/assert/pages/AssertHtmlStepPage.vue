@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import StepDescription from '../../StepDescription.vue';
+import { inject } from 'vue';
 import { editorFeatures } from '../../../../modules/preferences/featurePreferenceService';
 import { findActiveLocaleValue } from '../../../../modules/preferences/hiddenLocaleService';
 import HiddenFeatureWarning from '../../../controls/HiddenFeatureWarning.vue';
@@ -23,9 +25,10 @@ const emit = defineEmits<{
   'update:locator': [locator: { name?: string; role: string }];
   'update:soft': [soft: boolean];
   'update:timeout': [timeout: number | string];
-  save: [];
+  save: [defaultPanel?: boolean];
 }>();
 const { t } = useTranslation();
+const requestStepPanelChange = inject<(changePanel: () => void) => void>('stagehandRequestStepPanelChange', (changePanel) => changePanel());
 const selectedTab = ref<'default' | 'locales' | 'overrides' | 'waits'>('default');
 watch(editorFeatures, (features) => {
   if ((selectedTab.value === 'overrides' && !features.overrides) || (selectedTab.value === 'locales' && !features.locale)) {
@@ -128,7 +131,7 @@ Output: A synchronized local step followed by an Apply request.
 function applyDefault(): void {
   updateLocator();
   updateExpected();
-  emit('save');
+  emit('save', true);
 }
 
 </script>
@@ -148,7 +151,7 @@ function applyDefault(): void {
         <button
           :class="['nav-link', { active: selectedTab === 'default' }]"
           type="button"
-          @click="selectedTab = 'default'"
+          @click="requestStepPanelChange(() => { selectedTab = 'default'; })"
         >{{ t('editor.defaultTab') }}</button>
       </li>
       <li
@@ -159,7 +162,7 @@ function applyDefault(): void {
         <button
           :class="['nav-link', { active: selectedTab === 'overrides' }]"
           type="button"
-          @click="selectedTab = 'overrides'"
+          @click="requestStepPanelChange(() => { selectedTab = 'overrides'; })"
         >{{ t('editor.overridesTab') }}</button>
       </li>
       <li
@@ -170,7 +173,7 @@ function applyDefault(): void {
         <button
           :class="['nav-link', { active: selectedTab === 'locales' }]"
           type="button"
-          @click="selectedTab = 'locales'"
+          @click="requestStepPanelChange(() => { selectedTab = 'locales'; })"
         >{{ t('editor.localeOverrides') }}</button>
       </li>
       <li
@@ -180,7 +183,7 @@ function applyDefault(): void {
         <button
           :class="['nav-link', { active: selectedTab === 'waits' }]"
           type="button"
-          @click="selectedTab = 'waits'"
+          @click="requestStepPanelChange(() => { selectedTab = 'waits'; })"
         >{{ t('editor.waits') }}</button>
       </li>
     </ul>
@@ -200,6 +203,9 @@ function applyDefault(): void {
           <section
             v-if="selectedTab === 'default'"
           >
+            <StepDescription
+              :editing="true"
+            />
             <label
               class="form-label"
               :for="`assert-html-role-${props.index}`"
@@ -310,6 +316,9 @@ function applyDefault(): void {
           </section>
         </template>
         <dl v-else-if="!props.editing && selectedTab === 'default'" class="mb-0">
+          <StepDescription
+            :editing="false"
+          />
           <dt>Role</dt>
           <dd>{{ props.role }}</dd>
           <dt>{{ t('editor.accessibleName') }}</dt>

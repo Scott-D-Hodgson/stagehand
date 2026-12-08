@@ -5,8 +5,9 @@ This package publishes the initial versioned JSON Schema definitions and runtime
 Plans and Cases may include an optional non-empty `name` for human-readable
 display. Their `id` remains required and retains its existing identity role;
 documents without a name remain valid.
-They may also include an optional non-empty plain-text `description`. Step and
-Wait descriptions are not yet part of the contract.
+They may also include an optional non-empty plain-text `description`. Steps,
+including shared Steps and retry checkpoints, accept descriptions too. Wait
+descriptions are not yet part of the contract.
 
 Import the schemas from the package's single public entry point:
 

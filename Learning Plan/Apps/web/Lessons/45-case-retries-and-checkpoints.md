@@ -20,9 +20,10 @@ variable reference.
 ## Checkpoint cards
 
 Choose **Add** in the Case Steps section, then select **Retry checkpoint**.
-There are no additional fields, so selection immediately adds the marker. Its
-read-only card has no dedicated Step page or Edit action; it can be promoted,
-demoted, cloned, and removed using the existing confirmation dialogs.
+Selection immediately adds the marker. Its card links to a dedicated Step page
+where an optional description can be applied; the card has no separate Edit
+action. It can be promoted, demoted, cloned, and removed using the existing
+confirmation dialogs.
 Checkpoints are retained by browser-local recovery and valid ZIP export/import.
 The shared-group chooser offers the same checkpoint card and controls. A Case
 can call that group without copying the marker into its own step list.
@@ -54,8 +55,8 @@ change the Case ID, and apply both. Add two checkpoints, promote one, clone it,
 then remove one after confirmation. Export the plan and inspect its Case JSON;
 restore the browser-local draft and confirm the count and steps remain.
 Add a checkpoint to a shared-step group and reference that group from a Case.
-Check the Case preview, then confirm the marker survives recovery and a ZIP
-export/import round trip.
+Open the checkpoint, apply a description, and check the Case preview. Confirm
+the marker and description survive recovery and a ZIP export/import round trip.
 Enable Notifications in Features, configure a synthetic event and environment
 variable name, and apply. Hide the feature and use the warning to reveal it
 again; confirm the settings remain. Turn off the panel's notification switch,

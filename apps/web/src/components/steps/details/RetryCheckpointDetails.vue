@@ -12,7 +12,6 @@ const emit = defineEmits<{ clone: []; move: [direction: -1 | 1]; remove: [] }>()
     :editing="props.editing"
     :index="props.index"
     :invalid="props.invalid"
-    :navigable="false"
     :step-count="props.stepCount"
     :timeout="props.timeout"
     @clone="emit('clone')"

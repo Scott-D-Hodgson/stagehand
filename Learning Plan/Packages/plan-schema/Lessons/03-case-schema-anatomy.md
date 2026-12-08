@@ -29,6 +29,10 @@ flowchart TD
 - **Variables** are case-level inputs. A step can replace one; a selected data set can take precedence over one with the same name.
 - **Steps** are the ordered browser instructions. The schema uses `oneOf` to require one recognised action shape per step. A shared-step call is a marker that becomes ordinary steps during later preparation.
 
+Each recognised Step may include an optional non-empty plain-text `description`,
+including retry checkpoints and shared-step calls. The same contract is used
+when validating Steps in shared groups. Wait descriptions remain future work.
+
 `settings.retryCount` is the maximum number of **additional** attempts: `2`
 means up to three attempts, and an omitted value means zero retries. It must be
 a non-negative safe integer. A separate `{ "action": "retryCheckpoint" }`

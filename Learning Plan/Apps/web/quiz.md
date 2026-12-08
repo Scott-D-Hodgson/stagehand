@@ -48,7 +48,7 @@ Use this quiz after completing the web editor course. Check answers against the 
 44. What do the Date draft-copying and browser tests establish, and what remains unverified?
 45. How do you configure Case notifications, and how does hiding their feature differ from turning them off in the Case?
 46. How do Plan and Case names differ from IDs, and when are changes saved?
-47. How are Plan and Case descriptions applied and preserved, and which descriptions remain planned?
+47. How are Plan, Case, and Step descriptions applied and preserved, and which descriptions remain planned?
 
 ## Answer key
 
@@ -94,8 +94,8 @@ Use this quiz after completing the web editor course. Check answers against the 
 40. An unambiguous rename updates matching Case and shared-Step references; removal is blocked and their paths are shown. Narrower definitions can shadow Plan variables, so ambiguous renames are blocked and removal can also be blocked by a same-named reference that resolves to a narrower definition.
 41. The settings remain in the plan and still affect execution. A warning identifies hidden features and offers to enable their controls, individually when several apply. The combined dialog applies its switches on close. A hidden environment-backed value remains unknown until execution.
 42. With Shared Steps enabled, it can create a uniquely named group, author its steps, and reference it from a Case. The reference page previews the group's steps and applies a changed selection explicitly. Renaming updates references together; removal is blocked until references are cleared. Hiding the feature does not remove saved groups or references.
-43. The Case ID and validated additional retry count are applied together. The Case and shared-group choosers add read-only checkpoint cards with ordering, clone, and confirmed removal actions; recovery and valid ZIP round trips retain them. A Case calls a shared group by reference rather than copying its checkpoints.
+43. The Case ID and validated additional retry count are applied together. The Case and shared-group choosers add checkpoint cards with ordering, clone, and confirmed removal actions; each card links to a page for its optional description. Recovery and valid ZIP round trips retain them. A Case calls a shared group by reference rather than copying its checkpoints.
 44. Draft and recovery tests check Date definitions and independent locale maps across scopes; ZIP tests check definitions and references survive export and import. Browser tests exercise Date authoring and a recovery/export/re-import flow using modal doubles. The owner reported import and export worked as expected; the browser tests do not establish real Bootstrap dialog behaviour in both interface languages.
 45. Enable Notifications in Features, then apply a valid event name and webhook-key environment-variable name in the Case panel. Hiding the feature preserves the configuration and displays a warning; turning off the panel switch and applying removes the configuration. The key itself belongs in the CLI environment.
 46. IDs remain required identifiers; names are optional display labels, and the editor falls back to the ID when a name is absent. The Plan Default form applies the name and visible locale together; the Case Default form applies the name with its ID and retry count. Recovery and ZIP export/import preserve applied names.
-47. Optional plain-text descriptions are edited and applied with the other Default fields. Empty or whitespace-only input removes a description, and applied descriptions survive recovery and ZIP export/import. Step and Wait descriptions are future work.
+47. Optional plain-text descriptions are edited and applied with the other Default fields. Empty or whitespace-only input removes a description, and applied descriptions survive recovery and ZIP export/import. Step descriptions include shared Steps and checkpoints; Wait descriptions remain future work.

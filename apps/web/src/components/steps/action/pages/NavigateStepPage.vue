@@ -3,7 +3,7 @@ import type { VariableDefinitionDraft } from '../../../../services/planDraftServ
 import InteractionTextPage from './InteractionTextPage.vue';
 
 const props = defineProps<{ after: unknown[]; before: unknown[]; editing: boolean; index: number; inheritedTimeout: number; planLocale: string; protocol: 'http://' | 'https://'; timeout: unknown; url: string | { var: string }; variables: Record<string, VariableDefinitionDraft> }>();
-const emit = defineEmits<{ 'update:after': [items: unknown[]]; 'update:before': [items: unknown[]]; 'update:protocol': [protocol: 'http://' | 'https://']; 'update:timeout': [timeout: number | string]; 'update:url': [url: string | { var: string }]; save: [] }>();
+const emit = defineEmits<{ 'update:after': [items: unknown[]]; 'update:before': [items: unknown[]]; 'update:protocol': [protocol: 'http://' | 'https://']; 'update:timeout': [timeout: number | string]; 'update:url': [url: string | { var: string }]; save: [defaultPanel?: boolean] }>();
 </script>
 
 <template>
@@ -22,7 +22,7 @@ const emit = defineEmits<{ 'update:after': [items: unknown[]]; 'update:before': 
     :text="props.url"
     :timeout="props.timeout"
     :variables="props.variables"
-    @save="emit('save')"
+    @save="emit('save', $event)"
     @update:after="emit('update:after', $event)"
     @update:before="emit('update:before', $event)"
     @update:text="emit('update:url', $event)"
