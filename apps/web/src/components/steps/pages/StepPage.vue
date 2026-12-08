@@ -24,6 +24,7 @@ import StepDescription from '../StepDescription.vue';
 import { isFillStepDraft, type FillStepDraft } from '../action/models/fillStepDraft';
 import { isTypeStepDraft, type TypeStepDraft } from '../action/models/typeStepDraft';
 import { isClickStepDraft, type ClickStepDraft } from '../action/models/clickStepDraft';
+import { isNavigateStepDraft, type NavigateStepDraft } from '../action/models/navigateStepDraft';
 
 const props = defineProps<{
   caseCount: number;
@@ -318,18 +319,18 @@ function updateStepWaitList(list: 'after' | 'before', items: unknown[]): void {
 }
 
 /*
-Updates the selected Navigate URL from its dedicated page.
+Updates the selected Navigate draft from its dedicated page.
 ---
-Inputs: A replacement URL string.
+Inputs: A replacement Navigate Step draft.
 ---
 Output: A replacement step list for the selected case.
 */
-function updateNavigateUrl(url: string | { var: string }): void {
+function updateNavigateStep(step: NavigateStepDraft): void {
   if (selectedCase.value === undefined || typeof selectedStep.value !== 'object' || selectedStep.value === null) {
     return;
   }
   const steps = [...formSteps.value];
-  steps[stepIndex.value] = { ...selectedStep.value, url };
+  steps[stepIndex.value] = step;
   formSteps.value = steps;
 }
 
@@ -346,22 +347,6 @@ function updateSharedReference(id: string): void {
   }
   const steps = [...formSteps.value];
   steps[stepIndex.value] = { ...selectedStep.value, id };
-  formSteps.value = steps;
-}
-
-/*
-Updates the protocol of the selected Navigate step.
----
-Inputs: The selected HTTP protocol.
----
-Output: An updated local step draft.
-*/
-function updateNavigateProtocol(protocol: 'http://' | 'https://'): void {
-  if (typeof selectedStep.value !== 'object' || selectedStep.value === null) {
-    return;
-  }
-  const steps = [...formSteps.value];
-  steps[stepIndex.value] = { ...selectedStep.value, protocol };
   formSteps.value = steps;
 }
 
@@ -683,23 +668,18 @@ function formatActionName(action: string | undefined): string {
     class="h2"
   >{{ stepIndex + 1 }}. {{ formatActionName((selectedStep as { action?: string } | undefined)?.action) }}</h1>
   <NavigateStepPage
-    v-if="routeName === 'step' && (selectedStep as { action?: string } | undefined)?.action === 'navigate'"
-    :after="Array.isArray((selectedStep as { after?: unknown[] } | undefined)?.after) ? (selectedStep as { after: unknown[] }).after : []"
-    :before="Array.isArray((selectedStep as { before?: unknown[] } | undefined)?.before) ? (selectedStep as { before: unknown[] }).before : []"
+    v-if="routeName === 'step' && isNavigateStepDraft(selectedStep)"
     :editing="props.editing"
     :index="stepIndex"
     :inherited-timeout="effectiveCaseTimeout"
     :plan-locale="props.planLocale"
-    :protocol="(selectedStep as { protocol?: 'http://' | 'https://' } | undefined)?.protocol ?? 'https://'"
-    :timeout="typeof selectedStep === 'object' && selectedStep !== null ? (selectedStep as { timeout?: unknown }).timeout : undefined"
-    :url="(selectedStep as { url?: string | { var: string } } | undefined)?.url ?? ''"
+    :step="selectedStep"
     :variables="props.planVariables"
     @save="applyStepForm"
     @update:after="updateStepWaitList('after', $event)"
     @update:before="updateStepWaitList('before', $event)"
     @update:timeout="updateTimeout"
-    @update:protocol="updateNavigateProtocol"
-    @update:url="updateNavigateUrl"
+    @update:step="updateNavigateStep"
   />
   <section
     v-else-if="routeName === 'step' && (selectedStep as { action?: string } | undefined)?.action === 'sharedSteps'"

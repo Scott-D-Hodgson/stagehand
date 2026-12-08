@@ -2,7 +2,7 @@
 import { computed, nextTick, provide, ref, toRaw, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useTranslation } from 'i18next-vue';
-import { resolveVariable, validateCase, type ClickStep, type FillStep, type TypeStep, type VariableDefinition } from '@stagehand/plan-schema';
+import { resolveVariable, validateCase, type ClickStep, type FillStep, type NavigateStep, type TypeStep, type VariableDefinition } from '@stagehand/plan-schema';
 import { editorFeatures } from '../../modules/preferences/featurePreferenceService';
 import { cloneCaseStep, moveCaseStep, updateCaseStepTimeout, type CaseDraft, type VariableDefinitionDraft } from '../../services/planDraftService';
 import { getInvalidCaseStepIndexes } from '../../services/validationService';
@@ -487,15 +487,15 @@ Inputs: The current Navigate-step dialog state.
 ---
 Output: An updated case-step list or visible validation feedback.
 */
-function saveNavigateStep(): void {
+function saveNavigateStep(navigate: NavigateStep): void {
   if (navigateValidationIssues.value.length > 0) {
     navigateUrlBlurred.value = true;
     return;
   }
   if (selectedCase.value !== undefined && props.selectedPath) {
     const steps = editingStepIndex.value === undefined
-      ? [...selectedCase.value.steps, { action: 'navigate', protocol: navigateProtocol.value, url: navigateUrlReference.value ?? navigateUrl.value }]
-      : selectedCase.value.steps.map((step, index) => index === editingStepIndex.value ? { ...(step as Record<string, unknown>), protocol: navigateProtocol.value, url: navigateUrlReference.value ?? navigateUrl.value } : step);
+      ? [...selectedCase.value.steps, navigate]
+      : selectedCase.value.steps.map((step, index) => index === editingStepIndex.value ? { ...(step as Record<string, unknown>), ...navigate } : step);
     emit('update:steps', props.selectedPath, steps);
   }
   editingStepIndex.value = undefined;
@@ -1666,9 +1666,7 @@ function openStep(index: number, event: MouseEvent): void {
     </div>
     <NavigateStepDialog
       v-if="navigateDialogOpen"
-      :url="navigateUrl"
-      :protocol="navigateProtocol"
-      :url-reference="navigateUrlReference?.var"
+      :draft="{ url: navigateUrl, protocol: navigateProtocol, urlReference: navigateUrlReference?.var }"
       :validation-issues="navigateValidationIssues"
       :validation-visible="navigateUrlBlurred"
       @blur="navigateUrlBlurred = true"

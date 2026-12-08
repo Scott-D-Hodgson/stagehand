@@ -32,8 +32,9 @@ flowchart TD
 Each recognised Step may include an optional non-empty plain-text `description`,
 including retry checkpoints and shared-step calls. The same contract is used
 when validating Steps in shared groups. Wait descriptions remain future work.
-The public authored `ClickStep`, `FillStep`, and `TypeStep` TypeScript types
-model their contracts; Fill and Type accept literal or variable-reference values. They use shared
+The public authored `ClickStep`, `FillStep`, `NavigateStep`, and `TypeStep`
+TypeScript types model their contracts; Fill, Navigate, and Type accept literal
+or variable-reference values. They use shared
 `Locator` and `Wait` types in `src/types`, are maintained beside the JSON
 Schema, and do not replace runtime validation of unknown data. The runner's
 resolved types serve a separate execution boundary.

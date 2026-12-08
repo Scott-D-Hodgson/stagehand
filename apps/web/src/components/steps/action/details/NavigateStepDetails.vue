@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import TypeStepDetails from './TypeStepDetails.vue';
+import type { NavigateStepDraft } from '../models/navigateStepDraft';
 
-const props = defineProps<{ actionLabel: string; editing: boolean; index: number; invalid: boolean; step: unknown; stepCount: number; timeout: unknown }>();
+const props = defineProps<{ actionLabel: string; editing: boolean; index: number; invalid: boolean; step: NavigateStepDraft; stepCount: number; timeout: unknown }>();
 const emit = defineEmits<{ clone: []; edit: []; move: [direction: -1 | 1]; remove: []; 'update:timeout': [timeout: number | string] }>();
 
 /*
@@ -13,9 +14,7 @@ Inputs: The Navigate step and its URL.
 Output: An equivalent preview retaining the step's variable scope.
 */
 const previewStep = computed(
-  () => typeof props.step === 'object' && props.step !== null
-    ? { ...props.step, text: (props.step as { url?: unknown }).url }
-    : props.step
+  () => ({ ...props.step, text: props.step.url })
 );
 </script>
 
@@ -26,7 +25,7 @@ const previewStep = computed(
     :hide-target="true"
     :index="props.index"
     :invalid="props.invalid"
-    :prefix="(props.step as { protocol?: string })?.protocol"
+    :prefix="typeof props.step.protocol === 'string' ? props.step.protocol : undefined"
     :step="previewStep"
     :step-count="props.stepCount"
     :timeout="props.timeout"
