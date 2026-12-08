@@ -3,7 +3,10 @@ export { validatePlan } from "./validation/plan.js";
 export { validateCase } from "./validation/case.js";
 export { validatePlanBundle } from "./validation/bundle.js";
 export type { ValidationIssue, ValidationResult } from "./validation/types.js";
-export type { FillStep, Locator, Wait } from "./steps/fillStep.js";
+export type { FillStep } from "./steps/fillStep.js";
+export type { Locator } from "./types/locator.js";
+export type { Wait } from "./types/wait.js";
+export type { TypeStep } from "./steps/typeStep.js";
 export { matchCaseReferences } from "./references/match.js";
 export type {
   CaseReferenceMatch,

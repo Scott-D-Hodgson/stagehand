@@ -528,6 +528,63 @@ test('creates and edits a Fill Step through its dialog, card, and page', async (
   await page.locator('article').filter({ hasText: '2. Fill' }).getByText(/Updated name/).waitFor();
 });
 
+test('creates and edits a Type Step through its dialog, card, and page', async (t) => {
+  const server = await createServer({ configFile: 'vite.config.ts', server: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' });
+  await server.listen();
+  t.after(async () => server.close());
+  const browser = await chromium.launch({ headless: true });
+  t.after(async () => browser.close());
+  const page = await browser.newPage();
+  await page.route('**/*', async (route) => {
+    if (new URL(route.request().url()).hostname === '127.0.0.1') await route.continue();
+    else await route.abort();
+  });
+  await page.addInitScript(() => {
+    localStorage.setItem('stagehand.editor-features', JSON.stringify({ variables: true }));
+    window.bootstrap = { Modal: class {
+      constructor(element) { this.element = element; }
+      show() { this.element.removeAttribute('aria-hidden'); this.element.style.display = 'block'; this.element.dispatchEvent(new Event('shown.bs.modal')); }
+      hide() { this.element.setAttribute('aria-hidden', 'true'); this.element.style.display = 'none'; this.element.dispatchEvent(new Event('hidden.bs.modal')); }
+      dispose() {}
+    }, Toast: class { show() {} hide() {} dispose() {} } };
+  });
+  await page.goto(server.resolvedUrls.local[0], { waitUntil: 'domcontentloaded' });
+  const plan = { version: 1, id: 'synthetic', defaults: { locale: 'en-CA' }, variables: { greeting: { default: 'hello' } }, cases: [{ path: 'cases/example.json' }] };
+  const testCase = { version: 1, id: 'example', steps: [{ action: 'navigate', protocol: 'https://', url: 'example.test' }] };
+  const archive = zipSync({ 'plan.json': strToU8(JSON.stringify(plan)), 'cases/example.json': strToU8(JSON.stringify(testCase)) });
+  await page.locator('input[type="file"]').first().setInputFiles({ name: 'synthetic.zip', mimeType: 'application/zip', buffer: Buffer.from(archive) });
+  await page.getByRole('link', { name: '1. example', exact: true }).click();
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await page.getByRole('button', { name: 'Type', exact: true }).click();
+  await page.locator('#type-role').fill('textbox');
+  await page.locator('#type-name').fill('Name');
+  await page.locator('#type-text').fill('before');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  const card = page.locator('article').filter({ hasText: '2. Type' });
+  await card.getByText('before', { exact: true }).waitFor();
+  await card.getByRole('link', { name: '2. Type', exact: true }).click();
+  assert.equal(await page.locator('#type-role-1').inputValue(), 'textbox');
+  assert.equal(await page.locator('#type-text-1').inputValue(), 'before');
+  await page.locator('#type-name-1').fill('Updated name');
+  await page.locator('#type-source-1').check();
+  await page.locator('input[name="type-variable-1"][value="greeting"]').check();
+  await page.getByRole('button', { name: 'Apply', exact: true }).click();
+  await page.getByRole('link', { name: 'Return', exact: true }).click();
+  const updated = page.locator('article').filter({ hasText: '2. Type' });
+  await updated.getByText('hello', { exact: true }).waitFor();
+  await updated.getByText(/Updated name/).waitFor();
+  await updated.getByText(/Variable: greeting/).waitFor();
+  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download', exact: true }).click();
+  const stream = await (await downloadPromise).createReadStream();
+  const chunks = [];
+  for await (const chunk of stream) { chunks.push(chunk); }
+  const exported = unzipSync(Buffer.concat(chunks));
+  const exportedCase = JSON.parse(strFromU8(exported['cases/example.json']));
+  assert.deepEqual(exportedCase.steps[1], { action: 'type', locator: { role: 'textbox', name: 'Updated name' }, text: { var: 'greeting' } });
+});
+
 test('hidden settings preserve imported values and can be enabled from a warning', async (t) => {
   const server = await createServer({ configFile: 'vite.config.ts', server: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' });
   await server.listen();

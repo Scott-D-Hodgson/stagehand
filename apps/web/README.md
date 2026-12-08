@@ -9,12 +9,12 @@ of recovery and portable bundles. Step descriptions are edited in the Step
 Default panel, including shared Steps and retry checkpoints; Wait descriptions
 are not yet available.
 
-The Fill Step uses the shared authored `FillStep` type for a successful dialog
-save. Its card and page accept a Fill draft so incomplete recovered values are
-not mistaken for validated data. The page sends replacement Fill drafts to the
-parent, which retains the existing Apply and recovery boundary. Other Step
-types still use the earlier editor structure; the Fill page continues to use
-shared interaction controls.
+The Fill and Type Steps use shared authored `FillStep` and `TypeStep` types for
+successful dialog saves. Their cards and pages accept corresponding drafts so
+incomplete recovered values are not mistaken for validated data. The pages
+send replacement drafts to the parent, which retains the existing Apply and
+recovery boundary. Other Step types still use the earlier editor structure;
+the Fill and Type pages continue to use shared interaction controls.
 
 The Case Default form supports a validated count of additional retries, with
 zero as the default. Apply saves the Case ID, name, and retry count together; invalid
