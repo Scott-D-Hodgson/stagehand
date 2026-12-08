@@ -3,6 +3,7 @@ export { validatePlan } from "./validation/plan.js";
 export { validateCase } from "./validation/case.js";
 export { validatePlanBundle } from "./validation/bundle.js";
 export type { ValidationIssue, ValidationResult } from "./validation/types.js";
+export type { FillStep, Locator, Wait } from "./steps/fillStep.js";
 export { matchCaseReferences } from "./references/match.js";
 export type {
   CaseReferenceMatch,

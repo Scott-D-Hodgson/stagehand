@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import TypeStepDetails from './TypeStepDetails.vue';
+import type { FillStepDraft } from '../models/fillStepDraft';
 
-const props = defineProps<{ actionLabel: string; editing: boolean; index: number; invalid: boolean; step: unknown; stepCount: number; timeout: unknown }>();
+const props = defineProps<{ actionLabel: string; editing: boolean; index: number; invalid: boolean; step: FillStepDraft; stepCount: number; timeout: unknown }>();
 const emit = defineEmits<{ clone: []; edit: []; move: [direction: -1 | 1]; remove: []; 'update:timeout': [timeout: number | string] }>();
 
 /*
@@ -13,9 +14,7 @@ Inputs: The Fill step and its Value field.
 Output: An equivalent preview retaining the step's variable scope.
 */
 const previewStep = computed(
-  () => typeof props.step === 'object' && props.step !== null
-    ? { ...props.step, text: (props.step as { value?: unknown }).value }
-    : props.step
+  () => ({ ...props.step, text: props.step.value })
 );
 </script>
 

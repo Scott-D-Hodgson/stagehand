@@ -9,13 +9,20 @@ of recovery and portable bundles. Step descriptions are edited in the Step
 Default panel, including shared Steps and retry checkpoints; Wait descriptions
 are not yet available.
 
+The Fill Step uses the shared authored `FillStep` type for a successful dialog
+save. Its card and page accept a Fill draft so incomplete recovered values are
+not mistaken for validated data. The page sends replacement Fill drafts to the
+parent, which retains the existing Apply and recovery boundary. Other Step
+types still use the earlier editor structure; the Fill page continues to use
+shared interaction controls.
+
 The Case Default form supports a validated count of additional retries, with
 zero as the default. Apply saves the Case ID, name, and retry count together; invalid
 counts show feedback on blur, and a dirty form asks before navigation or a
-panel change. Case steps can include read-only retry checkpoint cards with
-promote, demote, clone, and confirmed removal actions. Checkpoints have no
-editable fields or dedicated Step page. The same checkpoint chooser and card
-controls are available within shared-step groups.
+panel change. Case steps can include retry checkpoint cards with promote,
+demote, clone, and confirmed removal actions. A checkpoint's Step page permits
+an optional description. The same checkpoint chooser and card controls are
+available within shared-step groups.
 
 This workspace contains the local-first Stagehand Vue editor. [M8](../../Planning/Work%20Plan/M8-editor-foundation-and-document-state.md) established the Vite, Vue, TypeScript, localization, recovery, and conflict-handling foundation. [M9](../../Planning/Work%20Plan/M9-basic-plan-and-case-authoring.md) added controlled plan and case authoring: editable case references and documents, Navigate, Click, Type, Fill, Select option, Assert text, Assert HTML, and Assert value steps, initial expandable case-reference workspaces, and adjacent reordering. [M10](../../Planning/Work%20Plan/M10-local-import-and-export.md) completed the browser-safe portable ZIP codec, validated protected import, valid-only browser download, and the representative round-trip walkthrough. [M11](../../Planning/Work%20Plan/M11-configuration-and-localized-assertions.md) completed localized assertion values, supported plan/case browser configuration, plan/case/step timeout inheritance, generalized Before/After waits, local applied forms, and the route-oriented presentation. Shared-step and data-set authoring remain open in [M12](../../Planning/Work%20Plan/M12-variables-data-sets-and-shared-steps.md); the separate CLI can already execute supported plans.
 
@@ -33,9 +40,9 @@ Run these commands from the repository root:
 - `npm run test:watch --workspace @stagehand/web` starts Vitest in watch mode.
 - `npm run build --workspace @stagehand/web` builds `@stagehand/plan-schema`,
   type-checks the editor, and creates the production bundle in `dist/`.
-- `npm run test:browser --workspace @stagehand/web` runs feature-visibility
-  and shared-step browser checks after Playwright Chromium has been installed. They use a modal
-  test double and does not verify the external Bootstrap CDN.
+- `npm run test:browser --workspace @stagehand/web` runs editor browser checks
+  after Playwright Chromium has been installed. They use Bootstrap test doubles
+  and do not verify the external Bootstrap CDN.
 - `npm run preview --workspace @stagehand/web` serves an existing production
   bundle for local inspection.
 

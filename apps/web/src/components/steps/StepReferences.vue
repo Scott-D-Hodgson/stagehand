@@ -2,7 +2,7 @@
 import { computed, nextTick, provide, ref, toRaw, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useTranslation } from 'i18next-vue';
-import { resolveVariable, validateCase, type VariableDefinition } from '@stagehand/plan-schema';
+import { resolveVariable, validateCase, type FillStep, type VariableDefinition } from '@stagehand/plan-schema';
 import { editorFeatures } from '../../modules/preferences/featurePreferenceService';
 import { cloneCaseStep, moveCaseStep, updateCaseStepTimeout, type CaseDraft, type VariableDefinitionDraft } from '../../services/planDraftService';
 import { getInvalidCaseStepIndexes } from '../../services/validationService';
@@ -1130,19 +1130,18 @@ function addFillStep(): void {
 /*
 Saves the valid Fill-step fields to the selected case document.
 ---
-Inputs: The current Fill-step dialog state.
+Inputs: The validated Fill step emitted by the dialog.
 ---
 Output: An updated case-step list or visible validation feedback.
 */
-function saveFillStep(): void {
+function saveFillStep(fill: FillStep): void {
   if (fillRoleValidationMessage.value !== undefined || fillValueValidationMessage.value !== undefined) {
     fillRoleBlurred.value = true;
     fillValueBlurred.value = true;
     return;
   }
   if (selectedCase.value !== undefined && props.selectedPath) {
-    const locator = fillName.value.trim() ? { name: fillName.value.trim(), role: fillRole.value.trim() } : { role: fillRole.value.trim() };
-    const step = preserveEditedStepSettings(editingFillIndex.value, { action: 'fill', locator, value: fillValueReference.value ?? fillValue.value });
+    const step = preserveEditedStepSettings(editingFillIndex.value, { ...fill });
     const steps = editingFillIndex.value === undefined ? [...selectedCase.value.steps, step] : selectedCase.value.steps.map((candidate, index) => index === editingFillIndex.value ? step : candidate);
     emit('update:steps', props.selectedPath, steps);
   }
@@ -1716,12 +1715,9 @@ function openStep(index: number, event: MouseEvent): void {
     />
     <FillStepDialog
       v-if="fillDialogOpen"
-      :name="fillName"
-      :role="fillRole"
+      :draft="{ name: fillName, role: fillRole, value: fillValue, valueReference: fillValueReference?.var }"
       :role-validation-message="fillRoleValidationMessage"
       :role-validation-visible="fillRoleBlurred"
-      :value="fillValue"
-      :value-reference="fillValueReference?.var"
       :value-validation-message="fillValueValidationMessage"
       :value-validation-visible="fillValueBlurred"
       @blur:role="fillRoleBlurred = true"

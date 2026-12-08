@@ -1,6 +1,6 @@
 # Lesson 47: Step descriptions
 
-[Previous: Plan and Case names](46-plan-and-case-names.md) · [Course outline](../README.md) · [Next: Skill check](../quiz.md)
+[Previous: Plan and Case names](46-plan-and-case-names.md) · [Course outline](../README.md) · [Next: Fill Step model boundaries](48-fill-step-model-boundaries.md)
 
 Each Step may have an optional non-empty plain-text `description`. This includes
 Case Steps, Steps authored in shared groups, shared-group reference Steps, and
@@ -39,4 +39,4 @@ checkpoint, then check recovery and a ZIP export/import with synthetic data.
 - You can explain how a checkpoint's page relates to its immediately added marker.
 - You can distinguish the automated checks from the remaining manual review.
 
-[Previous: Plan and Case names](46-plan-and-case-names.md) · [Course outline](../README.md) · [Next: Skill check](../quiz.md)
+[Previous: Plan and Case names](46-plan-and-case-names.md) · [Course outline](../README.md) · [Next: Fill Step model boundaries](48-fill-step-model-boundaries.md)

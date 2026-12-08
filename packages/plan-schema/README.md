@@ -4,10 +4,17 @@ This package publishes the initial versioned JSON Schema definitions and runtime
 
 Plans and Cases may include an optional non-empty `name` for human-readable
 display. Their `id` remains required and retains its existing identity role;
-documents without a name remain valid.
-They may also include an optional non-empty plain-text `description`. Steps,
-including shared Steps and retry checkpoints, accept descriptions too. Wait
-descriptions are not yet part of the contract.
+documents without a name remain valid. They may also include an optional
+non-empty plain-text `description`. Steps, including shared Steps and retry
+checkpoints, accept descriptions too. Wait descriptions are not yet part of
+the contract.
+
+The package also exports an authored `FillStep` TypeScript type, including its
+locator, literal or variable-reference value, waits, and optional settings.
+It describes portable plan data; runtime validation is still required for
+imported JSON. The runner's resolved execution type is a separate boundary.
+The TypeScript declaration is maintained alongside the JSON Schema rather
+than generated from it, so changes to either must keep them aligned.
 
 Import the schemas from the package's single public entry point:
 

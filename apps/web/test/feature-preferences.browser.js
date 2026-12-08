@@ -484,6 +484,50 @@ test('authors Case retries and checkpoint cards without losing them', async (t) 
   assert.deepEqual(errors, []);
 });
 
+test('creates and edits a Fill Step through its dialog, card, and page', async (t) => {
+  const server = await createServer({ configFile: 'vite.config.ts', server: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' });
+  await server.listen();
+  t.after(async () => server.close());
+  const browser = await chromium.launch({ headless: true });
+  t.after(async () => browser.close());
+  const page = await browser.newPage();
+  await page.route('**/*', async (route) => {
+    if (new URL(route.request().url()).hostname === '127.0.0.1') await route.continue();
+    else await route.abort();
+  });
+  await page.addInitScript(() => {
+    window.bootstrap = { Modal: class {
+      constructor(element) { this.element = element; }
+      show() { this.element.removeAttribute('aria-hidden'); this.element.style.display = 'block'; this.element.dispatchEvent(new Event('shown.bs.modal')); }
+      hide() { this.element.setAttribute('aria-hidden', 'true'); this.element.style.display = 'none'; this.element.dispatchEvent(new Event('hidden.bs.modal')); }
+      dispose() {}
+    }, Toast: class { show() {} hide() {} dispose() {} } };
+  });
+  await page.goto(server.resolvedUrls.local[0], { waitUntil: 'domcontentloaded' });
+  const plan = { version: 1, id: 'synthetic', defaults: { locale: 'en-CA' }, cases: [{ path: 'cases/example.json' }] };
+  const testCase = { version: 1, id: 'example', steps: [{ action: 'navigate', protocol: 'https://', url: 'example.test' }] };
+  const archive = zipSync({ 'plan.json': strToU8(JSON.stringify(plan)), 'cases/example.json': strToU8(JSON.stringify(testCase)) });
+  await page.locator('input[type="file"]').first().setInputFiles({ name: 'synthetic.zip', mimeType: 'application/zip', buffer: Buffer.from(archive) });
+  await page.getByRole('link', { name: '1. example', exact: true }).click();
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await page.getByRole('button', { name: 'Fill', exact: true }).click();
+  await page.locator('#fill-role').fill('textbox');
+  await page.locator('#fill-name').fill('Name');
+  await page.locator('#fill-value').fill('before');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  const card = page.locator('article').filter({ hasText: '2. Fill' });
+  await card.getByText('before', { exact: true }).waitFor();
+  await card.getByRole('link', { name: '2. Fill', exact: true }).click();
+  assert.equal(await page.locator('#type-role-1').inputValue(), 'textbox');
+  assert.equal(await page.locator('#type-text-1').inputValue(), 'before');
+  await page.locator('#type-name-1').fill('Updated name');
+  await page.locator('#type-text-1').fill('after');
+  await page.getByRole('button', { name: 'Apply', exact: true }).click();
+  await page.getByRole('link', { name: 'Return', exact: true }).click();
+  await page.locator('article').filter({ hasText: '2. Fill' }).getByText('after', { exact: true }).waitFor();
+  await page.locator('article').filter({ hasText: '2. Fill' }).getByText(/Updated name/).waitFor();
+});
+
 test('hidden settings preserve imported values and can be enabled from a warning', async (t) => {
   const server = await createServer({ configFile: 'vite.config.ts', server: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' });
   await server.listen();

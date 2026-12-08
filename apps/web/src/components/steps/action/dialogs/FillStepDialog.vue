@@ -2,6 +2,8 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { useTranslation } from 'i18next-vue';
 import LocatorFields from '../../../controls/LocatorFields.vue';
+import type { FillStep } from '@stagehand/plan-schema';
+import type { FillStepForm } from '../models/fillStepDraft';
 
 interface BootstrapModal {
   dispose(): void;
@@ -10,12 +12,9 @@ interface BootstrapModal {
 }
 
 const props = defineProps<{
-  name: string;
-  role: string;
+  draft: FillStepForm;
   roleValidationMessage?: string;
   roleValidationVisible: boolean;
-  value: string;
-  valueReference?: string;
   valueValidationMessage?: string;
   valueValidationVisible: boolean;
 }>();
@@ -25,7 +24,7 @@ const emit = defineEmits<{
   'blur:value': [];
   close: [];
   reset: [];
-  save: [];
+  save: [step: FillStep];
   validate: [];
   'update:name': [name: string];
   'update:role': [role: string];
@@ -99,7 +98,8 @@ function save(): void {
     emit('validate');
     return;
   }
-  emit('save');
+  const locator = props.draft.name.trim() ? { role: props.draft.role.trim(), name: props.draft.name.trim() } : { role: props.draft.role.trim() };
+  emit('save', { action: 'fill', locator, value: props.draft.valueReference === undefined ? props.draft.value : { var: props.draft.valueReference } });
   modal?.hide();
 }
 
@@ -148,9 +148,9 @@ onBeforeUnmount(() => modal?.dispose());
         >
           <LocatorFields
             ref="locatorFields"
-            :name="props.name"
+            :name="props.draft.name"
             prefix="fill"
-            :role="props.role"
+            :role="props.draft.role"
             :validation-message="props.roleValidationMessage"
             :validation-visible="props.roleValidationVisible"
             @blur="reportRoleBlur"
@@ -163,11 +163,11 @@ onBeforeUnmount(() => modal?.dispose());
           >{{ t('editor.value') }}</label>
           <input
             id="fill-value"
-            :value="props.value"
-            :placeholder="props.valueReference ? `${t('editor.variable')}: ${props.valueReference}` : undefined"
+            :value="props.draft.value"
+            :placeholder="props.draft.valueReference ? `${t('editor.variable')}: ${props.draft.valueReference}` : undefined"
             class="form-control"
             :class="{ 'is-invalid': props.valueValidationVisible && props.valueValidationMessage !== undefined }"
-            :required="!props.valueReference"
+            :required="!props.draft.valueReference"
             @blur="reportValueBlur"
             @input="emit('update:value', ($event.target as HTMLInputElement).value)"
           />
