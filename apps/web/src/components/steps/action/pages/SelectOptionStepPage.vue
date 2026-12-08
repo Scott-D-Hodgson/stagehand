@@ -5,7 +5,7 @@ import InteractionTextPage from './InteractionTextPage.vue';
 
 type SelectionValue = string | { var: string };
 const props = defineProps<{ after: unknown[]; before: unknown[]; editing: boolean; index: number; inheritedTimeout: number; label: SelectionValue | undefined; name: string; planLocale: string; role: string; scrollIntoView: boolean; timeout: unknown; value: SelectionValue | undefined; variables: Record<string, VariableDefinitionDraft> }>();
-const emit = defineEmits<{ 'update:after': [items: unknown[]]; 'update:before': [items: unknown[]]; 'update:locator': [locator: { name?: string; role: string }]; 'update:scroll-into-view': [enabled: boolean]; 'update:selection': [selection: { label?: SelectionValue; value?: SelectionValue }]; 'update:timeout': [timeout: number | string]; save: [] }>();
+const emit = defineEmits<{ 'update:after': [items: unknown[]]; 'update:before': [items: unknown[]]; 'update:locator': [locator: { name?: string; role: string }]; 'update:scroll-into-view': [enabled: boolean]; 'update:selection': [selection: { label?: SelectionValue; value?: SelectionValue }]; 'update:timeout': [timeout: number | string]; save: [defaultPanel?: boolean] }>();
 
 /*
 Determines which mutually exclusive option-selection field is active.
@@ -58,7 +58,7 @@ function changeSelection(selection: SelectionValue): void {
     :text="props.value ?? props.label ?? ''"
     :timeout="props.timeout"
     :variables="props.variables"
-    @save="emit('save')"
+    @save="emit('save', $event)"
     @update:after="emit('update:after', $event)"
     @update:before="emit('update:before', $event)"
     @update:locator="emit('update:locator', $event)"

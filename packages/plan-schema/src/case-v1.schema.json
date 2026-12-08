@@ -124,6 +124,7 @@
     "stepTimeout": {
       "type": "object",
       "properties": {
+        "description": { "type": "string", "minLength": 1 },
         "timeout": { "$ref": "#/$defs/timeout" },
         "variables": { "$ref": "#/$defs/variables" }
       }
@@ -215,7 +216,8 @@
       "additionalProperties": false,
       "required": ["action"],
       "properties": {
-        "action": { "const": "retryCheckpoint" }
+        "action": { "const": "retryCheckpoint" },
+        "description": { "type": "string", "minLength": 1 }
       }
     },
     "sharedStepsCall": {
@@ -224,6 +226,7 @@
       "required": ["action", "id"],
       "properties": {
         "action": { "const": "sharedSteps" },
+        "description": { "type": "string", "minLength": 1 },
         "id": { "type": "string", "minLength": 1 }
       }
     },

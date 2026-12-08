@@ -20,6 +20,7 @@ import { createAssertionExpectation } from '../../../services/assertionExpectati
 import { editorFeatures } from '../../../modules/preferences/featurePreferenceService';
 import HiddenFeatureWarning from '../../controls/HiddenFeatureWarning.vue';
 import StepReferences from '../StepReferences.vue';
+import StepDescription from '../StepDescription.vue';
 
 const props = defineProps<{
   caseCount: number;
@@ -75,6 +76,7 @@ const selectedCase = computed(
   () => props.caseDrafts[props.casePath]
 );
 const formSteps = ref<unknown[]>([]);
+const formDescription = ref('');
 
 /*
 Determines the step selected by the current route.
@@ -86,6 +88,21 @@ Output: The selected local step, when present.
 const selectedStep = computed(
   () => formSteps.value[stepIndex.value]
 );
+
+/*
+Provides the selected step's locally editable description.
+---
+Inputs: The selected step and its replacement description.
+---
+Output: A description field that remains local until Apply.
+*/
+const stepDescription = computed({
+  get: () => formDescription.value,
+  set: (description: string) => {
+    formDescription.value = description;
+  },
+});
+provide('stagehandStepDescription', stepDescription);
 
 /*
 Builds a read-only preview of the referenced group's steps in the calling Case context.
@@ -136,6 +153,7 @@ interface LocaleDialogState {
 const localeDialog = ref<LocaleDialogState>();
 const pendingLocaleOverrideRemoval = ref<{ action: LocalizedAssertionAction; override: { locale: string; value: string }; target: LocalizedExpectedTarget }>();
 const pendingNavigation = ref<string>();
+const pendingPanelSwitch = ref<() => void>();
 let navigationConfirmed = false;
 let pendingLiteralLocales: Record<string, string> | undefined;
 
@@ -158,15 +176,10 @@ watch(() => props.caseDrafts[props.casePath]?.steps, (steps) => {
   formSteps.value = steps === undefined ? [] : copyStepValues(steps) as unknown[];
 }, { immediate: true });
 
-watch(() => [props.casePath, stepIndex.value], () => { pendingLiteralLocales = undefined; });
-
-watch(selectedStep, (step) => {
-  if (typeof step !== 'object' || step === null || !('action' in step) || step.action !== 'retryCheckpoint') {
-    return;
-  }
-  void router.replace(props.sharedStepsId === undefined
-    ? { name: 'case', params: { cardIndex: props.caseIndex } }
-    : { name: 'shared-steps', params: { sharedStepsId: props.sharedStepsId } });
+watch(() => [props.casePath, stepIndex.value], () => {
+  pendingLiteralLocales = undefined;
+  const step = selectedStep.value as { description?: unknown } | undefined;
+  formDescription.value = typeof step?.description === 'string' ? step.description : '';
 }, { immediate: true });
 
 /*
@@ -195,8 +208,39 @@ Inputs: The local step form and persisted case steps.
 Output: Whether leaving would discard local changes.
 */
 const hasUnappliedChanges = computed(
-  () => JSON.stringify(copyStepValues(formSteps.value)) !== JSON.stringify(copyStepValues(props.caseDrafts[props.casePath]?.steps ?? []))
+  () => JSON.stringify(copyStepValues(formSteps.value)) !== JSON.stringify(copyStepValues(props.caseDrafts[props.casePath]?.steps ?? [])) || formDescription.value !== ((props.caseDrafts[props.casePath]?.steps[stepIndex.value] as { description?: string } | undefined)?.description ?? '')
 );
+
+/*
+Requests a panel change while protecting an unapplied description.
+---
+Inputs: A callback that selects the requested panel.
+---
+Output: An immediate switch or a pending discard confirmation.
+*/
+function requestStepPanelChange(changePanel: () => void): void {
+  const saved = (props.caseDrafts[props.casePath]?.steps[stepIndex.value] as { description?: string } | undefined)?.description ?? '';
+  if (formDescription.value !== saved) {
+    pendingPanelSwitch.value = changePanel;
+    return;
+  }
+  changePanel();
+}
+provide('stagehandRequestStepPanelChange', requestStepPanelChange);
+
+/*
+Discards an unapplied description before changing panels.
+---
+Inputs: The pending panel change and saved description.
+---
+Output: The requested panel is selected with its saved description.
+*/
+function discardDescriptionAndSwitch(): void {
+  const changePanel = pendingPanelSwitch.value;
+  pendingPanelSwitch.value = undefined;
+  formDescription.value = (props.caseDrafts[props.casePath]?.steps[stepIndex.value] as { description?: string } | undefined)?.description ?? '';
+  changePanel?.();
+}
 
 /*
 Confirms navigation that would discard unapplied Step-form changes.
@@ -521,9 +565,19 @@ Inputs: The locally edited full step list.
 ---
 Output: One persisted case-step update.
 */
-async function applyStepForm(): Promise<void> {
+async function applyStepForm(applyDescription = false): Promise<void> {
   await nextTick();
   pendingLiteralLocales = undefined;
+  if (applyDescription && typeof selectedStep.value === 'object' && selectedStep.value !== null) {
+    const step = { ...selectedStep.value } as Record<string, unknown>;
+    if (formDescription.value.trim() === '') {
+      delete step.description;
+      formDescription.value = '';
+    } else {
+      step.description = formDescription.value;
+    }
+    formSteps.value[stepIndex.value] = step;
+  }
   emit('update:steps', props.casePath, copyStepValues(formSteps.value) as unknown[]);
   showAppliedChanges();
 }
@@ -673,11 +727,14 @@ function formatActionName(action: string | undefined): string {
           :value="id"
         >{{ id }}</option>
       </select>
+      <StepDescription
+        :editing="true"
+      />
       <button
         class="btn btn-primary mt-3 d-block"
         type="button"
         :disabled="!hasUnappliedChanges || !Object.hasOwn(props.sharedGroups ?? {}, (selectedStep as { id?: string }).id ?? '')"
-        @click="applyStepForm"
+        @click="applyStepForm(true)"
       >{{ t('editor.apply') }}</button>
     </template>
     <p v-else>
@@ -687,6 +744,14 @@ function formatActionName(action: string | undefined): string {
         feature="sharedSteps"
       />
     </p>
+    <dl
+      v-if="!props.editing && stepDescription"
+      class="mb-0"
+    >
+      <StepDescription
+        :editing="false"
+      />
+    </dl>
     <p
       v-if="!Object.hasOwn(props.sharedGroups ?? {}, (selectedStep as { id?: string }).id ?? '')"
       class="text-danger mt-2"
@@ -701,6 +766,34 @@ function formatActionName(action: string | undefined): string {
       :preview="true"
       selected-path="preview"
     />
+  </section>
+  <section
+    v-else-if="routeName === 'step' && (selectedStep as { action?: string } | undefined)?.action === 'retryCheckpoint'"
+  >
+    <h2
+      class="h3"
+    >{{ t('editor.defaultTab') }}</h2>
+    <template
+      v-if="props.editing"
+    >
+      <StepDescription
+        :editing="true"
+      />
+      <button
+        class="btn btn-primary mt-3 d-block"
+        type="button"
+        :disabled="!hasUnappliedChanges"
+        @click="applyStepForm(true)"
+      >{{ t('editor.apply') }}</button>
+    </template>
+    <dl
+      v-else
+      class="mb-0"
+    >
+      <StepDescription
+        :editing="false"
+      />
+    </dl>
   </section>
   <ClickStepPage
     v-else-if="routeName === 'step' && (selectedStep as { action?: string } | undefined)?.action === 'click'"
@@ -893,6 +986,15 @@ function formatActionName(action: string | undefined): string {
     @update:value="localeDialog.value = $event"
   />
   <ConfirmationModal
+    v-if="pendingPanelSwitch"
+    :cancel-label="t('editor.cancel')"
+    :confirm-label="t('editor.discardLocalEdits')"
+    :message="t('editor.discardUnappliedChangesConfirmation')"
+    :title="t('editor.confirmationTitle')"
+    @cancel="pendingPanelSwitch = undefined"
+    @confirm="discardDescriptionAndSwitch"
+  />
+  <ConfirmationModal
     v-if="pendingLocaleOverrideRemoval"
     :cancel-label="t('editor.cancel')"
     :confirm-label="t('editor.remove')"
@@ -911,7 +1013,7 @@ function formatActionName(action: string | undefined): string {
     @confirm="discardUnappliedChanges"
   />
   <CaseDetails
-    v-if="!['navigate', 'click', 'type', 'fill', 'selectOption', 'assertText', 'assertHtml', 'assertValue', 'sharedSteps'].includes((selectedStep as { action?: string } | undefined)?.action ?? '')"
+    v-if="!['navigate', 'click', 'type', 'fill', 'selectOption', 'assertText', 'assertHtml', 'assertValue', 'sharedSteps', 'retryCheckpoint'].includes((selectedStep as { action?: string } | undefined)?.action ?? '')"
     :case-count="props.caseCount"
     :case-drafts="props.caseDrafts"
     :case-index="props.caseIndex"

@@ -410,13 +410,29 @@ test('authors Case retries and checkpoint cards without losing them', async (t) 
   await page.getByRole('button', { name: 'Apply', exact: true }).click();
   await page.getByRole('heading', { name: '1. updated-case', exact: true }).waitFor();
   const steps = page.locator('section[aria-label="Case details"]');
+  await steps.getByRole('link', { name: '1. Navigate', exact: true }).click();
+  await page.locator('#step-description').fill('Navigate description\nSecond line');
+  await page.getByRole('button', { name: 'Waits', exact: true }).click();
+  await page.getByText('Leave this page without applying your changes?').waitFor();
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  assert.equal(await page.locator('#step-description').inputValue(), 'Navigate description\nSecond line');
+  await page.getByRole('link', { name: 'Return', exact: true }).click();
+  await page.getByText('Leave this page without applying your changes?').waitFor();
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await page.getByRole('button', { name: 'Apply', exact: true }).click();
+  await page.getByRole('link', { name: 'Return', exact: true }).click();
+  await page.waitForURL('**/plan/card/0');
   await steps.getByRole('button', { name: 'Add', exact: true }).click();
   await page.getByRole('button', { name: 'Retry checkpoint', exact: true }).click();
   const checkpoint = steps.locator('article').filter({ hasText: '2. Retry checkpoint' });
   await checkpoint.waitFor();
   assert.equal(await checkpoint.getByRole('button', { name: 'Edit', exact: true }).count(), 0);
-  await checkpoint.getByText('2. Retry checkpoint').click();
-  assert.match(page.url(), /\/plan\/card\/0$/);
+  await checkpoint.getByRole('link', { name: '2. Retry checkpoint', exact: true }).click();
+  await page.waitForURL('**/plan/card/0/step/1');
+  await page.locator('#step-description').fill('Checkpoint description\nSecond line');
+  await page.getByRole('button', { name: 'Apply', exact: true }).click();
+  await page.getByRole('link', { name: 'Return', exact: true }).click();
+  await page.waitForURL('**/plan/card/0');
   await checkpoint.getByRole('button', { name: 'Clone', exact: true }).click();
   await page.getByRole('button', { name: 'Yes', exact: true }).click();
   await steps.getByText('3. Retry checkpoint', { exact: true }).waitFor();
@@ -434,7 +450,7 @@ test('authors Case retries and checkpoint cards without losing them', async (t) 
   const exportedCase = JSON.parse(strFromU8(exported['cases/example.json']));
   assert.equal(exportedCase.id, 'updated-case');
   assert.deepEqual(exportedCase.settings, { timeout: 5000, retryCount: 2 });
-  assert.deepEqual(exportedCase.steps, [testCase.steps[0], { action: 'retryCheckpoint' }]);
+  assert.deepEqual(exportedCase.steps, [{ ...testCase.steps[0], description: 'Navigate description\nSecond line' }, { action: 'retryCheckpoint', description: 'Checkpoint description\nSecond line' }]);
   let saved;
   for (let attempt = 0; attempt < 100; attempt += 1) {
     saved = await page.evaluate(async () => {
@@ -459,6 +475,7 @@ test('authors Case retries and checkpoint cards without losing them', async (t) 
   assert.equal(saved?.id, 'updated-case');
   assert.equal(saved?.settings?.retryCount, 2);
   assert.equal(saved?.steps?.[1]?.action, 'retryCheckpoint');
+  assert.equal(saved?.steps?.[1]?.description, 'Checkpoint description\nSecond line');
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: 'Yes', exact: true }).click();
   await page.waitForURL('**/plan/card/0');
@@ -921,6 +938,8 @@ test('authors shared checkpoints, preserves Case references, and protects group 
   const browser = await chromium.launch({ headless: true });
   t.after(async () => browser.close());
   const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
   await page.route('**/*', async (route) => {
     if (new URL(route.request().url()).hostname === '127.0.0.1') {
       await route.continue();
@@ -935,7 +954,7 @@ test('authors shared checkpoints, preserves Case references, and protects group 
       show() { this.element.removeAttribute('aria-hidden'); this.element.style.display = 'block'; this.element.dispatchEvent(new Event('shown.bs.modal')); }
       hide() { this.element.setAttribute('aria-hidden', 'true'); this.element.style.display = 'none'; this.element.dispatchEvent(new Event('hidden.bs.modal')); }
       dispose() {}
-    } };
+    }, Toast: class { show() {} hide() {} dispose() {} } };
   });
   await page.goto(server.resolvedUrls.local[0], { waitUntil: 'domcontentloaded' });
   const plan = { version: 1, id: 'synthetic', defaults: { locale: 'en-CA' }, sharedSteps: { login: [{ action: 'navigate', protocol: 'https://', url: 'example.com' }], unused: [] }, cases: [{ path: 'cases/one.json' }, { path: 'cases/two.json' }] };
@@ -954,8 +973,15 @@ test('authors shared checkpoints, preserves Case references, and protects group 
   const checkpoint = steps.locator('article').filter({ hasText: '2. Retry checkpoint' });
   await checkpoint.waitFor();
   assert.equal(await checkpoint.getByRole('button', { name: 'Edit', exact: true }).count(), 0);
-  await checkpoint.getByText('2. Retry checkpoint').click();
-  assert.match(page.url(), /\/plan\/shared-steps\/login$/);
+  await checkpoint.getByRole('link', { name: '2. Retry checkpoint', exact: true }).click();
+  await page.waitForURL('**/plan/shared-steps/login/step/1');
+  await page.locator('#step-description').fill('Shared checkpoint description');
+  await page.getByRole('button', { name: 'Apply', exact: true }).click();
+  await page.getByRole('link', { name: 'Return', exact: true }).click();
+  await page.waitForURL('**/plan/shared-steps/login');
+  await steps.locator('article').nth(1).waitFor();
+  assert.deepEqual(errors, []);
+  assert.equal(await steps.locator('article').count(), 2, await page.locator('body').innerText());
   await checkpoint.getByRole('button', { name: 'Clone', exact: true }).click();
   await page.getByRole('button', { name: 'Yes', exact: true }).click();
   await steps.getByText('3. Retry checkpoint', { exact: true }).waitFor();
@@ -963,7 +989,7 @@ test('authors shared checkpoints, preserves Case references, and protects group 
   await steps.locator('article').filter({ hasText: '2. Retry checkpoint' }).getByRole('button', { name: 'Remove' }).click();
   await page.getByRole('button', { name: 'Remove', exact: true }).last().click();
   await steps.getByText('3. Retry checkpoint', { exact: true }).waitFor({ state: 'detached' });
-  plan.sharedSteps.login.push({ action: 'retryCheckpoint' });
+  plan.sharedSteps.login.push({ action: 'retryCheckpoint', description: 'Shared checkpoint description' });
   await page.getByRole('link', { name: 'Return', exact: true }).click();
   await page.waitForURL('**/plan');
   await page.getByRole('link', { name: '1. one', exact: true }).click();
