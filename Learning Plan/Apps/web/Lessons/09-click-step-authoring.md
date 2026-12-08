@@ -31,6 +31,13 @@ but IndexedDB needs ordinary cloneable data. The editor copies nested step data
 into a plain snapshot before autosave. This keeps recovery and multi-tab
 comparison working while the user edits a nested locator.
 
+The model refactor adds an authored `ClickStep` type to plan-schema and
+`ClickStepDraft` and `ClickStepForm` types to the editor. The dialog emits an
+authored Click object after validation; the card and page receive a draft, and
+the page sends a replacement draft to its parent for Apply. A recovered draft
+can be incomplete and is not necessarily a valid portable Step. [Lesson 48](48-fill-step-model-boundaries.md)
+compares these boundaries across Click, Fill, and Type.
+
 The step chooser leads to a Navigate, Click, or Type dialog. Existing steps can be
 edited, cloned into a new step, or removed after confirmation. These are small
 forms today, but their values remain part of the same recoverable case-document

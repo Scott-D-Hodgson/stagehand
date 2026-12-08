@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import StepDescription from '../../StepDescription.vue';
-import { inject } from 'vue';
+import { computed, inject } from 'vue';
 import { editorFeatures } from '../../../../modules/preferences/featurePreferenceService';
 import { ref, watch } from 'vue';
 import { useTranslation } from 'i18next-vue';
 import WaitReferences from '../../../waits/WaitReferences.vue';
 import ScrollIntoViewOption from '../../ScrollIntoViewOption.vue';
 import StepTimeoutOverride from '../../StepTimeoutOverride.vue';
+import type { ClickStepDraft } from '../models/clickStepDraft';
 
-const props = defineProps<{ after: unknown[]; before: unknown[]; editing: boolean; index: number; inheritedTimeout: number; name: string; role: string; scrollIntoView: boolean; timeout: unknown }>();
-const emit = defineEmits<{ 'update:after': [items: unknown[]]; 'update:before': [items: unknown[]]; 'update:locator': [locator: { name?: string; role: string }]; 'update:scroll-into-view': [enabled: boolean]; 'update:timeout': [timeout: number | string]; save: [defaultPanel?: boolean] }>();
+const props = defineProps<{ editing: boolean; index: number; inheritedTimeout: number; step: ClickStepDraft }>();
+const emit = defineEmits<{ 'update:after': [items: unknown[]]; 'update:before': [items: unknown[]]; 'update:step': [step: ClickStepDraft]; 'update:scroll-into-view': [enabled: boolean]; 'update:timeout': [timeout: number | string]; save: [defaultPanel?: boolean] }>();
 const { t } = useTranslation();
 const requestStepPanelChange = inject<(changePanel: () => void) => void>('stagehandRequestStepPanelChange', (changePanel) => changePanel());
 const selectedTab = ref<'default' | 'overrides' | 'waits'>('default');
@@ -18,14 +19,28 @@ watch(editorFeatures, (features) => {
     selectedTab.value = 'default';
   }
 });
-const role = ref(props.role);
-const name = ref(props.name);
+/*
+Reads the supported Role locator fields without assuming recovered data is valid.
+---
+Inputs: The selected Click Step draft.
+---
+Output: Safe Role and Accessible name values for the existing editor.
+*/
+const roleLocator = computed(
+  () => {
+    const locator = props.step.locator;
+    if (typeof locator !== 'object' || locator === null || !('role' in locator)) return { role: '', name: '' };
+    return { role: typeof locator.role === 'string' ? locator.role : '', name: 'name' in locator && typeof locator.name === 'string' ? locator.name : '' };
+  }
+);
+const role = ref(roleLocator.value.role);
+const name = ref(roleLocator.value.name);
 const roleWasBlurred = ref(false);
 
-watch(() => props.role, (value) => {
+watch(() => roleLocator.value.role, (value) => {
   role.value = value;
 });
-watch(() => props.name, (value) => {
+watch(() => roleLocator.value.name, (value) => {
   name.value = value;
 });
 
@@ -34,10 +49,10 @@ Emits the current locator fields from the dedicated Click page.
 ---
 Inputs: A changed Role or Accessible name field.
 ---
-Output: A replacement role/name locator.
+Output: A replacement Click draft preserving the other Step fields.
 */
 function updateLocator(): void {
-  emit('update:locator', { name: name.value || undefined, role: role.value });
+  emit('update:step', { ...props.step, locator: { name: name.value || undefined, role: role.value } });
 }
 
 /*
@@ -164,19 +179,19 @@ function applyDefault(): void {
             <StepTimeoutOverride
               :id-prefix="`click-${props.index}`"
               :inherited-timeout="props.inheritedTimeout"
-              :timeout="props.timeout"
+              :timeout="props.step.timeout"
               @update:timeout="emit('update:timeout', $event)"
             />
             <ScrollIntoViewOption
               :editing="true"
               :id-prefix="`click-${props.index}`"
-              :scroll-into-view="props.scrollIntoView"
+              :scroll-into-view="props.step.scrollIntoView !== false"
               @update:scroll-into-view="emit('update:scroll-into-view', $event)"
             />
             <button
               class="btn btn-primary mt-3 d-block"
               type="button"
-              :disabled="typeof props.timeout === 'number' && (!Number.isInteger(props.timeout) || props.timeout < 1)"
+              :disabled="typeof props.step.timeout === 'number' && (!Number.isInteger(props.step.timeout) || props.step.timeout < 1)"
               @click="emit('save')"
             >{{ t('editor.apply') }}</button>
           </section>
@@ -186,16 +201,16 @@ function applyDefault(): void {
             :editing="false"
           />
           <dt>Role</dt>
-          <dd>{{ props.role }}</dd>
+          <dd>{{ roleLocator.role }}</dd>
           <dt>{{ t('editor.accessibleName') }}</dt>
-          <dd class="mb-0"><template v-if="props.name">{{ props.name }}</template><template v-else>&mdash;</template></dd>
+          <dd class="mb-0"><template v-if="roleLocator.name">{{ roleLocator.name }}</template><template v-else>&mdash;</template></dd>
         </dl>
         <dl v-else-if="selectedTab === 'overrides'" class="mb-0">
           <dt>{{ t('editor.stepTimeout') }}</dt>
-          <dd>{{ props.timeout ?? t('editor.inherited') }}</dd>
-          <ScrollIntoViewOption :editing="false" :id-prefix="`click-${props.index}`" :scroll-into-view="props.scrollIntoView" />
+          <dd>{{ props.step.timeout ?? t('editor.inherited') }}</dd>
+          <ScrollIntoViewOption :editing="false" :id-prefix="`click-${props.index}`" :scroll-into-view="props.step.scrollIntoView !== false" />
         </dl>
-        <WaitReferences v-else :after="props.after" :before="props.before" :editing="props.editing" @update:after="emit('update:after', $event)" @update:before="emit('update:before', $event)" />
+        <WaitReferences v-else :after="Array.isArray(props.step.after) ? props.step.after : []" :before="Array.isArray(props.step.before) ? props.step.before : []" :editing="props.editing" @update:after="emit('update:after', $event)" @update:before="emit('update:before', $event)" />
       </div>
     </div>
   </section>

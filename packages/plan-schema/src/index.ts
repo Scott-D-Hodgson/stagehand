@@ -4,6 +4,7 @@ export { validateCase } from "./validation/case.js";
 export { validatePlanBundle } from "./validation/bundle.js";
 export type { ValidationIssue, ValidationResult } from "./validation/types.js";
 export type { FillStep } from "./steps/fillStep.js";
+export type { ClickStep } from "./steps/clickStep.js";
 export type { Locator } from "./types/locator.js";
 export type { Wait } from "./types/wait.js";
 export type { TypeStep } from "./steps/typeStep.js";

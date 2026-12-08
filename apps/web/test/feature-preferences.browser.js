@@ -585,6 +585,56 @@ test('creates and edits a Type Step through its dialog, card, and page', async (
   assert.deepEqual(exportedCase.steps[1], { action: 'type', locator: { role: 'textbox', name: 'Updated name' }, text: { var: 'greeting' } });
 });
 
+test('creates and edits Click Steps without losing their settings', async (t) => {
+  const server = await createServer({ configFile: 'vite.config.ts', server: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' });
+  await server.listen();
+  t.after(async () => server.close());
+  const browser = await chromium.launch({ headless: true });
+  t.after(async () => browser.close());
+  const page = await browser.newPage();
+  await page.route('**/*', async (route) => {
+    if (new URL(route.request().url()).hostname === '127.0.0.1') await route.continue();
+    else await route.abort();
+  });
+  await page.addInitScript(() => {
+    window.bootstrap = { Modal: class {
+      constructor(element) { this.element = element; }
+      show() { this.element.removeAttribute('aria-hidden'); this.element.style.display = 'block'; this.element.dispatchEvent(new Event('shown.bs.modal')); }
+      hide() { this.element.setAttribute('aria-hidden', 'true'); this.element.style.display = 'none'; this.element.dispatchEvent(new Event('hidden.bs.modal')); }
+      dispose() {}
+    }, Toast: class { show() {} hide() {} dispose() {} } };
+  });
+  await page.goto(server.resolvedUrls.local[0], { waitUntil: 'domcontentloaded' });
+  const plan = { version: 1, id: 'synthetic', defaults: { locale: 'en-CA' }, cases: [{ path: 'cases/example.json' }] };
+  const original = { action: 'click', locator: { role: 'button', name: 'Before' }, description: 'Context', timeout: 5000, before: [{ delay: 100 }], after: [{ waitForState: 'domcontentloaded' }], scrollIntoView: false, variables: { sample: { default: 'value' } } };
+  const testCase = { version: 1, id: 'example', steps: [original] };
+  const archive = zipSync({ 'plan.json': strToU8(JSON.stringify(plan)), 'cases/example.json': strToU8(JSON.stringify(testCase)) });
+  await page.locator('input[type="file"]').first().setInputFiles({ name: 'synthetic.zip', mimeType: 'application/zip', buffer: Buffer.from(archive) });
+  await page.getByRole('link', { name: '1. example', exact: true }).click();
+  await page.getByRole('link', { name: '1. Click', exact: true }).click();
+  assert.equal(await page.locator('#click-role-0').inputValue(), 'button');
+  await page.locator('#click-name-0').fill('After');
+  await page.getByRole('button', { name: 'Apply', exact: true }).click();
+  await page.getByRole('link', { name: 'Return', exact: true }).click();
+  await page.locator('article').filter({ hasText: '1. Click' }).getByText(/After/).waitFor();
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await page.getByRole('button', { name: 'Click', exact: true }).click();
+  await page.locator('#click-role').fill('button');
+  await page.locator('#click-name').fill('New');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.locator('article').filter({ hasText: '2. Click' }).getByText(/New/).waitFor();
+  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download', exact: true }).click();
+  const stream = await (await downloadPromise).createReadStream();
+  const chunks = [];
+  for await (const chunk of stream) { chunks.push(chunk); }
+  const exported = unzipSync(Buffer.concat(chunks));
+  const exportedCase = JSON.parse(strFromU8(exported['cases/example.json']));
+  assert.deepEqual(exportedCase.steps[0], { ...original, locator: { role: 'button', name: 'After' } });
+  assert.deepEqual(exportedCase.steps[1], { action: 'click', locator: { role: 'button', name: 'New' } });
+});
+
 test('hidden settings preserve imported values and can be enabled from a warning', async (t) => {
   const server = await createServer({ configFile: 'vite.config.ts', server: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' });
   await server.listen();

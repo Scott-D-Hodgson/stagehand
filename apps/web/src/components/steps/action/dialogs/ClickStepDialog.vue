@@ -2,6 +2,8 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { useTranslation } from 'i18next-vue';
 import LocatorFields from '../../../controls/LocatorFields.vue';
+import type { ClickStep } from '@stagehand/plan-schema';
+import type { ClickStepForm } from '../models/clickStepDraft';
 
 interface BootstrapModal {
   dispose(): void;
@@ -10,8 +12,7 @@ interface BootstrapModal {
 }
 
 const props = defineProps<{
-  name: string;
-  role: string;
+  draft: ClickStepForm;
   validationMessage?: string;
   validationVisible: boolean;
 }>();
@@ -20,7 +21,7 @@ const emit = defineEmits<{
   blur: [];
   close: [];
   reset: [];
-  save: [];
+  save: [step: ClickStep];
   'update:name': [name: string];
   'update:role': [role: string];
 }>();
@@ -79,7 +80,8 @@ function save(): void {
     emit('blur');
     return;
   }
-  emit('save');
+  const locator = props.draft.name.trim() ? { role: props.draft.role.trim(), name: props.draft.name.trim() } : { role: props.draft.role.trim() };
+  emit('save', { action: 'click', locator });
   modal?.hide();
 }
 
@@ -128,9 +130,9 @@ onBeforeUnmount(() => modal?.dispose());
         >
           <LocatorFields
             ref="locatorFields"
-            :name="props.name"
+            :name="props.draft.name"
             prefix="click"
-            :role="props.role"
+            :role="props.draft.role"
             :validation-message="props.validationMessage"
             :validation-visible="props.validationVisible"
             @blur="reportRoleBlur"
