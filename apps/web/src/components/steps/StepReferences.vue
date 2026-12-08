@@ -2,7 +2,7 @@
 import { computed, nextTick, provide, ref, toRaw, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useTranslation } from 'i18next-vue';
-import { resolveVariable, validateCase, type FillStep, type VariableDefinition } from '@stagehand/plan-schema';
+import { resolveVariable, validateCase, type FillStep, type TypeStep, type VariableDefinition } from '@stagehand/plan-schema';
 import { editorFeatures } from '../../modules/preferences/featurePreferenceService';
 import { cloneCaseStep, moveCaseStep, updateCaseStepTimeout, type CaseDraft, type VariableDefinitionDraft } from '../../services/planDraftService';
 import { getInvalidCaseStepIndexes } from '../../services/validationService';
@@ -26,7 +26,7 @@ import ClickStepDetails from './action/details/ClickStepDetails.vue';
 import FillStepDetails from './action/details/FillStepDetails.vue';
 import NavigateStepDetails from './action/details/NavigateStepDetails.vue';
 import SelectOptionStepDetails from './action/details/SelectOptionStepDetails.vue';
-import TypeStepDetails from './action/details/TypeStepDetails.vue';
+import TypeStepCard from './action/details/TypeStepCard.vue';
 import SharedStepsReferenceDialog from '../sharedSteps/dialogs/SharedStepsReferenceDialog.vue';
 import SharedStepsReferenceDetails from '../sharedSteps/details/SharedStepsReferenceDetails.vue';
 import RetryCheckpointDetails from './details/RetryCheckpointDetails.vue';
@@ -584,19 +584,18 @@ function addTypeStep(): void {
 /*
 Saves the valid Type-step fields to the selected case document.
 ---
-Inputs: The current Type-step dialog state.
+Inputs: The validated Type step emitted by the dialog.
 ---
 Output: An updated case-step list or visible validation feedback.
 */
-function saveTypeStep(): void {
+function saveTypeStep(type: TypeStep): void {
   if (typeRoleValidationMessage.value !== undefined || typeTextValidationMessage.value !== undefined) {
     typeRoleBlurred.value = true;
     typeTextBlurred.value = true;
     return;
   }
   if (selectedCase.value !== undefined && props.selectedPath) {
-    const locator = typeName.value.trim() ? { name: typeName.value.trim(), role: typeRole.value.trim() } : { role: typeRole.value.trim() };
-    const step = preserveEditedStepSettings(editingTypeIndex.value, { action: 'type', locator, text: typeTextReference.value ?? typeText.value });
+    const step = preserveEditedStepSettings(editingTypeIndex.value, { ...type });
     const steps = editingTypeIndex.value === undefined ? [...selectedCase.value.steps, step] : selectedCase.value.steps.map((candidate, index) => index === editingTypeIndex.value ? step : candidate);
     emit('update:steps', props.selectedPath, steps);
   }
@@ -1515,7 +1514,7 @@ function getStepDetailComponent(step: unknown) {
   if (action === 'retryCheckpoint') return RetryCheckpointDetails;
   if (action === 'sharedSteps') return SharedStepsReferenceDetails;
   if (action === 'click') return ClickStepDetails;
-  if (action === 'type') return TypeStepDetails;
+  if (action === 'type') return TypeStepCard;
   if (action === 'fill') return FillStepDetails;
   if (action === 'selectOption') return SelectOptionStepDetails;
   if (action === 'assertText') return AssertTextStepDetails;
@@ -1695,12 +1694,9 @@ function openStep(index: number, event: MouseEvent): void {
     />
     <TypeStepDialog
       v-if="typeDialogOpen"
-      :name="typeName"
-      :role="typeRole"
+      :draft="{ name: typeName, role: typeRole, text: typeText, textReference: typeTextReference?.var }"
       :role-validation-message="typeRoleValidationMessage"
       :role-validation-visible="typeRoleBlurred"
-      :text="typeText"
-      :text-reference="typeTextReference?.var"
       :text-validation-message="typeTextValidationMessage"
       :text-validation-visible="typeTextBlurred"
       @blur:role="typeRoleBlurred = true"

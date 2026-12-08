@@ -45,6 +45,14 @@ copies it into a plain value before IndexedDB autosave. Focused tests protect
 both the detached draft copy and the autosaved Type representation, so edits to
 a recovery snapshot cannot change the in-memory draft.
 
+The model refactor adds an authored `TypeStep` type in the shared plan-schema
+package and a `TypeStepDraft` and `TypeStepForm` in the editor. The dialog
+emits an authored Type object after validation; the Type card and page receive
+a draft, and the page sends a replacement draft to its parent. The draft can
+retain incomplete data without claiming it is a valid portable Step. See
+[Lesson 48](48-fill-step-model-boundaries.md) for the authored, draft, form,
+and execution boundaries shared with Fill.
+
 ## Try it
 
 Add a Type step for a textbox named `Email`, with literal text

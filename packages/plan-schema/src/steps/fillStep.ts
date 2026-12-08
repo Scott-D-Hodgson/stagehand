@@ -1,15 +1,6 @@
 import type { VariableDefinition } from "../variables/types.js";
-
-export type Locator =
-  | { role: string; name?: string }
-  | { label: string }
-  | { css: string }
-  | { xpath: string };
-
-export type Wait =
-  | { waitFor: Locator; timeout?: number }
-  | { waitForState: "domcontentloaded" | "networkidle"; timeout?: number }
-  | { delay: number; timeout?: number };
+import type { Locator } from "../types/locator.js";
+import type { Wait } from "../types/wait.js";
 
 export interface FillStep {
   action: "fill";
