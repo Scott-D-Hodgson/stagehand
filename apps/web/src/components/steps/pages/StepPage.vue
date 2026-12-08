@@ -21,6 +21,7 @@ import { editorFeatures } from '../../../modules/preferences/featurePreferenceSe
 import HiddenFeatureWarning from '../../controls/HiddenFeatureWarning.vue';
 import StepReferences from '../StepReferences.vue';
 import StepDescription from '../StepDescription.vue';
+import { isFillStepDraft, type FillStepDraft } from '../action/models/fillStepDraft';
 
 const props = defineProps<{
   caseCount: number;
@@ -397,16 +398,16 @@ function updateTypeStep(fields: { locator?: { name?: string; role: string }; tex
 /*
 Updates selected Fill fields from its dedicated page.
 ---
-Inputs: A partial replacement for the selected Fill step.
+Inputs: A replacement for the selected Fill step draft.
 ---
 Output: A replacement step list for the selected case.
 */
-function updateFillStep(fields: { locator?: { name?: string; role: string }; value?: string | { var: string } }): void {
+function updateFillStep(step: FillStepDraft): void {
   if (selectedCase.value === undefined || typeof selectedStep.value !== 'object' || selectedStep.value === null) {
     return;
   }
   const steps = [...formSteps.value];
-  steps[stepIndex.value] = { ...selectedStep.value, ...fields };
+  steps[stepIndex.value] = step;
   formSteps.value = steps;
 }
 
@@ -836,26 +837,19 @@ function formatActionName(action: string | undefined): string {
     @update:timeout="updateTimeout"
   />
   <FillStepPage
-    v-else-if="routeName === 'step' && (selectedStep as { action?: string } | undefined)?.action === 'fill'"
-    :after="Array.isArray((selectedStep as { after?: unknown[] } | undefined)?.after) ? (selectedStep as { after: unknown[] }).after : []"
-    :before="Array.isArray((selectedStep as { before?: unknown[] } | undefined)?.before) ? (selectedStep as { before: unknown[] }).before : []"
+    v-else-if="routeName === 'step' && isFillStepDraft(selectedStep)"
     :editing="props.editing"
     :index="stepIndex"
     :inherited-timeout="effectiveCaseTimeout"
-    :name="(selectedStep as { locator?: { name?: string } } | undefined)?.locator?.name ?? ''"
-    :role="(selectedStep as { locator?: { role?: string } } | undefined)?.locator?.role ?? ''"
-    :scroll-into-view="(selectedStep as { scrollIntoView?: unknown } | undefined)?.scrollIntoView !== false"
-    :timeout="typeof selectedStep === 'object' && selectedStep !== null ? (selectedStep as { timeout?: unknown }).timeout : undefined"
-    :value="(selectedStep as { value?: string | { var: string } } | undefined)?.value ?? ''"
+    :step="selectedStep"
     :plan-locale="props.planLocale"
     :variables="props.planVariables"
     @save="applyStepForm"
     @update:after="updateStepWaitList('after', $event)"
     @update:before="updateStepWaitList('before', $event)"
-    @update:locator="updateFillStep({ locator: $event })"
+    @update:step="updateFillStep"
     @update:scroll-into-view="updateScrollIntoView"
     @update:timeout="updateTimeout"
-    @update:value="updateFillStep({ value: $event })"
   />
   <SelectOptionStepPage
     v-else-if="routeName === 'step' && (selectedStep as { action?: string } | undefined)?.action === 'selectOption'"

@@ -45,6 +45,15 @@ snapshot as the other authored steps. Focused tests protect both the detached
 draft copy and the IndexedDB autosave record. That matters because a recovery
 save must not keep Vue’s live reactive objects.
 
+The later Fill-model refactor introduces an authored `FillStep` type in the
+shared plan-schema package. The Fill dialog emits an authored object on Save;
+the card and page receive an editor draft object, and the page sends a
+replacement draft to its parent for Apply. An editor draft can contain
+incomplete or unrecognised recovered data, so it must not be treated as a
+validated portable Step merely because its action is `fill`. The runner's
+execution type represents a later, resolved value. [Lesson 48](48-fill-step-model-boundaries.md)
+examines these boundaries in more detail.
+
 ## Try it
 
 Add a Fill step for a textbox named `Email` with Value
