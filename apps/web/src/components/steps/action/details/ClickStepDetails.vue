@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import StepCard from '../../StepCard.vue';
+import type { ClickStepDraft } from '../models/clickStepDraft';
 
-const props = defineProps<{ actionLabel: string; editing: boolean; index: number; invalid: boolean; step: unknown; stepCount: number; timeout: unknown }>();
+const props = defineProps<{ actionLabel: string; editing: boolean; index: number; invalid: boolean; step: ClickStepDraft; stepCount: number; timeout: unknown }>();
 const emit = defineEmits<{ clone: []; edit: []; move: [direction: -1 | 1]; remove: []; 'update:timeout': [timeout: number | string] }>();
 
 /*
@@ -14,8 +15,11 @@ Output: The role and optional accessible name.
 */
 const target = computed(
   () => {
-    const locator = (props.step as { locator?: { name?: string; role?: string } }).locator;
-    return `${locator?.role ?? ''}${locator?.name ? `: ${locator.name}` : ''}`;
+    const locator = props.step.locator;
+    if (typeof locator !== 'object' || locator === null || !('role' in locator)) return '';
+    const role = typeof locator.role === 'string' ? locator.role : '';
+    const name = 'name' in locator && typeof locator.name === 'string' ? locator.name : '';
+    return `${role}${name ? `: ${name}` : ''}`;
   }
 );
 </script>

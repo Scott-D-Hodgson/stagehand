@@ -9,10 +9,11 @@ non-empty plain-text `description`. Steps, including shared Steps and retry
 checkpoints, accept descriptions too. Wait descriptions are not yet part of
 the contract.
 
-The package also exports authored `FillStep` and `TypeStep` TypeScript types,
-including locators, literal or variable-reference values, waits, and optional
-settings. They describe portable plan data; runtime validation is still required
-for imported JSON. The runner's resolved execution types are a separate boundary.
+The package also exports authored `ClickStep`, `FillStep`, and `TypeStep`
+TypeScript types, including locators, waits, and optional settings. Fill and
+Type accept literal or variable-reference values. These types describe portable
+plan data; runtime validation is still required for imported JSON. The runner's
+resolved execution types are a separate boundary.
 The TypeScript declarations are maintained alongside the JSON Schema rather
 than generated from it, so changes to either must keep them aligned.
 

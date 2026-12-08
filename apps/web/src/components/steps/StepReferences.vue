@@ -2,7 +2,7 @@
 import { computed, nextTick, provide, ref, toRaw, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useTranslation } from 'i18next-vue';
-import { resolveVariable, validateCase, type FillStep, type TypeStep, type VariableDefinition } from '@stagehand/plan-schema';
+import { resolveVariable, validateCase, type ClickStep, type FillStep, type TypeStep, type VariableDefinition } from '@stagehand/plan-schema';
 import { editorFeatures } from '../../modules/preferences/featurePreferenceService';
 import { cloneCaseStep, moveCaseStep, updateCaseStepTimeout, type CaseDraft, type VariableDefinitionDraft } from '../../services/planDraftService';
 import { getInvalidCaseStepIndexes } from '../../services/validationService';
@@ -533,18 +533,17 @@ function addClickStep(): void {
 /*
 Saves the valid Click-step fields to the selected case document.
 ---
-Inputs: The current Click-step dialog state.
+Inputs: The validated Click step emitted by the dialog.
 ---
 Output: An updated case-step list or visible validation feedback.
 */
-function saveClickStep(): void {
+function saveClickStep(click: ClickStep): void {
   if (clickRoleValidationMessage.value !== undefined) {
     clickRoleBlurred.value = true;
     return;
   }
   if (selectedCase.value !== undefined && props.selectedPath) {
-    const locator = clickName.value.trim() ? { name: clickName.value.trim(), role: clickRole.value.trim() } : { role: clickRole.value.trim() };
-    const step = preserveEditedStepSettings(editingClickIndex.value, { action: 'click', locator });
+    const step = preserveEditedStepSettings(editingClickIndex.value, { ...click });
     const steps = editingClickIndex.value === undefined ? [...selectedCase.value.steps, step] : selectedCase.value.steps.map((candidate, index) => index === editingClickIndex.value ? step : candidate);
     emit('update:steps', props.selectedPath, steps);
   }
@@ -1681,8 +1680,7 @@ function openStep(index: number, event: MouseEvent): void {
     />
     <ClickStepDialog
       v-if="clickDialogOpen"
-      :name="clickName"
-      :role="clickRole"
+      :draft="{ name: clickName, role: clickRole }"
       :validation-message="clickRoleValidationMessage"
       :validation-visible="clickRoleBlurred"
       @blur="clickRoleBlurred = true"

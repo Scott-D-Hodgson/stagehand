@@ -23,6 +23,7 @@ import StepReferences from '../StepReferences.vue';
 import StepDescription from '../StepDescription.vue';
 import { isFillStepDraft, type FillStepDraft } from '../action/models/fillStepDraft';
 import { isTypeStepDraft, type TypeStepDraft } from '../action/models/typeStepDraft';
+import { isClickStepDraft, type ClickStepDraft } from '../action/models/clickStepDraft';
 
 const props = defineProps<{
   caseCount: number;
@@ -365,18 +366,18 @@ function updateNavigateProtocol(protocol: 'http://' | 'https://'): void {
 }
 
 /*
-Updates the selected Click locator from its dedicated page.
+Updates the selected Click draft from its dedicated page.
 ---
-Inputs: A replacement role/name locator.
+Inputs: A replacement Click Step draft.
 ---
 Output: A replacement step list for the selected case.
 */
-function updateClickLocator(locator: { name?: string; role: string }): void {
+function updateClickStep(step: ClickStepDraft): void {
   if (selectedCase.value === undefined || typeof selectedStep.value !== 'object' || selectedStep.value === null) {
     return;
   }
   const steps = [...formSteps.value];
-  steps[stepIndex.value] = { ...selectedStep.value, locator };
+  steps[stepIndex.value] = step;
   formSteps.value = steps;
 }
 
@@ -798,20 +799,15 @@ function formatActionName(action: string | undefined): string {
     </dl>
   </section>
   <ClickStepPage
-    v-else-if="routeName === 'step' && (selectedStep as { action?: string } | undefined)?.action === 'click'"
-    :after="Array.isArray((selectedStep as { after?: unknown[] } | undefined)?.after) ? (selectedStep as { after: unknown[] }).after : []"
-    :before="Array.isArray((selectedStep as { before?: unknown[] } | undefined)?.before) ? (selectedStep as { before: unknown[] }).before : []"
+    v-else-if="routeName === 'step' && isClickStepDraft(selectedStep)"
     :editing="props.editing"
     :index="stepIndex"
     :inherited-timeout="effectiveCaseTimeout"
-    :name="(selectedStep as { locator?: { name?: string } } | undefined)?.locator?.name ?? ''"
-    :role="(selectedStep as { locator?: { role?: string } } | undefined)?.locator?.role ?? ''"
-    :scroll-into-view="(selectedStep as { scrollIntoView?: unknown } | undefined)?.scrollIntoView !== false"
-    :timeout="typeof selectedStep === 'object' && selectedStep !== null ? (selectedStep as { timeout?: unknown }).timeout : undefined"
+    :step="selectedStep"
     @save="applyStepForm"
     @update:after="updateStepWaitList('after', $event)"
     @update:before="updateStepWaitList('before', $event)"
-    @update:locator="updateClickLocator"
+    @update:step="updateClickStep"
     @update:scroll-into-view="updateScrollIntoView"
     @update:timeout="updateTimeout"
   />
