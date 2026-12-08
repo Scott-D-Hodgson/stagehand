@@ -3,15 +3,20 @@ import { addCaseReference, cloneCaseStep, copyEditorBundleDraft, copyPlanDraft, 
 
 describe('plan draft', () => {
   it('preserves optional names in copies and Case default updates', () => {
-    const plan = { ...createBundledPlanDraft(), name: 'Readable plan' };
-    const original = { version: 1 as const, id: 'case-id', name: 'Readable case', steps: [], settings: { timeout: 5000 } };
-    const updated = updateCaseDefaults(original, 'case-id', 0, 'Changed case');
+    const plan = { ...createBundledPlanDraft(), name: 'Readable plan', description: 'Plan description\nSecond line' };
+    const original = { version: 1 as const, id: 'case-id', name: 'Readable case', description: 'Original case description', steps: [], settings: { timeout: 5000 } };
+    const updated = updateCaseDefaults(original, { id: 'case-id', retryCount: 0, name: 'Changed case', description: 'Readable description' });
     expect(copyPlanDraft(plan).name).toBe('Readable plan');
+    expect(copyPlanDraft(plan).description).toBe('Plan description\nSecond line');
     expect(copyEditorBundleDraft({ plan, cases: { 'case.json': original } }).cases['case.json']?.name).toBe('Readable case');
+    expect(copyEditorBundleDraft({ plan, cases: { 'case.json': original } }).cases['case.json']?.description).toBe('Original case description');
     expect(updated.name).toBe('Changed case');
+    expect(updated.description).toBe('Readable description');
     expect(updated.settings).toEqual({ timeout: 5000 });
-    expect(updateCaseDefaults(updated, 'case-id', 0).name).toBeUndefined();
+    expect(updateCaseDefaults(updated, { id: 'case-id', retryCount: 0, name: undefined, description: undefined }).name).toBeUndefined();
+    expect(updateCaseDefaults(updated, { id: 'case-id', retryCount: 0, name: undefined, description: undefined }).description).toBeUndefined();
     expect(original.name).toBe('Readable case');
+    expect(original.description).toBe('Original case description');
   });
   it('adds and removes IFTTT settings without changing other Case settings', () => {
     const original = { version: 1 as const, id: 'case', settings: { retryCount: 2 }, steps: [] };
@@ -35,10 +40,10 @@ describe('plan draft', () => {
   });
   it('applies a Case identifier and retry count without changing its other settings or source', () => {
     const original = { version: 1 as const, id: 'before', settings: { timeout: 5_000 }, steps: [{ action: 'retryCheckpoint' }] };
-    const result = updateCaseDefaults(original, 'after', 2);
+    const result = updateCaseDefaults(original, { id: 'after', retryCount: 2, name: undefined, description: undefined });
     expect(result).toEqual({ version: 1, id: 'after', settings: { timeout: 5_000, retryCount: 2 }, steps: [{ action: 'retryCheckpoint' }] });
     expect(original.id).toBe('before');
-    expect(updateCaseDefaults({ version: 1, id: 'test', steps: [] }, 'test', 0).settings).toBeUndefined();
+    expect(updateCaseDefaults({ version: 1, id: 'test', steps: [] }, { id: 'test', retryCount: 0, name: undefined, description: undefined }).settings).toBeUndefined();
   });
   it('creates a fresh bundled plan with its case reference', () => {
     expect(createBundledPlanDraft()).toEqual({

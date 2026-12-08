@@ -63,6 +63,8 @@ This course explains the foundation of the local-first Stagehand web editor. The
   preserving the distinction between Case and shared-group authoring.
 - How optional Plan and Case names stay separate from IDs through Apply,
   recovery, and portable bundles.
+- How optional Plan and Case descriptions use the same Default forms and
+  survive recovery and portable bundles without changing document identity.
 - How Assert Value's optional associated-label check keeps its own localized
   expectation while remaining an always-soft assertion.
 - How representative editor configuration survives recovery and portable ZIP

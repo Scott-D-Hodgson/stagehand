@@ -1,6 +1,6 @@
 ﻿<script setup lang="ts">
 import { useTranslation } from 'i18next-vue';
-import type { AccessibilitySettingsDraft, CaseBrowserSettingsDraft, CaseDraft, PlanBrowserSettingsDraft, VariableDefinitionDraft } from '../../../services/planDraftService';
+import type { AccessibilitySettingsDraft, CaseBrowserSettingsDraft, CaseDefaultsUpdate, CaseDraft, PlanBrowserSettingsDraft, VariableDefinitionDraft } from '../../../services/planDraftService';
 import StepReferences from '../../steps/StepReferences.vue';
 import CaseDetails from '../details/CaseDetails.vue';
 
@@ -26,7 +26,7 @@ const emit = defineEmits<{
   'update:browser': [path: string, browser: CaseBrowserSettingsDraft | undefined];
   'update:case-id': [path: string, id: string];
   'update:notifications': [path: string, notifications: { ifttt: { event: string; keyEnv: string } } | undefined];
-  'update:defaults': [path: string, id: string, retryCount: number, name: string | undefined];
+  'update:defaults': [path: string, values: CaseDefaultsUpdate];
   'update:steps': [path: string, steps: unknown[]];
   'update:timeout': [path: string, timeout: unknown | undefined];
 }>();
@@ -54,7 +54,7 @@ const { t } = useTranslation();
     @update:browser="(path, browser) => emit('update:browser', path, browser)"
     @update:case-id="(path, id) => emit('update:case-id', path, id)"
     @update:notifications="(path, notifications) => emit('update:notifications', path, notifications)"
-    @update:defaults="(path, id, retryCount, name) => emit('update:defaults', path, id, retryCount, name)"
+    @update:defaults="(path, values) => emit('update:defaults', path, values)"
     @update:timeout="(path, timeout) => emit('update:timeout', path, timeout)"
   />
   <StepReferences

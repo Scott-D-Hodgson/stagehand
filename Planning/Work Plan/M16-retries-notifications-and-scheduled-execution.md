@@ -230,8 +230,14 @@ verification except where an implemented slice is identified below.
   browser checks cover Apply, gates, recovery, ZIP export/import, and clearing
   names. A real-dialog bilingual visual review remains outstanding.
 - **Descriptions:** Allow authors to describe Plans, Cases, Steps, and Waits.
-  Define the contract and authoring/display behaviour, including shared Steps,
-  recovery, and portable ZIP round trips.
+  The first slice adds optional plain-text Plan and Case descriptions to the
+  schema and the editor's Default forms, preserving them through recovery and
+  portable ZIP round trips. Empty or whitespace-only editor input clears the
+  optional description. The development-container checks passed 93 schema
+  tests, 123 web unit tests, 11 browser tests using modal doubles, web
+  type-check, and the production build; the build reported Vite's bundle-size
+  warning. Real-dialog visual review remains outstanding. Step and Wait
+  descriptions, including shared Steps, remain future slices.
 - **Selector plus content:** Add a locator that combines CSS or XPath with an
   entered text or HTML condition. Define exact versus partial matching, text
   normalization, HTML semantics, localization, and multiple-match behaviour;

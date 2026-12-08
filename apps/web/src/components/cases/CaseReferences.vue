@@ -1,7 +1,7 @@
 ﻿<script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useTranslation } from 'i18next-vue';
-import type { AccessibilitySettingsDraft, CaseBrowserSettingsDraft, CaseDraft, PlanBrowserSettingsDraft, PlanDraft, VariableDefinitionDraft } from '../../services/planDraftService';
+import type { AccessibilitySettingsDraft, CaseBrowserSettingsDraft, CaseDefaultsUpdate, CaseDraft, PlanBrowserSettingsDraft, PlanDraft, VariableDefinitionDraft } from '../../services/planDraftService';
 import { hiddenCaseFeatures } from '../../modules/preferences/hiddenFeatureUsageService';
 import HiddenFeatureWarning from '../controls/HiddenFeatureWarning.vue';
 import IconOnlyButton from '../controls/IconOnlyButton.vue';
@@ -34,7 +34,7 @@ const emit = defineEmits<{
   'update:accessibility': [path: string, accessibility: AccessibilitySettingsDraft | undefined];
   'update:browser': [path: string, browser: CaseBrowserSettingsDraft | undefined];
   'update:case-id': [path: string, id: string];
-  'update:defaults': [path: string, id: string, retryCount: number, name: string | undefined];
+  'update:defaults': [path: string, values: CaseDefaultsUpdate];
   'update:steps': [path: string, steps: unknown[]];
   'update:timeout': [path: string, timeout: unknown | undefined];
 }>();
@@ -227,7 +227,7 @@ onBeforeUnmount(() => { modal?.dispose(); });
         @update:accessibility="updateAccessibilitySettings"
         @update:browser="updateBrowserSettings"
         @update:case-id="updateCaseId"
-        @update:defaults="(path, id, retryCount, name) => emit('update:defaults', path, id, retryCount, name)"
+        @update:defaults="(path, values) => emit('update:defaults', path, values)"
         @update:steps="updateSteps"
         @update:timeout="updateTimeout"
       />
