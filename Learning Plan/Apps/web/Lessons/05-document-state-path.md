@@ -6,8 +6,8 @@
 
 M8.2 begins document state and basic editing. The owner selected the existing
 `defaults.locale` contract field as its first editable field; identifiers remain
-read-only. The v1 plan schema has no title or description field, so an editor
-must not invent one as a convenient label.
+read-only. At that time the v1 plan schema had no name or description field,
+so the editor could not invent one as a convenient label.
 
 The initial raw text input intentionally accepts what the user types, including
 an invalid BCP 47 language tag. A shared-contract validation result then
@@ -38,7 +38,8 @@ silently replacing it with `en-CA`.
 
 - You can name the original M8 slices and their boundaries.
 - You can explain why document fields require a contract decision. Optional
-  Plan and Case names were subsequently added; descriptions remain planned.
+  Plan and Case names and descriptions were subsequently added; Step and Wait
+  descriptions remain planned.
 - You can distinguish an invalid draft from valid exportable document data.
 
 [← Previous: focused editor tests](04-focused-editor-tests.md) · [Course outline](../README.md) · [Next: recovery storage →](06-recovery-storage-foundation.md)

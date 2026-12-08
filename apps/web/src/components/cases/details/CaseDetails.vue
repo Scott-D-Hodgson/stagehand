@@ -4,7 +4,7 @@ import { computed, onBeforeUnmount, ref, toRaw, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useTranslation } from 'i18next-vue';
 import { validateCase, type ValidationIssue } from '@stagehand/plan-schema';
-import { defaultAccessibilitySettings, defaultPlanBrowserSettings, type AccessibilitySettingsDraft, type CaseBrowserSettingsDraft, type CaseDraft, type PlanBrowserSettingsDraft } from '../../../services/planDraftService';
+import { defaultAccessibilitySettings, defaultPlanBrowserSettings, type AccessibilitySettingsDraft, type CaseBrowserSettingsDraft, type CaseDefaultsUpdate, type CaseDraft, type PlanBrowserSettingsDraft } from '../../../services/planDraftService';
 import AccessibilityTagSelector from '../../controls/AccessibilityTagSelector.vue';
 import ConfirmationModal from '../../controls/dialogs/ConfirmationModal.vue';
 import HiddenFeatureWarning from '../../controls/HiddenFeatureWarning.vue';
@@ -46,7 +46,7 @@ const emit = defineEmits<{
   'update:accessibility': [path: string, accessibility: AccessibilitySettingsDraft | undefined];
   'update:browser': [path: string, browser: CaseBrowserSettingsDraft | undefined];
   'update:case-id': [path: string, id: string];
-  'update:defaults': [path: string, id: string, retryCount: number, name: string | undefined];
+  'update:defaults': [path: string, values: CaseDefaultsUpdate];
   'update:notifications': [path: string, notifications: { ifttt: { event: string; keyEnv: string } } | undefined];
   'update:timeout': [path: string, timeout: unknown | undefined];
 }>();
@@ -70,6 +70,7 @@ const browserSettingsWereBlurred = ref(false);
 const timeoutWasBlurred = ref(false);
 const formCaseId = ref('');
 const formCaseName = ref('');
+const formCaseDescription = ref('');
 const formTimeout = ref<unknown>();
 const formRetryCount = ref<number | string>(0);
 const retryCountWasBlurred = ref(false);
@@ -370,7 +371,7 @@ Inputs: The local default fields and selected Case.
 Output: Whether leaving would discard a local change.
 */
 const hasUnappliedDefaults = computed(
-  () => selectedCase.value !== undefined && (formCaseId.value !== selectedCase.value.id || formCaseName.value !== (selectedCase.value.name ?? '') || formRetryCount.value !== (selectedCase.value.settings?.retryCount ?? 0))
+  () => selectedCase.value !== undefined && (formCaseId.value !== selectedCase.value.id || formCaseName.value !== (selectedCase.value.name ?? '') || formCaseDescription.value !== (selectedCase.value.description ?? '') || formRetryCount.value !== (selectedCase.value.settings?.retryCount ?? 0))
 );
 
 /*
@@ -428,9 +429,10 @@ const hasInvalidFormViewportHeight = computed(
   () => formBrowserSettings.value !== undefined && !isPositiveViewportValue(formBrowserSettings.value.viewport.height)
 );
 
-watch([() => props.casePath, () => selectedCase.value?.id, () => selectedCase.value?.settings?.retryCount, () => selectedCase.value?.name], ([, id, retryCount, name]) => {
+watch([() => props.casePath, () => selectedCase.value?.id, () => selectedCase.value?.settings?.retryCount, () => selectedCase.value?.name, () => selectedCase.value?.description], ([, id, retryCount, name, description]) => {
   formCaseId.value = id ?? '';
   formCaseName.value = name ?? '';
+  formCaseDescription.value = description ?? '';
   formRetryCount.value = retryCount === undefined ? 0 : typeof retryCount === 'number' || typeof retryCount === 'string' ? retryCount : '';
   retryCountWasBlurred.value = false;
 }, { immediate: true });
@@ -454,9 +456,9 @@ function changeCaseId(id: string): void {
 }
 
 /*
-Applies the valid local Case ID form to the active case draft.
+Applies the valid Case Default form to the active case draft.
 ---
-Inputs: A non-empty case identifier.
+Inputs: The local identifier, metadata, and retry count.
 ---
 Output: One persisted case-ID update.
 */
@@ -465,8 +467,10 @@ function applyCaseId(): void {
     return;
   }
   const name = formCaseName.value.trim() === '' ? undefined : formCaseName.value;
+  const description = formCaseDescription.value.trim() === '' ? undefined : formCaseDescription.value;
   formCaseName.value = name ?? '';
-  emit('update:defaults', props.casePath, formCaseId.value, formRetryCount.value, name);
+  formCaseDescription.value = description ?? '';
+  emit('update:defaults', props.casePath, { id: formCaseId.value, retryCount: formRetryCount.value, name, description });
   showAppliedChanges();
 }
 
@@ -496,6 +500,7 @@ function discardUnappliedDefaults(): void {
   resetNotificationForm();
   formCaseId.value = selectedCase.value?.id ?? '';
   formCaseName.value = selectedCase.value?.name ?? '';
+  formCaseDescription.value = selectedCase.value?.description ?? '';
   const retryCount = selectedCase.value?.settings?.retryCount;
   formRetryCount.value = retryCount === undefined ? 0 : typeof retryCount === 'number' || typeof retryCount === 'string' ? retryCount : '';
   retryCountWasBlurred.value = false;
@@ -866,6 +871,16 @@ function formatBrowserSettingIssue(issue: ValidationIssue | undefined): string {
           />
           <label
             class="form-label mt-3"
+            :for="`case-description-${caseIndex}`"
+          >{{ t('editor.descriptionOptional') }}</label>
+          <textarea
+            v-model="formCaseDescription"
+            :id="`case-description-${caseIndex}`"
+            class="form-control"
+            rows="3"
+          ></textarea>
+          <label
+            class="form-label mt-3"
             :for="`case-retry-count-${caseIndex}`"
           >{{ t('editor.retryCount') }}</label>
           <input
@@ -897,6 +912,15 @@ function formatBrowserSettingIssue(issue: ValidationIssue | undefined): string {
               <dl class="mb-0">
                 <dt><span>{{ t('editor.caseIdPrefix') }}</span><abbr :title="t('editor.identifierExpansion')">{{ t('editor.identifierAbbreviation') }}</abbr><span>{{ t('editor.caseIdSuffix') }}</span></dt>
                 <dd>{{ selectedCase.id }}</dd>
+                <template
+                  v-if="selectedCase.description"
+                >
+                  <dt>{{ t('editor.description') }}</dt>
+                  <dd
+                    class="text-break"
+                    style="white-space: pre-wrap;"
+                  >{{ selectedCase.description }}</dd>
+                </template>
                 <dt>{{ t('editor.retryCount') }}</dt>
                 <dd>{{ selectedCase.settings?.retryCount ?? 0 }}</dd>
               </dl>

@@ -48,6 +48,7 @@ Use this quiz after completing the web editor course. Check answers against the 
 44. What do the Date draft-copying and browser tests establish, and what remains unverified?
 45. How do you configure Case notifications, and how does hiding their feature differ from turning them off in the Case?
 46. How do Plan and Case names differ from IDs, and when are changes saved?
+47. How are Plan and Case descriptions applied and preserved, and which descriptions remain planned?
 
 ## Answer key
 
@@ -97,3 +98,4 @@ Use this quiz after completing the web editor course. Check answers against the 
 44. Draft and recovery tests check Date definitions and independent locale maps across scopes; ZIP tests check definitions and references survive export and import. Browser tests exercise Date authoring and a recovery/export/re-import flow using modal doubles. The owner reported import and export worked as expected; the browser tests do not establish real Bootstrap dialog behaviour in both interface languages.
 45. Enable Notifications in Features, then apply a valid event name and webhook-key environment-variable name in the Case panel. Hiding the feature preserves the configuration and displays a warning; turning off the panel switch and applying removes the configuration. The key itself belongs in the CLI environment.
 46. IDs remain required identifiers; names are optional display labels, and the editor falls back to the ID when a name is absent. The Plan Default form applies the name and visible locale together; the Case Default form applies the name with its ID and retry count. Recovery and ZIP export/import preserve applied names.
+47. Optional plain-text descriptions are edited and applied with the other Default fields. Empty or whitespace-only input removes a description, and applied descriptions survive recovery and ZIP export/import. Step and Wait descriptions are future work.

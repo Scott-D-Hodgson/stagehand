@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useTranslation } from 'i18next-vue';
 import type { ValidationIssue } from '@stagehand/plan-schema';
-import { addCaseReference, createBundledEditorDraft, createCaseDraft, moveCaseReference, removeCaseReference, removePlanVariable, savePlanVariable, updateCaseAccessibilitySettings, updateCaseBrowserSettings, updateCaseDefaults, updateCaseNotifications, updateCaseReference, updateCaseTimeout, updatePlanAccessibilitySettings, updatePlanBrowserSettings, updatePlanLocale, updatePlanTimeout, type AccessibilitySettingsDraft, type CaseBrowserSettingsDraft, type CaseDraft, type PlanBrowserSettingsDraft, type PlanDraft, type VariableDefinitionDraft } from '../../services/planDraftService';
+import { addCaseReference, createBundledEditorDraft, createCaseDraft, moveCaseReference, removeCaseReference, removePlanVariable, savePlanVariable, updateCaseAccessibilitySettings, updateCaseBrowserSettings, updateCaseDefaults, updateCaseNotifications, updateCaseReference, updateCaseTimeout, updatePlanAccessibilitySettings, updatePlanBrowserSettings, updatePlanLocale, updatePlanTimeout, type AccessibilitySettingsDraft, type CaseBrowserSettingsDraft, type CaseDefaultsUpdate, type CaseDraft, type PlanBrowserSettingsDraft, type PlanDefaultsUpdate, type PlanDraft, type VariableDefinitionDraft } from '../../services/planDraftService';
 import { validateEditorPlan } from '../../services/validationService';
 import { preparePortableBundleExport, type PreparedPortableBundleExport } from '../../modules/portableBundle/exportService';
 import { readPortableBundleFile } from '../../modules/portableBundle/importService';
@@ -232,14 +232,14 @@ watch(() => route.params.cardIndex, (routeIndex) => {
 /*
 Applies the Plan Default form as one draft update.
 ---
-Inputs: An optional name and changed locale.
+Inputs: The local name, description, and changed locale.
 ---
 Output: An immutable Plan draft update.
 */
-function changePlanDefaults(name: string | undefined, locale: string | undefined): void {
-  const { name: _previousName, ...plan } = props.plan;
-  const updated = { ...plan, ...(name === undefined ? {} : { name }) };
-  emit('update:plan', locale === undefined ? updated : updatePlanLocale(updated, locale));
+function changePlanDefaults(values: PlanDefaultsUpdate): void {
+  const { name: _previousName, description: _previousDescription, ...plan } = props.plan;
+  const updated = { ...plan, ...(values.name === undefined ? {} : { name: values.name }), ...(values.description === undefined ? {} : { description: values.description }) };
+  emit('update:plan', values.locale === undefined ? updated : updatePlanLocale(updated, values.locale));
 }
 
 /*
@@ -405,14 +405,14 @@ function changeCaseId(path: string, id: string): void {
 /*
 Applies the Case default form as one draft update.
 ---
-Inputs: The Case path, identifier, and validated additional retry count.
+Inputs: The Case path and validated Default form values.
 ---
 Output: An immutable Case-draft collection update.
 */
-function changeCaseDefaults(path: string, id: string, retryCount: number, name: string | undefined): void {
+function changeCaseDefaults(path: string, values: CaseDefaultsUpdate): void {
   const caseDraft = props.caseDrafts[path];
   if (caseDraft !== undefined) {
-    emit('update:case-drafts', { ...props.caseDrafts, [path]: updateCaseDefaults(caseDraft, id, retryCount, name) });
+    emit('update:case-drafts', { ...props.caseDrafts, [path]: updateCaseDefaults(caseDraft, values) });
   }
 }
 

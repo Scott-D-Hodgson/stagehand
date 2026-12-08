@@ -49,6 +49,7 @@ export interface PlanDraft {
   version: 1;
   id: string;
   name?: string;
+  description?: string;
   defaults: {
     accessibility?: AccessibilitySettingsDraft;
     browser?: PlanBrowserSettingsDraft;
@@ -65,6 +66,7 @@ export interface PlanDraft {
 export interface CaseDraft {
   id: string;
   name?: string;
+  description?: string;
   variables?: Record<string, VariableDefinitionDraft>;
   dataSets?: Record<string, Record<string, VariableDefinitionDraft>>;
   settings?: Record<string, unknown> & {
@@ -76,6 +78,19 @@ export interface CaseDraft {
   };
   steps: unknown[];
   version: 1;
+}
+
+export interface CaseDefaultsUpdate {
+  id: string;
+  retryCount: number;
+  name: string | undefined;
+  description: string | undefined;
+}
+
+export interface PlanDefaultsUpdate {
+  name: string | undefined;
+  description: string | undefined;
+  locale: string | undefined;
 }
 
 /*
@@ -211,6 +226,7 @@ export function copyPlanDraft(plan: PlanDraft): PlanDraft {
     version: plan.version,
     id: plan.id,
     ...(plan.name === undefined ? {} : { name: plan.name }),
+    ...(plan.description === undefined ? {} : { description: plan.description }),
     defaults: {
       ...(plan.defaults.accessibility === undefined ? {} : { accessibility: copyAccessibilitySettings(plan.defaults.accessibility) }),
       ...(plan.defaults.browser === undefined ? {} : { browser: copyPlanBrowserSettings(plan.defaults.browser) }),
@@ -554,19 +570,19 @@ export function updateCaseTimeout(caseDraft: CaseDraft, timeout: unknown | undef
 }
 
 /*
-Applies the Case identifier and retry count as one immutable update.
+Applies the Case Default form as one immutable update.
 ---
-Inputs: A Case draft, identifier, and validated additional retry count.
+Inputs: A Case draft and its validated Default values.
 ---
 Output: An updated Case preserving its other settings and steps.
 */
-export function updateCaseDefaults(caseDraft: CaseDraft, id: string, retryCount: number, name?: string): CaseDraft {
-  const { name: _previousName, ...withoutName } = caseDraft;
-  const updated = { ...withoutName, id, ...(name === undefined ? {} : { name }) };
-  if (retryCount === 0 && caseDraft.settings?.retryCount === undefined) {
+export function updateCaseDefaults(caseDraft: CaseDraft, values: CaseDefaultsUpdate): CaseDraft {
+  const { name: _previousName, description: _previousDescription, ...withoutMetadata } = caseDraft;
+  const updated = { ...withoutMetadata, id: values.id, ...(values.name === undefined ? {} : { name: values.name }), ...(values.description === undefined ? {} : { description: values.description }) };
+  if (values.retryCount === 0 && caseDraft.settings?.retryCount === undefined) {
     return updated;
   }
-  return { ...updated, settings: { ...caseDraft.settings, retryCount } };
+  return { ...updated, settings: { ...caseDraft.settings, retryCount: values.retryCount } };
 }
 
 /*

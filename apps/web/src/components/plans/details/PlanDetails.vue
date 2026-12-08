@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useTranslation } from 'i18next-vue';
-import { defaultAccessibilitySettings, defaultPlanBrowserSettings, type AccessibilitySettingsDraft, type PlanBrowserSettingsDraft, type PlanDraft } from '../../../services/planDraftService';
+import { defaultAccessibilitySettings, defaultPlanBrowserSettings, type AccessibilitySettingsDraft, type PlanBrowserSettingsDraft, type PlanDefaultsUpdate, type PlanDraft } from '../../../services/planDraftService';
 import type { ValidationIssue } from '@stagehand/plan-schema';
 import localeCatalogue from '../../../modules/localization/localeCatalogue.json';
 import { editorFeatures } from '../../../modules/preferences/featurePreferenceService';
@@ -39,7 +39,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   'update:browser': [browser: PlanBrowserSettingsDraft];
   'update:accessibility': [accessibility: AccessibilitySettingsDraft];
-  'update:defaults': [name: string | undefined, locale: string | undefined];
+  'update:defaults': [values: PlanDefaultsUpdate];
   'update:timeout': [timeout: number | string | undefined];
   validate: [];
 }>();
@@ -48,29 +48,31 @@ const { t } = useTranslation();
 const route = useRoute();
 const router = useRouter();
 const formPlanName = ref(props.plan.name ?? '');
+const formPlanDescription = ref(props.plan.description ?? '');
 const pendingNameNavigation = ref<string>();
 const pendingPlanPanel = ref<'accessibility' | 'browser' | 'default' | 'overrides'>();
 let nameNavigationConfirmed = false;
 
 /*
-Determines whether the Plan name contains unapplied edits.
+Determines whether Plan metadata contains unapplied edits.
 ---
-Inputs: The saved Plan name and local form value.
+Inputs: The saved Plan name and description and local form values.
 ---
 Output: Whether navigation would discard an edit.
 */
-const hasUnappliedPlanName = computed(
-  () => formPlanName.value !== (props.plan.name ?? '')
+const hasUnappliedPlanMetadata = computed(
+  () => formPlanName.value !== (props.plan.name ?? '') || formPlanDescription.value !== (props.plan.description ?? '')
 );
 
-watch(() => props.plan.name, (name) => {
+watch([() => props.plan.name, () => props.plan.description], ([name, description]) => {
   formPlanName.value = name ?? '';
+  formPlanDescription.value = description ?? '';
 });
 
 /*
 Applies the Plan Default form.
 ---
-Inputs: The local Plan name and optional locale.
+Inputs: The local Plan name, description, and optional locale.
 ---
 Output: One Plan update and confirmation feedback.
 */
@@ -79,9 +81,11 @@ function applyPlanDefaults(): void {
     return;
   }
   const name = formPlanName.value.trim() === '' ? undefined : formPlanName.value;
+  const description = formPlanDescription.value.trim() === '' ? undefined : formPlanDescription.value;
   const locale = editorFeatures.value.locale && formLocale.value !== props.plan.defaults.locale ? formLocale.value : undefined;
   formPlanName.value = name ?? '';
-  emit('update:defaults', name, locale);
+  formPlanDescription.value = description ?? '';
+  emit('update:defaults', { name, description, locale });
   showAppliedChanges();
 }
 
@@ -94,6 +98,7 @@ Output: Restored local form state and the requested transition.
 */
 function discardPlanDefaults(): void {
   formPlanName.value = props.plan.name ?? '';
+  formPlanDescription.value = props.plan.description ?? '';
   formLocale.value = props.plan.defaults.locale;
   localeWasBlurred.value = false;
   if (pendingPlanPanel.value !== undefined) {
@@ -141,12 +146,12 @@ const formLocale = ref(props.plan.defaults.locale);
 /*
 Determines whether the Plan Default form contains unapplied changes.
 ---
-Inputs: The local name and visible locale values and the saved Plan.
+Inputs: Local metadata, visible locale values, and the saved Plan.
 ---
 Output: Whether applying or leaving would affect unsaved changes.
 */
 const hasUnappliedPlanDefaults = computed(
-  () => hasUnappliedPlanName.value || (editorFeatures.value.locale && formLocale.value !== props.plan.defaults.locale)
+  () => hasUnappliedPlanMetadata.value || (editorFeatures.value.locale && formLocale.value !== props.plan.defaults.locale)
 );
 
 /*
@@ -705,6 +710,16 @@ function formatBrowserSettingIssue(issue: { message: string } | undefined): stri
             id="plan-name"
             class="form-control"
           />
+          <label
+            class="form-label mt-3"
+            for="plan-description"
+          >{{ t('editor.descriptionOptional') }}</label>
+          <textarea
+            v-model="formPlanDescription"
+            id="plan-description"
+            class="form-control"
+            rows="3"
+          ></textarea>
           <template
             v-if="editorFeatures.locale"
           >
@@ -750,6 +765,15 @@ function formatBrowserSettingIssue(issue: { message: string } | undefined): stri
           >
             <dt>{{ t('editor.displayName') }}</dt>
             <dd>{{ plan.name ?? plan.id }}</dd>
+            <template
+              v-if="plan.description"
+            >
+              <dt>{{ t('editor.description') }}</dt>
+              <dd
+                class="text-break"
+                style="white-space: pre-wrap;"
+              >{{ plan.description }}</dd>
+            </template>
             <template
               v-if="editorFeatures.locale || plan.defaults.locale !== 'en-CA'"
             >

@@ -15,7 +15,7 @@ flowchart TD
     C --> D[Data sets]
     C --> V[Variables]
     C --> S[Steps]
-    M --> MI[version, id, optional name]
+    M --> MI[version, id, optional name and description]
     O --> OI[settings: browser and accessibility overrides]
     D --> DI[Base and named case data sets]
     V --> VI[Case-level reusable values]
@@ -23,7 +23,7 @@ flowchart TD
     A --> AI[navigate, click, type, fill, selectOption, assertions, shared-step call]
 ```
 
-- **Metadata** includes required `version` and `id`, plus an optional non-empty `name`. The ID distinguishes this case from the others referenced by its plan; the name supplies a readable label without replacing that identity.
+- **Metadata** includes required `version` and `id`, plus an optional non-empty `name` and `description`. The ID distinguishes this case from the others referenced by its plan; the name supplies a readable label and the plain-text description provides context without replacing that identity.
 - **Options** live in `settings`. They include supported case-level browser and accessibility overrides, and a `retryCount` contract; they do not change run-wide headless mode or locale.
 - **Data sets** contain a base `default` set and optional named sets. A selected named set layers over `default`.
 - **Variables** are case-level inputs. A step can replace one; a selected data set can take precedence over one with the same name.

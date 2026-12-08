@@ -1,6 +1,6 @@
 ﻿<script setup lang="ts">
 import type { ValidationIssue } from '@stagehand/plan-schema';
-import type { AccessibilitySettingsDraft, CaseBrowserSettingsDraft, CaseDraft, PlanBrowserSettingsDraft, PlanDraft, VariableDefinitionDraft } from '../../../services/planDraftService';
+import type { AccessibilitySettingsDraft, CaseBrowserSettingsDraft, CaseDefaultsUpdate, CaseDraft, PlanBrowserSettingsDraft, PlanDefaultsUpdate, PlanDraft, VariableDefinitionDraft } from '../../../services/planDraftService';
 import CaseReferences from '../../cases/CaseReferences.vue';
 import VariableReferences from '../../variables/VariableReferences.vue';
 import SharedStepsReferences from '../../sharedSteps/SharedStepsReferences.vue';
@@ -25,8 +25,8 @@ const emit = defineEmits<{
   'update:accessibility': [path: string, accessibility: AccessibilitySettingsDraft | undefined];
   'update:browser': [path: string, browser: CaseBrowserSettingsDraft | undefined];
   'update:case-id': [path: string, id: string];
-  'update:defaults': [path: string, id: string, retryCount: number, name: string | undefined];
-  'update:plan-defaults': [name: string | undefined, locale: string | undefined];
+  'update:defaults': [path: string, values: CaseDefaultsUpdate];
+  'update:plan-defaults': [values: PlanDefaultsUpdate];
   'update:plan-accessibility': [accessibility: AccessibilitySettingsDraft];
   'update:plan-browser': [browser: PlanBrowserSettingsDraft];
   'update:plan-timeout': [timeout: number | string | undefined];
@@ -51,7 +51,7 @@ const emit = defineEmits<{
     :validation-requested="props.validationRequested"
     @update:accessibility="emit('update:plan-accessibility', $event)"
     @update:browser="emit('update:plan-browser', $event)"
-    @update:defaults="(name, locale) => emit('update:plan-defaults', name, locale)"
+    @update:defaults="emit('update:plan-defaults', $event)"
     @update:timeout="emit('update:plan-timeout', $event)"
     @validate="emit('validate')"
   />
@@ -94,7 +94,7 @@ const emit = defineEmits<{
     @update:accessibility="(path, accessibility) => emit('update:accessibility', path, accessibility)"
     @update:browser="(path, browser) => emit('update:browser', path, browser)"
     @update:case-id="(path, id) => emit('update:case-id', path, id)"
-    @update:defaults="(path, id, retryCount, name) => emit('update:defaults', path, id, retryCount, name)"
+    @update:defaults="(path, values) => emit('update:defaults', path, values)"
     @update:steps="(path, steps) => emit('update:steps', path, steps)"
     @update:timeout="(path, timeout) => emit('update:timeout', path, timeout)"
   />

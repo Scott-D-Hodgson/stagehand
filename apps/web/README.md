@@ -2,9 +2,11 @@
 
 Plans and Cases can have optional human-readable names. Their headings,
 breadcrumbs, and Case cards display the name when present and fall back to the
-ID. The Plan Default form applies its name and visible locale together; the
-Case Default form applies its name with the ID and retry count. Names remain
-part of recovery and portable bundles.
+ID. The Plan Default form applies its name, optional plain-text description,
+and visible locale together; the Case Default form applies its name and
+description with the ID and retry count. Names and descriptions remain part
+of recovery and portable bundles. Step and Wait descriptions are not yet
+available.
 
 The Case Default form supports a validated count of additional retries, with
 zero as the default. Apply saves the Case ID, name, and retry count together; invalid

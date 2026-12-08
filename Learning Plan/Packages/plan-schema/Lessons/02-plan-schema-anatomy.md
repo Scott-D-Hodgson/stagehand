@@ -15,14 +15,14 @@ flowchart TD
     P --> V[Variables]
     P --> G[Shared steps]
     P --> C[Cases]
-    M --> MI[version, id, optional name]
+    M --> MI[version, id, optional name and description]
     O --> OD[defaults: locale, browser, accessibility]
     V --> VI[Run-level reusable values]
     G --> GI[Reusable step groups]
     C --> CI[Referenced case paths]
 ```
 
-- **Metadata** identifies the document. `version` selects the accepted contract, `id` remains its required identifier, and an optional non-empty `name` supplies a human-readable label.
+- **Metadata** identifies the document. `version` selects the accepted contract, `id` remains its required identifier, an optional non-empty `name` supplies a human-readable label, and an optional non-empty `description` provides plain-text context.
 - **Options** live in `defaults`. They set run-wide starting choices such as locale, browser settings, and accessibility settings. Cases may override only the settings the case schema allows.
 - **Variables** are plan-level fixed inputs. A case or step may replace a same-named definition with a narrower one.
 - **Shared steps** live in `sharedSteps`. They define one-level reusable groups that cases can call by stable ID.
