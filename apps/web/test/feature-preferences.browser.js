@@ -3,6 +3,7 @@ import test from 'node:test';
 import { zipSync, strFromU8, strToU8, unzipSync } from 'fflate';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
+import { validateCase } from '@stagehand/plan-schema';
 
 test('applies Plan and Case metadata and retains it in recovery and ZIP export', async (t) => {
   const server = await createServer({ configFile: 'vite.config.ts', server: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' });
@@ -633,6 +634,87 @@ test('creates and edits Click Steps without losing their settings', async (t) =>
   const exportedCase = JSON.parse(strFromU8(exported['cases/example.json']));
   assert.deepEqual(exportedCase.steps[0], { ...original, locator: { role: 'button', name: 'After' } });
   assert.deepEqual(exportedCase.steps[1], { action: 'click', locator: { role: 'button', name: 'New' } });
+});
+
+test('creates and edits Navigate Steps without losing their settings', async (t) => {
+  const server = await createServer({ configFile: 'vite.config.ts', server: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' });
+  await server.listen();
+  t.after(async () => server.close());
+  const browser = await chromium.launch({ headless: true });
+  t.after(async () => browser.close());
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.route('**/*', async (route) => {
+    if (new URL(route.request().url()).hostname === '127.0.0.1') await route.continue();
+    else await route.abort();
+  });
+  await page.addInitScript(() => {
+    localStorage.setItem('stagehand.editor-features', JSON.stringify({ variables: true }));
+    window.bootstrap = { Modal: class {
+      constructor(element) { this.element = element; }
+      show() { this.element.removeAttribute('aria-hidden'); this.element.style.display = 'block'; this.element.dispatchEvent(new Event('shown.bs.modal')); }
+      hide() { this.element.setAttribute('aria-hidden', 'true'); this.element.style.display = 'none'; this.element.dispatchEvent(new Event('hidden.bs.modal')); }
+      dispose() {}
+    }, Toast: class { show() {} hide() {} dispose() {} } };
+  });
+  await page.goto(server.resolvedUrls.local[0], { waitUntil: 'domcontentloaded' });
+  const plan = { version: 1, id: 'synthetic', defaults: { locale: 'en-CA' }, variables: { site: { default: 'example.test' } }, cases: [{ path: 'cases/example.json' }] };
+  const original = { action: 'navigate', protocol: 'https://', url: 'old.test', description: 'Context', timeout: 5000, before: [{ delay: 100 }], after: [{ waitForState: 'domcontentloaded' }], variables: { sample: { default: 'value' } } };
+  const testCase = { version: 1, id: 'example', steps: [original] };
+  const archive = zipSync({ 'plan.json': strToU8(JSON.stringify(plan)), 'cases/example.json': strToU8(JSON.stringify(testCase)) });
+  await page.locator('input[type="file"]').first().setInputFiles({ name: 'synthetic.zip', mimeType: 'application/zip', buffer: Buffer.from(archive) });
+  await page.getByRole('link', { name: '1. example', exact: true }).click();
+  await page.getByRole('link', { name: '1. Navigate', exact: true }).click();
+  assert.equal(await page.locator('#navigate-protocol-0').inputValue(), 'https://');
+  assert.equal(await page.locator('#type-text-0').inputValue(), 'old.test');
+  await page.locator('#navigate-protocol-0').selectOption('http://');
+  await page.locator('#type-source-0').check();
+  await page.locator('input[name="type-variable-0"][value="site"]').check();
+  await page.getByRole('button', { name: 'Apply', exact: true }).click();
+  await page.getByRole('link', { name: 'Return', exact: true }).click();
+  await page.locator('article').filter({ hasText: '1. Navigate' }).getByText(/example\.test/).waitFor();
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await page.getByRole('button', { name: 'Navigate', exact: true }).click();
+  await page.locator('#navigate-protocol').selectOption('http://');
+  await page.locator('#navigate-url').fill('new.test');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  const newNavigate = page.locator('article').filter({ hasText: '2. Navigate' });
+  try {
+    await newNavigate.getByText(/new\.test/).waitFor({ timeout: 5000 });
+  } catch (error) {
+    const dialog = page.locator('[aria-labelledby="navigate-step-heading"]');
+    const dialogText = await dialog.count() ? await dialog.innerText() : '(closed)';
+    const input = dialog.locator('#navigate-url');
+    const inputState = await input.count() ? { value: await input.inputValue(), invalid: await input.evaluate((element) => element.classList.contains('is-invalid')) } : undefined;
+    const cards = await page.locator('article').allInnerTexts();
+    const savedCase = await page.evaluate(async () => {
+      const request = indexedDB.open('stagehand-editor-recovery');
+      const database = await new Promise((resolve, reject) => {
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      const read = database.transaction('drafts').objectStore('drafts').get('active-plan');
+      const record = await new Promise((resolve, reject) => {
+        read.onsuccess = () => resolve(read.result);
+        read.onerror = () => reject(read.error);
+      });
+      database.close();
+      return record?.draft?.cases?.['cases/example.json'];
+    });
+    const validation = savedCase === undefined ? undefined : validateCase({ ...savedCase, steps: [...savedCase.steps, { action: 'navigate', protocol: 'http://', url: inputState?.value }] });
+    throw new Error(`Navigate card was not displayed. Dialog: ${dialogText}; input: ${JSON.stringify(inputState)}; cards: ${JSON.stringify(cards)}; page errors: ${JSON.stringify(errors)}; candidate validation: ${JSON.stringify(validation)}`, { cause: error });
+  }
+  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download', exact: true }).click();
+  const stream = await (await downloadPromise).createReadStream();
+  const chunks = [];
+  for await (const chunk of stream) { chunks.push(chunk); }
+  const exported = unzipSync(Buffer.concat(chunks));
+  const exportedCase = JSON.parse(strFromU8(exported['cases/example.json']));
+  assert.deepEqual(exportedCase.steps[0], { ...original, protocol: 'http://', url: { var: 'site' } });
+  assert.deepEqual(exportedCase.steps[1], { action: 'navigate', protocol: 'http://', url: 'new.test' });
 });
 
 test('hidden settings preserve imported values and can be enabled from a warning', async (t) => {

@@ -67,7 +67,7 @@ This course explains the foundation of the local-first Stagehand web editor. The
   survive recovery and portable bundles without changing document identity.
 - How Step descriptions use local Default forms, discard prompts, cloning,
   recovery, and portable bundles, including shared-group checkpoints.
-- How authored Click, Fill, and Type Steps, incomplete editor drafts, dialog forms,
+- How authored Click, Fill, Navigate, and Type Steps, incomplete editor drafts, dialog forms,
   and resolved runner Steps differ, and how their components exchange them.
 - How Assert Value's optional associated-label check keeps its own localized
   expectation while remaining an always-soft assertion.
@@ -156,6 +156,6 @@ the deepest valid route and otherwise falls back through Step, Case, and Plan.
 45. [Case retries and checkpoints](Lessons/45-case-retries-and-checkpoints.md)
 46. [Plan and Case names](Lessons/46-plan-and-case-names.md)
 47. [Step descriptions](Lessons/47-step-descriptions.md)
-48. [Click, Fill, and Type Step model boundaries](Lessons/48-fill-step-model-boundaries.md)
+48. [Action Step model boundaries](Lessons/48-fill-step-model-boundaries.md)
 
 Finish with the [course skill check](quiz.md).

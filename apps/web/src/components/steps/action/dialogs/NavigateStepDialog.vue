@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { useTranslation } from 'i18next-vue';
-import type { ValidationIssue } from '@stagehand/plan-schema';
+import type { NavigateStep, ValidationIssue } from '@stagehand/plan-schema';
+import type { NavigateStepForm } from '../models/navigateStepDraft';
 
 interface BootstrapModal {
   dispose(): void;
@@ -10,9 +11,7 @@ interface BootstrapModal {
 }
 
 const props = defineProps<{
-  protocol: 'http://' | 'https://';
-  url: string;
-  urlReference?: string;
+  draft: NavigateStepForm;
   validationIssues: ValidationIssue[];
   validationVisible: boolean;
 }>();
@@ -21,7 +20,7 @@ const emit = defineEmits<{
   blur: [];
   close: [];
   reset: [];
-  save: [];
+  save: [step: NavigateStep];
   'update:url': [url: string];
   'update:protocol': [protocol: 'http://' | 'https://'];
 }>();
@@ -80,7 +79,7 @@ function save(): void {
     emit('blur');
     return;
   }
-  emit('save');
+  emit('save', { action: 'navigate', protocol: props.draft.protocol, url: props.draft.urlReference === undefined ? props.draft.url : { var: props.draft.urlReference } });
   modal?.hide();
 }
 
@@ -134,7 +133,7 @@ onBeforeUnmount(() => modal?.dispose());
           <select
             id="navigate-protocol"
             class="form-select mb-3"
-            :value="props.protocol"
+            :value="props.draft.protocol"
             @change="emit('update:protocol', ($event.target as HTMLSelectElement).value as 'http://' | 'https://')"
           >
             <option value="https://">https://</option>
@@ -147,11 +146,11 @@ onBeforeUnmount(() => modal?.dispose());
           <input
             id="navigate-url"
             ref="urlInput"
-            :value="props.url"
-            :placeholder="props.urlReference ? `${t('editor.variable')}: ${props.urlReference}` : 'example.com'"
+            :value="props.draft.url"
+            :placeholder="props.draft.urlReference ? `${t('editor.variable')}: ${props.draft.urlReference}` : 'example.com'"
             class="form-control"
             :class="{ 'is-invalid': props.validationVisible && props.validationIssues.length > 0 }"
-            :required="!props.urlReference"
+            :required="!props.draft.urlReference"
             @blur="reportUrlBlur"
             @input="emit('update:url', ($event.target as HTMLInputElement).value)"
           />
@@ -159,7 +158,7 @@ onBeforeUnmount(() => modal?.dispose());
             class="form-text"
           >{{ t('editor.navigateUrlHelp') }}</div>
           <div
-            v-if="props.validationVisible"
+            v-if="props.validationVisible && props.validationIssues.length > 0"
             class="invalid-feedback d-block"
           >
             {{ t('editor.navigateUrlInvalid') }}
