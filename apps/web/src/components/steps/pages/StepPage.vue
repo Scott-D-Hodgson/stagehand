@@ -20,6 +20,8 @@ import { editorFeatures } from '../../../modules/preferences/featurePreferenceSe
 import HiddenFeatureWarning from '../../controls/HiddenFeatureWarning.vue';
 import StepReferences from '../StepReferences.vue';
 import StepDescription from '../StepDescription.vue';
+import RetryCheckpointPage from './RetryCheckpointPage.vue';
+import { isRetryCheckpointStepDraft } from '../models/retryCheckpointStepDraft';
 import { isFillStepDraft, type FillStepDraft } from '../action/models/fillStepDraft';
 import { isTypeStepDraft, type TypeStepDraft } from '../action/models/typeStepDraft';
 import { isClickStepDraft, type ClickStepDraft } from '../action/models/clickStepDraft';
@@ -723,34 +725,13 @@ function formatActionName(action: string | undefined): string {
       selected-path="preview"
     />
   </section>
-  <section
-    v-else-if="routeName === 'step' && (selectedStep as { action?: string } | undefined)?.action === 'retryCheckpoint'"
-  >
-    <h2
-      class="h3"
-    >{{ t('editor.defaultTab') }}</h2>
-    <template
-      v-if="props.editing"
-    >
-      <StepDescription
-        :editing="true"
-      />
-      <button
-        class="btn btn-primary mt-3 d-block"
-        type="button"
-        :disabled="!hasUnappliedChanges"
-        @click="applyStepForm(true)"
-      >{{ t('editor.apply') }}</button>
-    </template>
-    <dl
-      v-else
-      class="mb-0"
-    >
-      <StepDescription
-        :editing="false"
-      />
-    </dl>
-  </section>
+  <RetryCheckpointPage
+    v-else-if="routeName === 'step' && isRetryCheckpointStepDraft(selectedStep)"
+    :editing="props.editing"
+    :has-unapplied-changes="hasUnappliedChanges"
+    :step="selectedStep"
+    @apply="applyStepForm(true)"
+  />
   <ClickStepPage
     v-else-if="routeName === 'step' && isClickStepDraft(selectedStep)"
     :editing="props.editing"

@@ -2,7 +2,7 @@
 import { computed, nextTick, provide, ref, toRaw, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useTranslation } from 'i18next-vue';
-import { resolveVariable, validateCase, type AssertHtmlStep, type AssertTextStep, type AssertValueStep, type ClickStep, type FillStep, type NavigateStep, type SelectOptionStep, type TypeStep, type VariableDefinition } from '@stagehand/plan-schema';
+import { resolveVariable, validateCase, type AssertHtmlStep, type AssertTextStep, type AssertValueStep, type ClickStep, type FillStep, type NavigateStep, type RetryCheckpointStep, type SelectOptionStep, type TypeStep, type VariableDefinition } from '@stagehand/plan-schema';
 import { editorFeatures } from '../../modules/preferences/featurePreferenceService';
 import { cloneCaseStep, moveCaseStep, updateCaseStepTimeout, type CaseDraft, type VariableDefinitionDraft } from '../../services/planDraftService';
 import { getInvalidCaseStepIndexes } from '../../services/validationService';
@@ -421,7 +421,8 @@ function chooseStep(action: 'assertHtml' | 'assertText' | 'assertValue' | 'click
   stepChooserOpen.value = false;
   if (action === 'retryCheckpoint') {
     if (selectedCase.value !== undefined) {
-      emit('update:steps', props.selectedPath, [...selectedCase.value.steps, { action: 'retryCheckpoint' }]);
+      const step: RetryCheckpointStep = { action: 'retryCheckpoint' };
+      emit('update:steps', props.selectedPath, [...selectedCase.value.steps, step]);
     }
     return;
   }

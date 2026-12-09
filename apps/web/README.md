@@ -15,6 +15,8 @@ incomplete recovered values are not mistaken for validated data. The pages
 send replacement drafts to the parent, which retains the existing Apply and
 recovery boundary. Other Step types still use the earlier editor structure;
 the Fill, Navigate, Select option, and Type pages continue to use shared interaction controls.
+Retry checkpoints also use an authored type and a recoverable editor draft;
+their dedicated page keeps description edits behind Apply.
 
 The Case Default form supports a validated count of additional retries, with
 zero as the default. Apply saves the Case ID, name, and retry count together; invalid
