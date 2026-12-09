@@ -6,6 +6,7 @@ export type { ValidationIssue, ValidationResult } from "./validation/types.js";
 export type { FillStep } from "./steps/fillStep.js";
 export type { ClickStep } from "./steps/clickStep.js";
 export type { AssertHtmlStep } from "./steps/assertHtmlStep.js";
+export type { AssertValueStep } from "./steps/assertValueStep.js";
 export type { AssertTextStep } from "./steps/assertTextStep.js";
 export type { ExpectedValue } from "./types/expectedValue.js";
 export type { NavigateStep } from "./steps/navigateStep.js";

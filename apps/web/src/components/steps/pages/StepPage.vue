@@ -16,7 +16,6 @@ import LocaleOverrideDialog from '../assert/dialogs/LocaleOverrideDialog.vue';
 import ConfirmationModal from '../../controls/dialogs/ConfirmationModal.vue';
 import WaitPage from '../../waits/pages/WaitPage.vue';
 import { showAppliedChanges } from '../../../modules/feedback/applyFeedback';
-import { createAssertionExpectation } from '../../../services/assertionExpectationService';
 import { editorFeatures } from '../../../modules/preferences/featurePreferenceService';
 import HiddenFeatureWarning from '../../controls/HiddenFeatureWarning.vue';
 import StepReferences from '../StepReferences.vue';
@@ -26,6 +25,7 @@ import { isTypeStepDraft, type TypeStepDraft } from '../action/models/typeStepDr
 import { isClickStepDraft, type ClickStepDraft } from '../action/models/clickStepDraft';
 import { isNavigateStepDraft, type NavigateStepDraft } from '../action/models/navigateStepDraft';
 import { isAssertTextStepDraft, type AssertTextStepDraft } from '../assert/models/assertTextStepDraft';
+import { isAssertValueStepDraft, type AssertValueStepDraft } from '../assert/models/assertValueStepDraft';
 import { isAssertHtmlStepDraft, type AssertHtmlStepDraft } from '../assert/models/assertHtmlStepDraft';
 import { isSelectOptionStepDraft, type SelectOptionStepDraft } from '../action/models/selectOptionStepDraft';
 
@@ -162,7 +162,6 @@ const pendingLocaleOverrideRemoval = ref<{ action: LocalizedAssertionAction; ove
 const pendingNavigation = ref<string>();
 const pendingPanelSwitch = ref<() => void>();
 let navigationConfirmed = false;
-let pendingLiteralLocales: Record<string, string> | undefined;
 
 /*
 Determines locales unavailable to the current locale-override form.
@@ -179,12 +178,10 @@ const unavailableLocales = computed(
 );
 
 watch(() => props.caseDrafts[props.casePath]?.steps, (steps) => {
-  pendingLiteralLocales = undefined;
   formSteps.value = steps === undefined ? [] : copyStepValues(steps) as unknown[];
 }, { immediate: true });
 
 watch(() => [props.casePath, stepIndex.value], () => {
-  pendingLiteralLocales = undefined;
   const step = selectedStep.value as { description?: unknown } | undefined;
   formDescription.value = typeof step?.description === 'string' ? step.description : '';
 }, { immediate: true });
@@ -452,20 +449,16 @@ function updateAssertHtmlStep(step: AssertHtmlStepDraft): void {
 /*
 Updates selected Assert value fields from its dedicated page.
 ---
-Inputs: A partial replacement for the selected Assert value step.
+Inputs: A replacement Assert value draft.
 ---
 Output: A replacement step list for the selected case.
 */
-function updateAssertValueStep(fields: { associatedLabel?: LocalizedExpectation | undefined; expected?: LocalizedExpectation; locator?: { name?: string; role: string } }): void {
+function updateAssertValueStep(step: AssertValueStepDraft): void {
   if (selectedCase.value === undefined || typeof selectedStep.value !== 'object' || selectedStep.value === null) {
     return;
   }
   const steps = [...formSteps.value];
-  const next = { ...selectedStep.value, ...fields };
-  if ('associatedLabel' in fields && fields.associatedLabel === undefined) {
-    delete next.associatedLabel;
-  }
-  steps[stepIndex.value] = next;
+  steps[stepIndex.value] = step;
   formSteps.value = steps;
 }
 
@@ -496,37 +489,21 @@ Inputs: The assertion action and its replacement expected-value structure.
 Output: A replacement selected assertion step.
 */
 function updateLocalizedExpected(action: LocalizedAssertionAction, target: LocalizedExpectedTarget, expected: LocalizedExpectation): void {
-  if (action === 'assertValue' && target === 'associatedLabel') {
-    updateAssertValueStep({ associatedLabel: expected });
+  if (action === 'assertValue' && target === 'associatedLabel' && isAssertValueStepDraft(selectedStep.value)) {
+    updateAssertValueStep({ ...selectedStep.value, associatedLabel: expected });
     return;
   }
   if (action === 'assertHtml' && isAssertHtmlStepDraft(selectedStep.value)) {
     updateAssertHtmlStep({ ...selectedStep.value, expected });
     return;
   }
-  if (action === 'assertValue') {
-    updateAssertValueStep({ expected });
+  if (action === 'assertValue' && isAssertValueStepDraft(selectedStep.value)) {
+    updateAssertValueStep({ ...selectedStep.value, expected });
     return;
   }
   if (isAssertTextStepDraft(selectedStep.value)) {
     updateAssertTextStep({ ...selectedStep.value, expected });
   }
-}
-
-/*
-Changes an assertion default while keeping pending literal locales recoverable.
----
-Inputs: The assertion action and its new literal or variable default.
----
-Output: A local expectation with variable and literal locale sources separated.
-*/
-function updateAssertionDefault(action: LocalizedAssertionAction, value: string | { var: string }): void {
-  const current = getLocalizedExpected();
-  if (typeof current.default === 'string' && typeof value !== 'string') {
-    pendingLiteralLocales = current.locales;
-  }
-  const locales = typeof value === 'string' && typeof current.default !== 'string' ? pendingLiteralLocales : current.locales;
-  updateLocalizedExpected(action, 'expected', createAssertionExpectation(value, locales));
 }
 
 /*
@@ -552,7 +529,6 @@ Output: One persisted case-step update.
 */
 async function applyStepForm(applyDescription = false): Promise<void> {
   await nextTick();
-  pendingLiteralLocales = undefined;
   if (applyDescription && typeof selectedStep.value === 'object' && selectedStep.value !== null) {
     const step = { ...selectedStep.value } as Record<string, unknown>;
     if (formDescription.value.trim() === '') {
@@ -870,22 +846,13 @@ function formatActionName(action: string | undefined): string {
     @update:timeout="updateTimeout"
   />
   <AssertValueStepPage
-    v-else-if="routeName === 'step' && (selectedStep as { action?: string } | undefined)?.action === 'assertValue'"
-    :after="Array.isArray((selectedStep as { after?: unknown[] } | undefined)?.after) ? (selectedStep as { after: unknown[] }).after : []"
-    :associated-label="(selectedStep as { associatedLabel?: { default?: string | { var: string }; locales?: Record<string, string> } } | undefined)?.associatedLabel"
-    :associated-label-overrides="Object.entries((selectedStep as { associatedLabel?: { locales?: Record<string, string> } } | undefined)?.associatedLabel?.locales ?? {}).map(([locale, value]) => ({ locale, value }))"
-    :before="Array.isArray((selectedStep as { before?: unknown[] } | undefined)?.before) ? (selectedStep as { before: unknown[] }).before : []"
+    v-else-if="routeName === 'step' && isAssertValueStepDraft(selectedStep)"
+    :step="selectedStep"
     :editing="props.editing"
-    :expected="(selectedStep as { expected?: { default?: string | { var: string } } } | undefined)?.expected?.default ?? ''"
     :index="stepIndex"
     :inherited-timeout="effectiveCaseTimeout"
-    :name="(selectedStep as { locator?: { name?: string } } | undefined)?.locator?.name ?? ''"
     :plan-locale="props.planLocale"
     :variables="props.planVariables"
-    :overrides="Object.entries((selectedStep as { expected?: { locales?: Record<string, string> } } | undefined)?.expected?.locales ?? {}).map(([locale, value]) => ({ locale, value }))"
-    :role="(selectedStep as { locator?: { role?: string } } | undefined)?.locator?.role ?? ''"
-    :soft="(selectedStep as { soft?: unknown } | undefined)?.soft === true"
-    :timeout="typeof selectedStep === 'object' && selectedStep !== null ? (selectedStep as { timeout?: unknown }).timeout : undefined"
     @add:associated-label-override="openLocaleOverride('assertValue', 'associatedLabel')"
     @add:override="openLocaleOverride('assertValue')"
     @save="applyStepForm"
@@ -894,10 +861,8 @@ function formatActionName(action: string | undefined): string {
     @remove:associated-label-override="requestLocaleOverrideRemoval('assertValue', 'associatedLabel', $event)"
     @remove:override="requestLocaleOverrideRemoval('assertValue', 'expected', $event)"
     @update:after="updateStepWaitList('after', $event)"
-    @update:associated-label="updateAssertValueStep({ associatedLabel: $event })"
     @update:before="updateStepWaitList('before', $event)"
-    @update:expected="updateAssertionDefault('assertValue', $event)"
-    @update:locator="updateAssertValueStep({ locator: $event })"
+    @update:step="updateAssertValueStep"
     @update:soft="updateAssertionSoft($event)"
     @update:timeout="updateTimeout"
   />

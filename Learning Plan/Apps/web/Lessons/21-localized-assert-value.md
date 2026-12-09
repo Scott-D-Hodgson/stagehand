@@ -30,6 +30,9 @@ default value, and literal locale overrides. Its default can reference a Plan
 variable; applying that choice removes the label's literal locale overrides so
 the variable's own localized value applies. Individual override variable
 controls are not part of this workflow.
+The two expectations use separate local form state. Switching between literal
+and variable sources before Apply retains the corresponding literal overrides;
+applying the variable removes those overrides from that expectation.
 
 ## Try it
 
