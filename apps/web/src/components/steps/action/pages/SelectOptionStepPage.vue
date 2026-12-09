@@ -1,22 +1,82 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, watch } from 'vue';
 import type { VariableDefinitionDraft } from '../../../../services/planDraftService';
 import InteractionTextPage from './InteractionTextPage.vue';
+import type { SelectOptionStepDraft } from '../models/selectOptionStepDraft';
 
 type SelectionValue = string | { var: string };
-const props = defineProps<{ after: unknown[]; before: unknown[]; editing: boolean; index: number; inheritedTimeout: number; label: SelectionValue | undefined; name: string; planLocale: string; role: string; scrollIntoView: boolean; timeout: unknown; value: SelectionValue | undefined; variables: Record<string, VariableDefinitionDraft> }>();
-const emit = defineEmits<{ 'update:after': [items: unknown[]]; 'update:before': [items: unknown[]]; 'update:locator': [locator: { name?: string; role: string }]; 'update:scroll-into-view': [enabled: boolean]; 'update:selection': [selection: { label?: SelectionValue; value?: SelectionValue }]; 'update:timeout': [timeout: number | string]; save: [defaultPanel?: boolean] }>();
+const props = defineProps<{ editing: boolean; index: number; inheritedTimeout: number; planLocale: string; step: SelectOptionStepDraft; variables: Record<string, VariableDefinitionDraft> }>();
+const emit = defineEmits<{ 'update:after': [items: unknown[]]; 'update:before': [items: unknown[]]; 'update:step': [step: SelectOptionStepDraft]; 'update:scroll-into-view': [enabled: boolean]; 'update:timeout': [timeout: number | string]; save: [defaultPanel?: boolean] }>();
+let currentStep = props.step;
+watch(() => props.step, (step) => { currentStep = step; }, { flush: 'sync' });
+
+/*
+Reads the supported Role locator fields without assuming recovered data is valid.
+---
+Inputs: The selected Select option Step draft.
+---
+Output: Safe Role and Accessible name values for the existing editor.
+*/
+const roleLocator = computed(
+  () => {
+    const locator = props.step.locator;
+    if (typeof locator !== 'object' || locator === null || !('role' in locator)) return { role: '', name: '' };
+    return { role: typeof locator.role === 'string' ? locator.role : '', name: 'name' in locator && typeof locator.name === 'string' ? locator.name : '' };
+  }
+);
 
 /*
 Determines which mutually exclusive option-selection field is active.
 ---
-Inputs: The current Value and Label fields.
+Inputs: The current draft's Value and Label fields.
 ---
 Output: The selected mode.
 */
 const selectionMode = computed(
-  () => props.value === undefined ? 'label' : 'value'
+  () => props.step.value === undefined ? 'label' : 'value'
 );
+
+/*
+Reads a selection while retaining incomplete data in the original draft.
+---
+Inputs: The selected Step's Value or Label.
+---
+Output: A literal or variable reference that can be displayed in the form.
+*/
+const formSelection = computed(
+  () => {
+    const selection = props.step.value ?? props.step.label;
+    if (typeof selection === 'string') return selection;
+    if (typeof selection === 'object' && selection !== null && 'var' in selection && typeof selection.var === 'string') return { var: selection.var };
+    return '';
+  }
+);
+
+/*
+Updates the selected Step locator without changing other draft fields.
+---
+Inputs: A replacement Role locator.
+---
+Output: A complete replacement draft for the parent.
+*/
+function updateLocator(locator: { name?: string; role: string }): void {
+  currentStep = { ...currentStep, locator };
+  emit('update:step', currentStep);
+}
+
+/*
+Updates the selection while keeping exactly one selection field.
+---
+Inputs: A selection mode and its literal or variable value.
+---
+Output: A complete replacement draft with the opposite field removed.
+*/
+function updateSelection(mode: 'label' | 'value', selection: SelectionValue): void {
+  const next = { ...currentStep, [mode]: selection };
+  delete next[mode === 'value' ? 'label' : 'value'];
+  currentStep = next;
+  emit('update:step', currentStep);
+}
 
 /*
 Changes the selection mode while retaining the current literal or reference.
@@ -26,8 +86,7 @@ Inputs: A Value or Label mode.
 Output: A local selection update containing exactly one field.
 */
 function changeMode(mode: 'label' | 'value'): void {
-  const selection = props.value ?? props.label ?? '';
-  emit('update:selection', mode === 'value' ? { value: selection } : { label: selection });
+  updateSelection(mode, formSelection.value);
 }
 
 /*
@@ -38,30 +97,30 @@ Inputs: A text value or Plan-variable reference.
 Output: A local selection update for the active mode.
 */
 function changeSelection(selection: SelectionValue): void {
-  emit('update:selection', selectionMode.value === 'value' ? { value: selection } : { label: selection });
+  updateSelection(currentStep.value === undefined ? 'label' : 'value', selection);
 }
 </script>
 
 <template>
   <InteractionTextPage
-    :after="props.after"
-    :before="props.before"
+    :after="Array.isArray(props.step.after) ? props.step.after : []"
+    :before="Array.isArray(props.step.before) ? props.step.before : []"
     :editing="props.editing"
     :index="props.index"
     :inherited-timeout="props.inheritedTimeout"
     kind="selectOption"
-    :name="props.name"
+    :name="roleLocator.name"
     :plan-locale="props.planLocale"
-    :role="props.role"
-    :scroll-into-view="props.scrollIntoView"
+    :role="roleLocator.role"
+    :scroll-into-view="props.step.scrollIntoView !== false"
     :selection-mode="selectionMode"
-    :text="props.value ?? props.label ?? ''"
-    :timeout="props.timeout"
+    :text="formSelection"
+    :timeout="props.step.timeout"
     :variables="props.variables"
     @save="emit('save', $event)"
     @update:after="emit('update:after', $event)"
     @update:before="emit('update:before', $event)"
-    @update:locator="emit('update:locator', $event)"
+    @update:locator="updateLocator"
     @update:scroll-into-view="emit('update:scroll-into-view', $event)"
     @update:selection-mode="changeMode"
     @update:text="changeSelection"

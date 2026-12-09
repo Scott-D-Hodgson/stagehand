@@ -25,6 +25,7 @@ import { isFillStepDraft, type FillStepDraft } from '../action/models/fillStepDr
 import { isTypeStepDraft, type TypeStepDraft } from '../action/models/typeStepDraft';
 import { isClickStepDraft, type ClickStepDraft } from '../action/models/clickStepDraft';
 import { isNavigateStepDraft, type NavigateStepDraft } from '../action/models/navigateStepDraft';
+import { isSelectOptionStepDraft, type SelectOptionStepDraft } from '../action/models/selectOptionStepDraft';
 
 const props = defineProps<{
   caseCount: number;
@@ -405,20 +406,12 @@ Inputs: A partial replacement for the selected Select option step.
 ---
 Output: A replacement step list for the selected case.
 */
-function updateSelectOptionStep(fields: { label?: string | { var: string }; locator?: { name?: string; role: string }; value?: string | { var: string } }): void {
+function updateSelectOptionStep(step: SelectOptionStepDraft): void {
   if (selectedCase.value === undefined || typeof selectedStep.value !== 'object' || selectedStep.value === null) {
     return;
   }
   const steps = [...formSteps.value];
-  const current = selectedStep.value as { label?: string | { var: string }; value?: string | { var: string } };
-  const next = { ...current, ...fields };
-  if (fields.label !== undefined) {
-    delete next.value;
-  }
-  if (fields.value !== undefined) {
-    delete next.label;
-  }
-  steps[stepIndex.value] = next;
+  steps[stepIndex.value] = step;
   formSteps.value = steps;
 }
 
@@ -822,26 +815,18 @@ function formatActionName(action: string | undefined): string {
     @update:timeout="updateTimeout"
   />
   <SelectOptionStepPage
-    v-else-if="routeName === 'step' && (selectedStep as { action?: string } | undefined)?.action === 'selectOption'"
-    :after="Array.isArray((selectedStep as { after?: unknown[] } | undefined)?.after) ? (selectedStep as { after: unknown[] }).after : []"
-    :before="Array.isArray((selectedStep as { before?: unknown[] } | undefined)?.before) ? (selectedStep as { before: unknown[] }).before : []"
+    v-else-if="routeName === 'step' && isSelectOptionStepDraft(selectedStep)"
     :editing="props.editing"
     :index="stepIndex"
     :inherited-timeout="effectiveCaseTimeout"
-    :label="(selectedStep as { label?: string | { var: string } } | undefined)?.label"
-    :name="(selectedStep as { locator?: { name?: string } } | undefined)?.locator?.name ?? ''"
-    :role="(selectedStep as { locator?: { role?: string } } | undefined)?.locator?.role ?? ''"
-    :scroll-into-view="(selectedStep as { scrollIntoView?: unknown } | undefined)?.scrollIntoView !== false"
-    :timeout="typeof selectedStep === 'object' && selectedStep !== null ? (selectedStep as { timeout?: unknown }).timeout : undefined"
-    :value="(selectedStep as { value?: string | { var: string } } | undefined)?.value"
+    :step="selectedStep"
     :plan-locale="props.planLocale"
     :variables="props.planVariables"
     @save="applyStepForm"
     @update:after="updateStepWaitList('after', $event)"
     @update:before="updateStepWaitList('before', $event)"
-    @update:locator="updateSelectOptionStep({ locator: $event })"
+    @update:step="updateSelectOptionStep"
     @update:scroll-into-view="updateScrollIntoView"
-    @update:selection="updateSelectOptionStep($event)"
     @update:timeout="updateTimeout"
   />
   <AssertTextStepPage

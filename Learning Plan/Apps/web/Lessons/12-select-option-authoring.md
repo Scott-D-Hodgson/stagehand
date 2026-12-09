@@ -53,6 +53,15 @@ Accessible name. Its dedicated page shares the text-or-variable form with Type
 and Fill, while retaining its own Value-or-Label choice. The creation and edit
 dialog also keeps that selection mode specific to Select option.
 
+The model refactor adds an authored `SelectOptionStep` type in plan-schema and
+`SelectOptionStepDraft` and `SelectOptionStepForm` in the editor. The authored
+type models Value and Label as mutually exclusive alternatives. The dialog
+emits an authored object after validation; the card and page receive a draft,
+and the page sends a replacement draft to its parent. Switching modes removes
+the opposite field while preserving other Step settings. An incomplete recovered
+draft remains distinct from a validated portable Step. [Lesson 48](48-fill-step-model-boundaries.md)
+compares the model boundaries used by these action Steps.
+
 ## Data and recovery
 
 The selected mode and nested locator are copied into the same plain recovery

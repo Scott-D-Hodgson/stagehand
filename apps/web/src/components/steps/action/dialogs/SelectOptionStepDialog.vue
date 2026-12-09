@@ -2,6 +2,8 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { useTranslation } from 'i18next-vue';
 import LocatorFields from '../../../controls/LocatorFields.vue';
+import type { SelectOptionStep } from '@stagehand/plan-schema';
+import type { SelectOptionStepForm } from '../models/selectOptionStepDraft';
 
 interface BootstrapModal {
   dispose(): void;
@@ -12,13 +14,9 @@ interface BootstrapModal {
 type SelectionMode = 'label' | 'value';
 
 const props = defineProps<{
-  name: string;
-  role: string;
+  draft: SelectOptionStepForm;
   roleValidationMessage?: string;
   roleValidationVisible: boolean;
-  selection: string;
-  selectionReference?: string;
-  selectionMode: SelectionMode;
   selectionValidationMessage?: string;
   selectionValidationVisible: boolean;
 }>();
@@ -28,7 +26,7 @@ const emit = defineEmits<{
   'blur:selection': [];
   close: [];
   reset: [];
-  save: [];
+  save: [step: SelectOptionStep];
   validate: [];
   'update:name': [name: string];
   'update:role': [role: string];
@@ -103,7 +101,12 @@ function save(): void {
     emit('validate');
     return;
   }
-  emit('save');
+  const locator = props.draft.name.trim() ? { role: props.draft.role.trim(), name: props.draft.name.trim() } : { role: props.draft.role.trim() };
+  const selection = props.draft.selectionReference === undefined ? props.draft.selection : { var: props.draft.selectionReference };
+  const step: SelectOptionStep = props.draft.selectionMode === 'value'
+    ? { action: 'selectOption', locator, value: selection }
+    : { action: 'selectOption', locator, label: selection };
+  emit('save', step);
   modal?.hide();
 }
 
@@ -152,9 +155,9 @@ onBeforeUnmount(() => modal?.dispose());
         >
           <LocatorFields
             ref="locatorFields"
-            :name="props.name"
+            :name="props.draft.name"
             prefix="select-option"
-            :role="props.role"
+            :role="props.draft.role"
             :validation-message="props.roleValidationMessage"
             :validation-visible="props.roleValidationVisible"
             @blur="reportRoleBlur"
@@ -175,7 +178,7 @@ onBeforeUnmount(() => modal?.dispose());
                 class="form-check-input"
                 type="radio"
                 name="select-option-mode"
-                :checked="props.selectionMode === 'value'"
+                :checked="props.draft.selectionMode === 'value'"
                 @change="emit('update:selection-mode', 'value')"
               />
               <label
@@ -191,7 +194,7 @@ onBeforeUnmount(() => modal?.dispose());
                 class="form-check-input"
                 type="radio"
                 name="select-option-mode"
-                :checked="props.selectionMode === 'label'"
+                :checked="props.draft.selectionMode === 'label'"
                 @change="emit('update:selection-mode', 'label')"
               />
               <label
@@ -203,14 +206,14 @@ onBeforeUnmount(() => modal?.dispose());
           <label
             class="form-label mt-3"
             for="select-option-selection"
-          >{{ props.selectionMode === 'value' ? t('editor.value') : t('editor.label') }}</label>
+          >{{ props.draft.selectionMode === 'value' ? t('editor.value') : t('editor.label') }}</label>
           <input
             id="select-option-selection"
-            :value="props.selection"
-            :placeholder="props.selectionReference ? `${t('editor.variable')}: ${props.selectionReference}` : undefined"
+            :value="props.draft.selection"
+            :placeholder="props.draft.selectionReference ? `${t('editor.variable')}: ${props.draft.selectionReference}` : undefined"
             class="form-control"
             :class="{ 'is-invalid': props.selectionValidationVisible && props.selectionValidationMessage !== undefined }"
-            :required="!props.selectionReference"
+            :required="!props.draft.selectionReference"
             @blur="reportSelectionBlur"
             @input="emit('update:selection', ($event.target as HTMLInputElement).value)"
           />
