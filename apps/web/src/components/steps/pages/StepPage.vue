@@ -26,6 +26,7 @@ import { isTypeStepDraft, type TypeStepDraft } from '../action/models/typeStepDr
 import { isClickStepDraft, type ClickStepDraft } from '../action/models/clickStepDraft';
 import { isNavigateStepDraft, type NavigateStepDraft } from '../action/models/navigateStepDraft';
 import { isAssertTextStepDraft, type AssertTextStepDraft } from '../assert/models/assertTextStepDraft';
+import { isAssertHtmlStepDraft, type AssertHtmlStepDraft } from '../assert/models/assertHtmlStepDraft';
 import { isSelectOptionStepDraft, type SelectOptionStepDraft } from '../action/models/selectOptionStepDraft';
 
 const props = defineProps<{
@@ -435,16 +436,16 @@ function updateAssertTextStep(step: AssertTextStepDraft): void {
 /*
 Updates selected Assert HTML fields from its dedicated page.
 ---
-Inputs: A partial replacement for the selected Assert HTML step.
+Inputs: A replacement Assert HTML draft.
 ---
 Output: A replacement step list for the selected case.
 */
-function updateAssertHtmlStep(fields: { expected?: LocalizedExpectation; locator?: { name?: string; role: string } }): void {
+function updateAssertHtmlStep(step: AssertHtmlStepDraft): void {
   if (selectedCase.value === undefined || typeof selectedStep.value !== 'object' || selectedStep.value === null) {
     return;
   }
   const steps = [...formSteps.value];
-  steps[stepIndex.value] = { ...selectedStep.value, ...fields };
+  steps[stepIndex.value] = step;
   formSteps.value = steps;
 }
 
@@ -499,8 +500,8 @@ function updateLocalizedExpected(action: LocalizedAssertionAction, target: Local
     updateAssertValueStep({ associatedLabel: expected });
     return;
   }
-  if (action === 'assertHtml') {
-    updateAssertHtmlStep({ expected });
+  if (action === 'assertHtml' && isAssertHtmlStepDraft(selectedStep.value)) {
+    updateAssertHtmlStep({ ...selectedStep.value, expected });
     return;
   }
   if (action === 'assertValue') {
@@ -851,28 +852,20 @@ function formatActionName(action: string | undefined): string {
     @update:timeout="updateTimeout"
   />
   <AssertHtmlStepPage
-    v-else-if="routeName === 'step' && (selectedStep as { action?: string } | undefined)?.action === 'assertHtml'"
-    :after="Array.isArray((selectedStep as { after?: unknown[] } | undefined)?.after) ? (selectedStep as { after: unknown[] }).after : []"
-    :before="Array.isArray((selectedStep as { before?: unknown[] } | undefined)?.before) ? (selectedStep as { before: unknown[] }).before : []"
+    v-else-if="routeName === 'step' && isAssertHtmlStepDraft(selectedStep)"
     :editing="props.editing"
-    :expected="(selectedStep as { expected?: { default?: string | { var: string } } } | undefined)?.expected?.default ?? ''"
+    :step="selectedStep"
     :index="stepIndex"
     :inherited-timeout="effectiveCaseTimeout"
-    :name="(selectedStep as { locator?: { name?: string } } | undefined)?.locator?.name ?? ''"
     :plan-locale="props.planLocale"
     :variables="props.planVariables"
-    :overrides="Object.entries((selectedStep as { expected?: { locales?: Record<string, string> } } | undefined)?.expected?.locales ?? {}).map(([locale, value]) => ({ locale, value }))"
-    :role="(selectedStep as { locator?: { role?: string } } | undefined)?.locator?.role ?? ''"
-    :soft="(selectedStep as { soft?: unknown } | undefined)?.soft === true"
-    :timeout="typeof selectedStep === 'object' && selectedStep !== null ? (selectedStep as { timeout?: unknown }).timeout : undefined"
     @add:override="openLocaleOverride('assertHtml')"
     @save="applyStepForm"
     @edit:override="openLocaleOverride('assertHtml', 'expected', $event)"
     @remove:override="requestLocaleOverrideRemoval('assertHtml', 'expected', $event)"
     @update:after="updateStepWaitList('after', $event)"
     @update:before="updateStepWaitList('before', $event)"
-    @update:expected="updateAssertionDefault('assertHtml', $event)"
-    @update:locator="updateAssertHtmlStep({ locator: $event })"
+    @update:step="updateAssertHtmlStep"
     @update:soft="updateAssertionSoft($event)"
     @update:timeout="updateTimeout"
   />
