@@ -18,6 +18,8 @@ literals or variable references. Select option requires exactly one of Value or 
 These types describe portable plan data; runtime
 validation is still required for imported JSON. The runner's resolved execution
 types are a separate boundary.
+The authored `RetryCheckpointStep` type represents the checkpoint marker and its
+optional description; it has neither a locator nor wait settings.
 The TypeScript declarations are maintained alongside the JSON Schema rather
 than generated from it, so changes to either must keep them aligned.
 

@@ -431,6 +431,10 @@ test('authors Case retries and checkpoint cards without losing them', async (t) 
   await checkpoint.getByRole('link', { name: '2. Retry checkpoint', exact: true }).click();
   await page.waitForURL('**/plan/card/0/step/1');
   await page.locator('#step-description').fill('Checkpoint description\nSecond line');
+  await page.getByRole('link', { name: 'Return', exact: true }).click();
+  await page.getByText('Leave this page without applying your changes?').waitFor();
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  assert.equal(await page.locator('#step-description').inputValue(), 'Checkpoint description\nSecond line');
   await page.getByRole('button', { name: 'Apply', exact: true }).click();
   await page.getByRole('link', { name: 'Return', exact: true }).click();
   await page.waitForURL('**/plan/card/0');

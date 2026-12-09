@@ -41,6 +41,8 @@ associated-label expectation. They use shared `Locator`, `Wait`, and
 `ExpectedValue` types in `src/types`, are maintained beside the JSON
 Schema, and do not replace runtime validation of unknown data. The runner's
 resolved types serve a separate execution boundary.
+The public `RetryCheckpointStep` type describes the marker and its optional
+description; it does not include a locator or waits.
 
 `settings.retryCount` is the maximum number of **additional** attempts: `2`
 means up to three attempts, and an omitted value means zero retries. It must be

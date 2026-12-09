@@ -15,6 +15,12 @@ JSON. The Step definitions live under `src/steps`; the shared `Locator` and
 use the shared `ExpectedValue` type for their default and locale entries, which
 can contain literal values or variable references.
 
+`RetryCheckpointStep` is a simpler authored marker with an optional description;
+it has no locator or waits. Its editor draft can retain invalid recovered fields
+for repair. The chooser creates an authored checkpoint, its card and dedicated
+page receive the draft, and the parent applies the page's description edits.
+Unlike the action Steps, it needs no creation form or dialog of its own.
+
 The web editor's `FillStepDraft` identifies a Fill action while allowing its
 other fields to be incomplete or unrecognised. This allows recovery data to be
 retained without claiming it is a valid authored Step. The Fill page and card
@@ -65,12 +71,17 @@ The Assert text browser check initially failed to locate the rendered locale
 value; after its locator was corrected, the owner reported all tests passed.
 The owner also reported all requested checks passed for the Assert HTML refactor.
 The owner subsequently reported all requested checks passed for Assert value.
+Checkpoint model tests distinguish a draft from a valid authored marker; the
+browser checks cover Case and shared-group checkpoints, including an unapplied
+description, ordering, cloning, recovery, and export. The owner reported all
+requested checks passed for the checkpoint refactor.
 
 ## Try it
 
 Find `FillStep`, `FillStepDraft`, `FillStepForm`, and their Click, Navigate,
 Select option, Type, Assert text, Assert HTML, and Assert value equivalents in the source. Trace a Step through the dialog's Save event
 and the page's Apply action.
+Compare that flow with the checkpoint chooser and its description-only page.
 Compare an authored variable reference with the resolved runner value, then
 explain why a recovered draft cannot simply be asserted to be valid.
 
