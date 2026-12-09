@@ -25,6 +25,7 @@ import { isFillStepDraft, type FillStepDraft } from '../action/models/fillStepDr
 import { isTypeStepDraft, type TypeStepDraft } from '../action/models/typeStepDraft';
 import { isClickStepDraft, type ClickStepDraft } from '../action/models/clickStepDraft';
 import { isNavigateStepDraft, type NavigateStepDraft } from '../action/models/navigateStepDraft';
+import { isAssertTextStepDraft, type AssertTextStepDraft } from '../assert/models/assertTextStepDraft';
 import { isSelectOptionStepDraft, type SelectOptionStepDraft } from '../action/models/selectOptionStepDraft';
 
 const props = defineProps<{
@@ -418,16 +419,16 @@ function updateSelectOptionStep(step: SelectOptionStepDraft): void {
 /*
 Updates selected Assert text fields from its dedicated page.
 ---
-Inputs: A partial replacement for the selected Assert text step.
+Inputs: A replacement Assert text draft.
 ---
 Output: A replacement step list for the selected case.
 */
-function updateAssertTextStep(fields: { expected?: LocalizedExpectation; locator?: { name?: string; role: string } }): void {
+function updateAssertTextStep(step: AssertTextStepDraft): void {
   if (selectedCase.value === undefined || typeof selectedStep.value !== 'object' || selectedStep.value === null) {
     return;
   }
   const steps = [...formSteps.value];
-  steps[stepIndex.value] = { ...selectedStep.value, ...fields };
+  steps[stepIndex.value] = step;
   formSteps.value = steps;
 }
 
@@ -506,7 +507,9 @@ function updateLocalizedExpected(action: LocalizedAssertionAction, target: Local
     updateAssertValueStep({ expected });
     return;
   }
-  updateAssertTextStep({ expected });
+  if (isAssertTextStepDraft(selectedStep.value)) {
+    updateAssertTextStep({ ...selectedStep.value, expected });
+  }
 }
 
 /*
@@ -830,28 +833,20 @@ function formatActionName(action: string | undefined): string {
     @update:timeout="updateTimeout"
   />
   <AssertTextStepPage
-    v-else-if="routeName === 'step' && (selectedStep as { action?: string } | undefined)?.action === 'assertText'"
-    :after="Array.isArray((selectedStep as { after?: unknown[] } | undefined)?.after) ? (selectedStep as { after: unknown[] }).after : []"
-    :before="Array.isArray((selectedStep as { before?: unknown[] } | undefined)?.before) ? (selectedStep as { before: unknown[] }).before : []"
+    v-else-if="routeName === 'step' && isAssertTextStepDraft(selectedStep)"
     :editing="props.editing"
-    :expected="(selectedStep as { expected?: { default?: string | { var: string } } } | undefined)?.expected?.default ?? ''"
+    :step="selectedStep"
     :index="stepIndex"
     :inherited-timeout="effectiveCaseTimeout"
-    :name="(selectedStep as { locator?: { name?: string } } | undefined)?.locator?.name ?? ''"
     :plan-locale="props.planLocale"
     :variables="props.planVariables"
-    :overrides="Object.entries((selectedStep as { expected?: { locales?: Record<string, string> } } | undefined)?.expected?.locales ?? {}).map(([locale, value]) => ({ locale, value }))"
-    :role="(selectedStep as { locator?: { role?: string } } | undefined)?.locator?.role ?? ''"
-    :soft="(selectedStep as { soft?: unknown } | undefined)?.soft === true"
-    :timeout="typeof selectedStep === 'object' && selectedStep !== null ? (selectedStep as { timeout?: unknown }).timeout : undefined"
     @add:override="openLocaleOverride('assertText')"
     @save="applyStepForm"
     @edit:override="openLocaleOverride('assertText', 'expected', $event)"
     @remove:override="requestLocaleOverrideRemoval('assertText', 'expected', $event)"
     @update:after="updateStepWaitList('after', $event)"
     @update:before="updateStepWaitList('before', $event)"
-    @update:expected="updateAssertionDefault('assertText', $event)"
-    @update:locator="updateAssertTextStep({ locator: $event })"
+    @update:step="updateAssertTextStep"
     @update:soft="updateAssertionSoft($event)"
     @update:timeout="updateTimeout"
   />

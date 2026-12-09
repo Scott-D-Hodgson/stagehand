@@ -5,6 +5,8 @@ export { validatePlanBundle } from "./validation/bundle.js";
 export type { ValidationIssue, ValidationResult } from "./validation/types.js";
 export type { FillStep } from "./steps/fillStep.js";
 export type { ClickStep } from "./steps/clickStep.js";
+export type { AssertTextStep } from "./steps/assertTextStep.js";
+export type { ExpectedValue } from "./types/expectedValue.js";
 export type { NavigateStep } from "./steps/navigateStep.js";
 export type { SelectOptionStep } from "./steps/selectOptionStep.js";
 export type { Locator } from "./types/locator.js";
