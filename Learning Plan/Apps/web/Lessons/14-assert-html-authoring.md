@@ -28,6 +28,11 @@ HTML rather than visible text. The dialog therefore uses a multiline Expected
 HTML field, which makes markup easier to enter and review without changing the
 stored contract.
 
+The schema package exports an authored `AssertHtmlStep` type. The editor uses
+separate draft and form types so incomplete recovered data can be repaired;
+successful dialog saves emit an authored Step and the page applies a replacement
+draft through its parent. Runtime validation still checks imported documents.
+
 On the Step page, **Use variable?** can replace the literal default with a
 Plan-variable reference. The Case card previews the locale-aware value and
 identifies the variable while that default is active. Applying the variable

@@ -2,7 +2,7 @@
 
 [Previous: Step descriptions](47-step-descriptions.md) · [Course outline](../README.md) · [Next: Skill check](../quiz.md)
 
-The authored `AssertTextStep`, `ClickStep`, `FillStep`, `NavigateStep`,
+The authored `AssertHtmlStep`, `AssertTextStep`, `ClickStep`, `FillStep`, `NavigateStep`,
 `SelectOptionStep`, and `TypeStep` types are exported by `@stagehand/plan-schema`. They describe portable plan fields: an
 action and optional description, waits, variables, and timeout. Click, Fill,
 Select option, and Type have locators and scrolling settings; Fill and Type have literal or
@@ -11,8 +11,8 @@ variable address. Select option has exactly one Value or Label, each accepting a
 literal or variable reference. Their declarations are maintained alongside the JSON Schema;
 they are not generated from it. Runtime validation remains necessary for imported
 JSON. The Step definitions live under `src/steps`; the shared `Locator` and
-`Wait` definitions each live in their own file under `src/types`. Assert text
-uses the shared `ExpectedValue` type for its default and locale entries, which
+`Wait` definitions each live in their own file under `src/types`. Assert text and Assert HTML
+use the shared `ExpectedValue` type for their default and locale entries, which
 can contain literal values or variable references.
 
 The web editor's `FillStepDraft` identifies a Fill action while allowing its
@@ -26,11 +26,12 @@ pattern with their own draft and form types. Fill, Navigate, Select option, and
 Type use shared interaction controls. The Select option page removes the
 opposite selection field when the mode changes.
 
-Assert text follows the same authored, draft, and form boundaries. Its page
+Assert text and Assert HTML follow the same authored, draft, and form boundaries. Each page
 keeps an unapplied literal locale map when switching temporarily to a variable;
 switching back restores it. Applying a variable-backed default removes the
 Step's literal overrides so the variable supplies its own localized values.
-The Locales panel coordinates individual override edits with the parent.
+The Locales panel coordinates individual override edits with the parent. Assert
+HTML retains multiline fields for its expected markup.
 
 The runner's Fill and Type Steps are separate execution representations: their
 values are resolved to strings before execution. Do not use those types to
@@ -47,7 +48,8 @@ checks exercise variable references and export, and the Click and Navigate
 checks cover retained settings. The Select option check covers switching modes,
 a variable-backed label, retained settings, and export. The Assert text check
 covers literal and variable switching, locale overrides, retained settings,
-creation, and export.
+creation, and export. The Assert HTML browser check exercises the same boundaries
+with markup in its default and localized expectations.
 They use Bootstrap doubles and do not replace a manual
 review of real dialogs, invalid recovered data, or every locator and variable
 combination. The owner reported the tests passed after the shared type-file
@@ -58,11 +60,12 @@ the dialog also displayed an error on blur even without validation issues. The
 display was corrected, and the owner subsequently reported all tests passed.
 The Assert text browser check initially failed to locate the rendered locale
 value; after its locator was corrected, the owner reported all tests passed.
+The owner also reported all requested checks passed for the Assert HTML refactor.
 
 ## Try it
 
 Find `FillStep`, `FillStepDraft`, `FillStepForm`, and their Click, Navigate,
-Select option, Type, and Assert text equivalents in the source. Trace a Step through the dialog's Save event
+Select option, Type, Assert text, and Assert HTML equivalents in the source. Trace a Step through the dialog's Save event
 and the page's Apply action.
 Compare an authored variable reference with the resolved runner value, then
 explain why a recovered draft cannot simply be asserted to be valid.

@@ -32,10 +32,10 @@ flowchart TD
 Each recognised Step may include an optional non-empty plain-text `description`,
 including retry checkpoints and shared-step calls. The same contract is used
 when validating Steps in shared groups. Wait descriptions remain future work.
-The public authored `AssertTextStep`, `ClickStep`, `FillStep`, `NavigateStep`,
+The public authored `AssertHtmlStep`, `AssertTextStep`, `ClickStep`, `FillStep`, `NavigateStep`,
 `SelectOptionStep`, and `TypeStep` TypeScript types model their contracts; all except Click accept
 literal or variable-reference values. Select option requires exactly one of
-Value or Label. Assert text uses the shared `ExpectedValue` type for its
+Value or Label. Assert HTML and Assert text use the shared `ExpectedValue` type for their
 default and optional locale entries. They use shared `Locator`, `Wait`, and
 `ExpectedValue` types in `src/types`, are maintained beside the JSON
 Schema, and do not replace runtime validation of unknown data. The runner's

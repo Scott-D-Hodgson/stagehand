@@ -3,9 +3,9 @@
 [← Previous: Localized Assert-text expectations](19-localized-assert-text.md) · [Course outline](../README.md) · [Next: Localized Assert-value expectations →](21-localized-assert-value.md)
 
 Assert HTML uses the same early M11 locale-override model as Assert text while
-keeping HTML practical to author. Its required `expected.default` remains the
-base value, and optional `expected.locales` entries provide literal alternate
-HTML values.
+keeping HTML practical to author. Its required `expected.default` is a literal
+or variable reference, and the editor can add literal alternate HTML values
+under `expected.locales` when the default is literal.
 
 ## Shared locale behaviour
 
@@ -22,6 +22,8 @@ values use multiline fields, because HTML commonly contains markup across
 several lines. Required Locale and Expected HTML feedback appears after blur or
 Save. Applying a Plan-variable default removes the literal overrides and uses
 the variable's locales instead.
+Switching to a variable and back before applying retains the local form's
+previous literal overrides for continued editing.
 
 ## Configured-value preview
 

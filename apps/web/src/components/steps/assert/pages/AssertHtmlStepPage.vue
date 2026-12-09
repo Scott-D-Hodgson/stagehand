@@ -7,27 +7,91 @@ import HiddenFeatureWarning from '../../../controls/HiddenFeatureWarning.vue';
 import { computed, ref, watch } from 'vue';
 import { useTranslation } from 'i18next-vue';
 import AssertionBehaviour from '../controls/AssertionBehaviour.vue';
-import LocaleOverridesTab, { type LocaleOverrideItem } from '../controls/LocaleOverridesTab.vue';
+import LocaleOverridesTab from '../controls/LocaleOverridesTab.vue';
 import WaitReferences from '../../../waits/WaitReferences.vue';
 import StepTimeoutOverride from '../../StepTimeoutOverride.vue';
 import VariableReferencePicker from '../../../variables/controls/VariableReferencePicker.vue';
 import HiddenVariableValue from '../../../variables/controls/HiddenVariableValue.vue';
 import type { VariableDefinitionDraft } from '../../../../services/planDraftService';
+import { createAssertionExpectation } from '../../../../services/assertionExpectationService';
+import type { AssertHtmlStepDraft } from '../models/assertHtmlStepDraft';
 
-const props = defineProps<{ after: unknown[]; before: unknown[]; editing: boolean; expected: string | { var: string }; index: number; inheritedTimeout: number; name: string; overrides: LocaleOverrideItem[]; planLocale: string; role: string; soft: boolean; timeout: unknown; variables: Record<string, VariableDefinitionDraft> }>();
+interface LocaleOverride {
+  locale: string;
+  value: string;
+}
+
+const props = defineProps<{
+  editing: boolean;
+  step: AssertHtmlStepDraft;
+  index: number;
+  inheritedTimeout: number;
+  planLocale: string;
+  variables: Record<string, VariableDefinitionDraft>;
+}>();
 const emit = defineEmits<{
   'add:override': [];
-  'edit:override': [override: LocaleOverrideItem];
-  'remove:override': [override: LocaleOverrideItem];
-  'update:expected': [expected: string | { var: string }];
+  'edit:override': [override: LocaleOverride];
+  'remove:override': [override: LocaleOverride];
+  'update:step': [step: AssertHtmlStepDraft];
   'update:after': [items: unknown[]];
   'update:before': [items: unknown[]];
-  'update:locator': [locator: { name?: string; role: string }];
   'update:soft': [soft: boolean];
   'update:timeout': [timeout: number | string];
   save: [defaultPanel?: boolean];
 }>();
 const { t } = useTranslation();
+let currentStep = props.step;
+let pendingLiteralLocales: Record<string, string> | undefined;
+watch(() => props.step, (step) => { currentStep = step; }, { flush: 'sync' });
+
+/*
+Reads the Role locator fields without assuming recovered data is valid.
+---
+Inputs: The selected Assert HTML draft.
+---
+Output: Safe Role and Accessible name values for the form.
+*/
+const roleLocator = computed(
+  () => {
+    const locator = props.step.locator;
+    if (typeof locator !== 'object' || locator === null || !('role' in locator)) return { role: '', name: '' };
+    return { role: typeof locator.role === 'string' ? locator.role : '', name: 'name' in locator && typeof locator.name === 'string' ? locator.name : '' };
+  }
+);
+
+/*
+Reads the assertion default without assuming recovered data is valid.
+---
+Inputs: The selected Assert HTML draft.
+---
+Output: A literal or variable reference for the form.
+*/
+const defaultExpected = computed<string | { var: string }>(
+  () => {
+    const expected = props.step.expected;
+    if (typeof expected !== 'object' || expected === null || !('default' in expected)) return '';
+    const value = expected.default;
+    if (typeof value === 'string') return value;
+    if (typeof value === 'object' && value !== null && 'var' in value && typeof value.var === 'string') return { var: value.var };
+    return '';
+  }
+);
+
+/*
+Reads displayable literal locale overrides from the assertion draft.
+---
+Inputs: The selected Assert HTML draft.
+---
+Output: Locale and text pairs for the existing locale controls.
+*/
+const overrides = computed<LocaleOverride[]>(
+  () => {
+    const expected = props.step.expected;
+    if (typeof expected !== 'object' || expected === null || !('locales' in expected) || typeof expected.locales !== 'object' || expected.locales === null) return [];
+    return Object.entries(expected.locales).flatMap(([locale, value]) => typeof value === 'string' ? [{ locale, value }] : []);
+  }
+);
 const requestStepPanelChange = inject<(changePanel: () => void) => void>('stagehandRequestStepPanelChange', (changePanel) => changePanel());
 const selectedTab = ref<'default' | 'locales' | 'overrides' | 'waits'>('default');
 watch(editorFeatures, (features) => {
@@ -35,11 +99,11 @@ watch(editorFeatures, (features) => {
     selectedTab.value = 'default';
   }
 });
-const role = ref(props.role);
-const name = ref(props.name);
-const expected = ref(typeof props.expected === 'string' ? props.expected : '');
-const variable = ref(typeof props.expected === 'string' ? '' : props.expected.var);
-const useVariable = ref(typeof props.expected !== 'string');
+const role = ref(roleLocator.value.role);
+const name = ref(roleLocator.value.name);
+const expected = ref(typeof defaultExpected.value === 'string' ? defaultExpected.value : '');
+const variable = ref(typeof defaultExpected.value === 'string' ? '' : defaultExpected.value.var);
+const useVariable = ref(typeof defaultExpected.value !== 'string');
 
 /*
 Finds a hidden locale override that applies to the current plan.
@@ -49,7 +113,7 @@ Inputs: The plan locale, authored overrides, and visibility preference.
 Output: The active hidden literal value, if any.
 */
 const hiddenLocaleValue = computed(
-  () => !editorFeatures.value.locale && !useVariable.value ? findActiveLocaleValue(props.overrides, props.planLocale) : undefined
+  () => !editorFeatures.value.locale && !useVariable.value ? findActiveLocaleValue(overrides.value, props.planLocale) : undefined
 );
 const roleWasBlurred = ref(false);
 const expectedWasBlurred = ref(false);
@@ -59,9 +123,9 @@ watch(useVariable, (value) => {
     selectedTab.value = 'default';
   }
 });
-watch(() => props.role, (value) => { role.value = value; });
-watch(() => props.name, (value) => { name.value = value; });
-watch(() => props.expected, (value) => {
+watch(() => roleLocator.value.role, (value) => { role.value = value; });
+watch(() => roleLocator.value.name, (value) => { name.value = value; });
+watch(defaultExpected, (value) => {
   if (typeof value === 'string') {
     expected.value = value;
     useVariable.value = false;
@@ -72,7 +136,7 @@ watch(() => props.expected, (value) => {
 });
 
 /*
-Checks whether the expected HTML can be applied.
+Checks whether the expected value can be applied.
 ---
 Inputs: The selected source, literal HTML, and Plan variables.
 ---
@@ -90,7 +154,14 @@ Inputs: The selected source and its current value.
 Output: A literal value or whole-field variable reference.
 */
 function updateExpected(): void {
-  emit('update:expected', useVariable.value ? { var: variable.value } : expected.value);
+  const value = useVariable.value ? { var: variable.value } : expected.value;
+  const previous = currentStep.expected;
+  const previousDefault = typeof previous === 'object' && previous !== null && 'default' in previous ? previous.default : '';
+  const locales = typeof previous === 'object' && previous !== null && 'locales' in previous && typeof previous.locales === 'object' && previous.locales !== null ? previous.locales as Record<string, string> : undefined;
+  if (typeof previousDefault === 'string' && typeof value !== 'string') pendingLiteralLocales = locales;
+  const retained = typeof value === 'string' && typeof previousDefault !== 'string' ? pendingLiteralLocales : locales;
+  currentStep = { ...currentStep, expected: createAssertionExpectation(value, retained) };
+  emit('update:step', currentStep);
 }
 
 /*
@@ -101,22 +172,30 @@ Inputs: A changed Role or Accessible name field.
 Output: A replacement role/name locator.
 */
 function updateLocator(): void {
-  emit('update:locator', { name: name.value || undefined, role: role.value });
+  currentStep = { ...currentStep, locator: { name: name.value || undefined, role: role.value } };
+  emit('update:step', currentStep);
 }
 
 /*
-Validates the Assert HTML required fields after focus leaves them.
+Marks the Assert HTML Role field as ready to show validation feedback.
 ---
-Inputs: A Role or Expected HTML blur event.
+Inputs: The Role field blur event.
 ---
-Output: Local field feedback and a synchronized local form value.
+Output: Enables localized Role feedback and updates the local form.
 */
-function validateDefaultField(field: 'expected' | 'role'): void {
-  if (field === 'role') {
-    roleWasBlurred.value = true;
-    updateLocator();
-    return;
-  }
+function validateRole(): void {
+  roleWasBlurred.value = true;
+  updateLocator();
+}
+
+/*
+Marks the Assert HTML expected-value field as ready to show validation feedback.
+---
+Inputs: The Expected HTML field blur event.
+---
+Output: Enables localized expected-HTML feedback and updates the local form.
+*/
+function validateExpected(): void {
   expectedWasBlurred.value = true;
   updateExpected();
 }
@@ -131,6 +210,7 @@ Output: A synchronized local step followed by an Apply request.
 function applyDefault(): void {
   updateLocator();
   updateExpected();
+  pendingLiteralLocales = undefined;
   emit('save', true);
 }
 
@@ -215,7 +295,7 @@ function applyDefault(): void {
               v-model="role"
               :class="['form-control', { 'is-invalid': roleWasBlurred && role.trim() === '' }]"
               required
-              @blur="validateDefaultField('role')"
+              @blur="validateRole"
               @change="updateLocator"
             />
             <div
@@ -258,9 +338,9 @@ function applyDefault(): void {
               :id="`assert-html-expected-${props.index}`"
               v-model="expected"
               :class="['form-control', { 'is-invalid': expectedWasBlurred && expected.trim() === '' }]"
-              rows="6"
               required
-              @blur="validateDefaultField('expected')"
+              @blur="validateExpected"
+              rows="6"
               @input="updateExpected"
             ></textarea>
             <span
@@ -298,19 +378,19 @@ function applyDefault(): void {
             <StepTimeoutOverride
               :id-prefix="`assert-html-${props.index}`"
               :inherited-timeout="props.inheritedTimeout"
-              :timeout="props.timeout"
+              :timeout="props.step.timeout"
               @update:timeout="emit('update:timeout', $event)"
             />
             <AssertionBehaviour
               :editing="true"
               :id-prefix="`assert-html-${props.index}`"
-              :soft="props.soft"
+              :soft="props.step.soft === true"
               @update:soft="emit('update:soft', $event)"
             />
             <button
               class="btn btn-primary mt-3 d-block"
               type="button"
-              :disabled="typeof props.timeout === 'number' && (!Number.isInteger(props.timeout) || props.timeout < 1)"
+              :disabled="typeof props.step.timeout === 'number' && (!Number.isInteger(props.step.timeout) || props.step.timeout < 1)"
               @click="emit('save')"
             >{{ t('editor.apply') }}</button>
           </section>
@@ -320,9 +400,9 @@ function applyDefault(): void {
             :editing="false"
           />
           <dt>Role</dt>
-          <dd>{{ props.role }}</dd>
+          <dd>{{ roleLocator.role }}</dd>
           <dt>{{ t('editor.accessibleName') }}</dt>
-          <dd><template v-if="props.name">{{ props.name }}</template><template v-else>&mdash;</template></dd>
+          <dd><template v-if="roleLocator.name">{{ roleLocator.name }}</template><template v-else>&mdash;</template></dd>
           <dt>{{ t('editor.expectedHtml') }}</dt>
           <dd
             class="mb-0 text-break"
@@ -333,23 +413,23 @@ function applyDefault(): void {
               feature="locale"
             /></span>
             <HiddenVariableValue
-              v-else-if="!editorFeatures.variables && typeof props.expected !== 'string'"
-              :name="props.expected.var"
+              v-else-if="!editorFeatures.variables && typeof defaultExpected !== 'string'"
+              :name="defaultExpected.var"
             />
             <template
               v-else
-            >{{ typeof props.expected === 'string' ? props.expected : `${t('editor.variable')}: ${props.expected.var}` }}</template>
+            >{{ typeof defaultExpected === 'string' ? defaultExpected : `${t('editor.variable')}: ${defaultExpected.var}` }}</template>
           </dd>
         </dl>
         <template v-else-if="!props.editing && selectedTab === 'overrides'">
           <dl class="mb-0">
             <dt>{{ t('editor.stepTimeout') }}</dt>
-            <dd class="mb-0">{{ props.timeout ?? t('editor.inherited') }}</dd>
+            <dd class="mb-0">{{ props.step.timeout ?? t('editor.inherited') }}</dd>
           </dl>
-          <AssertionBehaviour :editing="false" :id-prefix="`assert-html-${props.index}`" :soft="props.soft" />
+          <AssertionBehaviour :editing="false" :id-prefix="`assert-html-${props.index}`" :soft="props.step.soft === true" />
         </template>
-        <LocaleOverridesTab v-else-if="selectedTab === 'locales'" :editing="props.editing" :overrides="props.overrides" @add="emit('add:override')" @edit="emit('edit:override', $event)" @remove="emit('remove:override', $event)" />
-        <WaitReferences v-else :after="props.after" :before="props.before" :editing="props.editing" @update:after="emit('update:after', $event)" @update:before="emit('update:before', $event)" />
+        <LocaleOverridesTab v-else-if="selectedTab === 'locales'" :editing="props.editing" :overrides="overrides" @add="emit('add:override')" @edit="emit('edit:override', $event)" @remove="emit('remove:override', $event)" />
+        <WaitReferences v-else :after="Array.isArray(props.step.after) ? props.step.after : []" :before="Array.isArray(props.step.before) ? props.step.before : []" :editing="props.editing" @update:after="emit('update:after', $event)" @update:before="emit('update:before', $event)" />
       </div>
     </div>
   </section>

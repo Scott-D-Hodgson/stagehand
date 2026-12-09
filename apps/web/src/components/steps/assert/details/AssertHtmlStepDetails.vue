@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import LocalizedAssertionStepDetails from './LocalizedAssertionStepDetails.vue';
+import type { AssertHtmlStepDraft } from '../models/assertHtmlStepDraft';
 
 interface LocaleOverride { active: boolean; locale: string; value: string }
 
-const props = defineProps<{ actionLabel: string; editing: boolean; effectiveLocale: string; effectiveValue: string; hasLocaleOverride: boolean; index: number; invalid: boolean; localeOverrides: LocaleOverride[]; step: unknown; stepCount: number; timeout: unknown; variableName?: string }>();
+const props = defineProps<{ actionLabel: string; editing: boolean; effectiveLocale: string; effectiveValue: string; hasLocaleOverride: boolean; index: number; invalid: boolean; localeOverrides: LocaleOverride[]; step: AssertHtmlStepDraft; stepCount: number; timeout: unknown; variableName?: string }>();
 const emit = defineEmits<{ 'add-locale-override': []; 'edit-locale-override': [override: LocaleOverride]; 'remove-locale-override': [override: LocaleOverride]; clone: []; edit: []; move: [direction: -1 | 1]; remove: []; 'update:timeout': [timeout: number | string] }>();
 </script>
 
