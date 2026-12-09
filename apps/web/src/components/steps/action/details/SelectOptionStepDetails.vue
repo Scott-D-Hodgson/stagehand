@@ -2,8 +2,9 @@
 import { computed } from 'vue';
 import { useTranslation } from 'i18next-vue';
 import TypeStepDetails from './TypeStepDetails.vue';
+import type { SelectOptionStepDraft } from '../models/selectOptionStepDraft';
 
-const props = defineProps<{ actionLabel: string; editing: boolean; index: number; invalid: boolean; step: unknown; stepCount: number; timeout: unknown }>();
+const props = defineProps<{ actionLabel: string; editing: boolean; index: number; invalid: boolean; step: SelectOptionStepDraft; stepCount: number; timeout: unknown }>();
 const emit = defineEmits<{ clone: []; edit: []; move: [direction: -1 | 1]; remove: []; 'update:timeout': [timeout: number | string] }>();
 const { t } = useTranslation();
 
@@ -15,9 +16,7 @@ Inputs: A Select option step and its Value or Label.
 Output: An equivalent preview retaining the step's variable scope.
 */
 const previewStep = computed(
-  () => typeof props.step === 'object' && props.step !== null
-    ? { ...props.step, text: (props.step as { value?: unknown; label?: unknown }).value ?? (props.step as { label?: unknown }).label }
-    : props.step
+  () => ({ ...props.step, text: props.step.value ?? props.step.label })
 );
 
 /*
@@ -28,7 +27,7 @@ Inputs: The Select option step.
 Output: The localized selection field label.
 */
 const selectionLabel = computed(
-  () => typeof props.step === 'object' && props.step !== null && 'value' in props.step ? t('editor.value') : t('editor.label')
+  () => 'value' in props.step ? t('editor.value') : t('editor.label')
 );
 </script>
 

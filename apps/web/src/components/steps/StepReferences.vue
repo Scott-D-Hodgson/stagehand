@@ -2,7 +2,7 @@
 import { computed, nextTick, provide, ref, toRaw, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useTranslation } from 'i18next-vue';
-import { resolveVariable, validateCase, type ClickStep, type FillStep, type NavigateStep, type TypeStep, type VariableDefinition } from '@stagehand/plan-schema';
+import { resolveVariable, validateCase, type ClickStep, type FillStep, type NavigateStep, type SelectOptionStep, type TypeStep, type VariableDefinition } from '@stagehand/plan-schema';
 import { editorFeatures } from '../../modules/preferences/featurePreferenceService';
 import { cloneCaseStep, moveCaseStep, updateCaseStepTimeout, type CaseDraft, type VariableDefinitionDraft } from '../../services/planDraftService';
 import { getInvalidCaseStepIndexes } from '../../services/validationService';
@@ -1187,17 +1187,19 @@ Inputs: The current Select option dialog state.
 ---
 Output: An updated case-step list or visible validation feedback.
 */
-function saveSelectOptionStep(): void {
+function saveSelectOptionStep(selection: SelectOptionStep): void {
   if (selectOptionRoleValidationMessage.value !== undefined || selectOptionSelectionValidationMessage.value !== undefined) {
     selectOptionRoleBlurred.value = true;
     selectOptionSelectionBlurred.value = true;
     return;
   }
   if (selectedCase.value !== undefined && props.selectedPath) {
-    const locator = selectOptionName.value.trim() ? { name: selectOptionName.value.trim(), role: selectOptionRole.value.trim() } : { role: selectOptionRole.value.trim() };
-    const selectedValue = selectOptionReference.value ?? selectOptionSelection.value;
-    const selection = selectOptionMode.value === 'value' ? { value: selectedValue } : { label: selectedValue };
-    const step = preserveEditedStepSettings(editingSelectOptionIndex.value, { action: 'selectOption', locator, ...selection });
+    const step = preserveEditedStepSettings(editingSelectOptionIndex.value, { ...selection });
+    if ('value' in selection) {
+      delete step.label;
+    } else {
+      delete step.value;
+    }
     const steps = editingSelectOptionIndex.value === undefined ? [...selectedCase.value.steps, step] : selectedCase.value.steps.map((candidate, index) => index === editingSelectOptionIndex.value ? step : candidate);
     emit('update:steps', props.selectedPath, steps);
   }
@@ -1724,13 +1726,9 @@ function openStep(index: number, event: MouseEvent): void {
     />
     <SelectOptionStepDialog
       v-if="selectOptionDialogOpen"
-      :name="selectOptionName"
-      :role="selectOptionRole"
+      :draft="{ name: selectOptionName, role: selectOptionRole, selection: selectOptionSelection, selectionReference: selectOptionReference?.var, selectionMode: selectOptionMode }"
       :role-validation-message="selectOptionRoleValidationMessage"
       :role-validation-visible="selectOptionRoleBlurred"
-      :selection="selectOptionSelection"
-      :selection-reference="selectOptionReference?.var"
-      :selection-mode="selectOptionMode"
       :selection-validation-message="selectOptionSelectionValidationMessage"
       :selection-validation-visible="selectOptionSelectionBlurred"
       @blur:role="selectOptionRoleBlurred = true"
