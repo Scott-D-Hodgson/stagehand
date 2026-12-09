@@ -2,6 +2,8 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { useTranslation } from 'i18next-vue';
 import LocatorFields from '../../../controls/LocatorFields.vue';
+import type { AssertValueStep } from '@stagehand/plan-schema';
+import type { AssertValueStepForm } from '../models/assertValueStepDraft';
 
 interface BootstrapModal {
   dispose(): void;
@@ -10,12 +12,9 @@ interface BootstrapModal {
 }
 
 const props = defineProps<{
-  expected: string;
-  expectedReference?: string;
+  draft: AssertValueStepForm;
   expectedValidationMessage?: string;
   expectedValidationVisible: boolean;
-  name: string;
-  role: string;
   roleValidationMessage?: string;
   roleValidationVisible: boolean;
 }>();
@@ -25,7 +24,7 @@ const emit = defineEmits<{
   'blur:role': [];
   close: [];
   reset: [];
-  save: [];
+  save: [step: AssertValueStep];
   validate: [];
   'update:expected': [expected: string];
   'update:name': [name: string];
@@ -79,7 +78,7 @@ Reports an expected-value field blur while the dialog remains open.
 ---
 Inputs: An expected-value input blur.
 ---
-Output: Expected-value validation feedback.
+Output: Expected-text validation feedback.
 */
 function reportExpectedBlur(): void {
   if (!closing) {
@@ -99,7 +98,9 @@ function save(): void {
     emit('validate');
     return;
   }
-  emit('save');
+  const locator = props.draft.name.trim() ? { role: props.draft.role.trim(), name: props.draft.name.trim() } : { role: props.draft.role.trim() };
+  const value = props.draft.expectedReference === undefined ? props.draft.expected : { var: props.draft.expectedReference };
+  emit('save', { action: 'assertValue', locator, expected: { default: value } });
   modal?.hide();
 }
 
@@ -148,9 +149,9 @@ onBeforeUnmount(() => modal?.dispose());
         >
           <LocatorFields
             ref="locatorFields"
-            :name="props.name"
+            :name="props.draft.name"
             prefix="assert-value"
-            :role="props.role"
+            :role="props.draft.role"
             :validation-message="props.roleValidationMessage"
             :validation-visible="props.roleValidationVisible"
             @blur="reportRoleBlur"
@@ -163,11 +164,11 @@ onBeforeUnmount(() => modal?.dispose());
           >{{ t('editor.expectedValue') }}</label>
           <input
             id="assert-value-expected"
-            :value="props.expected"
-            :placeholder="props.expectedReference ? `${t('editor.variable')}: ${props.expectedReference}` : undefined"
+            :value="props.draft.expected"
+            :placeholder="props.draft.expectedReference ? `${t('editor.variable')}: ${props.draft.expectedReference}` : undefined"
             class="form-control"
             :class="{ 'is-invalid': props.expectedValidationVisible && props.expectedValidationMessage !== undefined }"
-            :required="!props.expectedReference"
+            :required="!props.draft.expectedReference"
             @blur="reportExpectedBlur"
             @input="emit('update:expected', ($event.target as HTMLInputElement).value)"
           />

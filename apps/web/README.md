@@ -9,7 +9,7 @@ of recovery and portable bundles. Step descriptions are edited in the Step
 Default panel, including shared Steps and retry checkpoints; Wait descriptions
 are not yet available.
 
-The Assert HTML, Assert text, Click, Fill, Navigate, Select option, and Type Steps use shared authored Step types for
+The Assert HTML, Assert text, Assert value, Click, Fill, Navigate, Select option, and Type Steps use shared authored Step types for
 successful dialog saves. Their cards and pages accept corresponding drafts so
 incomplete recovered values are not mistaken for validated data. The pages
 send replacement drafts to the parent, which retains the existing Apply and

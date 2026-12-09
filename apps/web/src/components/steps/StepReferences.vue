@@ -2,7 +2,7 @@
 import { computed, nextTick, provide, ref, toRaw, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useTranslation } from 'i18next-vue';
-import { resolveVariable, validateCase, type AssertHtmlStep, type AssertTextStep, type ClickStep, type FillStep, type NavigateStep, type SelectOptionStep, type TypeStep, type VariableDefinition } from '@stagehand/plan-schema';
+import { resolveVariable, validateCase, type AssertHtmlStep, type AssertTextStep, type AssertValueStep, type ClickStep, type FillStep, type NavigateStep, type SelectOptionStep, type TypeStep, type VariableDefinition } from '@stagehand/plan-schema';
 import { editorFeatures } from '../../modules/preferences/featurePreferenceService';
 import { cloneCaseStep, moveCaseStep, updateCaseStepTimeout, type CaseDraft, type VariableDefinitionDraft } from '../../services/planDraftService';
 import { getInvalidCaseStepIndexes } from '../../services/validationService';
@@ -1070,19 +1070,18 @@ Inputs: The current Assert value-step dialog state.
 ---
 Output: An updated case-step list or visible validation feedback.
 */
-function saveAssertValueStep(): void {
+function saveAssertValueStep(assertion: AssertValueStep): void {
   if (assertValueRoleValidationMessage.value !== undefined || assertValueExpectedValidationMessage.value !== undefined) {
     assertValueRoleBlurred.value = true;
     assertValueExpectedBlurred.value = true;
     return;
   }
   if (selectedCase.value !== undefined && props.selectedPath) {
-    const locator = assertValueName.value.trim() ? { name: assertValueName.value.trim(), role: assertValueRole.value.trim() } : { role: assertValueRole.value.trim() };
     const existing = editingAssertValueIndex.value === undefined ? undefined : selectedCase.value.steps[editingAssertValueIndex.value];
     const previousLocales = (existing as { expected?: { locales?: Record<string, unknown> } } | undefined)?.expected?.locales ?? {};
     const locales = { ...previousLocales, ...Object.fromEntries(assertValueLocaleOverrides.value.map((override) => [override.locale, override.value])) };
-    const expected = createAssertionExpectation(assertValueExpectedReference.value ?? assertValueExpected.value, locales);
-    const step = { ...(typeof existing === 'object' && existing !== null ? existing : {}), action: 'assertValue', expected, locator };
+    const expected = createAssertionExpectation(assertion.expected.default, locales);
+    const step = { ...(typeof existing === 'object' && existing !== null ? existing : {}), ...assertion, expected };
     const steps = editingAssertValueIndex.value === undefined ? [...selectedCase.value.steps, step] : selectedCase.value.steps.map((candidate, index) => index === editingAssertValueIndex.value ? step : candidate);
     emit('update:steps', props.selectedPath, steps);
   }
@@ -1790,12 +1789,9 @@ function openStep(index: number, event: MouseEvent): void {
     />
     <AssertValueStepDialog
       v-if="assertValueDialogOpen"
-      :expected="assertValueExpected"
-      :expected-reference="assertValueExpectedReference?.var"
+      :draft="{ role: assertValueRole, name: assertValueName, expected: assertValueExpected, expectedReference: assertValueExpectedReference?.var }"
       :expected-validation-message="assertValueExpectedValidationMessage"
       :expected-validation-visible="assertValueExpectedBlurred"
-      :name="assertValueName"
-      :role="assertValueRole"
       :role-validation-message="assertValueRoleValidationMessage"
       :role-validation-visible="assertValueRoleBlurred"
       @blur:expected="assertValueExpectedBlurred = true"

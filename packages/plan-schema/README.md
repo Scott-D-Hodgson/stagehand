@@ -9,10 +9,10 @@ non-empty plain-text `description`. Steps, including shared Steps and retry
 checkpoints, accept descriptions too. Wait descriptions are not yet part of
 the contract.
 
-The package also exports authored `AssertHtmlStep`, `AssertTextStep`, `ClickStep`, `FillStep`,
+The package also exports authored `AssertHtmlStep`, `AssertTextStep`, `AssertValueStep`, `ClickStep`, `FillStep`,
 `NavigateStep`, `SelectOptionStep`, and `TypeStep` TypeScript types. They include waits and
 optional settings; all except Navigate have locators. Fill, Type, Navigate,
-and Select option accept literal or variable-reference values. Assert HTML and Assert text use
+and Select option accept literal or variable-reference values. The three assertions use
 the exported `ExpectedValue` object, whose default and locale entries can be
 literals or variable references. Select option requires exactly one of Value or Label.
 These types describe portable plan data; runtime

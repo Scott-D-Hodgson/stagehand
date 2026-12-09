@@ -14,10 +14,40 @@ import VariableReferencePicker from '../../../variables/controls/VariableReferen
 import HiddenVariableValue from '../../../variables/controls/HiddenVariableValue.vue';
 import type { VariableDefinitionDraft } from '../../../../services/planDraftService';
 import { createAssociatedLabelDraft } from '../../../../services/associatedLabelService';
+import { createAssertionExpectation } from '../../../../services/assertionExpectationService';
+import type { AssertValueStepDraft } from '../models/assertValueStepDraft';
 
-const props = defineProps<{ after: unknown[]; associatedLabel?: { default?: string | { var: string }; locales?: Record<string, string> }; associatedLabelOverrides: LocaleOverrideItem[]; before: unknown[]; editing: boolean; expected: string | { var: string }; index: number; inheritedTimeout: number; name: string; overrides: LocaleOverrideItem[]; planLocale: string; role: string; soft: boolean; timeout: unknown; variables: Record<string, VariableDefinitionDraft> }>();
-const emit = defineEmits<{ 'add:associated-label-override': []; 'add:override': []; 'edit:associated-label-override': [override: LocaleOverrideItem]; 'edit:override': [override: LocaleOverrideItem]; 'remove:associated-label-override': [override: LocaleOverrideItem]; 'remove:override': [override: LocaleOverrideItem]; 'update:after': [items: unknown[]]; 'update:associated-label': [expected: { default: string | { var: string }; locales?: Record<string, string> } | undefined]; 'update:before': [items: unknown[]]; 'update:expected': [expected: string | { var: string }]; 'update:locator': [locator: { name?: string; role: string }]; 'update:soft': [soft: boolean]; 'update:timeout': [timeout: number | string]; save: [defaultPanel?: boolean] }>();
+const props = defineProps<{ editing: boolean; step: AssertValueStepDraft; index: number; inheritedTimeout: number; planLocale: string; variables: Record<string, VariableDefinitionDraft> }>();
+const emit = defineEmits<{ 'add:associated-label-override': []; 'add:override': []; 'edit:associated-label-override': [override: LocaleOverrideItem]; 'edit:override': [override: LocaleOverrideItem]; 'remove:associated-label-override': [override: LocaleOverrideItem]; 'remove:override': [override: LocaleOverrideItem]; 'update:after': [items: unknown[]]; 'update:before': [items: unknown[]]; 'update:step': [step: AssertValueStepDraft]; 'update:soft': [soft: boolean]; 'update:timeout': [timeout: number | string]; save: [defaultPanel?: boolean] }>();
 const { t } = useTranslation();
+let currentStep = props.step;
+let pendingLiteralLocales: Record<string, string> | undefined;
+watch(() => props.step, (step) => { currentStep = step; }, { flush: 'sync' });
+
+/*
+Reads displayable assertion data from an incomplete or recovered draft.
+---
+Inputs: The selected Assert value draft.
+---
+Output: Safe form and summary values without changing the draft.
+*/
+const view = computed(
+  () => {
+    const locator = props.step.locator;
+    const role = typeof locator === 'object' && locator !== null && 'role' in locator && typeof locator.role === 'string' ? locator.role : '';
+    const name = typeof locator === 'object' && locator !== null && 'name' in locator && typeof locator.name === 'string' ? locator.name : '';
+    const readExpectation = (value: unknown) => {
+      if (typeof value !== 'object' || value === null) return undefined;
+      const raw = 'default' in value ? value.default : undefined;
+      const fallback = typeof raw === 'string' ? raw : typeof raw === 'object' && raw !== null && 'var' in raw && typeof raw.var === 'string' ? { var: raw.var } : '';
+      const locales = 'locales' in value && typeof value.locales === 'object' && value.locales !== null ? Object.fromEntries(Object.entries(value.locales).filter(([, item]) => typeof item === 'string')) as Record<string, string> : undefined;
+      return { default: fallback, locales };
+    };
+    const expected = readExpectation(props.step.expected);
+    const associatedLabel = readExpectation(props.step.associatedLabel);
+    return { role, name, expected: expected?.default ?? '', associatedLabel, overrides: Object.entries(expected?.locales ?? {}).map(([locale, value]) => ({ locale, value })), associatedLabelOverrides: Object.entries(associatedLabel?.locales ?? {}).map(([locale, value]) => ({ locale, value })) };
+  }
+);
 const requestStepPanelChange = inject<(changePanel: () => void) => void>('stagehandRequestStepPanelChange', (changePanel) => changePanel());
 const selectedTab = ref<'associatedLabel' | 'default' | 'locales' | 'overrides' | 'waits'>('default');
 watch(editorFeatures, (features) => {
@@ -25,11 +55,11 @@ watch(editorFeatures, (features) => {
     selectedTab.value = 'default';
   }
 });
-const role = ref(props.role);
-const name = ref(props.name);
-const expected = ref(typeof props.expected === 'string' ? props.expected : '');
-const variable = ref(typeof props.expected === 'string' ? '' : props.expected.var);
-const useVariable = ref(typeof props.expected !== 'string');
+const role = ref(view.value.role);
+const name = ref(view.value.name);
+const expected = ref(typeof view.value.expected === 'string' ? view.value.expected : '');
+const variable = ref(typeof view.value.expected === 'string' ? '' : view.value.expected.var);
+const useVariable = ref(typeof view.value.expected !== 'string');
 
 /*
 Finds a hidden locale override that applies to the current plan.
@@ -39,13 +69,13 @@ Inputs: The plan locale, authored overrides, and visibility preference.
 Output: The active hidden literal value, if any.
 */
 const hiddenLocaleValue = computed(
-  () => !editorFeatures.value.locale && !useVariable.value ? findActiveLocaleValue(props.overrides, props.planLocale) : undefined
+  () => !editorFeatures.value.locale && !useVariable.value ? findActiveLocaleValue(view.value.overrides, props.planLocale) : undefined
 );
 const roleWasBlurred = ref(false);
 const expectedWasBlurred = ref(false);
-const associatedLabelExpected = ref(typeof props.associatedLabel?.default === 'string' ? props.associatedLabel.default : '');
-const associatedLabelVariable = ref(typeof props.associatedLabel?.default === 'object' ? props.associatedLabel.default.var : '');
-const associatedLabelUsesVariable = ref(typeof props.associatedLabel?.default === 'object');
+const associatedLabelExpected = ref(typeof view.value.associatedLabel?.default === 'string' ? view.value.associatedLabel.default : '');
+const associatedLabelVariable = ref(typeof view.value.associatedLabel?.default === 'object' ? view.value.associatedLabel.default.var : '');
+const associatedLabelUsesVariable = ref(typeof view.value.associatedLabel?.default === 'object');
 
 /*
 Finds a hidden associated-label override selected by the plan locale.
@@ -55,20 +85,21 @@ Inputs: The plan locale, label overrides, and visibility preference.
 Output: The active hidden label value, if any.
 */
 const hiddenLabelLocaleValue = computed(
-  () => !editorFeatures.value.locale && !associatedLabelUsesVariable.value ? findActiveLocaleValue(props.associatedLabelOverrides, props.planLocale) : undefined
+  () => !editorFeatures.value.locale && !associatedLabelUsesVariable.value ? findActiveLocaleValue(view.value.associatedLabelOverrides, props.planLocale) : undefined
 );
-const associatedLabelLocales = ref(props.associatedLabel?.locales);
+const associatedLabelLocales = ref(view.value.associatedLabel?.locales);
 const associatedLabelWasBlurred = ref(false);
-const associatedLabelEnabled = ref(props.associatedLabel !== undefined);
+const associatedLabelEnabled = ref(view.value.associatedLabel !== undefined);
 
 watch(useVariable, (value) => {
   if (value && selectedTab.value === 'locales') {
     selectedTab.value = 'default';
   }
 });
-watch(() => props.role, (value) => { role.value = value; });
-watch(() => props.name, (value) => { name.value = value; });
-watch(() => props.expected, (value) => {
+watch(() => view.value.role, (value) => { role.value = value; });
+watch(() => view.value.name, (value) => { name.value = value; });
+watch(() => props.step.expected, () => {
+  const value = view.value.expected;
   if (typeof value === 'string') {
     expected.value = value;
     useVariable.value = false;
@@ -77,7 +108,8 @@ watch(() => props.expected, (value) => {
     useVariable.value = true;
   }
 });
-watch(() => props.associatedLabel, (value) => {
+watch(() => props.step.associatedLabel, () => {
+  const value = view.value.associatedLabel;
   associatedLabelEnabled.value = value !== undefined;
   if (value === undefined) {
     return;
@@ -122,7 +154,11 @@ Inputs: The enabled state, selected source, value, and locale overrides.
 Output: An updated local associated-label expectation.
 */
 function updateAssociatedLabel(): void {
-  emit('update:associated-label', createAssociatedLabelDraft({ enabled: associatedLabelEnabled.value, literal: associatedLabelExpected.value, locales: associatedLabelLocales.value, useVariable: associatedLabelUsesVariable.value, variable: associatedLabelVariable.value }));
+  const associatedLabel = createAssociatedLabelDraft({ enabled: associatedLabelEnabled.value, literal: associatedLabelExpected.value, locales: associatedLabelLocales.value, useVariable: associatedLabelUsesVariable.value, variable: associatedLabelVariable.value });
+  currentStep = { ...currentStep };
+  if (associatedLabel === undefined) delete currentStep.associatedLabel;
+  else currentStep.associatedLabel = associatedLabel;
+  emit('update:step', currentStep);
 }
 
 /*
@@ -133,7 +169,14 @@ Inputs: The selected source and its current value.
 Output: A literal value or whole-field variable reference.
 */
 function updateExpected(): void {
-  emit('update:expected', useVariable.value ? { var: variable.value } : expected.value);
+  const value = useVariable.value ? { var: variable.value } : expected.value;
+  const previous = currentStep.expected;
+  const previousDefault = typeof previous === 'object' && previous !== null && 'default' in previous ? previous.default : '';
+  const locales = typeof previous === 'object' && previous !== null && 'locales' in previous && typeof previous.locales === 'object' && previous.locales !== null ? previous.locales as Record<string, string> : undefined;
+  if (typeof previousDefault === 'string' && typeof value !== 'string') pendingLiteralLocales = locales;
+  const retained = typeof value === 'string' && typeof previousDefault !== 'string' ? pendingLiteralLocales : locales;
+  currentStep = { ...currentStep, expected: createAssertionExpectation(value, retained) };
+  emit('update:step', currentStep);
 }
 
 /*
@@ -144,7 +187,8 @@ Inputs: A changed Role or Accessible name field.
 Output: A replacement role/name locator.
 */
 function updateLocator(): void {
-  emit('update:locator', { name: name.value || undefined, role: role.value });
+  currentStep = { ...currentStep, locator: { name: name.value || undefined, role: role.value } };
+  emit('update:step', currentStep);
 }
 
 /*
@@ -174,6 +218,7 @@ Output: A synchronized local step followed by an Apply request.
 function applyDefault(): void {
   updateLocator();
   updateExpected();
+  pendingLiteralLocales = undefined;
   emit('save', true);
 }
 
@@ -369,19 +414,19 @@ function applyAssociatedLabel(enabled: boolean): void {
             <StepTimeoutOverride
               :id-prefix="`assert-value-${props.index}`"
               :inherited-timeout="props.inheritedTimeout"
-              :timeout="props.timeout"
+              :timeout="props.step.timeout"
               @update:timeout="emit('update:timeout', $event)"
             />
             <AssertionBehaviour
               :editing="true"
               :id-prefix="`assert-value-${props.index}`"
-              :soft="props.soft"
+              :soft="props.step.soft === true"
               @update:soft="emit('update:soft', $event)"
             />
             <button
               class="btn btn-primary mt-3 d-block"
               type="button"
-              :disabled="typeof props.timeout === 'number' && (!Number.isInteger(props.timeout) || props.timeout < 1)"
+              :disabled="typeof props.step.timeout === 'number' && (!Number.isInteger(props.step.timeout) || props.step.timeout < 1)"
               @click="emit('save')"
             >{{ t('editor.apply') }}</button>
           </section>
@@ -459,7 +504,7 @@ function applyAssociatedLabel(enabled: boolean): void {
             <LocaleOverridesTab
               v-if="editorFeatures.locale && !associatedLabelUsesVariable"
               :editing="props.editing"
-              :overrides="props.associatedLabelOverrides"
+              :overrides="view.associatedLabelOverrides"
               @add="emit('add:associated-label-override')"
               @edit="emit('edit:associated-label-override', $event)"
               @remove="emit('remove:associated-label-override', $event)"
@@ -477,9 +522,9 @@ function applyAssociatedLabel(enabled: boolean): void {
             :editing="false"
           />
           <dt>Role</dt>
-          <dd>{{ props.role }}</dd>
+          <dd>{{ view.role }}</dd>
           <dt>{{ t('editor.accessibleName') }}</dt>
-          <dd><template v-if="props.name">{{ props.name }}</template><template v-else>&mdash;</template></dd>
+          <dd><template v-if="view.name">{{ view.name }}</template><template v-else>&mdash;</template></dd>
           <dt>{{ t('editor.expectedValue') }}</dt>
           <dd
             class="mb-0 text-break"
@@ -490,23 +535,23 @@ function applyAssociatedLabel(enabled: boolean): void {
               feature="locale"
             /></span>
             <HiddenVariableValue
-              v-else-if="!editorFeatures.variables && typeof props.expected !== 'string'"
-              :name="props.expected.var"
+              v-else-if="!editorFeatures.variables && typeof view.expected !== 'string'"
+              :name="view.expected.var"
             />
             <template
               v-else
-            >{{ typeof props.expected === 'string' ? props.expected : `${t('editor.variable')}: ${props.expected.var}` }}</template>
+            >{{ typeof view.expected === 'string' ? view.expected : `${t('editor.variable')}: ${view.expected.var}` }}</template>
           </dd>
         </dl>
         <template v-else-if="!props.editing && selectedTab === 'overrides'">
           <dl class="mb-0">
             <dt>{{ t('editor.stepTimeout') }}</dt>
-            <dd class="mb-0">{{ props.timeout ?? t('editor.inherited') }}</dd>
+            <dd class="mb-0">{{ props.step.timeout ?? t('editor.inherited') }}</dd>
           </dl>
-          <AssertionBehaviour :editing="false" :id-prefix="`assert-value-${props.index}`" :soft="props.soft" />
+          <AssertionBehaviour :editing="false" :id-prefix="`assert-value-${props.index}`" :soft="props.step.soft === true" />
         </template>
         <template v-else-if="!props.editing && selectedTab === 'associatedLabel'">
-          <p v-if="props.associatedLabel === undefined" class="mb-0 text-body-secondary">{{ t('editor.associatedLabelNotChecked') }}</p>
+          <p v-if="view.associatedLabel === undefined" class="mb-0 text-body-secondary">{{ t('editor.associatedLabelNotChecked') }}</p>
           <template v-else>
             <dl class="mb-3">
               <dt>{{ t('editor.expectedLabel') }}</dt>
@@ -519,19 +564,19 @@ function applyAssociatedLabel(enabled: boolean): void {
                   feature="locale"
                 /></span>
                 <HiddenVariableValue
-                  v-else-if="!editorFeatures.variables && typeof props.associatedLabel.default === 'object'"
-                  :name="props.associatedLabel.default.var"
+                  v-else-if="!editorFeatures.variables && typeof view.associatedLabel.default === 'object'"
+                  :name="view.associatedLabel.default.var"
                 />
                 <template
                   v-else
-                >{{ typeof props.associatedLabel.default === 'object' ? `${t('editor.variable')}: ${props.associatedLabel.default.var}` : props.associatedLabel.default }}</template>
+                >{{ typeof view.associatedLabel.default === 'object' ? `${t('editor.variable')}: ${view.associatedLabel.default.var}` : view.associatedLabel.default }}</template>
               </dd>
             </dl>
-            <LocaleOverridesTab v-if="editorFeatures.locale && typeof props.associatedLabel.default !== 'object'" :editing="false" :overrides="props.associatedLabelOverrides" />
+            <LocaleOverridesTab v-if="editorFeatures.locale && typeof view.associatedLabel.default !== 'object'" :editing="false" :overrides="view.associatedLabelOverrides" />
           </template>
         </template>
-        <LocaleOverridesTab v-else-if="selectedTab === 'locales'" :editing="props.editing" :overrides="props.overrides" @add="emit('add:override')" @edit="emit('edit:override', $event)" @remove="emit('remove:override', $event)" />
-        <WaitReferences v-else :after="props.after" :before="props.before" :editing="props.editing" @update:after="emit('update:after', $event)" @update:before="emit('update:before', $event)" />
+        <LocaleOverridesTab v-else-if="selectedTab === 'locales'" :editing="props.editing" :overrides="view.overrides" @add="emit('add:override')" @edit="emit('edit:override', $event)" @remove="emit('remove:override', $event)" />
+        <WaitReferences v-else :after="(Array.isArray(props.step.after) ? props.step.after : [])" :before="(Array.isArray(props.step.before) ? props.step.before : [])" :editing="props.editing" @update:after="emit('update:after', $event)" @update:before="emit('update:before', $event)" />
       </div>
     </div>
   </section>
