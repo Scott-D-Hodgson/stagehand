@@ -5,6 +5,8 @@
 An Assert text step has a required literal or variable `expected.default`.
 Literal defaults can have `expected.locales` overrides. Applying a variable
 removes those overrides and delegates localization to the variable.
+If an author switches to a variable and back before applying, the local form
+retains the previously entered literal overrides for continued editing.
 
 ## A maintained locale catalogue
 

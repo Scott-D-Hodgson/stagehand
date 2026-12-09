@@ -156,6 +156,6 @@ the deepest valid route and otherwise falls back through Step, Case, and Plan.
 45. [Case retries and checkpoints](Lessons/45-case-retries-and-checkpoints.md)
 46. [Plan and Case names](Lessons/46-plan-and-case-names.md)
 47. [Step descriptions](Lessons/47-step-descriptions.md)
-48. [Action Step model boundaries](Lessons/48-fill-step-model-boundaries.md)
+48. [Step model boundaries](Lessons/48-fill-step-model-boundaries.md)
 
 Finish with the [course skill check](quiz.md).
