@@ -14,7 +14,6 @@ export type { ExpectedValue } from "./types/expectedValue.js";
 export type { NavigateStep } from "./steps/navigateStep.js";
 export type { SelectOptionStep } from "./steps/selectOptionStep.js";
 export type { Locator } from "./types/locator.js";
-export type { Wait } from "./waits/wait.js";
 export type { DelayWait } from "./waits/delayWait.js";
 export type { LocatorWait } from "./waits/locatorWait.js";
 export type { PageStateWait } from "./waits/pageStateWait.js";

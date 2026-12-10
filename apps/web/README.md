@@ -6,8 +6,8 @@ ID. The Plan Default form applies its name, optional plain-text description,
 and visible locale together; the Case Default form applies its name and
 description with the ID and retry count. Names and descriptions remain part
 of recovery and portable bundles. Step descriptions are edited in the Step
-Default panel, including shared Steps and retry checkpoints; Wait descriptions
-are not yet available.
+Default panel, including shared Steps and retry checkpoints. Wait descriptions
+are edited on their respective Wait pages and applied with the other Wait fields.
 
 The Assert HTML, Assert text, Assert value, Click, Fill, Navigate, Select option, and Type Steps use shared authored Step types for
 successful dialog saves. Their cards and pages accept corresponding drafts so

@@ -8,7 +8,11 @@ import DelayWaitDialog from './dialogs/DelayWaitDialog.vue';
 import LocatorWaitDialog from './dialogs/LocatorWaitDialog.vue';
 import PageStateWaitDialog from './dialogs/PageStateWaitDialog.vue';
 import WaitCard from './WaitCard.vue';
-import type { WaitDraft } from './models/wait-draft';
+import type { DelayWaitDraft } from './models/delayWaitDraft';
+import type { LocatorWaitDraft } from './models/locatorWaitDraft';
+import type { PageStateWaitDraft } from './models/pageStateWaitDraft';
+
+type WaitDraft = DelayWaitDraft | LocatorWaitDraft | PageStateWaitDraft;
 
 type WaitListPosition = 'after' | 'before';
 

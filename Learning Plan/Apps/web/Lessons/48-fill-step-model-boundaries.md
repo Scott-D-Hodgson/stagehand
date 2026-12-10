@@ -22,9 +22,9 @@ page receive the draft, and the parent applies the page's description edits.
 Unlike the action Steps, it needs no creation form or dialog of its own.
 
 Waits use individually named authored types in `src/waits`, with separate
-editor draft files, creation dialogs, and type-specific detail pages. The
-editor also keeps a union and identification helper for mixed Wait lists.
-That helper is not runtime schema validation. Entries the editor cannot handle
+editor draft files, creation dialogs, and type-specific detail pages and
+components. Each editor draft identifies its own Wait type for mixed lists. These
+identifiers are not runtime schema validation. Entries the editor cannot handle
 remain visible and are retained during list updates; see
 [Lesson 35](35-interaction-wait-authoring.md).
 

@@ -159,6 +159,7 @@
       "additionalProperties": false,
       "required": ["waitFor"],
       "properties": {
+        "description": { "type": "string", "minLength": 1 },
         "waitFor": { "$ref": "#/$defs/locator" },
         "timeout": { "$ref": "#/$defs/timeout" }
       }
@@ -168,6 +169,7 @@
       "additionalProperties": false,
       "required": ["waitForState"],
       "properties": {
+        "description": { "type": "string", "minLength": 1 },
         "waitForState": { "enum": ["domcontentloaded", "networkidle"] },
         "timeout": { "$ref": "#/$defs/timeout" }
       }
@@ -177,6 +179,7 @@
       "additionalProperties": false,
       "required": ["delay"],
       "properties": {
+        "description": { "type": "string", "minLength": 1 },
         "delay": { "type": "integer", "minimum": 1, "maximum": 30000 },
         "timeout": { "$ref": "#/$defs/timeout" }
       }

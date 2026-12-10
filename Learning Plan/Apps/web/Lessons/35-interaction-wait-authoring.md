@@ -41,7 +41,7 @@ page. This keeps the editable details at one route level and keeps the Step
 page compact.
 
 Each type has its own editor draft, creation dialog, and detail page. The
-schema package exports a `Wait` union and individual authored types from its
+schema package exports individual authored Wait types from its
 `src/waits` folder. The route coordinator selects the matching page. These
 TypeScript types do not validate imported data. The editor's current Locator
 form supports Role/Accessible-name locators; other schema-supported locators
@@ -56,8 +56,9 @@ Malformed data still needs repair before a valid-only export can succeed.
 A Wait route is nested below the selected Step route. Its breadcrumb adds a
 non-link Before or After item between the Step and the indexed wait, so the
 author knows where the wait executes. The Wait page keeps field edits local
-until Apply and offers Return to go back to its Step. The Step and Case pages similarly provide
-Return actions to their immediate parent pages.
+until Apply, including its optional description, and offers Return to go back
+to its Step. The Step and Case pages similarly provide Return actions to their
+immediate parent pages.
 
 ## Timeout boundary
 

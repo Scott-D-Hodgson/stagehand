@@ -6,8 +6,8 @@ Plans and Cases may include an optional non-empty `name` for human-readable
 display. Their `id` remains required and retains its existing identity role;
 documents without a name remain valid. They may also include an optional
 non-empty plain-text `description`. Steps, including shared Steps and retry
-checkpoints, accept descriptions too. Wait descriptions are not yet part of
-the contract.
+checkpoints, accept descriptions too. Locator, Page-state, and Delay waits also
+accept an optional non-empty plain-text description.
 
 The package also exports authored `AssertHtmlStep`, `AssertTextStep`, `AssertValueStep`, `ClickStep`, `FillStep`,
 `NavigateStep`, `SelectOptionStep`, and `TypeStep` TypeScript types. They include waits and
@@ -22,8 +22,8 @@ The authored `RetryCheckpointStep` type represents the checkpoint marker and its
 optional description; it has neither a locator nor wait settings.
 The authored `SharedStepsReference` type represents a group identifier and an
 optional description; it calls a shared group rather than copying its steps.
-The `Wait` union is also available as individually named `DelayWait`,
-`LocatorWait`, and `PageStateWait` types. They describe the existing Step
+The individually named `DelayWait`, `LocatorWait`, and `PageStateWait` types
+describe the existing Step
 Before/After wait contract, including the optional v1 Delay timeout.
 The TypeScript declarations are maintained alongside the JSON Schema rather
 than generated from it, so changes to either must keep them aligned.
