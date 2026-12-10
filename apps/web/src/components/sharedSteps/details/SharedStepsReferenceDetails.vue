@@ -1,12 +1,25 @@
 <script setup lang="ts">
 import { useTranslation } from 'i18next-vue';
+import { computed } from 'vue';
 import { editorFeatures } from '../../../modules/preferences/featurePreferenceService';
 import HiddenFeatureWarning from '../../controls/HiddenFeatureWarning.vue';
 import StepCard from '../../steps/StepCard.vue';
+import type { SharedStepsReferenceDraft } from '../models/sharedStepsReferenceDraft';
 
-const props = defineProps<{ actionLabel: string; editing: boolean; index: number; invalid: boolean; step: unknown; stepCount: number; timeout: unknown; sharedGroups?: Record<string, unknown[]> }>();
+const props = defineProps<{ actionLabel: string; editing: boolean; index: number; invalid: boolean; step: SharedStepsReferenceDraft; stepCount: number; timeout: unknown; sharedGroups?: Record<string, unknown[]> }>();
 const emit = defineEmits<{ clone: []; edit: []; move: [direction: -1 | 1]; remove: []; 'update:timeout': [timeout: number | string] }>();
 const { t } = useTranslation();
+
+/*
+Reads a displayable group identifier from an incomplete reference.
+---
+Inputs: The shared-step reference draft.
+---
+Output: Its identifier, or an empty value when it is not a string.
+*/
+const referenceId = computed(
+  () => typeof props.step.id === 'string' ? props.step.id : ''
+);
 </script>
 
 <template>
@@ -24,15 +37,15 @@ const { t } = useTranslation();
     @update:timeout="emit('update:timeout', $event)"
   >
     <p class="mb-0 text-break">
-      {{ (props.step as { id?: string }).id }}
+      {{ referenceId }}
       <HiddenFeatureWarning
         v-if="!editorFeatures.sharedSteps"
         feature="sharedSteps"
       />
     </p>
     <p
-      v-if="!Object.hasOwn(props.sharedGroups ?? {}, (props.step as { id?: string }).id ?? '')"
+      v-if="!Object.hasOwn(props.sharedGroups ?? {}, referenceId)"
       class="text-danger mt-2 mb-0"
-    >{{ t('editor.sharedReferenceMissing', { id: (props.step as { id?: string }).id }) }}</p>
+    >{{ t('editor.sharedReferenceMissing', { id: referenceId }) }}</p>
   </StepCard>
 </template>

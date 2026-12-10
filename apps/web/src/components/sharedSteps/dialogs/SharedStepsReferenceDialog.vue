@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useTranslation } from 'i18next-vue';
+import type { SharedStepsReference } from '@stagehand/plan-schema';
 
 const props = defineProps<{ groups: Record<string, unknown[]>; selected?: string }>();
-const emit = defineEmits<{ close: []; save: [id: string] }>();
+const emit = defineEmits<{ close: []; save: [reference: SharedStepsReference] }>();
 const { t } = useTranslation();
 const modalElement = ref<HTMLElement>();
 const input = ref<HTMLSelectElement>();
@@ -56,7 +57,7 @@ onMounted(() => {
     if (pendingId === undefined) {
       emit('close');
     } else {
-      emit('save', pendingId);
+      emit('save', { action: 'sharedSteps', id: pendingId });
     }
   }, { once: true });
   modal.show();
@@ -72,12 +73,16 @@ onBeforeUnmount(() => modal?.dispose());
     aria-labelledby="shared-reference-heading"
     aria-hidden="true"
   >
-    <div class="modal-dialog modal-dialog-centered">
+    <div
+      class="modal-dialog modal-dialog-centered"
+    >
       <form
         class="modal-content"
         @submit.prevent="save"
       >
-        <div class="modal-header">
+        <div
+          class="modal-header"
+        >
           <h2
             id="shared-reference-heading"
             class="modal-title h5"
@@ -89,7 +94,9 @@ onBeforeUnmount(() => modal?.dispose());
             @click="modal?.hide()"
           ></button>
         </div>
-        <div class="modal-body">
+        <div
+          class="modal-body"
+        >
           <label
             class="form-label"
             for="shared-reference-id"
@@ -104,7 +111,9 @@ onBeforeUnmount(() => modal?.dispose());
             :aria-describedby="touched && !valid ? 'shared-reference-error' : undefined"
             @blur="touched = true"
           >
-            <option value="">{{ t('editor.selectSharedSteps') }}</option>
+            <option
+              value=""
+            >{{ t('editor.selectSharedSteps') }}</option>
             <option
               v-for="id in ids"
               :key="id"
@@ -121,7 +130,9 @@ onBeforeUnmount(() => modal?.dispose());
             class="form-text"
           >{{ t('editor.noSharedGroupsAvailable') }}</p>
         </div>
-        <div class="modal-footer">
+        <div
+          class="modal-footer"
+        >
           <button
             class="btn btn-outline-secondary"
             type="button"

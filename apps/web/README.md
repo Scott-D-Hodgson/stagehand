@@ -13,10 +13,13 @@ The Assert HTML, Assert text, Assert value, Click, Fill, Navigate, Select option
 successful dialog saves. Their cards and pages accept corresponding drafts so
 incomplete recovered values are not mistaken for validated data. The pages
 send replacement drafts to the parent, which retains the existing Apply and
-recovery boundary. Other Step types still use the earlier editor structure;
-the Fill, Navigate, Select option, and Type pages continue to use shared interaction controls.
+recovery boundary. The Fill, Navigate, Select option, and Type pages continue
+to use shared interaction controls.
 Retry checkpoints also use an authored type and a recoverable editor draft;
 their dedicated page keeps description edits behind Apply.
+Shared Steps references likewise use an authored type and editor draft across
+their selection dialog, card, and page; editing the selected group preserves the
+reference's description.
 
 The Case Default form supports a validated count of additional retries, with
 zero as the default. Apply saves the Case ID, name, and retry count together; invalid

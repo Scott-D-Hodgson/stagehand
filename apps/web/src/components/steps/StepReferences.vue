@@ -1,8 +1,8 @@
 ﻿<script setup lang="ts">
-import { computed, nextTick, provide, ref, toRaw, watch } from 'vue';
+import { computed, nextTick, provide, ref, toRaw, watch, type Component } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useTranslation } from 'i18next-vue';
-import { resolveVariable, validateCase, type AssertHtmlStep, type AssertTextStep, type AssertValueStep, type ClickStep, type FillStep, type NavigateStep, type RetryCheckpointStep, type SelectOptionStep, type TypeStep, type VariableDefinition } from '@stagehand/plan-schema';
+import { resolveVariable, validateCase, type AssertHtmlStep, type AssertTextStep, type AssertValueStep, type ClickStep, type FillStep, type NavigateStep, type RetryCheckpointStep, type SelectOptionStep, type SharedStepsReference, type TypeStep, type VariableDefinition } from '@stagehand/plan-schema';
 import { editorFeatures } from '../../modules/preferences/featurePreferenceService';
 import { cloneCaseStep, moveCaseStep, updateCaseStepTimeout, type CaseDraft, type VariableDefinitionDraft } from '../../services/planDraftService';
 import { getInvalidCaseStepIndexes } from '../../services/validationService';
@@ -1506,9 +1506,9 @@ Returns the step-detail component for an authored action.
 ---
 Inputs: A raw case-step value.
 ---
-Output: The component that renders that step's card.
+Output: The component that renders that step's card; each card owns its draft typing.
 */
-function getStepDetailComponent(step: unknown) {
+function getStepDetailComponent(step: unknown): Component {
   const action = getStepAction(step);
   if (action === 'retryCheckpoint') return RetryCheckpointDetails;
   if (action === 'sharedSteps') return SharedStepsReferenceDetails;
@@ -1525,19 +1525,28 @@ function getStepDetailComponent(step: unknown) {
 /*
 Adds or replaces a Case reference to an existing shared-step group.
 ---
-Inputs: The selected group identifier and optional edited step index.
+Inputs: An authored reference and optional edited step index.
 ---
 Output: An updated Case step list without changing the group definition.
 */
-function saveSharedReference(id: string): void {
+function saveSharedReference(reference: SharedStepsReference): void {
   sharedReferenceDialogOpen.value = false;
-  if (selectedCase.value === undefined || props.sharedStepsId !== undefined || !Object.hasOwn(props.sharedGroups ?? {}, id)) {
+  if (selectedCase.value === undefined || props.sharedStepsId !== undefined || !Object.hasOwn(props.sharedGroups ?? {}, reference.id)) {
     return;
   }
-  const reference = { action: 'sharedSteps', id };
   const steps = editingSharedReferenceIndex.value === undefined
     ? [...selectedCase.value.steps, reference]
-    : selectedCase.value.steps.map((step, index) => index === editingSharedReferenceIndex.value ? reference : step);
+    : selectedCase.value.steps.map((step, index) => index === editingSharedReferenceIndex.value && typeof step === 'object' && step !== null ? { ...step, ...reference } : step);
+  if (editingSharedReferenceIndex.value !== undefined) {
+    const previous = selectedCase.value.steps[editingSharedReferenceIndex.value];
+    const updated = steps[editingSharedReferenceIndex.value];
+    if (typeof previous === 'object' && previous !== null && typeof updated === 'object' && updated !== null) {
+      const key = stepKeys.get(toRaw(previous));
+      if (key !== undefined) {
+        stepKeys.set(toRaw(updated), key);
+      }
+    }
+  }
   emit('update:steps', props.selectedPath, steps);
   editingSharedReferenceIndex.value = undefined;
 }

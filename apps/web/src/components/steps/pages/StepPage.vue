@@ -16,11 +16,9 @@ import LocaleOverrideDialog from '../assert/dialogs/LocaleOverrideDialog.vue';
 import ConfirmationModal from '../../controls/dialogs/ConfirmationModal.vue';
 import WaitPage from '../../waits/pages/WaitPage.vue';
 import { showAppliedChanges } from '../../../modules/feedback/applyFeedback';
-import { editorFeatures } from '../../../modules/preferences/featurePreferenceService';
-import HiddenFeatureWarning from '../../controls/HiddenFeatureWarning.vue';
-import StepReferences from '../StepReferences.vue';
-import StepDescription from '../StepDescription.vue';
 import RetryCheckpointPage from './RetryCheckpointPage.vue';
+import SharedStepsReferencePage from '../../sharedSteps/pages/SharedStepsReferencePage.vue';
+import { isSharedStepsReferenceDraft, type SharedStepsReferenceDraft } from '../../sharedSteps/models/sharedStepsReferenceDraft';
 import { isRetryCheckpointStepDraft } from '../models/retryCheckpointStepDraft';
 import { isFillStepDraft, type FillStepDraft } from '../action/models/fillStepDraft';
 import { isTypeStepDraft, type TypeStepDraft } from '../action/models/typeStepDraft';
@@ -339,16 +337,16 @@ function updateNavigateStep(step: NavigateStepDraft): void {
 /*
 Updates the local shared-group reference without changing the saved Case.
 ---
-Inputs: The selected group identifier.
+Inputs: A replacement shared-step reference draft.
 ---
 Output: A local step draft that can be applied explicitly.
 */
-function updateSharedReference(id: string): void {
+function updateSharedReference(step: SharedStepsReferenceDraft): void {
   if (typeof selectedStep.value !== 'object' || selectedStep.value === null) {
     return;
   }
   const steps = [...formSteps.value];
-  steps[stepIndex.value] = { ...selectedStep.value, id };
+  steps[stepIndex.value] = step;
   formSteps.value = steps;
 }
 
@@ -656,75 +654,20 @@ function formatActionName(action: string | undefined): string {
     @update:timeout="updateTimeout"
     @update:step="updateNavigateStep"
   />
-  <section
-    v-else-if="routeName === 'step' && (selectedStep as { action?: string } | undefined)?.action === 'sharedSteps'"
-    aria-labelledby="shared-reference-page-heading"
-  >
-    <h2
-      id="shared-reference-page-heading"
-      class="h3"
-    >{{ t('editor.sharedStepsGroup') }}</h2>
-    <template v-if="props.editing && editorFeatures.sharedSteps">
-      <label
-        class="form-label"
-        for="shared-reference-page-id"
-      >{{ t('editor.sharedStepsGroup') }}</label>
-      <select
-        id="shared-reference-page-id"
-        class="form-select"
-        :value="(selectedStep as { id?: string }).id"
-        @change="updateSharedReference(($event.target as HTMLSelectElement).value)"
-      >
-        <option
-          v-if="!Object.hasOwn(props.sharedGroups ?? {}, (selectedStep as { id?: string }).id ?? '')"
-          :value="(selectedStep as { id?: string }).id"
-        >{{ (selectedStep as { id?: string }).id }}</option>
-        <option
-          v-for="id in Object.keys(props.sharedGroups ?? {}).sort((left, right) => left.localeCompare(right))"
-          :key="id"
-          :value="id"
-        >{{ id }}</option>
-      </select>
-      <StepDescription
-        :editing="true"
-      />
-      <button
-        class="btn btn-primary mt-3 d-block"
-        type="button"
-        :disabled="!hasUnappliedChanges || !Object.hasOwn(props.sharedGroups ?? {}, (selectedStep as { id?: string }).id ?? '')"
-        @click="applyStepForm(true)"
-      >{{ t('editor.apply') }}</button>
-    </template>
-    <p v-else>
-      {{ (selectedStep as { id?: string }).id }}
-      <HiddenFeatureWarning
-        v-if="!editorFeatures.sharedSteps"
-        feature="sharedSteps"
-      />
-    </p>
-    <dl
-      v-if="!props.editing && stepDescription"
-      class="mb-0"
-    >
-      <StepDescription
-        :editing="false"
-      />
-    </dl>
-    <p
-      v-if="!Object.hasOwn(props.sharedGroups ?? {}, (selectedStep as { id?: string }).id ?? '')"
-      class="text-danger mt-2"
-    >{{ t('editor.sharedReferenceMissing', { id: (selectedStep as { id?: string }).id }) }}</p>
-    <StepReferences
-      v-if="sharedPreviewDrafts !== undefined"
-      :case-drafts="sharedPreviewDrafts"
-      :case-index="props.caseIndex"
-      :editing="false"
-      :plan-locale="props.planLocale"
-      :plan-variables="props.planVariables"
-      :preview="true"
-      selected-path="preview"
-    />
-  </section>
+  <SharedStepsReferencePage
+    v-else-if="routeName === 'step' && isSharedStepsReferenceDraft(selectedStep)"
+    :step="selectedStep"
+    :editing="props.editing"
+    :has-unapplied-changes="hasUnappliedChanges"
+    :description="stepDescription"
+    :shared-groups="props.sharedGroups"
+    :preview-drafts="sharedPreviewDrafts"
+    :case-index="props.caseIndex"
+    :plan-locale="props.planLocale"
+    :plan-variables="props.planVariables"
+    @apply="applyStepForm(true)"
+    @update:step="updateSharedReference"
+  />
   <RetryCheckpointPage
     v-else-if="routeName === 'step' && isRetryCheckpointStepDraft(selectedStep)"
     :editing="props.editing"

@@ -43,6 +43,8 @@ Schema, and do not replace runtime validation of unknown data. The runner's
 resolved types serve a separate execution boundary.
 The public `RetryCheckpointStep` type describes the marker and its optional
 description; it does not include a locator or waits.
+`SharedStepsReference` describes a group identifier and optional description;
+the marker references a shared group instead of embedding its Steps.
 
 `settings.retryCount` is the maximum number of **additional** attempts: `2`
 means up to three attempts, and an omitted value means zero retries. It must be
