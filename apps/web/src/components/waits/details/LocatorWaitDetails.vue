@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { useTranslation } from 'i18next-vue';
-import type { LocatorWaitDraft } from '../models/wait-draft';
+import type { LocatorWaitDraft } from '../models/locatorWaitDraft';
 
 const props = defineProps<{ editing: boolean; idPrefix: string; item: LocatorWaitDraft; validationRequested?: boolean }>();
 const emit = defineEmits<{ update: [item: LocatorWaitDraft] }>();

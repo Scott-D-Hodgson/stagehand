@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useTranslation } from 'i18next-vue';
-import type { PageStateWaitDraft } from '../models/wait-draft';
+import type { PageStateWaitDraft } from '../models/pageStateWaitDraft';
 
 const props = defineProps<{ editing: boolean; idPrefix: string; item: PageStateWaitDraft }>();
 const emit = defineEmits<{ update: [item: PageStateWaitDraft] }>();

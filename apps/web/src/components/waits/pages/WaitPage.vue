@@ -2,7 +2,9 @@
 import { computed, onBeforeUnmount, ref, toRaw, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useTranslation } from 'i18next-vue';
-import WaitDetails from '../details/WaitDetails.vue';
+import DelayWaitPage from './DelayWaitPage.vue';
+import LocatorWaitPage from './LocatorWaitPage.vue';
+import PageStateWaitPage from './PageStateWaitPage.vue';
 import { isWaitDraft, type WaitDraft } from '../models/wait-draft';
 import ConfirmationModal from '../../controls/dialogs/ConfirmationModal.vue';
 import { showAppliedChanges } from '../../../modules/feedback/applyFeedback';
@@ -217,8 +219,28 @@ function applyWait(): void {
       id="wait-page-heading"
       class="h2"
     >{{ waitIndex + 1 }}. {{ getWaitTypeLabel(selectedWait) }}</h1>
-    <WaitDetails
-      :actions="false"
+    <DelayWaitPage
+      v-if="'delay' in formWait"
+      :editing="props.editing"
+      :id-prefix="`${position}-wait-${waitIndex}`"
+      :index="waitIndex"
+      :item="formWait"
+      :validation-requested="validationRequested"
+      :wait-count="items.length"
+      @update="updateFormWait"
+    />
+    <LocatorWaitPage
+      v-else-if="'waitFor' in formWait"
+      :editing="props.editing"
+      :id-prefix="`${position}-wait-${waitIndex}`"
+      :index="waitIndex"
+      :item="formWait"
+      :validation-requested="validationRequested"
+      :wait-count="items.length"
+      @update="updateFormWait"
+    />
+    <PageStateWaitPage
+      v-else
       :editing="props.editing"
       :id-prefix="`${position}-wait-${waitIndex}`"
       :index="waitIndex"

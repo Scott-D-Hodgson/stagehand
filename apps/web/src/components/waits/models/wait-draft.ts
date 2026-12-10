@@ -1,22 +1,8 @@
+import type { DelayWaitDraft } from './delayWaitDraft';
+import type { LocatorWaitDraft } from './locatorWaitDraft';
+import type { PageStateWaitDraft } from './pageStateWaitDraft';
+
 export type WaitDraft = DelayWaitDraft | LocatorWaitDraft | PageStateWaitDraft;
-
-export interface DelayWaitDraft {
-  delay: number;
-  timeout?: number;
-}
-
-export interface LocatorWaitDraft {
-  timeout?: number;
-  waitFor: {
-    name?: string;
-    role: string;
-  };
-}
-
-export interface PageStateWaitDraft {
-  timeout?: number;
-  waitForState: 'domcontentloaded' | 'networkidle';
-}
 
 /*
 Determines whether a raw value is one of the contract-supported wait drafts.

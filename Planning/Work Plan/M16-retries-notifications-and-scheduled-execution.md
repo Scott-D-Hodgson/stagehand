@@ -241,9 +241,14 @@ verification except where an implemented slice is identified below.
   development-container checks passed 94 schema tests, 123 web unit tests,
   11 browser tests with modal doubles, and the web production build, which
   reported Vite's bundle-size warning. Manual review remains outstanding.
-  Wait descriptions remain future work. Before adding them, refactor the
-  shared Wait types and editor draft, dialog, card, and page boundaries,
-  checking existing support and preserving recovery and current behaviour.
+  Wait descriptions remain future work. Before adding them, the owner requested
+  shared Wait types and editor boundaries be refactored. The schema now exports
+  named Wait types; the editor has separate drafts, creation dialogs, and
+  detail pages. The owner reported all requested checks passed. The refactor
+  remains incomplete: the Locator form is limited to Role/Accessible-name,
+  and editing a filtered Wait list can discard entries the editor does not
+  recognise. Preserve and support or safely expose those entries before
+  continuing to Wait descriptions.
 - **Selector plus content:** Add a locator that combines CSS or XPath with an
   entered text or HTML condition. Define exact versus partial matching, text
   normalization, HTML semantics, localization, and multiple-match behaviour;
