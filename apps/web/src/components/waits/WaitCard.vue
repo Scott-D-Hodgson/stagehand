@@ -3,7 +3,11 @@ import { useRoute } from 'vue-router';
 import { computed } from 'vue';
 import { useTranslation } from 'i18next-vue';
 import IconOnlyButton from '../controls/IconOnlyButton.vue';
-import { isWaitDraft, type WaitDraft } from './models/wait-draft';
+import { isDelayWaitDraft, type DelayWaitDraft } from './models/delayWaitDraft';
+import { isLocatorWaitDraft, type LocatorWaitDraft } from './models/locatorWaitDraft';
+import { isPageStateWaitDraft, type PageStateWaitDraft } from './models/pageStateWaitDraft';
+
+type WaitDraft = DelayWaitDraft | LocatorWaitDraft | PageStateWaitDraft;
 
 const props = defineProps<{ editing: boolean; index: number; item: unknown; position: 'after' | 'before'; waitCount: number }>();
 const emit = defineEmits<{ move: [direction: -1 | 1]; remove: [] }>();
@@ -18,7 +22,7 @@ Inputs: The original wait-list item.
 Output: A supported editor draft, or undefined for an unsupported entry.
 */
 const wait = computed(
-  () => isWaitDraft(props.item) ? props.item : undefined
+  () => (isDelayWaitDraft(props.item) || isLocatorWaitDraft(props.item) || isPageStateWaitDraft(props.item)) ? props.item : undefined
 );
 
 /*

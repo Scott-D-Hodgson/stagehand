@@ -31,7 +31,8 @@ flowchart TD
 
 Each recognised Step may include an optional non-empty plain-text `description`,
 including retry checkpoints and shared-step calls. The same contract is used
-when validating Steps in shared groups. Wait descriptions remain future work.
+when validating Steps in shared groups. Each Wait type also accepts an optional
+non-empty plain-text description.
 The public authored `AssertHtmlStep`, `AssertTextStep`, `AssertValueStep`, `ClickStep`, `FillStep`, `NavigateStep`,
 `SelectOptionStep`, and `TypeStep` TypeScript types model their contracts; all except Click accept
 literal or variable-reference values. Select option requires exactly one of
@@ -41,8 +42,8 @@ associated-label expectation. They use shared `Locator` and `ExpectedValue`
 types in `src/types` and `Wait` types in `src/waits`, are maintained beside the JSON
 Schema, and do not replace runtime validation of unknown data. The runner's
 resolved types serve a separate execution boundary.
-The exported `Wait` union comprises `DelayWait`, `LocatorWait`, and
-`PageStateWait`. A Locator wait uses the shared authored `Locator` contract;
+The exported `DelayWait`, `LocatorWait`, and `PageStateWait` types describe
+the supported Wait shapes. A Locator wait uses the shared authored `Locator` contract;
 the web editor's currently supported Locator form is narrower.
 The public `RetryCheckpointStep` type describes the marker and its optional
 description; it does not include a locator or waits.

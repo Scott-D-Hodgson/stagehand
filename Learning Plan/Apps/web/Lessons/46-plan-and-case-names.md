@@ -22,8 +22,8 @@ Plans and Cases can also have an optional plain-text `description`, edited in
 the same Default form as the name. It can span multiple lines and is displayed
 as text in View mode. Applying an empty or whitespace-only description removes
 it; cancelling a dirty form leaves the saved description unchanged. Applied
-descriptions survive recovery and ZIP export/import. Step descriptions are
-covered in the next lesson; Wait descriptions remain future work.
+descriptions survive recovery and ZIP export/import. Step and Wait descriptions
+are covered in the next lesson.
 
 The schema and editor tests cover optional names and independent copies. The
 browser check exercises applying both Plan defaults, navigation and panel

@@ -17,6 +17,18 @@ import {
   validatePlanBundle,
 } from "@stagehand/plan-schema";
 
+test("validates optional descriptions for every Wait type", () => {
+  const waits = [{ delay: 1 }, { waitFor: { css: "#ready" } }, { waitForState: "networkidle" }];
+  for (const wait of waits) {
+    const makeCase = (value) => ({ version: 1, id: "case-id", steps: [{ action: "navigate", protocol: "https://", url: "example.com", before: [value] }] });
+    assert.equal(validateCase(makeCase(wait)).valid, true);
+    assert.equal(validateCase(makeCase({ ...wait, description: "Wait context" })).valid, true);
+    for (const description of ["", 42, null]) {
+      assert.equal(validateCase(makeCase({ ...wait, description })).valid, false);
+    }
+  }
+});
+
 test("accepts optional human-readable Plan and Case names", () => {
   const plan = { version: 1, id: "plan-id", cases: [] };
   const caseFile = { version: 1, id: "case-id", steps: [] };

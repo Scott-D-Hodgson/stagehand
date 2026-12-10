@@ -1214,6 +1214,8 @@ test('authors and opens an empty shared-step group without replacing existing gr
   await page.locator('#wait-delay').locator('xpath=ancestor::form').getByRole('button', { name: 'Add', exact: true }).evaluate((element) => element.click());
   await page.getByRole('link', { name: '1. Wait for delay', exact: true }).evaluate((element) => element.click());
   await page.waitForURL('**/plan/shared-steps/sign-in/step/0/wait/before/0');
+  await page.locator('#before-wait-0-description').fill('Delay context');
+  await page.getByRole('button', { name: 'Apply', exact: true }).click();
   await page.getByRole('link', { name: 'Return', exact: true }).evaluate((element) => element.click());
   await page.waitForURL('**/plan/shared-steps/sign-in/step/0');
   await page.getByRole('heading', { name: '1. Navigate', exact: true }).waitFor();
@@ -1222,9 +1224,12 @@ test('authors and opens an empty shared-step group without replacing existing gr
   await page.getByRole('button', { name: 'Wait for locator', exact: true }).evaluate((element) => element.click());
   await page.locator('#wait-locator-role').fill('button');
   await page.locator('#wait-locator-name').fill('Continue');
+  await page.locator('#wait-timeout').fill('1000');
   await page.locator('#wait-locator-role').locator('xpath=ancestor::form').getByRole('button', { name: 'Add', exact: true }).evaluate((element) => element.click());
   await page.getByRole('link', { name: '2. Wait for locator', exact: true }).evaluate((element) => element.click());
   await page.waitForURL('**/plan/shared-steps/sign-in/step/0/wait/before/1');
+  await page.locator('#before-wait-1-description').fill('Locator context');
+  await page.getByRole('button', { name: 'Apply', exact: true }).click();
   await page.getByRole('link', { name: 'Return', exact: true }).evaluate((element) => element.click());
   await page.getByRole('button', { name: 'Waits', exact: true }).evaluate((element) => element.click());
   await page.locator('section[aria-labelledby="before-waits-heading"]').getByRole('button', { name: 'Add' }).evaluate((element) => element.click());
@@ -1234,6 +1239,8 @@ test('authors and opens an empty shared-step group without replacing existing gr
   await page.locator('#wait-state').locator('xpath=ancestor::form').getByRole('button', { name: 'Add', exact: true }).evaluate((element) => element.click());
   await page.getByRole('link', { name: '3. Wait for page state', exact: true }).evaluate((element) => element.click());
   await page.waitForURL('**/plan/shared-steps/sign-in/step/0/wait/before/2');
+  await page.locator('#before-wait-2-description').fill('Page context');
+  await page.getByRole('button', { name: 'Apply', exact: true }).click();
   await page.getByRole('link', { name: 'Return', exact: true }).evaluate((element) => element.click());
   await page.waitForURL('**/plan/shared-steps/sign-in/step/0');
   await page.getByRole('link', { name: 'Return', exact: true }).evaluate((element) => element.click());
@@ -1258,7 +1265,7 @@ test('authors and opens an empty shared-step group without replacing existing gr
   const chunks = [];
   for await (const chunk of stream) { chunks.push(chunk); }
   const exported = unzipSync(Buffer.concat(chunks));
-  assert.deepEqual(JSON.parse(strFromU8(exported['plan.json'])).sharedSteps, { ...plan.sharedSteps, 'sign-in': [{ action: 'navigate', protocol: 'https://', url: 'example.org', before: [{ delay: 1 }, { waitFor: { role: 'button', name: 'Continue' } }, { waitForState: 'networkidle', timeout: 1000 }] }] });
+  assert.deepEqual(JSON.parse(strFromU8(exported['plan.json'])).sharedSteps, { ...plan.sharedSteps, 'sign-in': [{ action: 'navigate', protocol: 'https://', url: 'example.org', before: [{ delay: 1, description: 'Delay context' }, { waitFor: { role: 'button', name: 'Continue' }, timeout: 1000, description: 'Locator context' }, { waitForState: 'networkidle', timeout: 1000, description: 'Page context' }] }] });
 });
 
 test('preserves unsupported waits and their original positions while editing supported waits', async (t) => {

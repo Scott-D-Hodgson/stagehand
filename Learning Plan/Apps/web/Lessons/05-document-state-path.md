@@ -38,8 +38,8 @@ silently replacing it with `en-CA`.
 
 - You can name the original M8 slices and their boundaries.
 - You can explain why document fields require a contract decision. Optional
-  Plan and Case names and Plan, Case, and Step descriptions were subsequently
-  added; Wait descriptions remain planned.
+  Plan and Case names and Plan, Case, Step, and Wait descriptions were subsequently
+  added.
 - You can distinguish an invalid draft from valid exportable document data.
 
 [← Previous: focused editor tests](04-focused-editor-tests.md) · [Course outline](../README.md) · [Next: recovery storage →](06-recovery-storage-foundation.md)

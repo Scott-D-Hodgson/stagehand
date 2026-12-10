@@ -5,9 +5,14 @@ import { useTranslation } from 'i18next-vue';
 import DelayWaitPage from './DelayWaitPage.vue';
 import LocatorWaitPage from './LocatorWaitPage.vue';
 import PageStateWaitPage from './PageStateWaitPage.vue';
-import { isWaitDraft, type WaitDraft } from '../models/wait-draft';
+import { isDelayWaitDraft, type DelayWaitDraft } from '../models/delayWaitDraft';
+import { isLocatorWaitDraft, type LocatorWaitDraft } from '../models/locatorWaitDraft';
+import { isPageStateWaitDraft, type PageStateWaitDraft } from '../models/pageStateWaitDraft';
+
 import ConfirmationModal from '../../controls/dialogs/ConfirmationModal.vue';
 import { showAppliedChanges } from '../../../modules/feedback/applyFeedback';
+
+type WaitDraft = DelayWaitDraft | LocatorWaitDraft | PageStateWaitDraft;
 
 const props = defineProps<{ after: unknown[]; before: unknown[]; editing: boolean }>();
 const emit = defineEmits<{ 'update:after': [items: unknown[]]; 'update:before': [items: unknown[]] }>();
@@ -56,7 +61,7 @@ Inputs: The active wait list and numeric index.
 Output: The selected wait, when it exists.
 */
 const selectedWait = computed(
-  () => isWaitDraft(items.value[waitIndex.value]) ? items.value[waitIndex.value] as WaitDraft : undefined
+  () => (isDelayWaitDraft(items.value[waitIndex.value]) || isLocatorWaitDraft(items.value[waitIndex.value]) || isPageStateWaitDraft(items.value[waitIndex.value])) ? items.value[waitIndex.value] as WaitDraft : undefined
 );
 const formWait = ref<WaitDraft>();
 const validationRequested = ref(false);
