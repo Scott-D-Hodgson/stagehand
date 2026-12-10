@@ -1291,7 +1291,8 @@ test('adds and manages Case references to shared groups without modifying the de
   await page.locator('#shared-reference-id').selectOption('login');
   await page.getByRole('button', { name: 'Save', exact: true }).evaluate((element) => element.click());
   await page.getByRole('link', { name: '1. Shared Steps', exact: true }).waitFor();
-  await page.getByRole('button', { name: 'Edit', exact: true }).last().evaluate((element) => element.click());
+  const referenceCard = page.getByRole('article').filter({ has: page.getByRole('link', { name: '1. Shared Steps', exact: true }) });
+  await referenceCard.getByRole('button', { name: 'Edit', exact: true }).evaluate((element) => element.click());
   await page.locator('#shared-reference-id').selectOption('logout');
   await page.getByRole('button', { name: 'Save', exact: true }).evaluate((element) => element.click());
   const updatedReference = page.getByRole('article').filter({ has: page.getByText('logout', { exact: true }) });
@@ -1304,12 +1305,21 @@ test('adds and manages Case references to shared groups without modifying the de
   await page.locator('#shared-reference-page-id').selectOption('login');
   assert.equal(await preview.getByText('1. Navigate', { exact: true }).count(), 1);
   assert.equal(await preview.getByText('case value', { exact: true }).count(), 1);
+  await page.locator('#step-description').fill('Reference description');
   await page.getByRole('button', { name: 'Apply', exact: true }).evaluate((element) => element.click());
   await page.waitForFunction(() => document.body.textContent?.includes('Changes applied'));
   await page.getByRole('link', { name: 'Return', exact: true }).evaluate((element) => element.click());
   await page.waitForURL('**/plan/card/0');
   await page.getByRole('link', { name: '1. Shared Steps', exact: true }).waitFor();
-  await page.getByRole('button', { name: 'Clone', exact: true }).evaluate((element) => element.click());
+  await referenceCard.getByRole('button', { name: 'Edit', exact: true }).evaluate((element) => element.click());
+  await page.locator('#shared-reference-id').selectOption('logout');
+  await page.getByRole('button', { name: 'Save', exact: true }).evaluate((element) => element.click());
+  await referenceCard.getByText('logout', { exact: true }).waitFor();
+  await referenceCard.getByRole('button', { name: 'Edit', exact: true }).evaluate((element) => element.click());
+  await page.locator('#shared-reference-id').selectOption('login');
+  await page.getByRole('button', { name: 'Save', exact: true }).evaluate((element) => element.click());
+  await referenceCard.getByText('login', { exact: true }).waitFor();
+  await referenceCard.getByRole('button', { name: 'Clone', exact: true }).evaluate((element) => element.click());
   await page.getByRole('button', { name: 'Yes', exact: true }).evaluate((element) => element.click());
   await page.getByRole('link', { name: '2. Shared Steps', exact: true }).waitFor();
   await page.getByRole('button', { name: 'Promote', exact: true }).evaluate((element) => element.click());
@@ -1329,7 +1339,7 @@ test('adds and manages Case references to shared groups without modifying the de
   for await (const chunk of stream) { chunks.push(chunk); }
   const exported = unzipSync(Buffer.concat(chunks));
   assert.deepEqual(JSON.parse(strFromU8(exported['plan.json'])).sharedSteps, plan.sharedSteps);
-  assert.deepEqual(JSON.parse(strFromU8(exported['cases/example.json'])).steps, [{ action: 'sharedSteps', id: 'login' }]);
+  assert.deepEqual(JSON.parse(strFromU8(exported['cases/example.json'])).steps, [{ action: 'sharedSteps', id: 'login', description: 'Reference description' }]);
   await page.getByRole('link', { name: 'synthetic', exact: true }).first().evaluate((element) => element.click());
   await page.waitForURL('**/plan');
   await page.getByRole('link', { name: 'login', exact: true }).evaluate((element) => element.click());

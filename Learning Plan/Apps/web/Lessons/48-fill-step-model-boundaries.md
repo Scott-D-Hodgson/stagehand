@@ -21,6 +21,12 @@ for repair. The chooser creates an authored checkpoint, its card and dedicated
 page receive the draft, and the parent applies the page's description edits.
 Unlike the action Steps, it needs no creation form or dialog of its own.
 
+`SharedStepsReference` is an authored marker containing a group identifier and
+optional description. Its selection dialog emits an authored reference; the
+card and dedicated page receive a recoverable draft. Editing the group from the
+card preserves the reference's other fields, including its description. The
+page keeps changes local until Apply and previews the selected group's Steps.
+
 The web editor's `FillStepDraft` identifies a Fill action while allowing its
 other fields to be incomplete or unrecognised. This allows recovery data to be
 retained without claiming it is a valid authored Step. The Fill page and card
@@ -74,14 +80,19 @@ The owner subsequently reported all requested checks passed for Assert value.
 Checkpoint model tests distinguish a draft from a valid authored marker; the
 browser checks cover Case and shared-group checkpoints, including an unapplied
 description, ordering, cloning, recovery, and export. The owner reported all
-requested checks passed for the checkpoint refactor.
+requested checks passed for the checkpoint refactor. Shared-reference tests
+cover draft identification, selection and editing, description preservation,
+preview, ordering, cloning, missing groups, recovery, and export. After a
+type-check error and an ambiguous browser-test locator were addressed, the
+owner reported all tests passed. Browser tests use modal doubles.
 
 ## Try it
 
 Find `FillStep`, `FillStepDraft`, `FillStepForm`, and their Click, Navigate,
 Select option, Type, Assert text, Assert HTML, and Assert value equivalents in the source. Trace a Step through the dialog's Save event
 and the page's Apply action.
-Compare that flow with the checkpoint chooser and its description-only page.
+Compare that flow with the checkpoint chooser and its description-only page,
+then trace a Shared Steps reference from its selection dialog to its page.
 Compare an authored variable reference with the resolved runner value, then
 explain why a recovered draft cannot simply be asserted to be valid.
 

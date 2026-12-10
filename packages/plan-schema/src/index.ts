@@ -8,6 +8,7 @@ export type { ClickStep } from "./steps/clickStep.js";
 export type { AssertHtmlStep } from "./steps/assertHtmlStep.js";
 export type { AssertValueStep } from "./steps/assertValueStep.js";
 export type { RetryCheckpointStep } from "./steps/retryCheckpointStep.js";
+export type { SharedStepsReference } from "./steps/sharedStepsReference.js";
 export type { AssertTextStep } from "./steps/assertTextStep.js";
 export type { ExpectedValue } from "./types/expectedValue.js";
 export type { NavigateStep } from "./steps/navigateStep.js";
