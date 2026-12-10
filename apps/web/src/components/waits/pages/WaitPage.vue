@@ -10,7 +10,7 @@ import ConfirmationModal from '../../controls/dialogs/ConfirmationModal.vue';
 import { showAppliedChanges } from '../../../modules/feedback/applyFeedback';
 
 const props = defineProps<{ after: unknown[]; before: unknown[]; editing: boolean }>();
-const emit = defineEmits<{ 'update:after': [items: WaitDraft[]]; 'update:before': [items: WaitDraft[]] }>();
+const emit = defineEmits<{ 'update:after': [items: unknown[]]; 'update:before': [items: unknown[]] }>();
 const route = useRoute();
 const router = useRouter();
 const { t } = useTranslation();
@@ -38,14 +38,14 @@ const waitIndex = computed(
 );
 
 /*
-Determines the valid waits for the active route position.
+Reads all waits for the active route position.
 ---
 Inputs: The selected position and the supplied wait lists.
 ---
-Output: The contract-shaped wait list for the page.
+Output: The original wait list, including unsupported entries.
 */
 const items = computed(
-  () => (position.value === 'before' ? props.before : props.after).filter(isWaitDraft)
+  () => position.value === 'before' ? props.before : props.after
 );
 
 /*
@@ -56,7 +56,7 @@ Inputs: The active wait list and numeric index.
 Output: The selected wait, when it exists.
 */
 const selectedWait = computed(
-  () => items.value[waitIndex.value]
+  () => isWaitDraft(items.value[waitIndex.value]) ? items.value[waitIndex.value] as WaitDraft : undefined
 );
 const formWait = ref<WaitDraft>();
 const validationRequested = ref(false);
@@ -264,6 +264,23 @@ function applyWait(): void {
         @click="applyWait"
       >{{ t('editor.apply') }}</button>
     </div>
+  </section>
+  <section
+    v-else-if="Number.isInteger(waitIndex) && waitIndex >= 0 && waitIndex < items.length"
+    aria-labelledby="unsupported-wait-heading"
+  >
+    <h1
+      id="unsupported-wait-heading"
+      class="h2"
+    >{{ waitIndex + 1 }}. {{ t('editor.unsupportedWait') }}</h1>
+    <p>{{ t('editor.unsupportedWaitExplanation') }}</p>
+    <pre
+      class="text-break"
+    >{{ JSON.stringify(items[waitIndex], null, 2) }}</pre>
+    <RouterLink
+      :to="route.params.sharedStepsId ? { name: 'shared-step', params: { sharedStepsId: route.params.sharedStepsId, stepIndex: route.params.stepIndex } } : { name: 'step', params: { cardIndex: route.params.cardIndex, stepIndex: route.params.stepIndex } }"
+      class="btn btn-outline-secondary"
+    ><i class="fa-solid fa-arrow-turn-down-left" aria-hidden="true"></i> {{ t('editor.return') }}</RouterLink>
   </section>
   <ConfirmationModal
     v-if="pendingNavigation"

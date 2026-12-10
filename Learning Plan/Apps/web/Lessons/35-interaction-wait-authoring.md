@@ -45,9 +45,11 @@ schema package exports a `Wait` union and individual authored types from its
 `src/waits` folder. The route coordinator selects the matching page. These
 TypeScript types do not validate imported data. The editor's current Locator
 form supports Role/Accessible-name locators; other schema-supported locators
-are not yet handled by that form. The current list filters unrecognised Wait
-entries, and a list update can discard them. Preservation and repair of such
-entries remain outstanding.
+are not yet handled by that form. Unsupported or malformed entries remain in
+their original list positions as read-only cards showing their data. They can
+be reordered or explicitly removed, and other list updates retain them. A
+direct route to an unsupported entry offers a read-only view and Return.
+Malformed data still needs repair before a valid-only export can succeed.
 
 ## Wait-route context
 
@@ -84,6 +86,8 @@ recorded in [ATR-043](../../../../Planning/Backlog/epics/E01-plan-definition/sto
    Remove deletes only the selected wait.
 6. Import a valid version 1 Delay wait containing a timeout and confirm the
    editor retains it without presenting a Timeout control.
+7. Import a CSS Locator wait next to a Delay wait. Confirm it remains visible
+   and survives editing and reordering the Delay, recovery, and ZIP export.
 
 ## Check your understanding
 

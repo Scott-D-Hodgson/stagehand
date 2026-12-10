@@ -8,37 +8,37 @@ import DelayWaitDialog from './dialogs/DelayWaitDialog.vue';
 import LocatorWaitDialog from './dialogs/LocatorWaitDialog.vue';
 import PageStateWaitDialog from './dialogs/PageStateWaitDialog.vue';
 import WaitCard from './WaitCard.vue';
-import { isWaitDraft, type WaitDraft } from './models/wait-draft';
+import type { WaitDraft } from './models/wait-draft';
 
 type WaitListPosition = 'after' | 'before';
 
 const props = defineProps<{ after: unknown[]; before: unknown[]; editing: boolean }>();
-const emit = defineEmits<{ 'update:after': [items: WaitDraft[]]; 'update:before': [items: WaitDraft[]] }>();
+const emit = defineEmits<{ 'update:after': [items: unknown[]]; 'update:before': [items: unknown[]] }>();
 const { t } = useTranslation();
 const chooserPosition = ref<WaitListPosition>();
 const newWait = ref<{ position: WaitListPosition; type: WaitType }>();
 const pendingWaitRemoval = ref<{ index: number; position: WaitListPosition }>();
 
 /*
-Determines the valid waits that run before the step.
+Reads all waits that run before the step.
 ---
 Inputs: The raw before-wait values.
 ---
-Output: The contract-shaped before waits.
+Output: The original before-wait list, including unsupported entries.
 */
 const beforeItems = computed(
-  () => props.before.filter(isWaitDraft)
+  () => props.before
 );
 
 /*
-Determines the valid waits that run after the step.
+Reads all waits that run after the step.
 ---
 Inputs: The raw after-wait values.
 ---
-Output: The contract-shaped after waits.
+Output: The original after-wait list, including unsupported entries.
 */
 const afterItems = computed(
-  () => props.after.filter(isWaitDraft)
+  () => props.after
 );
 
 /*
@@ -48,7 +48,7 @@ Inputs: A list position, wait draft, its index, and its ordered wait list.
 ---
 Output: A value-based key that survives immutable draft copying.
 */
-function getWaitKey(position: WaitListPosition, item: WaitDraft, index: number, items: WaitDraft[]): string {
+function getWaitKey(position: WaitListPosition, item: unknown, index: number, items: unknown[]): string {
   const value = JSON.stringify(item);
   const occurrence = items.slice(0, index).filter((candidate) => JSON.stringify(candidate) === value).length;
   return `${position}-${value}-${occurrence}`;
@@ -61,7 +61,7 @@ Inputs: The Before-or-After list and its replacement wait drafts.
 ---
 Output: An immutable interaction wait-list update.
 */
-function updateList(position: WaitListPosition, items: WaitDraft[]): void {
+function updateList(position: WaitListPosition, items: unknown[]): void {
   if (position === 'before') {
     emit('update:before', items);
     return;
