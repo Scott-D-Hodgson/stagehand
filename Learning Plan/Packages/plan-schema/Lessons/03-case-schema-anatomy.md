@@ -37,10 +37,13 @@ The public authored `AssertHtmlStep`, `AssertTextStep`, `AssertValueStep`, `Clic
 literal or variable-reference values. Select option requires exactly one of
 Value or Label. The three assertion types use the shared `ExpectedValue` type
 for their defaults and optional locale entries, including Assert value's optional
-associated-label expectation. They use shared `Locator`, `Wait`, and
-`ExpectedValue` types in `src/types`, are maintained beside the JSON
+associated-label expectation. They use shared `Locator` and `ExpectedValue`
+types in `src/types` and `Wait` types in `src/waits`, are maintained beside the JSON
 Schema, and do not replace runtime validation of unknown data. The runner's
 resolved types serve a separate execution boundary.
+The exported `Wait` union comprises `DelayWait`, `LocatorWait`, and
+`PageStateWait`. A Locator wait uses the shared authored `Locator` contract;
+the web editor's currently supported Locator form is narrower.
 The public `RetryCheckpointStep` type describes the marker and its optional
 description; it does not include a locator or waits.
 `SharedStepsReference` describes a group identifier and optional description;

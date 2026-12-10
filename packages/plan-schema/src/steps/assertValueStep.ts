@@ -1,7 +1,7 @@
 import type { VariableDefinition } from "../variables/types.js";
 import type { ExpectedValue } from "../types/expectedValue.js";
 import type { Locator } from "../types/locator.js";
-import type { Wait } from "../types/wait.js";
+import type { Wait } from "../waits/wait.js";
 
 export interface AssertValueStep {
   action: "assertValue";

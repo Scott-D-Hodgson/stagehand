@@ -12,8 +12,8 @@ to nested editable cards on a small screen.
 Navigate, Click, Type, Fill, Select option, Assert text, Assert HTML, and
 Assert value Steps can have ordered waits before a Step, after it, or both.
 Their Step page has a Waits pill beside its other settings. It presents separate
-Before and After lists as read-only cards. The parent Step page owns the list
-order and its Promote, Demote, Edit, Clone, and Remove actions.
+Before and After lists as read-only cards. The Wait list manages their order
+and offers Promote, Demote, Edit, and Remove actions.
 
 Runner-core executes Before waits in order, then the Step, then After waits.
 A soft assertion records its diagnostic and still runs its After waits. A hard
@@ -35,17 +35,26 @@ waits:
 
 The selected type then opens a validated details dialog. Locator waits require
 a Role; Delay waits require a bounded delay; Locator and Page-state waits may
-set an independent timeout. Cancel leaves the list unchanged, and only Save
+set an independent timeout. Cancel leaves the list unchanged, and only Add
 adds the new card. Selecting an existing wait card opens its dedicated Wait
 page. This keeps the editable details at one route level and keeps the Step
 page compact.
+
+Each type has its own editor draft, creation dialog, and detail page. The
+schema package exports a `Wait` union and individual authored types from its
+`src/waits` folder. The route coordinator selects the matching page. These
+TypeScript types do not validate imported data. The editor's current Locator
+form supports Role/Accessible-name locators; other schema-supported locators
+are not yet handled by that form. The current list filters unrecognised Wait
+entries, and a list update can discard them. Preservation and repair of such
+entries remain outstanding.
 
 ## Wait-route context
 
 A Wait route is nested below the selected Step route. Its breadcrumb adds a
 non-link Before or After item between the Step and the indexed wait, so the
-author knows where the wait executes. The Wait page owns the field editor and
-offers Return to go back to its Step. The Step and Case pages similarly provide
+author knows where the wait executes. The Wait page keeps field edits local
+until Apply and offers Return to go back to its Step. The Step and Case pages similarly provide
 Return actions to their immediate parent pages.
 
 ## Timeout boundary
@@ -67,8 +76,8 @@ recorded in [ATR-043](../../../../Planning/Backlog/epics/E01-plan-definition/sto
    choose Waits.
 2. Add one Before Locator wait and one After Delay wait; verify incomplete
    fields show feedback and Cancel does not add a card.
-3. Follow each saved card to its Wait page, edit the visible fields, and use
-   Return.
+3. Follow each saved card to its Wait page, edit the visible fields, select
+   Apply, and use Return.
 4. Promote and demote one list item; confirm the cards move to their new
    positions without changing the other list.
 5. Start to remove either wait, confirm Cancel leaves it in place, then confirm

@@ -22,6 +22,9 @@ The authored `RetryCheckpointStep` type represents the checkpoint marker and its
 optional description; it has neither a locator nor wait settings.
 The authored `SharedStepsReference` type represents a group identifier and an
 optional description; it calls a shared group rather than copying its steps.
+The `Wait` union is also available as individually named `DelayWait`,
+`LocatorWait`, and `PageStateWait` types. They describe the existing Step
+Before/After wait contract, including the optional v1 Delay timeout.
 The TypeScript declarations are maintained alongside the JSON Schema rather
 than generated from it, so changes to either must keep them aligned.
 

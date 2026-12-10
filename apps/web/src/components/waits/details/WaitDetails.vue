@@ -2,9 +2,6 @@
 import { ref } from 'vue';
 import { useTranslation } from 'i18next-vue';
 import IconOnlyButton from '../../controls/IconOnlyButton.vue';
-import DelayWaitDetails from './DelayWaitDetails.vue';
-import LocatorWaitDetails from './LocatorWaitDetails.vue';
-import PageStateWait from './PageStateWait.vue';
 import type { WaitDraft } from '../models/wait-draft';
 
 const props = defineProps<{ actions?: boolean; editing: boolean; idPrefix: string; index: number; item: WaitDraft; validationRequested?: boolean; waitCount: number }>();
@@ -44,29 +41,7 @@ function validateTimeout(): void {
     <div
       class="card-body"
     >
-      <DelayWaitDetails
-        v-if="'delay' in props.item"
-        :editing="props.editing"
-        :id-prefix="props.idPrefix"
-        :item="props.item"
-        :validation-requested="props.validationRequested"
-        @update="emit('update', $event)"
-      />
-      <LocatorWaitDetails
-        v-else-if="'waitFor' in props.item"
-        :editing="props.editing"
-        :id-prefix="props.idPrefix"
-        :item="props.item"
-        :validation-requested="props.validationRequested"
-        @update="emit('update', $event)"
-      />
-      <PageStateWait
-        v-else
-        :editing="props.editing"
-        :id-prefix="props.idPrefix"
-        :item="props.item"
-        @update="emit('update', $event)"
-      />
+      <slot />
       <template
         v-if="props.editing && !('delay' in props.item)"
       >

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { useTranslation } from 'i18next-vue';
-import type { DelayWaitDraft } from '../models/wait-draft';
+import type { DelayWaitDraft } from '../models/delayWaitDraft';
 
 const props = defineProps<{ editing: boolean; idPrefix: string; item: DelayWaitDraft; validationRequested?: boolean }>();
 const emit = defineEmits<{ update: [item: DelayWaitDraft] }>();

@@ -10,8 +10,8 @@ variable values. Navigate has a separate HTTP/HTTPS protocol and literal or
 variable address. Select option has exactly one Value or Label, each accepting a
 literal or variable reference. Their declarations are maintained alongside the JSON Schema;
 they are not generated from it. Runtime validation remains necessary for imported
-JSON. The Step definitions live under `src/steps`; the shared `Locator` and
-`Wait` definitions each live in their own file under `src/types`. Assert text, Assert HTML, and Assert value
+JSON. The Step definitions live under `src/steps`; the shared `Locator` lives
+under `src/types` and Wait definitions live under `src/waits`. Assert text, Assert HTML, and Assert value
 use the shared `ExpectedValue` type for their default and locale entries, which
 can contain literal values or variable references.
 
@@ -20,6 +20,12 @@ it has no locator or waits. Its editor draft can retain invalid recovered fields
 for repair. The chooser creates an authored checkpoint, its card and dedicated
 page receive the draft, and the parent applies the page's description edits.
 Unlike the action Steps, it needs no creation form or dialog of its own.
+
+Waits use individually named authored types in `src/waits`, with separate
+editor draft files, creation dialogs, and type-specific detail pages. The
+editor also keeps a union and identification helper for mixed Wait lists.
+That helper is not runtime schema validation, and preservation of entries the
+editor cannot handle is still outstanding; see [Lesson 35](35-interaction-wait-authoring.md).
 
 `SharedStepsReference` is an authored marker containing a group identifier and
 optional description. Its selection dialog emits an authored reference; the

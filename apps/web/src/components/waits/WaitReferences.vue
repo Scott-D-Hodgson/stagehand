@@ -4,7 +4,9 @@ import { useTranslation } from 'i18next-vue';
 import IconOnlyButton from '../controls/IconOnlyButton.vue';
 import ConfirmationModal from '../controls/dialogs/ConfirmationModal.vue';
 import WaitChooserDialog, { type WaitType } from './dialogs/WaitChooserDialog.vue';
-import WaitItemDialog from './dialogs/WaitItemDialog.vue';
+import DelayWaitDialog from './dialogs/DelayWaitDialog.vue';
+import LocatorWaitDialog from './dialogs/LocatorWaitDialog.vue';
+import PageStateWaitDialog from './dialogs/PageStateWaitDialog.vue';
 import WaitCard from './WaitCard.vue';
 import { isWaitDraft, type WaitDraft } from './models/wait-draft';
 
@@ -253,9 +255,18 @@ function confirmWaitRemoval(): void {
       @choose="openWaitDialog"
       @close="chooserPosition = undefined"
     />
-    <WaitItemDialog
-      v-if="newWait !== undefined"
-      :type="newWait.type"
+    <DelayWaitDialog
+      v-if="newWait?.type === 'delay'"
+      @close="newWait = undefined"
+      @save="addWait"
+    />
+    <LocatorWaitDialog
+      v-else-if="newWait?.type === 'locator'"
+      @close="newWait = undefined"
+      @save="addWait"
+    />
+    <PageStateWaitDialog
+      v-else-if="newWait?.type === 'state'"
       @close="newWait = undefined"
       @save="addWait"
     />

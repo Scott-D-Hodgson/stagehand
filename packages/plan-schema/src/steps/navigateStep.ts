@@ -1,5 +1,5 @@
 import type { VariableDefinition } from "../variables/types.js";
-import type { Wait } from "../types/wait.js";
+import type { Wait } from "../waits/wait.js";
 
 export interface NavigateStep {
   action: "navigate";
