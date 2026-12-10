@@ -17,4 +17,12 @@ describe('authored Wait types', () => {
     expect(validateCase({ version: 1, id: 'example', steps: [{ action: 'navigate', protocol: 'https://', url: 'example.com', before: [draft] }] }).valid).toBe(false);
     expect(draft).toEqual({ delay: -1 });
   });
+
+  it('does not treat unsupported or malformed locators as editable Role waits', () => {
+    expect(isWaitDraft({ waitFor: { css: '#ready' } })).toBe(false);
+    expect(isWaitDraft({ waitFor: { xpath: '//button' } })).toBe(false);
+    expect(isWaitDraft({ waitFor: { label: 'Continue' } })).toBe(false);
+    expect(isWaitDraft({ waitFor: { role: 12 } })).toBe(false);
+    expect(isWaitDraft({ waitFor: { role: 'button', name: 'Continue' } })).toBe(true);
+  });
 });

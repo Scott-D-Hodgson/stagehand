@@ -24,8 +24,9 @@ Unlike the action Steps, it needs no creation form or dialog of its own.
 Waits use individually named authored types in `src/waits`, with separate
 editor draft files, creation dialogs, and type-specific detail pages. The
 editor also keeps a union and identification helper for mixed Wait lists.
-That helper is not runtime schema validation, and preservation of entries the
-editor cannot handle is still outstanding; see [Lesson 35](35-interaction-wait-authoring.md).
+That helper is not runtime schema validation. Entries the editor cannot handle
+remain visible and are retained during list updates; see
+[Lesson 35](35-interaction-wait-authoring.md).
 
 `SharedStepsReference` is an authored marker containing a group identifier and
 optional description. Its selection dialog emits an authored reference; the

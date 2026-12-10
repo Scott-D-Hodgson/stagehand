@@ -1261,6 +1261,72 @@ test('authors and opens an empty shared-step group without replacing existing gr
   assert.deepEqual(JSON.parse(strFromU8(exported['plan.json'])).sharedSteps, { ...plan.sharedSteps, 'sign-in': [{ action: 'navigate', protocol: 'https://', url: 'example.org', before: [{ delay: 1 }, { waitFor: { role: 'button', name: 'Continue' } }, { waitForState: 'networkidle', timeout: 1000 }] }] });
 });
 
+test('preserves unsupported waits and their original positions while editing supported waits', async (t) => {
+  const server = await createServer({ configFile: 'vite.config.ts', server: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' });
+  await server.listen();
+  t.after(async () => server.close());
+  const browser = await chromium.launch({ headless: true });
+  t.after(async () => browser.close());
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.route('**/*', async (route) => {
+    if (new URL(route.request().url()).hostname === '127.0.0.1') await route.continue();
+    else await route.abort();
+  });
+  await page.addInitScript(() => {
+    window.bootstrap = { Modal: class {
+      constructor(element) { this.element = element; }
+      show() { this.element.removeAttribute('aria-hidden'); this.element.style.display = 'block'; this.element.dispatchEvent(new Event('shown.bs.modal')); }
+      hide() { this.element.setAttribute('aria-hidden', 'true'); this.element.style.display = 'none'; this.element.dispatchEvent(new Event('hidden.bs.modal')); }
+      dispose() {}
+    }, Toast: class { show() {} hide() {} dispose() {} } };
+  });
+  const plan = { version: 1, id: 'synthetic', defaults: { locale: 'en-CA' }, cases: [{ path: 'case.json' }] };
+  const step = { action: 'navigate', protocol: 'https://', url: 'example.test', before: [{ waitFor: { css: '#ready' } }, { delay: 100 }, { waitFor: { xpath: '//button' } }], after: [{ waitFor: { label: 'Done' } }] };
+  const caseFile = { version: 1, id: 'example', steps: [step] };
+  await page.goto(server.resolvedUrls.local[0], { waitUntil: 'domcontentloaded' });
+  const archive = zipSync({ 'plan.json': strToU8(JSON.stringify(plan)), 'case.json': strToU8(JSON.stringify(caseFile)) });
+  await page.locator('input[type="file"]').first().setInputFiles({ name: 'waits.zip', mimeType: 'application/zip', buffer: Buffer.from(archive) });
+  await page.getByRole('link', { name: '1. example', exact: true }).click();
+  await page.getByRole('link', { name: '1. Navigate', exact: true }).click();
+  await page.getByRole('button', { name: 'Waits', exact: true }).click();
+  const before = page.locator('section[aria-labelledby="before-waits-heading"]');
+  assert.equal(await before.getByText('Unsupported wait', { exact: false }).count() >= 2, true);
+  await before.getByRole('link', { name: '2. Wait for delay', exact: true }).click();
+  await page.waitForURL('**/wait/before/1');
+  await page.locator('#before-wait-1-delay').fill('250');
+  await page.getByRole('button', { name: 'Apply', exact: true }).click();
+  await page.getByRole('link', { name: 'Return', exact: true }).click();
+  await page.getByRole('button', { name: 'Waits', exact: true }).click();
+  const delayCard = before.getByRole('article').filter({ has: page.getByRole('link', { name: '2. Wait for delay', exact: true }) });
+  await delayCard.getByRole('button', { name: 'Promote', exact: true }).click();
+  await before.getByRole('link', { name: '1. Wait for delay', exact: true }).waitFor();
+  await before.getByRole('button', { name: 'Add', exact: true }).click();
+  await page.getByRole('button', { name: 'Wait for page state', exact: true }).click();
+  await page.locator('#wait-state').selectOption('networkidle');
+  await page.locator('#wait-state').locator('xpath=ancestor::form').getByRole('button', { name: 'Add', exact: true }).click();
+  await before.getByRole('link', { name: '4. Wait for page state', exact: true }).waitFor();
+  await page.getByText('Saved locally.', { exact: true }).waitFor();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Yes', exact: true }).click();
+  await page.getByRole('button', { name: 'Waits', exact: true }).click();
+  await before.getByRole('link', { name: '4. Wait for page state', exact: true }).waitFor();
+  const stateCard = before.getByRole('article').filter({ has: page.getByRole('link', { name: '4. Wait for page state', exact: true }) });
+  await stateCard.getByRole('button', { name: 'Remove', exact: true }).click();
+  await page.getByRole('button', { name: 'Remove', exact: true }).last().click();
+  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download', exact: true }).click();
+  const stream = await (await downloadPromise).createReadStream();
+  const chunks = [];
+  for await (const chunk of stream) { chunks.push(chunk); }
+  const exported = unzipSync(Buffer.concat(chunks));
+  const exportedCase = JSON.parse(strFromU8(exported['case.json']));
+  assert.deepEqual(exportedCase.steps[0], { ...step, before: [{ delay: 250 }, { waitFor: { css: '#ready' } }, { waitFor: { xpath: '//button' } }] });
+  assert.deepEqual(errors, []);
+});
+
 test('adds and manages Case references to shared groups without modifying the definitions', async (t) => {
   const server = await createServer({ configFile: 'vite.config.ts', server: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' });
   await server.listen();

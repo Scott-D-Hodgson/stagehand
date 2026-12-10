@@ -245,10 +245,10 @@ verification except where an implemented slice is identified below.
   shared Wait types and editor boundaries be refactored. The schema now exports
   named Wait types; the editor has separate drafts, creation dialogs, and
   detail pages. The owner reported all requested checks passed. The refactor
-  remains incomplete: the Locator form is limited to Role/Accessible-name,
-  and editing a filtered Wait list can discard entries the editor does not
-  recognise. Preserve and support or safely expose those entries before
-  continuing to Wait descriptions.
+  now preserves original Wait-list entries and indexes during edits and shows
+  unsupported entries read-only. The owner reported all requested tests passed
+  after correcting a browser-test locator. The Locator form remains limited to
+  Role/Accessible-name; editing other locator forms is future work.
 - **Selector plus content:** Add a locator that combines CSS or XPath with an
   entered text or HTML condition. Define exact versus partial matching, text
   normalization, HTML semantics, localization, and multiple-match behaviour;

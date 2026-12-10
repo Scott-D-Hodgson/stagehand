@@ -1,13 +1,25 @@
 <script setup lang="ts">
 import { useRoute } from 'vue-router';
+import { computed } from 'vue';
 import { useTranslation } from 'i18next-vue';
 import IconOnlyButton from '../controls/IconOnlyButton.vue';
-import type { WaitDraft } from './models/wait-draft';
+import { isWaitDraft, type WaitDraft } from './models/wait-draft';
 
-const props = defineProps<{ editing: boolean; index: number; item: WaitDraft; position: 'after' | 'before'; waitCount: number }>();
+const props = defineProps<{ editing: boolean; index: number; item: unknown; position: 'after' | 'before'; waitCount: number }>();
 const emit = defineEmits<{ move: [direction: -1 | 1]; remove: [] }>();
 const route = useRoute();
 const { t } = useTranslation();
+
+/*
+Identifies a wait the editor can safely display and edit.
+---
+Inputs: The original wait-list item.
+---
+Output: A supported editor draft, or undefined for an unsupported entry.
+*/
+const wait = computed(
+  () => isWaitDraft(props.item) ? props.item : undefined
+);
 
 /*
 Gets the readable action label for a contract-supported wait.
@@ -38,41 +50,61 @@ function getWaitTypeLabel(item: WaitDraft): string {
         class="h5"
       >
         <RouterLink
+          v-if="wait !== undefined"
           :to="route.params.sharedStepsId ? { name: 'shared-wait', params: { sharedStepsId: route.params.sharedStepsId, position: props.position, stepIndex: route.params.stepIndex, waitIndex: props.index } } : { name: 'wait', params: { cardIndex: route.params.cardIndex, position: props.position, stepIndex: route.params.stepIndex, waitIndex: props.index } }"
           class="stretched-link text-decoration-none"
-        >{{ props.index + 1 }}. {{ getWaitTypeLabel(props.item) }}</RouterLink>
+        >{{ props.index + 1 }}. {{ getWaitTypeLabel(wait) }}</RouterLink>
+        <span
+          v-else
+        >{{ props.index + 1 }}. {{ t('editor.unsupportedWait') }}</span>
       </h3>
       <dl
+        v-if="wait !== undefined"
         class="mb-0"
       >
         <template
-          v-if="'delay' in props.item"
+          v-if="'delay' in wait"
         >
           <dt>{{ t('editor.delayMilliseconds') }}</dt>
           <dd
             class="mb-0"
-          >{{ props.item.delay }}</dd>
+          >{{ wait.delay }}</dd>
         </template>
-        <template v-else-if="'waitFor' in props.item">
+        <template v-else-if="'waitFor' in wait">
           <dt>{{ t('editor.role') }}</dt>
-          <dd>{{ props.item.waitFor.role }}</dd>
+          <dd>{{ wait.waitFor.role }}</dd>
           <dt>{{ t('editor.accessibleName') }}</dt>
-          <dd class="mb-0"><template v-if="props.item.waitFor.name">{{ props.item.waitFor.name }}</template><template v-else>&mdash;</template></dd>
+          <dd class="mb-0"><template v-if="wait.waitFor.name">{{ wait.waitFor.name }}</template><template v-else>&mdash;</template></dd>
         </template>
         <template v-else>
           <dt>{{ t('editor.waitForState') }}</dt>
-          <dd class="mb-0">{{ props.item.waitForState }}</dd>
+          <dd class="mb-0">{{ wait.waitForState }}</dd>
         </template>
       </dl>
-      <dl v-if="props.item.timeout !== undefined" class="mb-0 mt-3">
+      <p
+        v-else
+        class="mb-0 text-body-secondary"
+      >{{ t('editor.unsupportedWaitExplanation') }}</p>
+      <pre
+        v-if="wait === undefined"
+        class="mt-2 mb-0 text-break text-body-secondary"
+      >{{ JSON.stringify(props.item, null, 2) }}</pre>
+      <dl
+        v-if="wait !== undefined && wait.timeout !== undefined"
+        class="mb-0 mt-3"
+      >
         <dt>{{ t('editor.stepTimeout') }}</dt>
-        <dd class="mb-0">{{ props.item.timeout }}</dd>
+        <dd class="mb-0">{{ wait.timeout }}</dd>
       </dl>
       <div v-if="props.editing" class="position-absolute bottom-0 end-0 z-1" style="bottom: 1rem !important; right: 1rem !important;">
         <div class="btn-group btn-group-sm" role="group">
           <IconOnlyButton v-if="props.index > 0" class="btn btn-outline-secondary bg-body-tertiary" icon="fa-solid fa-arrow-up" :label="t('editor.moveStepUp')" @click.stop="emit('move', -1)" />
           <IconOnlyButton v-if="props.index < props.waitCount - 1" class="btn btn-outline-secondary bg-body-tertiary" icon="fa-solid fa-arrow-down" :label="t('editor.moveStepDown')" @click.stop="emit('move', 1)" />
-          <RouterLink :to="route.params.sharedStepsId ? { name: 'shared-wait', params: { sharedStepsId: route.params.sharedStepsId, position: props.position, stepIndex: route.params.stepIndex, waitIndex: props.index } } : { name: 'wait', params: { cardIndex: route.params.cardIndex, position: props.position, stepIndex: route.params.stepIndex, waitIndex: props.index } }" class="btn btn-outline-secondary bg-body-tertiary"><i class="fa-solid fa-pen" aria-hidden="true"></i><span class="visually-hidden">{{ t('editor.edit') }}</span></RouterLink>
+          <RouterLink
+            v-if="wait !== undefined"
+            class="btn btn-outline-secondary bg-body-tertiary"
+            :to="route.params.sharedStepsId ? { name: 'shared-wait', params: { sharedStepsId: route.params.sharedStepsId, position: props.position, stepIndex: route.params.stepIndex, waitIndex: props.index } } : { name: 'wait', params: { cardIndex: route.params.cardIndex, position: props.position, stepIndex: route.params.stepIndex, waitIndex: props.index } }"
+          ><i class="fa-solid fa-pen" aria-hidden="true"></i><span class="visually-hidden">{{ t('editor.edit') }}</span></RouterLink>
           <IconOnlyButton class="btn btn-outline-danger bg-body-tertiary" icon="fa-solid fa-minus" :label="t('editor.remove')" @click.stop="emit('remove')" />
         </div>
       </div>

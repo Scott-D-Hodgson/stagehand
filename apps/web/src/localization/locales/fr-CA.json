@@ -205,6 +205,8 @@
     "waitForLocator": "Attendre le localisateur",
     "waitForState": "Attendre l’état de la page",
     "waitForDelay": "Attendre le délai",
+    "unsupportedWait": "Attente non prise en charge",
+    "unsupportedWaitExplanation": "Cette attente ne peut pas être modifiée ici. Ses données sont conservées à moins de la supprimer.",
     "delayMilliseconds": "Délai (ms)",
     "delayInvalid": "Entrez un nombre entier de 1 à 30 000.",
     "navigateUrl": "URL de navigation",

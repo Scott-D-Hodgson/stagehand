@@ -205,6 +205,8 @@
     "waitForLocator": "Wait for locator",
     "waitForState": "Wait for page state",
     "waitForDelay": "Wait for delay",
+    "unsupportedWait": "Unsupported wait",
+    "unsupportedWaitExplanation": "This wait cannot be edited here. Its data is retained unless you remove it.",
     "delayMilliseconds": "Delay (ms)",
     "delayInvalid": "Enter a whole number from 1 to 30,000.",
     "navigateUrl": "Navigate URL",

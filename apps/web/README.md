@@ -22,9 +22,10 @@ their selection dialog, card, and page; editing the selected group preserves the
 reference's description.
 The editor's Wait drafts, creation dialogs, and detail pages are separated by
 Wait type. The route coordinator and shared controls handle common behaviour.
-The Locator form currently supports only Role/Accessible-name locators. Editing
-filtered Wait lists can discard unrecognised entries; preserving and repairing
-those entries remains outstanding.
+The Locator form currently supports only Role/Accessible-name locators. Waits
+the editor cannot edit remain visible as read-only cards and retain their
+original data and list positions through ordinary list updates. Authors can
+reorder them or explicitly confirm removal.
 
 The Case Default form supports a validated count of additional retries, with
 zero as the default. Apply saves the Case ID, name, and retry count together; invalid
