@@ -1290,7 +1290,7 @@ test('preserves unsupported waits and their original positions while editing sup
     }, Toast: class { show() {} hide() {} dispose() {} } };
   });
   const plan = { version: 1, id: 'synthetic', defaults: { locale: 'en-CA' }, cases: [{ path: 'case.json' }] };
-  const step = { action: 'navigate', protocol: 'https://', url: 'example.test', before: [{ waitFor: { label: 'Ready' } }, { delay: 100 }, { waitFor: { xpath: '//button' } }], after: [{ waitFor: { label: 'Done' } }] };
+  const step = { action: 'navigate', protocol: 'https://', url: 'example.test', before: [{ waitFor: { label: 'Ready' } }, { delay: 100 }, { waitFor: { label: 'Continue' } }], after: [{ waitFor: { label: 'Done' } }] };
   const caseFile = { version: 1, id: 'example', steps: [step] };
   await page.goto(server.resolvedUrls.local[0], { waitUntil: 'domcontentloaded' });
   const archive = zipSync({ 'plan.json': strToU8(JSON.stringify(plan)), 'case.json': strToU8(JSON.stringify(caseFile)) });
@@ -1337,6 +1337,23 @@ test('preserves unsupported waits and their original positions while editing sup
   await page.getByRole('link', { name: 'Return', exact: true }).click();
   await page.getByRole('button', { name: 'Waits', exact: true }).click();
   await before.getByText('#finished', { exact: true }).waitFor();
+  await before.getByRole('button', { name: 'Add', exact: true }).click();
+  await page.getByRole('button', { name: 'Wait for locator', exact: true }).click();
+  await page.locator('#wait-locator-type').selectOption('xpath');
+  await page.locator('#wait-locator-xpath').focus();
+  await page.locator('#wait-locator-xpath').blur();
+  await page.getByText('Enter an XPath selector.', { exact: true }).waitFor();
+  await page.locator('#wait-locator-xpath').fill('//button');
+  await page.locator('#wait-timeout').fill('1000');
+  await page.locator('#wait-locator-xpath').locator('xpath=ancestor::form').getByRole('button', { name: 'Add', exact: true }).click();
+  await before.getByRole('link', { name: '5. Wait for locator', exact: true }).click();
+  await page.waitForURL('**/wait/before/4');
+  assert.equal(await page.locator('#before-wait-4-type').inputValue(), 'xpath');
+  await page.locator('#before-wait-4-xpath').fill('//button[@id="done"]');
+  await page.getByRole('button', { name: 'Apply', exact: true }).click();
+  await page.getByRole('link', { name: 'Return', exact: true }).click();
+  await page.getByRole('button', { name: 'Waits', exact: true }).click();
+  await before.getByText('//button[@id="done"]', { exact: true }).waitFor();
   await page.getByRole('button', { name: 'Export', exact: true }).click();
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download', exact: true }).click();
@@ -1345,7 +1362,7 @@ test('preserves unsupported waits and their original positions while editing sup
   for await (const chunk of stream) { chunks.push(chunk); }
   const exported = unzipSync(Buffer.concat(chunks));
   const exportedCase = JSON.parse(strFromU8(exported['case.json']));
-  assert.deepEqual(exportedCase.steps[0], { ...step, before: [{ delay: 250 }, { waitFor: { label: 'Ready' } }, { waitFor: { xpath: '//button' } }, { waitFor: { css: '#finished' }, timeout: 1000 }] });
+  assert.deepEqual(exportedCase.steps[0], { ...step, before: [{ delay: 250 }, { waitFor: { label: 'Ready' } }, { waitFor: { label: 'Continue' } }, { waitFor: { css: '#finished' }, timeout: 1000 }, { waitFor: { xpath: '//button[@id="done"]' }, timeout: 1000 }] });
   assert.deepEqual(errors, []);
 });
 

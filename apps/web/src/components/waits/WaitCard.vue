@@ -113,6 +113,14 @@ function getWaitTypeLabel(item: WaitDraft): string {
           >{{ wait.waitFor.css }}</dd>
         </template>
         <template
+          v-else-if="'waitFor' in wait && 'xpath' in wait.waitFor"
+        >
+          <dt>{{ t('editor.xpathSelector') }}</dt>
+          <dd
+            class="mb-0 text-break"
+          >{{ wait.waitFor.xpath }}</dd>
+        </template>
+        <template
           v-else-if="'waitUntil' in wait"
         >
           <dt>{{ t('editor.clockTime') }}</dt>

@@ -35,7 +35,7 @@ Output: A replacement local draft with the selected locator form.
 */
 function changeLocatorType(event: Event): void {
   const type = (event.target as HTMLSelectElement).value;
-  emit('update', { ...props.item, waitFor: type === 'css' ? { css: '' } : { role: '' } });
+  emit('update', { ...props.item, waitFor: type === 'css' ? { css: '' } : type === 'xpath' ? { xpath: '' } : { role: '' } });
   roleWasBlurred.value = false;
 }
 
@@ -135,7 +135,7 @@ function validateTimeout(): void {
         <select
           :id="`${props.idPrefix}-type`"
           class="form-select mb-3"
-          :value="'css' in props.item.waitFor ? 'css' : 'role'"
+          :value="'css' in props.item.waitFor ? 'css' : 'xpath' in props.item.waitFor ? 'xpath' : 'role'"
           @change="changeLocatorType"
         >
           <option
@@ -144,6 +144,9 @@ function validateTimeout(): void {
           <option
             value="css"
           >{{ t('editor.cssSelector') }}</option>
+          <option
+            value="xpath"
+          >{{ t('editor.xpathSelector') }}</option>
         </select>
         <template
           v-if="'role' in props.item.waitFor"
@@ -175,7 +178,7 @@ function validateTimeout(): void {
         />
         </template>
         <template
-          v-else
+          v-else-if="'css' in props.item.waitFor"
         >
           <label
             class="form-label"
@@ -193,6 +196,25 @@ function validateTimeout(): void {
             class="invalid-feedback d-block"
           >{{ t('editor.cssSelectorRequired') }}</div>
         </template>
+        <template
+          v-else
+        >
+          <label
+            class="form-label"
+            :for="`${props.idPrefix}-xpath`"
+          >{{ t('editor.xpathSelector') }}</label>
+          <input
+            :id="`${props.idPrefix}-xpath`"
+            :class="['form-control', { 'is-invalid': (props.validationRequested || roleWasBlurred) && props.item.waitFor.xpath.trim() === '' }]"
+            :value="props.item.waitFor.xpath"
+            @blur="validateRole"
+            @input="emit('update', { ...props.item, waitFor: { xpath: ($event.target as HTMLInputElement).value } })"
+          />
+          <div
+            v-if="(props.validationRequested || roleWasBlurred) && props.item.waitFor.xpath.trim() === ''"
+            class="invalid-feedback d-block"
+          >{{ t('editor.xpathSelectorRequired') }}</div>
+        </template>
       </template>
       <dl
         v-else
@@ -207,12 +229,20 @@ function validateTimeout(): void {
         <dd class="mb-0"><template v-if="props.item.waitFor.name">{{ props.item.waitFor.name }}</template><template v-else>&mdash;</template></dd>
         </template>
         <template
-          v-else
+          v-else-if="'css' in props.item.waitFor"
         >
           <dt>{{ t('editor.cssSelector') }}</dt>
           <dd
             class="mb-0 text-break"
           >{{ props.item.waitFor.css }}</dd>
+        </template>
+        <template
+          v-else
+        >
+          <dt>{{ t('editor.xpathSelector') }}</dt>
+          <dd
+            class="mb-0 text-break"
+          >{{ props.item.waitFor.xpath }}</dd>
         </template>
       </dl>
       <template

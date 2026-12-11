@@ -258,10 +258,10 @@ verification except where an implemented slice is identified below.
   detail pages. The owner reported all requested checks passed. The refactor
   now preserves original Wait-list entries and indexes during edits and shows
   unsupported entries read-only. The owner reported all requested tests passed
-  after correcting a browser-test locator. Locator Waits now support CSS as well
-  as Role/Accessible-name in the editor; XPath and Label editing remain future
-  work. The owner reported all requested tests passed after the CSS form's
-  conditional rendering was corrected. Delay,
+  after correcting a browser-test locator. Locator Waits now support CSS and
+  XPath as well as Role/Accessible-name in the editor; Label editing remains
+  future work. The owner reported all requested tests passed for both the CSS
+  and XPath slices. Step target locators remain a separate follow-up. Delay,
   Locator, and Page-state Waits now accept optional descriptions edited on
   their respective Wait pages. The owner reported all tests passed; schema
   checks cover all three types and browser coverage exercises descriptions in

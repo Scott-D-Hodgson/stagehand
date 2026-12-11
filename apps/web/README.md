@@ -22,10 +22,10 @@ their selection dialog, card, and page; editing the selected group preserves the
 reference's description.
 The editor's Wait drafts, creation dialogs, and detail pages are separated by
 Wait type. The route coordinator and shared controls handle common behaviour.
-The Locator Wait creation dialog and Wait page support Role/Accessible-name and
-CSS locators. A CSS selector must be non-empty; the editor does not establish
-that it matches an element. Choosing another locator type on the Wait page
-remains a local edit until Apply. XPath and Label Locator Waits the editor
+The Locator Wait creation dialog and Wait page support Role/Accessible-name,
+CSS, and XPath locators. A CSS or XPath selector must be non-empty; the editor
+does not establish that it matches an element. Choosing another locator type on the Wait page
+remains a local edit until Apply. Label Locator Waits the editor
 cannot edit remain visible as read-only cards and retain their
 original data and list positions through ordinary list updates. Authors can
 reorder them or explicitly confirm removal.

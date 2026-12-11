@@ -22,7 +22,9 @@ describe('authored Wait types', () => {
 
   it('recognizes CSS and Role waits without accepting unsupported locators', () => {
     expect(isLocatorWaitDraft({ waitFor: { css: '#ready' } })).toBe(true);
-    expect(isLocatorWaitDraft({ waitFor: { xpath: '//button' } })).toBe(false);
+    expect(isLocatorWaitDraft({ waitFor: { xpath: '//button' } })).toBe(true);
+    expect(isLocatorWaitDraft({ waitFor: { xpath: 42 } })).toBe(false);
+    expect(isLocatorWaitDraft({ waitFor: { css: '#ready', xpath: '//button' } })).toBe(false);
     expect(isLocatorWaitDraft({ waitFor: { label: 'Continue' } })).toBe(false);
     expect(isLocatorWaitDraft({ waitFor: { role: 12 } })).toBe(false);
     expect(isLocatorWaitDraft({ waitFor: { role: 'button', name: 'Continue' } })).toBe(true);

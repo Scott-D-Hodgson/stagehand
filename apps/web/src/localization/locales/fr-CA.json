@@ -208,6 +208,8 @@
     "locatorType": "Type de localisateur",
     "cssSelector": "Sélecteur CSS",
     "cssSelectorRequired": "Entrez un sélecteur CSS.",
+    "xpathSelector": "Sélecteur XPath",
+    "xpathSelectorRequired": "Entrez un sélecteur XPath.",
     "waitForClockTime": "Attendre une heure précise",
     "clockTime": "Heure",
     "clockTimeInvalid": "Entrez une heure valide.",
