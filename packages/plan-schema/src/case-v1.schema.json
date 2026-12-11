@@ -184,13 +184,25 @@
         "timeout": { "$ref": "#/$defs/timeout" }
       }
     },
+    "clockTimeWait": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["waitUntil"],
+      "properties": {
+        "description": { "type": "string", "minLength": 1 },
+        "waitUntil": { "type": "string", "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9](?::[0-5][0-9])?$" },
+        "timeZone": { "enum": ["local", "plan"], "default": "local" },
+        "past": { "enum": ["immediate", "nextDay"], "default": "immediate" }
+      }
+    },
     "waitList": {
       "type": "array",
       "items": {
         "oneOf": [
           { "$ref": "#/$defs/locatorWait" },
           { "$ref": "#/$defs/stateWait" },
-          { "$ref": "#/$defs/delayWait" }
+          { "$ref": "#/$defs/delayWait" },
+          { "$ref": "#/$defs/clockTimeWait" }
         ]
       }
     },

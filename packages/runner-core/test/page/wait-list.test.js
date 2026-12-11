@@ -2,8 +2,36 @@ import assert from "node:assert/strict";
 import { afterEach, mock, test } from "node:test";
 import { chromium, errors } from "playwright";
 import { startBrowserRun, WaitExecutionError } from "@stagehand/runner-core";
+import { executeWaitList } from "../../dist/waits.js";
 
 afterEach(() => mock.restoreAll());
+
+test("cancels delay, locator, page-state, and clock-time waits promptly", async () => {
+  const pending = () => new Promise(() => {});
+  const page = { locator: () => ({ count: pending }), waitForLoadState: pending, waitForTimeout: pending };
+  for (const wait of [
+    { delay: 30_000 },
+    { waitFor: { css: '#ready' } },
+    { waitForState: 'networkidle' },
+    { waitUntil: '23:59', timeZone: 'plan', past: 'nextDay' },
+  ]) {
+    const controller = new AbortController();
+    const running = executeWaitList(page, [wait], { signal: controller.signal, planTimeZone: 'UTC' });
+    controller.abort();
+    await assert.rejects(running, { name: 'CancellationError' });
+  }
+});
+
+test("requires a configured Plan time zone for a Plan-time wait", async () => {
+  await assert.rejects(executeWaitList({}, [{ waitUntil: '10:00', timeZone: 'plan' }]), /configured Plan time zone/);
+});
+
+test("reports clock-wait duration for active Case time accounting", async () => {
+  const elapsed = [];
+  await executeWaitList({}, [{ waitUntil: '00:00', timeZone: 'plan' }], { planTimeZone: 'UTC', onClockWaitElapsed: (milliseconds) => elapsed.push(milliseconds) });
+  assert.equal(elapsed.length, 1);
+  assert.ok(elapsed[0] >= 0);
+});
 
 function createLocatorDouble(count = 1) {
   return { async count() { return typeof count === "function" ? count() : count; } };

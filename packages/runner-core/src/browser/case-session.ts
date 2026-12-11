@@ -110,19 +110,25 @@ export function createCaseBrowserSession(input: {
         });
       }
     },
-    async runWaitList(waits) {
-      await executeWaitList(session.page, waits);
+    async runWaitList(waits, options) {
+      await executeWaitList(session.page, waits, {
+        ...(input.settings.browser?.timeZone === undefined ? {} : { planTimeZone: input.settings.browser.timeZone }),
+        ...options,
+      });
     },
     async navigate(url, options = {}) {
       return executeNavigation(session.page, url, options);
     },
-    async executeSteps(caseId, steps, stepIdentities, protectedValues = [], onStep, startIndex) {
+    async executeSteps(caseId, steps, stepIdentities, protectedValues = [], onStep, startIndex, signal, onClockWaitElapsed) {
       return executeCaseSteps({
         page: session.page,
         caseId,
         steps,
         locale: input.settings.locale ?? "en-CA",
         defaultTimeout: input.timeout,
+        ...(signal === undefined ? {} : { signal }),
+        ...(onClockWaitElapsed === undefined ? {} : { onClockWaitElapsed }),
+        ...(input.settings.browser?.timeZone === undefined ? {} : { planTimeZone: input.settings.browser.timeZone }),
         afterStep: async (stepIndex) => {
           if (!session.accessibility.enabled || session.page.isClosed()) {
             return;

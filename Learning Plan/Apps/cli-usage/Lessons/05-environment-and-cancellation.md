@@ -16,7 +16,9 @@ $env:STAGEHAND_EXAMPLE = "example-value"
 
 Replace the example name with the name required by your plan. These examples use non-sensitive values. For real credentials, use your organisation's approved environment or secret-injection process; avoid putting secrets in plans, command history, identifiers, or paths. The runner redacts resolved protected values from supported diagnostics, but arbitrary output and evidence still require care.
 
-Press Ctrl+C to request cancellation. The runner stops before starting further case work; an active step is not forcibly interrupted, and completed actions are not undone.
+Press Ctrl+C to request cancellation. The runner interrupts an active Wait and
+stops before starting further case work. Other active browser actions are not
+forcibly interrupted, and completed actions are not undone.
 
 ## Try it
 

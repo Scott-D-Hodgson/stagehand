@@ -5,7 +5,13 @@
 [← Previous: locators](02-locators.md) · [Course outline](../README.md) · [Next: actions →](04-actions.md)
 
 
-Wait lists run in order. A wait may look for one locator, wait for `domcontentloaded` or `networkidle`, or use a fixed delay. Each item has a bounded timeout; delays are limited to 1–30,000 milliseconds.
+Wait lists run in order. A wait may look for one locator, wait for `domcontentloaded` or `networkidle`, use a fixed delay, or wait until a clock time. Locator and Page-state waits have independent timeouts; fixed delays are limited to 1–30,000 milliseconds. A clock-time Wait can intentionally run longer and does not count against the active Case execution limit.
+
+Clock-time Waits use machine-local time by default, or the explicitly configured
+Plan time zone when selected. A past time either continues immediately or waits
+until the following day. Offset transitions use the earlier repeated time or
+move a skipped time forward by the gap. The run's cancellation signal promptly
+interrupts each Wait type; cancellation then proceeds through normal cleanup.
 
 Navigate, Click, Type, Fill, Select option, Assert text, Assert HTML, and
 Assert value Steps may have `before` and `after` lists. Think of them as a

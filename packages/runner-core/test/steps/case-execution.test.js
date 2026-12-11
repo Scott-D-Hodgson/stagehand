@@ -5,6 +5,22 @@ import { CasePreparationError, StepExecutionError, startBrowserRun } from "@stag
 
 afterEach(() => mock.restoreAll());
 
+test("cancels an active Wait before its Step action and records the cancelled Step", async () => {
+  const events = [];
+  const { run, session } = await createSession({ async goto() { events.push("navigate"); } });
+  const controller = new AbortController();
+  const steps = [];
+  try {
+    const execution = session.executeSteps("example", [{ action: "navigate", protocol: "https://", url: "example.test", before: [{ delay: 30_000 }] }], undefined, [], (step) => steps.push(step), 0, controller.signal);
+    controller.abort();
+    await assert.rejects(execution, { name: "CancellationError" });
+    assert.deepEqual(events, []);
+    assert.equal(steps[0]?.outcome, "cancelled");
+  } finally {
+    await run.close();
+  }
+});
+
 test("direct Case execution rejects notification settings instead of silently ignoring them", async () => {
   const { run, session } = await createSession({});
   try {

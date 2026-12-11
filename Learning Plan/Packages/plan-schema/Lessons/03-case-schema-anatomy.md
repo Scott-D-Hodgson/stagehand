@@ -43,8 +43,11 @@ types in `src/types` and `Wait` types in `src/waits`, are maintained beside the 
 Schema, and do not replace runtime validation of unknown data. The runner's
 resolved types serve a separate execution boundary.
 The exported `DelayWait`, `LocatorWait`, and `PageStateWait` types describe
-the supported Wait shapes. A Locator wait uses the shared authored `Locator` contract;
+three supported Wait shapes. A Locator wait uses the shared authored `Locator` contract;
 the web editor's currently supported Locator form is narrower.
+`ClockTimeWait` describes the 24-hour target and optional zone and past-time
+choices. Selecting Plan time requires a configured Plan browser time zone at
+execution; the editor does not yet author this Wait type.
 The public `RetryCheckpointStep` type describes the marker and its optional
 description; it does not include a locator or waits.
 `SharedStepsReference` describes a group identifier and optional description;

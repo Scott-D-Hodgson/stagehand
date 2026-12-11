@@ -19,7 +19,7 @@ Answer before checking the explanations below.
 2. The loader reports issues and the CLI exits with code 3 without invoking execution.
 3. A JSON plan and its referenced cases, or an editor-exported ZIP with its plan and cases.
 4. A failed test returns 1; an operational error returns 4.
-5. It prevents new case work; it does not forcibly interrupt an active step or undo actions.
+5. It interrupts an active Wait and prevents new case work; other browser actions are not forcibly interrupted, and completed actions are not undone.
 6. The reference names an environment variable; the value comes from the process environment. Supported diagnostics redact protected values, but arbitrary literals and evidence still require care.
 7. It runs synthetic passing and failing plans, checks a CLI retry with a shared checkpoint and session cookie, and forces a real page to close to check runner recovery. It does not simulate a browser-process crash or establish comprehensive browser or axe coverage.
 8. Additional options and data-set selection remain future work. An explicit `--output` already writes a validated result for a completed pass or failure.

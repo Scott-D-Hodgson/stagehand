@@ -47,10 +47,10 @@ test('runs passing and failing plans against a local page in Chromium', async (t
   const port = address.port;
   await mkdir(join(directory, 'cases'));
   const planPath = join(directory, 'plan.json');
-  await writeFile(planPath, JSON.stringify({ version: 1, id: 'synthetic', defaults: { locale: 'en-CA', browser: { headless: true } }, variables: { input: { default: { env: 'STAGEHAND_SYNTHETIC_VALUE' } } }, cases: [{ path: 'cases/example.json' }] }));
+  await writeFile(planPath, JSON.stringify({ version: 1, id: 'synthetic', defaults: { locale: 'en-CA', browser: { headless: true, timeZone: 'UTC' } }, variables: { input: { default: { env: 'STAGEHAND_SYNTHETIC_VALUE' } } }, cases: [{ path: 'cases/example.json' }] }));
   const casePath = join(directory, 'cases', 'example.json');
   const steps = [
-    { action: 'navigate', protocol: 'http://', url: `127.0.0.1:${port}/` },
+    { action: 'navigate', protocol: 'http://', url: `127.0.0.1:${port}/`, before: [{ waitUntil: '00:00', timeZone: 'plan' }] },
     { action: 'fill', locator: { role: 'textbox', name: 'Name' }, value: { var: 'input' } },
     { action: 'assertValue', locator: { role: 'textbox', name: 'Name' }, expected: { default: { var: 'input' } } },
   ];
@@ -71,7 +71,7 @@ test('runs passing and failing plans against a local page in Chromium', async (t
   assert.ok(passingResult.cases[0].steps.every((step) => Number.isInteger(step.durationMs) && step.durationMs >= 0));
   assert.doesNotMatch(JSON.stringify(passingResult), /Example/);
   const archivePath = join(directory, 'bundle.zip');
-  const zipPlan = { version: 1, id: 'synthetic', defaults: { locale: 'en-CA', browser: { headless: true } }, variables: { input: { default: { env: 'STAGEHAND_SYNTHETIC_VALUE' } } }, cases: [{ path: 'cases/example.json' }] };
+  const zipPlan = { version: 1, id: 'synthetic', defaults: { locale: 'en-CA', browser: { headless: true, timeZone: 'UTC' } }, variables: { input: { default: { env: 'STAGEHAND_SYNTHETIC_VALUE' } } }, cases: [{ path: 'cases/example.json' }] };
   await writeFile(archivePath, zipSync({ 'plan.json': strToU8(JSON.stringify(zipPlan)), 'cases/example.json': strToU8(JSON.stringify({ version: 1, id: 'example', steps })) }));
   const zipPassed = await invoke(archivePath);
   assert.equal(zipPassed.code, 0, zipPassed.stderr);

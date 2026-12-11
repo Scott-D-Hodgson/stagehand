@@ -23,6 +23,14 @@ the Case from the beginning. Cleanup or replacement setup failure stops the
 Case with an operational error. Detection currently covers a closed page or a
 disconnected Chromium process; it does not identify every possible unusable state.
 
+A Step can include a clock-time Wait such as
+`{ "waitUntil": "09:30", "timeZone": "plan", "past": "nextDay" }`.
+Omitted options use machine-local time and continue immediately when the time
+has passed. Plan time requires a configured Plan browser time zone. Repeated
+local times use the earlier occurrence; skipped times move forward by the clock
+change. The editor does not yet author this Wait type. See the
+[CLI reference](../../../../apps/cli/README.md) for the current format.
+
 A Case can also name an IFTTT event and the environment variable holding its
 webhook key. Each completed attempt sends the Case ID, attempt number, and
 outcome. A delivery warning does not change the Case result. The key itself

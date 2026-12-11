@@ -1,5 +1,15 @@
 # Stagehand CLI
 
+The runner accepts clock-time Waits in Step Before/After lists. For example,
+`{ "waitUntil": "09:30", "timeZone": "plan", "past": "nextDay" }`
+uses the Plan's configured browser time zone and waits until the next day if
+today's time has passed. Omitting `timeZone` uses the machine's local zone;
+omitting `past` continues immediately if the time has passed. A Plan-time
+Wait without a configured Plan time zone reports a configuration error.
+For clock changes, repeated times use the earlier occurrence and skipped times
+move forward by the gap. Cancellation interrupts Waits. The editor does not
+yet author clock-time Waits.
+
 The CLI loads a version 1 JSON plan and its referenced case files, or a portable
 editor ZIP bundle, validates them, and runs the cases sequentially in Playwright Chromium. It uses
 the plan's locale, browser, timeout, accessibility, variables, and shared-step
@@ -75,12 +85,13 @@ raw browser output.
 | --- | --- |
 | `0` | Passed, or help displayed. |
 | `1` | Completed with test failures. |
-| `2` | Cancelled before further cases started. |
+| `2` | Cancelled. |
 | `3` | Invalid arguments, plan, or preparation prevented execution. |
 | `4` | Operational error prevented completion. |
 
-Ctrl+C requests cancellation before the next case; it does not forcibly stop an
-active step. With `--output`, completed passing and failing runs write a
+Ctrl+C requests cancellation and interrupts an active Wait promptly. Other
+active browser actions are not forcibly interrupted, and completed actions are
+not undone. With `--output`, completed passing and failing runs write a
 validated JSON result. Existing files are preserved: the CLI tries names such
 as `result (1).json` and prints the path it actually wrote. The parent directory
 must already exist. Invalid input, preflight errors, cancellation, and
