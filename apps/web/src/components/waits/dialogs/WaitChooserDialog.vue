@@ -8,7 +8,7 @@ interface BootstrapModal {
   show(): void;
 }
 
-export type WaitType = 'delay' | 'locator' | 'state';
+export type WaitType = 'clockTime' | 'delay' | 'locator' | 'state';
 
 const emit = defineEmits<{ choose: [type: WaitType]; close: [] }>();
 const { t } = useTranslation();
@@ -105,6 +105,11 @@ onBeforeUnmount(() => modal?.dispose());
               type="button"
               @click="choose('delay')"
             >{{ t('editor.waitForDelay') }}</button>
+            <button
+              class="btn btn-outline-secondary"
+              type="button"
+              @click="choose('clockTime')"
+            >{{ t('editor.waitForClockTime') }}</button>
           </div>
         </div>
         <div

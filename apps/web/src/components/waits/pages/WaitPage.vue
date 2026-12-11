@@ -1,24 +1,27 @@
 ﻿<script setup lang="ts">
-import { computed, onBeforeUnmount, ref, toRaw, watch } from 'vue';
+import { computed, inject, onBeforeUnmount, ref, toRaw, watch, type ComputedRef } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useTranslation } from 'i18next-vue';
 import DelayWaitPage from './DelayWaitPage.vue';
 import LocatorWaitPage from './LocatorWaitPage.vue';
 import PageStateWaitPage from './PageStateWaitPage.vue';
+import ClockTimeWaitPage from './ClockTimeWaitPage.vue';
 import { isDelayWaitDraft, type DelayWaitDraft } from '../models/delayWaitDraft';
 import { isLocatorWaitDraft, type LocatorWaitDraft } from '../models/locatorWaitDraft';
 import { isPageStateWaitDraft, type PageStateWaitDraft } from '../models/pageStateWaitDraft';
+import { isClockTimeWaitDraft, isValidClockTimeWait, type ClockTimeWaitDraft } from '../models/clockTimeWaitDraft';
 
 import ConfirmationModal from '../../controls/dialogs/ConfirmationModal.vue';
 import { showAppliedChanges } from '../../../modules/feedback/applyFeedback';
 
-type WaitDraft = DelayWaitDraft | LocatorWaitDraft | PageStateWaitDraft;
+type WaitDraft = ClockTimeWaitDraft | DelayWaitDraft | LocatorWaitDraft | PageStateWaitDraft;
 
 const props = defineProps<{ after: unknown[]; before: unknown[]; editing: boolean }>();
 const emit = defineEmits<{ 'update:after': [items: unknown[]]; 'update:before': [items: unknown[]] }>();
 const route = useRoute();
 const router = useRouter();
 const { t } = useTranslation();
+const planTimeZone = inject<ComputedRef<unknown>>('stagehandPlanTimeZone', computed(() => undefined));
 
 /*
 Determines whether the route addresses before or after waits.
@@ -61,7 +64,7 @@ Inputs: The active wait list and numeric index.
 Output: The selected wait, when it exists.
 */
 const selectedWait = computed(
-  () => (isDelayWaitDraft(items.value[waitIndex.value]) || isLocatorWaitDraft(items.value[waitIndex.value]) || isPageStateWaitDraft(items.value[waitIndex.value])) ? items.value[waitIndex.value] as WaitDraft : undefined
+  () => (isDelayWaitDraft(items.value[waitIndex.value]) || isLocatorWaitDraft(items.value[waitIndex.value]) || isPageStateWaitDraft(items.value[waitIndex.value]) || isClockTimeWaitDraft(items.value[waitIndex.value])) ? items.value[waitIndex.value] as WaitDraft : undefined
 );
 const formWait = ref<WaitDraft>();
 const validationRequested = ref(false);
@@ -152,6 +155,9 @@ function getWaitTypeLabel(item: WaitDraft | undefined): string {
   if (item === undefined) {
     return t('editor.wait');
   }
+  if ('waitUntil' in item) {
+    return t('editor.waitForClockTime');
+  }
   if ('delay' in item) {
     return t('editor.waitForDelay');
   }
@@ -180,6 +186,9 @@ Inputs: A local wait draft with type-specific fields.
 Output: Whether all required values and optional timeout are valid.
 */
 function isValidWait(item: WaitDraft): boolean {
+  if ('waitUntil' in item) {
+    return isValidClockTimeWait(item, planTimeZone.value);
+  }
   if ('delay' in item) {
     return Number.isInteger(item.delay) && item.delay >= 1 && item.delay <= 30_000;
   }
@@ -242,6 +251,14 @@ function applyWait(): void {
       :item="formWait"
       :validation-requested="validationRequested"
       :wait-count="items.length"
+      @update="updateFormWait"
+    />
+    <ClockTimeWaitPage
+      v-else-if="'waitUntil' in formWait"
+      :editing="props.editing"
+      :id-prefix="`${position}-wait-${waitIndex}`"
+      :item="formWait"
+      :validation-requested="validationRequested"
       @update="updateFormWait"
     />
     <PageStateWaitPage

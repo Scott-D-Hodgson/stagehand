@@ -1334,6 +1334,68 @@ test('preserves unsupported waits and their original positions while editing sup
   assert.deepEqual(errors, []);
 });
 
+test('authors and recovers a clock-time wait with its settings', async (t) => {
+  const server = await createServer({ configFile: 'vite.config.ts', server: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' });
+  await server.listen();
+  t.after(async () => server.close());
+  const browser = await chromium.launch({ headless: true });
+  t.after(async () => browser.close());
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.route('**/*', async (route) => {
+    if (new URL(route.request().url()).hostname === '127.0.0.1') await route.continue();
+    else await route.abort();
+  });
+  await page.addInitScript(() => {
+    window.bootstrap = { Modal: class {
+      constructor(element) { this.element = element; }
+      show() { this.element.removeAttribute('aria-hidden'); this.element.style.display = 'block'; this.element.dispatchEvent(new Event('shown.bs.modal')); }
+      hide() { this.element.setAttribute('aria-hidden', 'true'); this.element.style.display = 'none'; this.element.dispatchEvent(new Event('hidden.bs.modal')); }
+      dispose() {}
+    }, Toast: class { show() {} hide() {} dispose() {} } };
+  });
+  const plan = { version: 1, id: 'synthetic', defaults: { locale: 'en-CA' }, cases: [{ path: 'case.json' }] };
+  const caseFile = { version: 1, id: 'example', steps: [{ action: 'navigate', protocol: 'https://', url: 'example.test' }] };
+  await page.goto(server.resolvedUrls.local[0], { waitUntil: 'domcontentloaded' });
+  const archive = zipSync({ 'plan.json': strToU8(JSON.stringify(plan)), 'case.json': strToU8(JSON.stringify(caseFile)) });
+  await page.locator('input[type="file"]').first().setInputFiles({ name: 'clock.zip', mimeType: 'application/zip', buffer: Buffer.from(archive) });
+  await page.getByRole('link', { name: '1. example', exact: true }).click();
+  await page.getByRole('link', { name: '1. Navigate', exact: true }).click();
+  await page.getByRole('button', { name: 'Waits', exact: true }).click();
+  const before = page.locator('section[aria-labelledby="before-waits-heading"]');
+  await before.getByRole('button', { name: 'Add', exact: true }).click();
+  await page.getByRole('button', { name: 'Wait for clock time', exact: true }).click();
+  await page.locator('#new-clock-wait-time').fill('09:30');
+  await page.locator('#new-clock-wait-zone').focus();
+  await page.locator('#new-clock-wait-zone').selectOption('plan');
+  await page.locator('#new-clock-wait-zone').blur();
+  await page.getByText("Configure a time zone in the Plan's Browser settings before using it here.").waitFor({ state: 'visible' });
+  assert.equal(await page.locator('#new-clock-wait-time').locator('xpath=ancestor::form').getByRole('button', { name: 'Add', exact: true }).isDisabled(), true);
+  await page.locator('#new-clock-wait-zone').selectOption('local');
+  await page.locator('#new-clock-wait-past').selectOption('nextDay');
+  await page.locator('#new-clock-wait-time').locator('xpath=ancestor::form').getByRole('button', { name: 'Add', exact: true }).click();
+  await before.getByRole('link', { name: '1. Wait for clock time', exact: true }).click();
+  await page.waitForURL('**/wait/before/0');
+  await page.locator('#before-wait-0-time').fill('10:15');
+  await page.getByRole('button', { name: 'Apply', exact: true }).click();
+  await page.getByText('Saved locally.', { exact: true }).waitFor();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Yes', exact: true }).click();
+  assert.equal(await page.locator('#before-wait-0-time').inputValue(), '10:15');
+  assert.equal(await page.locator('#before-wait-0-past').inputValue(), 'nextDay');
+  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download', exact: true }).click();
+  const stream = await (await downloadPromise).createReadStream();
+  const chunks = [];
+  for await (const chunk of stream) { chunks.push(chunk); }
+  const exported = unzipSync(Buffer.concat(chunks));
+  const exportedCase = JSON.parse(strFromU8(exported['case.json']));
+  assert.deepEqual(exportedCase.steps[0].before, [{ waitUntil: '10:15', timeZone: 'local', past: 'nextDay' }]);
+  assert.deepEqual(errors, []);
+});
+
 test('adds and manages Case references to shared groups without modifying the definitions', async (t) => {
   const server = await createServer({ configFile: 'vite.config.ts', server: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' });
   await server.listen();

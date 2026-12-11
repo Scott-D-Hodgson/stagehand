@@ -112,6 +112,19 @@ const stepDescription = computed({
 provide('stagehandStepDescription', stepDescription);
 
 /*
+Reads the Plan's configured time zone for clock-time Wait forms.
+---
+Inputs: The Plan browser settings.
+---
+Output: The configured Plan time zone, when present.
+*/
+const planTimeZone = computed(
+  () => props.planBrowser?.timeZone
+);
+
+provide('stagehandPlanTimeZone', planTimeZone);
+
+/*
 Builds a read-only preview of the referenced group's steps in the calling Case context.
 ---
 Inputs: The selected reference, available groups, and calling Case.

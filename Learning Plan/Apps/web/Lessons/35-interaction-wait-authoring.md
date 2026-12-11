@@ -32,6 +32,7 @@ waits:
 - Locator waits for a locator condition.
 - Page state waits for the selected page state.
 - Delay waits for a fixed number of milliseconds.
+- Clock time waits until a specified local or Plan-zone time.
 
 The selected type then opens a validated details dialog. Locator waits require
 a Role; Delay waits require a bounded delay; Locator and Page-state waits may
@@ -50,8 +51,19 @@ their original list positions as read-only cards showing their data. They can
 be reordered or explicitly removed, and other list updates retain them. A
 direct route to an unsupported entry offers a read-only view and Return.
 Malformed data still needs repair before a valid-only export can succeed.
-The runner also supports clock-time Waits, but the editor does not yet author
-them; they appear as unsupported Wait entries and are preserved.
+
+## Clock-time Waits
+
+Enter a 24-hour time, with optional seconds. The default uses the machine's
+local time and continues immediately if that time has already passed today.
+The author can instead wait until the next day, or select the Plan's time zone.
+Plan time requires an explicitly configured time zone in the Plan Browser
+settings; the form reports a missing setting and prevents applying it. The
+Wait page keeps edits local until Apply, including its optional description.
+Wait-card watermarks identify the supported types without replacing their text.
+The existing runner chooses the earlier repeated time and moves a skipped time
+forward by the transition gap. Configurable transition handling is deferred to
+[TE-023](../../../../Planning/Backlog/technical-enablers/te-023-clock-time-transition-options.md).
 
 ## Wait-route context
 
@@ -91,6 +103,9 @@ recorded in [ATR-043](../../../../Planning/Backlog/epics/E01-plan-definition/sto
    editor retains it without presenting a Timeout control.
 7. Import a CSS Locator wait next to a Delay wait. Confirm it remains visible
    and survives editing and reordering the Delay, recovery, and ZIP export.
+8. Add a Clock time Wait. Check its defaults, change the time and past-time
+   behaviour, apply it, and check recovery and export. With no Plan time zone
+   configured, confirm selecting Plan time shows feedback and prevents Apply.
 
 ## Check your understanding
 
@@ -100,5 +115,7 @@ recorded in [ATR-043](../../../../Planning/Backlog/epics/E01-plan-definition/sto
 3. Why does a Delay wait omit an authorable Timeout while Locator and Page-state
    waits retain one?
 4. Why is Wait removal confirmed instead of changing the list immediately?
+5. What happens when the selected clock time has passed, and where does a
+   Plan-zone Wait obtain its time zone?
 
 [Previous: Step View/Edit summaries](34-step-view-edit-summaries.md) · [Course outline](../README.md) · [Skill check](../quiz.md)

@@ -201,7 +201,9 @@ const breadcrumbs = computed<Array<{ label: string; to?: RouteLocationRaw }>>(
           ? t('editor.waitForLocator')
           : typeof wait === 'object' && wait !== null && 'waitForState' in wait
             ? t('editor.waitForState')
-            : t('editor.wait');
+            : typeof wait === 'object' && wait !== null && 'waitUntil' in wait
+              ? t('editor.waitForClockTime')
+              : t('editor.wait');
       items.push({ label: position });
       items.push({ label: `${waitIndex + 1}. ${waitLabel}` });
     }
