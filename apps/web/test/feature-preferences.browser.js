@@ -1268,7 +1268,7 @@ test('authors and opens an empty shared-step group without replacing existing gr
   assert.deepEqual(JSON.parse(strFromU8(exported['plan.json'])).sharedSteps, { ...plan.sharedSteps, 'sign-in': [{ action: 'navigate', protocol: 'https://', url: 'example.org', before: [{ delay: 1, description: 'Delay context' }, { waitFor: { role: 'button', name: 'Continue' }, timeout: 1000, description: 'Locator context' }, { waitForState: 'networkidle', timeout: 1000, description: 'Page context' }] }] });
 });
 
-test('preserves unsupported waits and their original positions while editing supported waits', async (t) => {
+test('preserves and edits mixed wait types and their original positions', async (t) => {
   const server = await createServer({ configFile: 'vite.config.ts', server: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' });
   await server.listen();
   t.after(async () => server.close());
@@ -1299,7 +1299,8 @@ test('preserves unsupported waits and their original positions while editing sup
   await page.getByRole('link', { name: '1. Navigate', exact: true }).click();
   await page.getByRole('button', { name: 'Waits', exact: true }).click();
   const before = page.locator('section[aria-labelledby="before-waits-heading"]');
-  assert.equal(await before.getByText('Unsupported wait', { exact: false }).count() >= 2, true);
+  await before.getByRole('link', { name: '1. Wait for locator', exact: true }).waitFor();
+  await before.getByRole('link', { name: '3. Wait for locator', exact: true }).waitFor();
   await before.getByRole('link', { name: '2. Wait for delay', exact: true }).click();
   await page.waitForURL('**/wait/before/1');
   await page.locator('#before-wait-1-delay').fill('250');
@@ -1354,6 +1355,23 @@ test('preserves unsupported waits and their original positions while editing sup
   await page.getByRole('link', { name: 'Return', exact: true }).click();
   await page.getByRole('button', { name: 'Waits', exact: true }).click();
   await before.getByText('//button[@id="done"]', { exact: true }).waitFor();
+  await before.getByRole('button', { name: 'Add', exact: true }).click();
+  await page.getByRole('button', { name: 'Wait for locator', exact: true }).click();
+  await page.locator('#wait-locator-type').selectOption('label');
+  await page.locator('#wait-locator-label').focus();
+  await page.locator('#wait-locator-label').blur();
+  await page.getByText('Enter a label.', { exact: true }).waitFor();
+  await page.locator('#wait-locator-label').fill('Booking date');
+  await page.locator('#wait-timeout').fill('1000');
+  await page.locator('#wait-locator-label').locator('xpath=ancestor::form').getByRole('button', { name: 'Add', exact: true }).click();
+  await before.getByRole('link', { name: '6. Wait for locator', exact: true }).click();
+  await page.waitForURL('**/wait/before/5');
+  assert.equal(await page.locator('#before-wait-5-type').inputValue(), 'label');
+  await page.locator('#before-wait-5-label').fill('Start date');
+  await page.getByRole('button', { name: 'Apply', exact: true }).click();
+  await page.getByRole('link', { name: 'Return', exact: true }).click();
+  await page.getByRole('button', { name: 'Waits', exact: true }).click();
+  await before.getByText('Start date', { exact: true }).waitFor();
   await page.getByRole('button', { name: 'Export', exact: true }).click();
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download', exact: true }).click();
@@ -1362,7 +1380,7 @@ test('preserves unsupported waits and their original positions while editing sup
   for await (const chunk of stream) { chunks.push(chunk); }
   const exported = unzipSync(Buffer.concat(chunks));
   const exportedCase = JSON.parse(strFromU8(exported['case.json']));
-  assert.deepEqual(exportedCase.steps[0], { ...step, before: [{ delay: 250 }, { waitFor: { label: 'Ready' } }, { waitFor: { label: 'Continue' } }, { waitFor: { css: '#finished' }, timeout: 1000 }, { waitFor: { xpath: '//button[@id="done"]' }, timeout: 1000 }] });
+  assert.deepEqual(exportedCase.steps[0], { ...step, before: [{ delay: 250 }, { waitFor: { label: 'Ready' } }, { waitFor: { label: 'Continue' } }, { waitFor: { css: '#finished' }, timeout: 1000 }, { waitFor: { xpath: '//button[@id="done"]' }, timeout: 1000 }, { waitFor: { label: 'Start date' }, timeout: 1000 }] });
   assert.deepEqual(errors, []);
 });
 
