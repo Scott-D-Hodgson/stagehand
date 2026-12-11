@@ -18,6 +18,11 @@ literals or variable references. Select option requires exactly one of Value or 
 These types describe portable plan data; runtime
 validation is still required for imported JSON. The runner's resolved execution
 types are a separate boundary.
+The `src/locators` directory contains individual `RoleLocator`, `LabelLocator`,
+`CssLocator`, and `XPathLocator` authored types. They and the existing `Locator`
+union are exported for consumers. The self-contained Case JSON Schema has a
+separate reusable definition for each locator variant, referenced by both Step
+targets and Locator Waits. Imported values still need runtime validation.
 The authored `RetryCheckpointStep` type represents the checkpoint marker and its
 optional description; it has neither a locator nor wait settings.
 The authored `SharedStepsReference` type represents a group identifier and an

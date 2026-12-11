@@ -1,4 +1,4 @@
-import type { TypeStep } from '@stagehand/plan-schema';
+import type { TypeStep, RoleLocator } from '@stagehand/plan-schema';
 
 /** An imported or recovered Type Step may be incomplete until it is repaired. */
 export type TypeStepDraft = { action: 'type' }
@@ -6,9 +6,7 @@ export type TypeStepDraft = { action: 'type' }
   & Record<string, unknown>;
 
 /** Editable dialog values can be incomplete before validation succeeds. */
-export interface TypeStepForm {
-  role: string;
-  name: string;
+export interface TypeStepForm extends Required<RoleLocator> {
   text: string;
   textReference?: string;
 }
