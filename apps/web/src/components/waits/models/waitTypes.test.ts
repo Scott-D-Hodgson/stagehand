@@ -20,8 +20,8 @@ describe('authored Wait types', () => {
     expect(draft).toEqual({ delay: -1 });
   });
 
-  it('does not treat unsupported or malformed locators as editable Role waits', () => {
-    expect(isLocatorWaitDraft({ waitFor: { css: '#ready' } })).toBe(false);
+  it('recognizes CSS and Role waits without accepting unsupported locators', () => {
+    expect(isLocatorWaitDraft({ waitFor: { css: '#ready' } })).toBe(true);
     expect(isLocatorWaitDraft({ waitFor: { xpath: '//button' } })).toBe(false);
     expect(isLocatorWaitDraft({ waitFor: { label: 'Continue' } })).toBe(false);
     expect(isLocatorWaitDraft({ waitFor: { role: 12 } })).toBe(false);

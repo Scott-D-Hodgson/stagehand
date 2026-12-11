@@ -98,11 +98,19 @@ function getWaitTypeLabel(item: WaitDraft): string {
             class="mb-0"
           >{{ wait.delay }}</dd>
         </template>
-        <template v-else-if="'waitFor' in wait">
+        <template v-else-if="'waitFor' in wait && 'role' in wait.waitFor">
           <dt>{{ t('editor.role') }}</dt>
           <dd>{{ wait.waitFor.role }}</dd>
           <dt>{{ t('editor.accessibleName') }}</dt>
           <dd class="mb-0"><template v-if="wait.waitFor.name">{{ wait.waitFor.name }}</template><template v-else>&mdash;</template></dd>
+        </template>
+        <template
+          v-else-if="'waitFor' in wait && 'css' in wait.waitFor"
+        >
+          <dt>{{ t('editor.cssSelector') }}</dt>
+          <dd
+            class="mb-0 text-break"
+          >{{ wait.waitFor.css }}</dd>
         </template>
         <template
           v-else-if="'waitUntil' in wait"
@@ -117,7 +125,7 @@ function getWaitTypeLabel(item: WaitDraft): string {
             class="mb-0"
           >{{ t(wait.past === 'nextDay' ? 'editor.clockNextDay' : 'editor.clockImmediate') }}</dd>
         </template>
-        <template v-else>
+        <template v-else-if="'waitForState' in wait">
           <dt>{{ t('editor.waitForState') }}</dt>
           <dd class="mb-0">{{ wait.waitForState }}</dd>
         </template>

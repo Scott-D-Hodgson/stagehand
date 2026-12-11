@@ -51,6 +51,7 @@ Use this quiz after completing the web editor course. Check answers against the 
 47. How are Plan, Case, and Step descriptions applied and preserved, and which descriptions remain planned?
 48. Why do authored Click, Fill, Navigate, Select option, and Type Steps, editor drafts, and runner Steps need distinct representations?
 49. What are the defaults for a Clock time Wait, and what must be configured to use Plan time?
+50. Which Locator Wait types can the editor author, and how are other types preserved?
 
 ## Answer key
 
@@ -103,3 +104,4 @@ Use this quiz after completing the web editor course. Check answers against the 
 47. Optional plain-text descriptions are edited and applied with the other fields. Empty or whitespace-only input removes a description. Step descriptions include shared Steps and checkpoints; each supported Wait type also has a description on its Wait page. Applied descriptions are part of the recovered and exported document data.
 48. Authored Steps describe portable data; Assert HTML, Assert text, Assert value, Fill, Navigate, Select option, and Type can contain variable references. An editor draft may be incomplete or invalid and must be preserved for repair; the runner receives execution-ready data with referenced values resolved. Runtime validation is needed to establish whether imported data meets the schema.
 49. The machine's local time and immediate continuation when today's time has passed are the defaults. Choosing Plan time requires an explicitly configured Plan browser time zone; the author can choose to wait until the next day instead.
+50. Locator Waits support Role/Accessible-name and non-empty CSS selectors. XPath and Label Waits remain read-only and retain their original data and positions during other list edits. Step target forms have their own support boundaries.

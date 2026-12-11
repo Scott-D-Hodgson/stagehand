@@ -16,11 +16,27 @@ Inputs: A locator role or accessible-name field and its raw text.
 Output: A replacement locator wait draft.
 */
 function updateLocator(field: 'name' | 'role', value: string): void {
+  if (!('role' in props.item.waitFor)) {
+    return;
+  }
   const locator = { ...props.item.waitFor, [field]: value };
   if (field === 'name' && value === '') {
     delete locator.name;
   }
   emit('update', { ...props.item, waitFor: locator });
+}
+
+/*
+Changes the local locator type without applying it to the Wait list.
+---
+Inputs: The selected locator type.
+---
+Output: A replacement local draft with the selected locator form.
+*/
+function changeLocatorType(event: Event): void {
+  const type = (event.target as HTMLSelectElement).value;
+  emit('update', { ...props.item, waitFor: type === 'css' ? { css: '' } : { role: '' } });
+  roleWasBlurred.value = false;
 }
 
 /*
@@ -114,6 +130,26 @@ function validateTimeout(): void {
       >
         <label
           class="form-label"
+          :for="`${props.idPrefix}-type`"
+        >{{ t('editor.locatorType') }}</label>
+        <select
+          :id="`${props.idPrefix}-type`"
+          class="form-select mb-3"
+          :value="'css' in props.item.waitFor ? 'css' : 'role'"
+          @change="changeLocatorType"
+        >
+          <option
+            value="role"
+          >{{ t('editor.role') }}</option>
+          <option
+            value="css"
+          >{{ t('editor.cssSelector') }}</option>
+        </select>
+        <template
+          v-if="'role' in props.item.waitFor"
+        >
+        <label
+          class="form-label"
           :for="`${props.idPrefix}-role`"
         >{{ t('editor.role') }}</label>
         <input
@@ -137,15 +173,47 @@ function validateTimeout(): void {
           :value="props.item.waitFor.name"
           @input="updateLocator('name', ($event.target as HTMLInputElement).value)"
         />
+        </template>
+        <template
+          v-else
+        >
+          <label
+            class="form-label"
+            :for="`${props.idPrefix}-css`"
+          >{{ t('editor.cssSelector') }}</label>
+          <input
+            :id="`${props.idPrefix}-css`"
+            :class="['form-control', { 'is-invalid': (props.validationRequested || roleWasBlurred) && props.item.waitFor.css.trim() === '' }]"
+            :value="props.item.waitFor.css"
+            @blur="validateRole"
+            @input="emit('update', { ...props.item, waitFor: { css: ($event.target as HTMLInputElement).value } })"
+          />
+          <div
+            v-if="(props.validationRequested || roleWasBlurred) && props.item.waitFor.css.trim() === ''"
+            class="invalid-feedback d-block"
+          >{{ t('editor.cssSelectorRequired') }}</div>
+        </template>
       </template>
       <dl
         v-else
         class="mb-0"
       >
+        <template
+          v-if="'role' in props.item.waitFor"
+        >
         <dt>{{ t('editor.role') }}</dt>
         <dd>{{ props.item.waitFor.role }}</dd>
         <dt>{{ t('editor.accessibleName') }}</dt>
         <dd class="mb-0"><template v-if="props.item.waitFor.name">{{ props.item.waitFor.name }}</template><template v-else>&mdash;</template></dd>
+        </template>
+        <template
+          v-else
+        >
+          <dt>{{ t('editor.cssSelector') }}</dt>
+          <dd
+            class="mb-0 text-break"
+          >{{ props.item.waitFor.css }}</dd>
+        </template>
       </dl>
       <template
         v-if="props.editing"

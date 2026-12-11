@@ -192,7 +192,7 @@ function isValidWait(item: WaitDraft): boolean {
   if ('delay' in item) {
     return Number.isInteger(item.delay) && item.delay >= 1 && item.delay <= 30_000;
   }
-  if ('waitFor' in item && item.waitFor.role.trim() === '') {
+  if ('waitFor' in item && ('role' in item.waitFor ? item.waitFor.role.trim() : item.waitFor.css.trim()) === '') {
     return false;
   }
   return Number.isInteger(item.timeout) && (item.timeout as number) >= 1;

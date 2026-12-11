@@ -1,8 +1,8 @@
 import type { LocatorWait } from '@stagehand/plan-schema';
 
-/** The current editor supports Role/Accessible-name locator waits. */
+/** The editor supports Role/Accessible-name and CSS locator waits. */
 export type LocatorWaitDraft = Omit<LocatorWait, 'waitFor'> & {
-  waitFor: Extract<LocatorWait['waitFor'], { role: string }>;
+  waitFor: Extract<LocatorWait['waitFor'], { role: string } | { css: string }>;
 };
 
 /*
@@ -21,6 +21,7 @@ export function isLocatorWaitDraft(value: unknown): value is LocatorWaitDraft {
   }
   const locator = value.waitFor;
   return typeof locator === 'object' && locator !== null && !Array.isArray(locator)
-    && 'role' in locator && typeof locator.role === 'string'
-    && (!('name' in locator) || locator.name === undefined || typeof locator.name === 'string');
+    && (('role' in locator && typeof locator.role === 'string' && !('css' in locator)
+      && (!('name' in locator) || locator.name === undefined || typeof locator.name === 'string'))
+      || ('css' in locator && typeof locator.css === 'string' && !('role' in locator)));
 }
