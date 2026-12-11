@@ -15,7 +15,7 @@ incomplete recovered values are not mistaken for validated data. The pages
 send replacement drafts to the parent, which retains the existing Apply and
 recovery boundary. The Fill, Navigate, Select option, and Type pages continue
 to use shared interaction controls.
-Fill Step targets support Role/Accessible-name, CSS, XPath, and Label locators
+Fill and Type Step targets support Role/Accessible-name, CSS, XPath, and Label locators
 in the dialog and Step page. Page edits remain local until Apply, and Case cards
 summarize the selected locator. Other Step target forms keep their existing
 locator support.
@@ -274,9 +274,9 @@ this repository.
   protocol with an address that contains a host. A variable's effective
   address is checked when prepared for execution;
   Click has a constrained Role/Accessible-name locator form, with Role required
-  and Accessible name optional. Type uses that locator form plus required literal
-  Text or a Plan-variable reference, and Fill uses it plus a required literal
-  Value or Plan-variable reference. Select option uses the same locator plus a
+  and Accessible name optional. Type and Fill also support CSS, XPath, and
+  Label locators, with required literal Text or Value respectively, or a
+  Plan-variable reference. Select option uses the Role locator plus a
   Value-or-Label mode, with either a literal or Plan-variable reference, and
   saves exactly one of those fields. Their Overrides panels author the default-enabled
   `scrollIntoView` setting: enabled stays omitted from portable data while an

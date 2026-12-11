@@ -44,7 +44,7 @@ Inputs: The selected Fill Step's locator.
 ---
 Output: A supported editable locator or an empty Role form.
 */
-const fillLocator = computed(
+const targetLocator = computed(
   (): Locator => {
     const locator = props.step.locator;
     if (typeof locator !== 'object' || locator === null) return { role: '' };
@@ -81,7 +81,7 @@ const formValue = computed(
     :index="props.index"
     :inherited-timeout="props.inheritedTimeout"
     kind="fill"
-    :fill-locator="fillLocator"
+    :target-locator="targetLocator"
     :name="roleLocator.name"
     :plan-locale="props.planLocale"
     :role="roleLocator.role"
@@ -93,7 +93,7 @@ const formValue = computed(
     @update:after="emit('update:after', $event)"
     @update:before="emit('update:before', $event)"
     @update:locator="updateStep({ locator: $event })"
-    @update:fill-locator="updateStep({ locator: $event })"
+    @update:target-locator="updateStep({ locator: $event })"
     @update:scroll-into-view="emit('update:scroll-into-view', $event)"
     @update:text="updateStep({ value: $event })"
     @update:timeout="emit('update:timeout', $event)"

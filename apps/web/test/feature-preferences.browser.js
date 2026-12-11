@@ -608,6 +608,26 @@ test('creates and edits a Type Step through its dialog, card, and page', async (
   await updated.getByText('hello', { exact: true }).waitFor();
   await updated.getByText(/Updated name/).waitFor();
   await updated.getByText(/Variable: greeting/).waitFor();
+  for (const [kind, value] of [['css', '#name'], ['xpath', '//input[@id="name"]'], ['label', 'Name']]) {
+    await page.locator('article').filter({ hasText: '2. Type' }).getByRole('link', { name: '2. Type', exact: true }).click();
+    await page.locator('#type-locator-type-1').selectOption(kind);
+    await page.locator('#type-locator-value-1').fill(value);
+    await page.getByRole('button', { name: 'Apply', exact: true }).click();
+    await page.getByRole('link', { name: 'Return', exact: true }).click();
+    await page.locator('article').filter({ hasText: '2. Type' }).getByText(value, { exact: false }).waitFor();
+    await page.locator('article').filter({ hasText: '2. Type' }).getByText(/Variable: greeting/).waitFor();
+  }
+  await page.locator('article').filter({ hasText: '2. Type' }).getByRole('button', { name: 'Edit', exact: true }).click();
+  assert.equal(await page.locator('#type-locator-type').inputValue(), 'label');
+  assert.equal(await page.locator('#type-locator-value').inputValue(), 'Name');
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await page.getByRole('button', { name: 'Type', exact: true }).click();
+  await page.locator('#type-locator-type').selectOption('css');
+  await page.locator('#type-locator-value').fill('#other');
+  await page.locator('#type-text').fill('new text');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.locator('article').filter({ hasText: '3. Type' }).getByText('#other', { exact: false }).waitFor();
   await page.getByRole('button', { name: 'Export', exact: true }).click();
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download', exact: true }).click();
@@ -616,7 +636,8 @@ test('creates and edits a Type Step through its dialog, card, and page', async (
   for await (const chunk of stream) { chunks.push(chunk); }
   const exported = unzipSync(Buffer.concat(chunks));
   const exportedCase = JSON.parse(strFromU8(exported['cases/example.json']));
-  assert.deepEqual(exportedCase.steps[1], { action: 'type', locator: { role: 'textbox', name: 'Updated name' }, text: { var: 'greeting' } });
+  assert.deepEqual(exportedCase.steps[1], { action: 'type', locator: { label: 'Name' }, text: { var: 'greeting' } });
+  assert.deepEqual(exportedCase.steps[2], { action: 'type', locator: { css: '#other' }, text: 'new text' });
 });
 
 test('creates and edits Click Steps without losing their settings', async (t) => {

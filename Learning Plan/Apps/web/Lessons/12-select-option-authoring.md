@@ -47,9 +47,9 @@ authoring remains later M12 work.
 
 ## Shared target, separate selection
 
-Select option currently uses the same constrained locator shape as Click, Type,
+Select option currently uses the same constrained locator shape as Click,
 Assert text, Assert HTML, and Assert value: required Role and optional
-Accessible name. Fill also supports CSS, XPath, and Label. The Select option
+Accessible name. Fill and Type also support CSS, XPath, and Label. The Select option
 page shares the text-or-variable form with Type
 and Fill, while retaining its own Value-or-Label choice. The creation and edit
 dialog also keeps that selection mode specific to Select option.
