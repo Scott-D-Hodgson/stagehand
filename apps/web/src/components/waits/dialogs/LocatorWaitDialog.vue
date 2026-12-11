@@ -5,7 +5,9 @@ import type { LocatorWaitDraft } from '../models/locatorWaitDraft';
 
 const emit = defineEmits<{ close: []; save: [item: LocatorWaitDraft] }>();
 const { t } = useTranslation();
-const item = ref<LocatorWaitDraft>({ waitFor: { role: '' } });
+const item = ref<{ waitFor: { role: string; name?: string }; timeout?: number }>({ waitFor: { role: '' } });
+const locatorType = ref<'role' | 'css'>('role');
+const css = ref('');
 const blurred = ref(false);
 
 /*
@@ -28,7 +30,8 @@ Output: A wait with omitted empty optional properties.
 */
 function save(): void {
   const { name, role } = item.value.waitFor;
-  emit('save', { waitFor: { role, ...(name ? { name } : {}) }, ...(item.value.timeout === undefined ? {} : { timeout: item.value.timeout }) });
+  const waitFor = locatorType.value === 'css' ? { css: css.value } : { role, ...(name ? { name } : {}) };
+  emit('save', { waitFor, ...(item.value.timeout === undefined ? {} : { timeout: item.value.timeout }) });
 }
 
 const element = ref<HTMLElement>();
@@ -46,7 +49,7 @@ Output: Validation feedback or a pending save.
 */
 function submit(): void {
   showErrors.value = true;
-  if (!(item.value.waitFor.role.trim() === '' || invalidTimeout.value)) {
+  if (!((locatorType.value === 'role' ? item.value.waitFor.role : css.value).trim() === '' || invalidTimeout.value)) {
     saved = true;
     modal?.hide();
   }
@@ -61,6 +64,8 @@ Output: Default form values without visible errors.
 */
 function reset(): void {
   item.value = { waitFor: { role: '' } };
+  locatorType.value = 'role';
+  css.value = '';
   blurred.value = false;
   showErrors.value = false;
 }
@@ -117,6 +122,26 @@ onBeforeUnmount(() => modal?.dispose());
         >
           <label
             class="form-label"
+            for="wait-locator-type"
+          >{{ t('editor.locatorType') }}</label>
+          <select
+            v-model="locatorType"
+            id="wait-locator-type"
+            class="form-select mb-3"
+            @change="blurred = false"
+          >
+            <option
+              value="role"
+            >{{ t('editor.role') }}</option>
+            <option
+              value="css"
+            >{{ t('editor.cssSelector') }}</option>
+          </select>
+          <template
+            v-if="locatorType === 'role'"
+          >
+          <label
+            class="form-label"
             for="wait-locator-role"
           >{{ t('editor.role') }}</label>
           <input
@@ -140,6 +165,26 @@ onBeforeUnmount(() => modal?.dispose());
             :value="item.waitFor.name"
             @input="item.waitFor.name = ($event.target as HTMLInputElement).value || undefined"
           />
+          </template>
+          <template
+            v-else
+          >
+            <label
+              class="form-label"
+              for="wait-locator-css"
+            >{{ t('editor.cssSelector') }}</label>
+            <input
+              v-model="css"
+              id="wait-locator-css"
+              :class="['form-control', { 'is-invalid': (blurred || showErrors) && !css.trim() }]"
+              required
+              @blur="blurred = !closing"
+            />
+            <div
+              v-if="(blurred || showErrors) && !css.trim()"
+              class="invalid-feedback d-block"
+            >{{ t('editor.cssSelectorRequired') }}</div>
+          </template>
           <label
             class="form-label mt-3"
             for="wait-timeout"
