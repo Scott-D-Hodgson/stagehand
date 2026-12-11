@@ -265,7 +265,10 @@ verification except where an implemented slice is identified below.
   authored locator types now live under the schema package's `src/locators`,
   and the self-contained Case schema has a separate shared definition for each
   variant. The owner reported all requested checks passed for this refactor.
-  Step target locators and their cards remain a separate follow-up. Delay,
+  Fill Step targets and their cards now support Role/Accessible-name, CSS,
+  XPath, and Label. The owner reported all requested tests passed; a manual
+  recovery and bilingual review remains outstanding. Other Step target forms
+  remain a follow-up. Delay,
   Locator, and Page-state Waits now accept optional descriptions edited on
   their respective Wait pages. The owner reported all tests passed; schema
   checks cover all three types and browser coverage exercises descriptions in

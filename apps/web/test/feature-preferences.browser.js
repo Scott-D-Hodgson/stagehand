@@ -531,6 +531,35 @@ test('creates and edits a Fill Step through its dialog, card, and page', async (
   await page.getByRole('link', { name: 'Return', exact: true }).click();
   await page.locator('article').filter({ hasText: '2. Fill' }).getByText('after', { exact: true }).waitFor();
   await page.locator('article').filter({ hasText: '2. Fill' }).getByText(/Updated name/).waitFor();
+  for (const [kind, value] of [['css', '#startDate'], ['xpath', '//input[@id="startDate"]'], ['label', 'Start date']]) {
+    await page.locator('article').filter({ hasText: '2. Fill' }).getByRole('link', { name: '2. Fill', exact: true }).click();
+    await page.locator('#fill-locator-type-1').selectOption(kind);
+    await page.locator('#fill-locator-value-1').fill(value);
+    await page.getByRole('button', { name: 'Apply', exact: true }).click();
+    await page.getByRole('link', { name: 'Return', exact: true }).click();
+    await page.locator('article').filter({ hasText: '2. Fill' }).getByText(value, { exact: false }).waitFor();
+  }
+  await page.locator('article').filter({ hasText: '2. Fill' }).getByRole('button', { name: 'Edit', exact: true }).click();
+  assert.equal(await page.locator('#fill-locator-type').inputValue(), 'label');
+  assert.equal(await page.locator('#fill-locator-value').inputValue(), 'Start date');
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await page.getByRole('button', { name: 'Fill', exact: true }).click();
+  await page.locator('#fill-locator-type').selectOption('css');
+  await page.locator('#fill-locator-value').fill('#other');
+  await page.locator('#fill-value').fill('new value');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.locator('article').filter({ hasText: '3. Fill' }).getByText('#other', { exact: false }).waitFor();
+  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download', exact: true }).click();
+  const stream = await (await downloadPromise).createReadStream();
+  const chunks = [];
+  for await (const chunk of stream) { chunks.push(chunk); }
+  const exported = unzipSync(Buffer.concat(chunks));
+  const exportedCase = JSON.parse(strFromU8(exported['cases/example.json']));
+  assert.deepEqual(exportedCase.steps[1].locator, { label: 'Start date' });
+  assert.deepEqual(exportedCase.steps[2].locator, { css: '#other' });
 });
 
 test('creates and edits a Type Step through its dialog, card, and page', async (t) => {

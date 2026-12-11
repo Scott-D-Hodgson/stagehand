@@ -15,6 +15,10 @@ incomplete recovered values are not mistaken for validated data. The pages
 send replacement drafts to the parent, which retains the existing Apply and
 recovery boundary. The Fill, Navigate, Select option, and Type pages continue
 to use shared interaction controls.
+Fill Step targets support Role/Accessible-name, CSS, XPath, and Label locators
+in the dialog and Step page. Page edits remain local until Apply, and Case cards
+summarize the selected locator. Other Step target forms keep their existing
+locator support.
 Retry checkpoints also use an authored type and a recoverable editor draft;
 their dedicated page keeps description edits behind Apply.
 Shared Steps references likewise use an authored type and editor draft across

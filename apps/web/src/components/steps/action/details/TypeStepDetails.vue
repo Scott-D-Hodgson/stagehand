@@ -22,9 +22,9 @@ Output: A concise description of the configured typing action.
 */
 const summary = computed(
   () => {
-  const step = props.step as { locator?: { name?: string; role?: string }; text?: string | { var: string } };
+  const step = props.step as { locator?: { name?: string; role?: string; css?: string; xpath?: string; label?: string }; text?: string | { var: string } };
   const locator = step.locator;
-  const target = `${locator?.role ?? ''}${locator?.name ? `: ${locator.name}` : ''}`;
+  const target = locator?.css !== undefined ? `${t('editor.cssSelector')}: ${locator.css}` : locator?.xpath !== undefined ? `${t('editor.xpathSelector')}: ${locator.xpath}` : locator?.label !== undefined ? `${t('editor.label')}: ${locator.label}` : `${locator?.role ?? ''}${locator?.name ? `: ${locator.name}` : ''}`;
   return target;
   }
 );

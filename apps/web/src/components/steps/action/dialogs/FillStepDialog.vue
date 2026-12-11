@@ -13,6 +13,7 @@ interface BootstrapModal {
 
 const props = defineProps<{
   draft: FillStepForm;
+  initialLocatorType: 'role' | 'css' | 'xpath' | 'label';
   roleValidationMessage?: string;
   roleValidationVisible: boolean;
   valueValidationMessage?: string;
@@ -34,6 +35,7 @@ const emit = defineEmits<{
 const { t } = useTranslation();
 const modalElement = ref<HTMLElement>();
 const locatorFields = ref<InstanceType<typeof LocatorFields>>();
+const locatorType = ref<'role' | 'css' | 'xpath' | 'label'>(props.initialLocatorType);
 let modal: BootstrapModal | undefined;
 let closing = false;
 
@@ -98,7 +100,7 @@ function save(): void {
     emit('validate');
     return;
   }
-  const locator = props.draft.name.trim() ? { role: props.draft.role.trim(), name: props.draft.name.trim() } : { role: props.draft.role.trim() };
+  const locator = locatorType.value === 'css' ? { css: props.draft.role } : locatorType.value === 'xpath' ? { xpath: props.draft.role } : locatorType.value === 'label' ? { label: props.draft.role } : props.draft.name.trim() ? { role: props.draft.role.trim(), name: props.draft.name.trim() } : { role: props.draft.role.trim() };
   emit('save', { action: 'fill', locator, value: props.draft.valueReference === undefined ? props.draft.value : { var: props.draft.valueReference } });
   modal?.hide();
 }
@@ -146,7 +148,31 @@ onBeforeUnmount(() => modal?.dispose());
         <div
           class="modal-body"
         >
+          <label
+            class="form-label"
+            for="fill-locator-type"
+          >{{ t('editor.locatorType') }}</label>
+          <select
+            v-model="locatorType"
+            id="fill-locator-type"
+            class="form-select mb-3"
+            @change="emit('update:role', ''); emit('update:name', '')"
+          >
+            <option
+              value="role"
+            >{{ t('editor.role') }}</option>
+            <option
+              value="css"
+            >{{ t('editor.cssSelector') }}</option>
+            <option
+              value="xpath"
+            >{{ t('editor.xpathSelector') }}</option>
+            <option
+              value="label"
+            >{{ t('editor.label') }}</option>
+          </select>
           <LocatorFields
+            v-if="locatorType === 'role'"
             ref="locatorFields"
             :name="props.draft.name"
             prefix="fill"
@@ -157,6 +183,26 @@ onBeforeUnmount(() => modal?.dispose());
             @update:name="emit('update:name', $event)"
             @update:role="emit('update:role', $event)"
           />
+          <template
+            v-else
+          >
+            <label
+              class="form-label"
+              for="fill-locator-value"
+            >{{ t(locatorType === 'css' ? 'editor.cssSelector' : locatorType === 'xpath' ? 'editor.xpathSelector' : 'editor.label') }}</label>
+            <input
+              id="fill-locator-value"
+              class="form-control"
+              :class="{ 'is-invalid': props.roleValidationVisible && props.roleValidationMessage !== undefined }"
+              :value="props.draft.role"
+              @blur="reportRoleBlur"
+              @input="emit('update:role', ($event.target as HTMLInputElement).value)"
+            />
+            <div
+              v-if="props.roleValidationVisible && props.roleValidationMessage"
+              class="invalid-feedback d-block"
+            >{{ t(locatorType === 'css' ? 'editor.cssSelectorRequired' : locatorType === 'xpath' ? 'editor.xpathSelectorRequired' : 'editor.labelRequired') }}</div>
+          </template>
           <label
             class="form-label mt-3"
             for="fill-value"
@@ -182,7 +228,7 @@ onBeforeUnmount(() => modal?.dispose());
           <button
             class="btn btn-outline-secondary"
             type="button"
-            @click="emit('reset')"
+            @click="locatorType = 'role'; emit('reset')"
           >{{ t('editor.reset') }}</button>
           <button
             class="btn btn-outline-secondary"

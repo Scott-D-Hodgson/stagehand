@@ -32,8 +32,8 @@ shows its name rather than a protected value. Apply commits the choice.
 
 ## Reuse after repetition
 
-Click, Type, and Fill use the same constrained locator shape for their
-Role/Accessible-name target fields. Each dialog keeps its action-specific field
+Click and Type use the constrained Role/Accessible-name target fields. Fill also
+supports CSS, XPath, and Label targets. Each dialog keeps its action-specific field
 and validation state: Text for Type and Value for Fill. This is a useful middle
 ground: common target behaviour has one owner, without hiding the meaningful
 differences between actions.

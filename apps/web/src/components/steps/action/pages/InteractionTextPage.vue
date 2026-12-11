@@ -11,12 +11,14 @@ import VariableDetails from '../../../variables/details/VariableDetails.vue';
 import VariableWatermark from '../../../variables/controls/VariableWatermark.vue';
 import HiddenVariableValue from '../../../variables/controls/HiddenVariableValue.vue';
 import type { VariableDefinitionDraft } from '../../../../services/planDraftService';
+import type { Locator } from '@stagehand/plan-schema';
 
-const props = defineProps<{ after: unknown[]; before: unknown[]; editing: boolean; index: number; inheritedTimeout: number; kind: 'type' | 'fill' | 'selectOption' | 'navigate'; name: string; planLocale: string; protocol?: 'http://' | 'https://'; role: string; scrollIntoView: boolean; selectionMode?: 'value' | 'label'; text: string | { var: string }; timeout: unknown; variables: Record<string, VariableDefinitionDraft> }>();
+const props = defineProps<{ after: unknown[]; before: unknown[]; editing: boolean; fillLocator?: Locator; index: number; inheritedTimeout: number; kind: 'type' | 'fill' | 'selectOption' | 'navigate'; name: string; planLocale: string; protocol?: 'http://' | 'https://'; role: string; scrollIntoView: boolean; selectionMode?: 'value' | 'label'; text: string | { var: string }; timeout: unknown; variables: Record<string, VariableDefinitionDraft> }>();
 const emit = defineEmits<{
   'update:after': [items: unknown[]];
   'update:before': [items: unknown[]];
   'update:locator': [locator: { name?: string; role: string }];
+  'update:fill-locator': [locator: Locator];
   'update:scroll-into-view': [enabled: boolean];
   'update:selection-mode': [mode: 'value' | 'label'];
   'update:text': [text: string | { var: string }];
@@ -34,6 +36,8 @@ watch(editorFeatures, (features) => {
 });
 const role = ref(props.role);
 const name = ref(props.name);
+const fillLocatorType = ref<'role' | 'css' | 'xpath' | 'label'>('role');
+const fillLocatorValue = ref('');
 const text = ref(typeof props.text === 'string' ? props.text : '');
 const variable = ref(typeof props.text === 'object' ? props.text.var : '');
 const textSource = ref<'text' | 'variable'>(typeof props.text === 'object' ? 'variable' : 'text');
@@ -44,6 +48,13 @@ const protocol = ref(props.protocol ?? 'https://');
 
 watch(() => props.role, (value) => { role.value = value; });
 watch(() => props.name, (value) => { name.value = value; });
+watch(() => props.fillLocator, (locator) => {
+  if (locator === undefined || 'role' in locator) { fillLocatorType.value = 'role'; fillLocatorValue.value = locator?.role ?? ''; return; }
+  if ('css' in locator) { fillLocatorType.value = 'css'; fillLocatorValue.value = locator.css; return; }
+  if ('xpath' in locator) { fillLocatorType.value = 'xpath'; fillLocatorValue.value = locator.xpath; return; }
+  fillLocatorType.value = 'label';
+  fillLocatorValue.value = locator.label;
+}, { immediate: true, deep: true });
 watch(() => props.protocol, (value) => { protocol.value = value ?? 'https://'; });
 watch(() => props.text, (value) => {
   if (typeof value === 'string') {
@@ -142,7 +153,27 @@ Inputs: A changed Role or Accessible name field.
 Output: A replacement role/name locator.
 */
 function updateLocator(): void {
+  if (props.kind === 'fill') {
+    const locator = fillLocatorType.value === 'role' ? { role: role.value, ...(name.value ? { name: name.value } : {}) } : fillLocatorType.value === 'css' ? { css: fillLocatorValue.value } : fillLocatorType.value === 'xpath' ? { xpath: fillLocatorValue.value } : { label: fillLocatorValue.value };
+    emit('update:fill-locator', locator);
+    return;
+  }
   emit('update:locator', { name: name.value || undefined, role: role.value });
+}
+
+/*
+Changes the local Fill locator type before applying the form.
+---
+Inputs: The selected Fill locator type.
+---
+Output: An empty local locator and reset validation feedback.
+*/
+function changeFillLocatorType(): void {
+  role.value = '';
+  name.value = '';
+  fillLocatorValue.value = '';
+  roleWasBlurred.value = false;
+  updateLocator();
 }
 
 /*
@@ -264,12 +295,37 @@ function applyDefault(): void {
               <option value="http://">http://</option>
             </select>
             <label
-              v-if="props.kind !== 'navigate'"
+              v-if="props.kind === 'fill'"
+              class="form-label"
+              :for="`fill-locator-type-${props.index}`"
+            >{{ t('editor.locatorType') }}</label>
+            <select
+              v-if="props.kind === 'fill'"
+              :id="`fill-locator-type-${props.index}`"
+              v-model="fillLocatorType"
+              class="form-select mb-3"
+              @change="changeFillLocatorType"
+            >
+              <option
+                value="role"
+              >{{ t('editor.role') }}</option>
+              <option
+                value="css"
+              >{{ t('editor.cssSelector') }}</option>
+              <option
+                value="xpath"
+              >{{ t('editor.xpathSelector') }}</option>
+              <option
+                value="label"
+              >{{ t('editor.label') }}</option>
+            </select>
+            <label
+              v-if="props.kind !== 'navigate' && (props.kind !== 'fill' || fillLocatorType === 'role')"
               class="form-label"
               :for="`type-role-${props.index}`"
             >Role</label>
             <input
-              v-if="props.kind !== 'navigate'"
+              v-if="props.kind !== 'navigate' && (props.kind !== 'fill' || fillLocatorType === 'role')"
               :id="`type-role-${props.index}`"
               v-model="role"
               :class="['form-control', { 'is-invalid': roleWasBlurred && role.trim() === '' }]"
@@ -278,21 +334,40 @@ function applyDefault(): void {
               @input="updateLocator"
             />
             <div
-              v-if="props.kind !== 'navigate' && roleWasBlurred && role.trim() === ''"
+              v-if="props.kind !== 'navigate' && (props.kind !== 'fill' || fillLocatorType === 'role') && roleWasBlurred && role.trim() === ''"
               class="invalid-feedback d-block"
             >{{ t('editor.roleRequired') }}</div>
             <label
-              v-if="props.kind !== 'navigate'"
+              v-if="props.kind !== 'navigate' && (props.kind !== 'fill' || fillLocatorType === 'role')"
               class="form-label mt-3"
               :for="`type-name-${props.index}`"
             >Accessible name</label>
             <input
-              v-if="props.kind !== 'navigate'"
+              v-if="props.kind !== 'navigate' && (props.kind !== 'fill' || fillLocatorType === 'role')"
               :id="`type-name-${props.index}`"
               v-model="name"
               class="form-control"
               @input="updateLocator"
             />
+            <template
+              v-if="props.kind === 'fill' && fillLocatorType !== 'role'"
+            >
+              <label
+                class="form-label"
+                :for="`fill-locator-value-${props.index}`"
+              >{{ t(fillLocatorType === 'css' ? 'editor.cssSelector' : fillLocatorType === 'xpath' ? 'editor.xpathSelector' : 'editor.label') }}</label>
+              <input
+                :id="`fill-locator-value-${props.index}`"
+                v-model="fillLocatorValue"
+                :class="['form-control', { 'is-invalid': roleWasBlurred && fillLocatorValue.trim() === '' }]"
+                @blur="validateRole"
+                @input="updateLocator"
+              />
+              <div
+                v-if="roleWasBlurred && fillLocatorValue.trim() === ''"
+                class="invalid-feedback d-block"
+              >{{ t(fillLocatorType === 'css' ? 'editor.cssSelectorRequired' : fillLocatorType === 'xpath' ? 'editor.xpathSelectorRequired' : 'editor.labelRequired') }}</div>
+            </template>
             <fieldset
               v-if="props.kind === 'selectOption'"
               class="mt-3"
@@ -430,7 +505,7 @@ function applyDefault(): void {
             <button
               class="btn btn-primary mt-3 d-block"
               type="button"
-              :disabled="(props.kind !== 'navigate' && role.trim() === '') || !textValid"
+              :disabled="(props.kind !== 'navigate' && (props.kind === 'fill' && fillLocatorType !== 'role' ? fillLocatorValue : role).trim() === '') || !textValid"
               @click="applyDefault"
             >{{ t('editor.apply') }}</button>
           </section>
@@ -463,12 +538,18 @@ function applyDefault(): void {
             :editing="false"
           />
           <template
-            v-if="props.kind !== 'navigate'"
+            v-if="props.kind !== 'navigate' && (props.kind !== 'fill' || fillLocatorType === 'role')"
           >
             <dt>Role</dt>
             <dd>{{ props.role }}</dd>
             <dt>{{ t('editor.accessibleName') }}</dt>
             <dd><template v-if="props.name">{{ props.name }}</template><template v-else>&mdash;</template></dd>
+          </template>
+          <template
+            v-else-if="props.kind === 'fill' && props.fillLocator"
+          >
+            <dt>{{ t(fillLocatorType === 'css' ? 'editor.cssSelector' : fillLocatorType === 'xpath' ? 'editor.xpathSelector' : 'editor.label') }}</dt>
+            <dd>{{ fillLocatorValue }}</dd>
           </template>
           <dt>{{ t(props.kind === 'navigate' ? 'editor.navigateUrl' : props.kind === 'selectOption' && props.selectionMode === 'label' ? 'editor.label' : props.kind === 'type' ? 'editor.text' : 'editor.value') }}</dt>
           <dd

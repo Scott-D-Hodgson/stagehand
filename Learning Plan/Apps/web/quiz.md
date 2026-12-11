@@ -52,6 +52,7 @@ Use this quiz after completing the web editor course. Check answers against the 
 48. Why do authored Click, Fill, Navigate, Select option, and Type Steps, editor drafts, and runner Steps need distinct representations?
 49. What are the defaults for a Clock time Wait, and what must be configured to use Plan time?
 50. Which Locator Wait types can the editor author, and how are other types preserved?
+51. Which locator types can a Fill Step use, and when are Step-page changes applied?
 
 ## Answer key
 
@@ -105,3 +106,4 @@ Use this quiz after completing the web editor course. Check answers against the 
 48. Authored Steps describe portable data; Assert HTML, Assert text, Assert value, Fill, Navigate, Select option, and Type can contain variable references. An editor draft may be incomplete or invalid and must be preserved for repair; the runner receives execution-ready data with referenced values resolved. Runtime validation is needed to establish whether imported data meets the schema.
 49. The machine's local time and immediate continuation when today's time has passed are the defaults. Choosing Plan time requires an explicitly configured Plan browser time zone; the author can choose to wait until the next day instead.
 50. Locator Waits support Role/Accessible-name and non-empty CSS, XPath, or Label values. Unsupported or malformed Wait entries remain read-only and retain their data during other list edits. Step target forms have their own support boundaries.
+51. Fill supports Role/Accessible-name, CSS, XPath, and Label. Its Step page keeps changes local until Apply; the Case card summarizes the selected locator. Other Step target forms retain their existing support.

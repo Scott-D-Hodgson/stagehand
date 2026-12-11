@@ -27,13 +27,19 @@ Data-set authoring remains later M12 work.
 
 ## Shared locator fields
 
-Click, Type, Fill, Select option, Assert text, Assert HTML, and Assert value all need the same current target: required Role plus
-optional Accessible name. The dedicated Step pages own those inputs, their
-localized Role feedback, and role focus after the dialog opens. Each dialog
+Fill supports Role with an optional Accessible name, CSS, XPath, and Label
+locators. Its dialog and Step page provide the locator choice; the Case card
+summarizes it. A selector or label must be non-empty, and Step-page changes
+remain local until Apply. Click, Type, Select option, and the assertion forms
+currently use Role with an optional Accessible name. Each dialog
 still owns its action-specific fields and independent validation: none for
 Click, Text for Type, Value for Fill, a Value-or-Label choice for Select option,
 Expected text for Assert text, Expected HTML for Assert HTML, and Expected value
 for Assert value.
+
+The owner reported all requested tests passed for the Fill locator slice. The
+browser test covers locator choices on the page, card editing, dialog creation,
+and ZIP export; manual recovery and bilingual visual checks remain outstanding.
 
 This is a practical rule for component design: share a thing only when it has
 the same meaning, behaviour, and future direction everywhere it appears.
