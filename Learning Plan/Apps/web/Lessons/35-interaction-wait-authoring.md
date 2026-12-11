@@ -35,8 +35,9 @@ waits:
 - Clock time waits until a specified local or Plan-zone time.
 
 The selected type then opens a validated details dialog. Locator waits require
-a non-empty Role or CSS selector; Delay waits require a bounded delay; Locator and Page-state waits may
-set an independent timeout. Cancel leaves the list unchanged, and only Add
+a non-empty Role, CSS selector, or XPath selector; Delay waits require a bounded
+delay; Locator and Page-state waits may set an independent timeout. Cancel
+leaves the list unchanged, and only Add
 adds the new card. Selecting an existing wait card opens its dedicated Wait
 page. This keeps the editable details at one route level and keeps the Step
 page compact.
@@ -45,15 +46,15 @@ Each type has its own editor draft, creation dialog, and detail page. The
 schema package exports individual authored Wait types from its
 `src/waits` folder. The route coordinator selects the matching page. These
 TypeScript types do not validate imported data. The editor's current Locator
-form supports Role/Accessible-name and CSS locators; other schema-supported locators
-are not yet handled by that form. Unsupported or malformed entries remain in
+form supports Role/Accessible-name, CSS, and XPath locators; other
+schema-supported locators are not yet handled by that form. Unsupported or malformed entries remain in
 their original list positions as read-only cards showing their data. They can
 be reordered or explicitly removed, and other list updates retain them. A
 direct route to an unsupported entry offers a read-only view and Return.
 Malformed data still needs repair before a valid-only export can succeed.
-The editor checks that a CSS selector is non-empty; matching an element is an
-execution concern. Changing the locator type on the Wait page is a local edit
-until Apply. XPath and Label Waits remain read-only and retain their data.
+The editor checks that a CSS or XPath selector is non-empty; matching an element
+is an execution concern. Changing the locator type on the Wait page is a local edit
+until Apply. Label Waits remain read-only and retain their data.
 
 ## Clock-time Waits
 
@@ -104,9 +105,10 @@ recorded in [ATR-043](../../../../Planning/Backlog/epics/E01-plan-definition/sto
    Remove deletes only the selected wait.
 6. Import a valid version 1 Delay wait containing a timeout and confirm the
    editor retains it without presenting a Timeout control.
-7. Import an XPath Locator wait next to a Delay wait. Confirm it remains visible
+7. Import a Label Locator wait next to a Delay wait. Confirm it remains visible
    and survives editing and reordering the Delay, recovery, and ZIP export.
-   Add a CSS Locator wait, edit its selector, and check recovery and export.
+   Add a CSS or XPath Locator wait, edit its selector, and check recovery and
+   export.
 8. Add a Clock time Wait. Check its defaults, change the time and past-time
    behaviour, apply it, and check recovery and export. With no Plan time zone
    configured, confirm selecting Plan time shows feedback and prevents Apply.
