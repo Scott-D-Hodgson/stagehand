@@ -25,6 +25,11 @@ optional description; it calls a shared group rather than copying its steps.
 The individually named `DelayWait`, `LocatorWait`, and `PageStateWait` types
 describe the existing Step
 Before/After wait contract, including the optional v1 Delay timeout.
+`ClockTimeWait` adds `waitUntil` in 24-hour `HH:mm` or `HH:mm:ss` format,
+with optional `timeZone` (`local` or `plan`) and `past` (`immediate` or
+`nextDay`). The defaults are `local` and `immediate`. Selecting `plan` requires
+the Plan's browser time zone at execution. The editor does not yet author this
+Wait type.
 The TypeScript declarations are maintained alongside the JSON Schema rather
 than generated from it, so changes to either must keep them aligned.
 

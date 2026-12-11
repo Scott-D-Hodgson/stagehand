@@ -16,6 +16,7 @@ import { redactEvidence, type ResultOutcome, type ResultStep } from "@stagehand/
 import { elapsedMilliseconds, startElapsedTimer } from "../execution/timing.js";
 import type { StepExecutionIdentity } from "./case.js";
 import type { ExecutableStep, SoftAssertionFailure } from "./types.js";
+import { CancellationError, throwIfCancelled } from "../execution/cancellation.js";
 
 export class StepExecutionError extends Error {
   caseId: string;
@@ -83,13 +84,22 @@ export async function executeCaseSteps(options: {
   protectedValues?: readonly string[];
   onStep?: (step: ResultStep) => void;
   startIndex?: number;
+  signal?: AbortSignal;
+  planTimeZone?: string;
+  onClockWaitElapsed?: (milliseconds: number) => void;
 }): Promise<SoftAssertionFailure[]> {
   const protectedValues = options.protectedValues ?? [];
+  const waitOptions = {
+    ...(options.signal === undefined ? {} : { signal: options.signal }),
+    ...(options.planTimeZone === undefined ? {} : { planTimeZone: options.planTimeZone }),
+    ...(options.onClockWaitElapsed === undefined ? {} : { onClockWaitElapsed: options.onClockWaitElapsed }),
+  };
   if (!Array.isArray(options.steps)) {
     throw new TypeError("Case steps must be an array.");
   }
   const softFailures: SoftAssertionFailure[] = [];
   for (let stepIndex = options.startIndex ?? 0; stepIndex < options.steps.length; stepIndex += 1) {
+    throwIfCancelled(options.signal);
     const step = options.steps[stepIndex]!;
     const identity = options.stepIdentities?.[stepIndex];
     const action = (step as { action?: unknown }).action;
@@ -103,38 +113,38 @@ export async function executeCaseSteps(options: {
           case "retryCheckpoint":
             break;
           case "navigate":
-            await executeWaitList(options.page, step.before ?? []);
+            await executeWaitList(options.page, step.before ?? [], waitOptions);
             await executeNavigation(options.page, `${step.protocol}${step.url}`, {
               timeout: step.timeout ?? options.defaultTimeout,
             });
-            await executeWaitList(options.page, step.after ?? []);
+            await executeWaitList(options.page, step.after ?? [], waitOptions);
             break;
           case "click":
-            await executeWaitList(options.page, step.before ?? []);
+            await executeWaitList(options.page, step.before ?? [], waitOptions);
             await executeClick(options.page, step.locator, {
               timeout: step.timeout ?? options.defaultTimeout,
               scrollIntoView: step.scrollIntoView,
             });
-            await executeWaitList(options.page, step.after ?? []);
+            await executeWaitList(options.page, step.after ?? [], waitOptions);
             break;
           case "type":
-            await executeWaitList(options.page, step.before ?? []);
+            await executeWaitList(options.page, step.before ?? [], waitOptions);
             await executeType(options.page, step.locator, step.text, {
               timeout: step.timeout ?? options.defaultTimeout,
               scrollIntoView: step.scrollIntoView,
             });
-            await executeWaitList(options.page, step.after ?? []);
+            await executeWaitList(options.page, step.after ?? [], waitOptions);
             break;
           case "fill":
-            await executeWaitList(options.page, step.before ?? []);
+            await executeWaitList(options.page, step.before ?? [], waitOptions);
             await executeFill(options.page, step.locator, step.value, {
               timeout: step.timeout ?? options.defaultTimeout,
               scrollIntoView: step.scrollIntoView,
             });
-            await executeWaitList(options.page, step.after ?? []);
+            await executeWaitList(options.page, step.after ?? [], waitOptions);
             break;
           case "selectOption":
-            await executeWaitList(options.page, step.before ?? []);
+            await executeWaitList(options.page, step.before ?? [], waitOptions);
             await executeSelectOption(
               options.page,
               step.locator,
@@ -146,13 +156,13 @@ export async function executeCaseSteps(options: {
                 scrollIntoView: step.scrollIntoView,
               },
             );
-            await executeWaitList(options.page, step.after ?? []);
+            await executeWaitList(options.page, step.after ?? [], waitOptions);
             break;
           case "assertText":
           case "assertHtml":
           case "assertValue": {
             const timeout = step.timeout ?? options.defaultTimeout;
-            await executeWaitList(options.page, step.before ?? []);
+            await executeWaitList(options.page, step.before ?? [], waitOptions);
             const deadline = performance.now() + timeout;
             try {
               await executeStringAssertion({
@@ -207,7 +217,7 @@ export async function executeCaseSteps(options: {
                 }, protectedValues));
               }
             }
-            await executeWaitList(options.page, step.after ?? []);
+            await executeWaitList(options.page, step.after ?? [], waitOptions);
             break;
           }
           default:
@@ -216,6 +226,9 @@ export async function executeCaseSteps(options: {
             );
         }
       } catch (error) {
+        if (error instanceof CancellationError) {
+          throw error;
+        }
         if (
           (action === "assertText" || action === "assertHtml" || action === "assertValue") &&
           (error instanceof StringAssertionMismatchError || error instanceof LocatorResolutionError || error instanceof errors.TimeoutError)
@@ -242,7 +255,7 @@ export async function executeCaseSteps(options: {
         error.softFailures = [...softFailures];
       }
       hardAssertionFailed = error instanceof StepExecutionError && error.assertionFailure;
-      outcome = hardAssertionFailed ? "failed" : "error";
+      outcome = error instanceof CancellationError ? "cancelled" : hardAssertionFailed ? "failed" : "error";
       throw error;
     } finally {
       const failures = softFailures.slice(initialFailureCount);

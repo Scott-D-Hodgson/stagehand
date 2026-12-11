@@ -8,6 +8,38 @@ import { createServer } from "node:http";
 
 afterEach(() => mock.restoreAll());
 
+test("reports cancellation while a Wait is active", async () => {
+  const controller = new AbortController();
+  let navigated = false;
+  const page = {
+    isClosed() { return false; },
+    locator() { return { count() { controller.abort(); return new Promise(() => {}); } }; },
+    async goto() { navigated = true; return null; },
+  };
+  const browser = createBrowser({ page });
+  mock.method(chromium, "launch", async () => browser.launch());
+  const outcome = await executePlanRun({
+    locale: "en-CA",
+    signal: controller.signal,
+    cases: [{ case: { version: 1, id: "case-a", steps: [{ action: "navigate", protocol: "https://", url: "example.test", before: [{ waitFor: { css: "#ready" } }] }] } }],
+  });
+  assert.equal(outcome.status, "cancelled");
+  assert.equal(outcome.cases[0].outcome.status, "cancelled");
+  assert.equal(outcome.cases[0].steps[0].outcome, "cancelled");
+  assert.equal(navigated, false);
+});
+
+test("reports a missing Plan time zone as a configuration error", async () => {
+  const browser = createBrowser({ page: { isClosed() { return false; } } });
+  mock.method(chromium, "launch", async () => browser.launch());
+  const outcome = await executePlanRun({
+    locale: "en-CA",
+    cases: [{ case: { version: 1, id: "case-a", steps: [{ action: "navigate", protocol: "https://", url: "example.test", before: [{ waitUntil: "09:00", timeZone: "plan" }] }] } }],
+  });
+  assert.equal(outcome.status, "error");
+  assert.equal(outcome.cases[0].diagnostics[0].message, "A Plan time zone must be configured for this Wait.");
+});
+
 test("notifies each retry attempt through IFTTT without exposing its key", async (t) => {
   const requests = [];
   const server = createServer(async (request, response) => {

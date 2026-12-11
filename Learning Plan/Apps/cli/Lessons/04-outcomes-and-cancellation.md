@@ -12,7 +12,9 @@ The CLI prints case outcomes and a run summary. Diagnostics and warnings go to s
 | 3 | Invalid arguments, plan, or preparation. |
 | 4 | Operational failure. |
 
-Ctrl+C aborts the signal passed to the runner. Cancellation stops new case work; it does not forcibly interrupt an active step or undo actions already performed.
+Ctrl+C aborts the signal passed to the runner. Cancellation interrupts active
+Waits and stops new case work. Other active browser actions are not forcibly
+interrupted, and completed actions are not undone.
 
 For a completed pass or failure, an explicit `--output` path asks the CLI to build a validated result document, apply protected-value redaction, and write JSON. File creation is exclusive: if the requested filename exists, the writer tries numbered alternatives. Invalid input, preflight errors, cancellation, and operational failures do not write a result in this slice; a result creation or write failure returns code `4`.
 

@@ -214,11 +214,19 @@ The owner requested the following capabilities before returning to the wider
 editor plan. Their contract and interaction details need decisions and
 verification except where an implemented slice is identified below.
 
-- **Clock-time wait:** Add a Before/After wait that asynchronously waits until
-  a specified clock time. Define the time zone, treatment of a time already
-  passed, daylight-saving transitions, and cancellation before implementation.
+- **Clock-time wait:** A Before/After wait asynchronously waits until
+  a specified clock time. Authors choose machine-local time or the Plan's
+  configured time zone, defaulting to machine-local. Selecting Plan time
+  without a configured Plan time zone is a configuration error. If the time has passed,
+  authors choose immediate continuation or the following day, defaulting to
+  immediate continuation. Cancellation interrupts this and other Wait types.
+  The initial transition policy chooses the earlier repeated time and moves a
+  skipped time forward by the gap; configurable transition handling is deferred
+  to [TE-023](../Backlog/technical-enablers/te-023-clock-time-transition-options.md).
   An asynchronous wait must not block the Node event loop; it does not by
-  itself introduce parallel Case execution.
+  itself introduce parallel Case execution. Intentional clock waiting does not
+  count toward the active Case limit. The owner reported all tests passed;
+  the editor does not yet author clock-time Waits.
 - **Human-readable names:** Add names to Plans and Cases alongside their IDs,
   including editor authoring, display, validation, recovery, and portable ZIP
   round trips. The first slice adds optional non-empty names; the editor falls

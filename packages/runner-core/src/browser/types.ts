@@ -20,7 +20,7 @@ import type {
   AssociatedLabelFailure,
   ExpectedValue,
 } from "../assertions.js";
-import type { WaitDefinition } from "../waits.js";
+import type { WaitDefinition, WaitExecutionOptions } from "../waits.js";
 import type { NavigationOptions } from "../actions/navigation.js";
 import type { ExecutableStep, SoftAssertionFailure } from "../steps/types.js";
 import type { CaseExecutionOptions, StepExecutionIdentity } from "../steps/case.js";
@@ -82,7 +82,7 @@ export interface CaseBrowserSession {
     expected: ExpectedValue,
     options?: ValueAssertionOptions,
   ): Promise<AssociatedLabelFailure | undefined>;
-  runWaitList(waits: readonly WaitDefinition[]): Promise<void>;
+  runWaitList(waits: readonly WaitDefinition[], options?: WaitExecutionOptions): Promise<void>;
   navigate(url: string, options?: NavigationOptions): Promise<Response | null>;
   executeSteps(
     caseId: string,
@@ -91,6 +91,8 @@ export interface CaseBrowserSession {
     protectedValues?: readonly string[],
     onStep?: (step: ResultStep) => void,
     startIndex?: number,
+    signal?: AbortSignal,
+    onClockWaitElapsed?: (milliseconds: number) => void,
   ): Promise<SoftAssertionFailure[]>;
   executeCase(options: CaseExecutionOptions): Promise<SoftAssertionFailure[]>;
   close(): Promise<void>;

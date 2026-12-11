@@ -50,6 +50,8 @@ their original list positions as read-only cards showing their data. They can
 be reordered or explicitly removed, and other list updates retain them. A
 direct route to an unsupported entry offers a read-only view and Return.
 Malformed data still needs repair before a valid-only export can succeed.
+The runner also supports clock-time Waits, but the editor does not yet author
+them; they appear as unsupported Wait entries and are preserved.
 
 ## Wait-route context
 

@@ -15,6 +15,7 @@ export type { NavigateStep } from "./steps/navigateStep.js";
 export type { SelectOptionStep } from "./steps/selectOptionStep.js";
 export type { Locator } from "./types/locator.js";
 export type { DelayWait } from "./waits/delayWait.js";
+export type { ClockTimeWait } from "./waits/clockTimeWait.js";
 export type { LocatorWait } from "./waits/locatorWait.js";
 export type { PageStateWait } from "./waits/pageStateWait.js";
 export type { TypeStep } from "./steps/typeStep.js";

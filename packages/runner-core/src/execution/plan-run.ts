@@ -159,6 +159,15 @@ function getCaseDiagnostic(error: unknown, hardFailure: boolean): ResultDiagnost
       ...(stepIndex === undefined ? {} : { stepIndex }),
     };
   }
+  if (primaryError instanceof StepExecutionError && primaryError.cause instanceof Error && primaryError.cause.name === "ClockTimeConfigurationError") {
+    return {
+      source: "runner",
+      severity: "error",
+      code: "browser.action",
+      message: "A Plan time zone must be configured for this Wait.",
+      stepIndex: primaryError.stepIndex,
+    };
+  }
   if (primaryError instanceof StepExecutionError && !hardFailure) {
     return {
       source: "runner",
@@ -250,6 +259,7 @@ async function executeCaseAttempts(options: {
   steps: ResultStep[];
   notificationWarnings: ResultDiagnostic[];
   notificationTime: { milliseconds: number };
+  clockWaitTime: { milliseconds: number };
   environment?: Readonly<Record<string, string | undefined>>;
   notificationTransport?: typeof fetch;
   activeTimer: ElapsedTimer;
@@ -268,7 +278,7 @@ async function executeCaseAttempts(options: {
         if (step.outcome === "passed" && options.prepared.steps[step.index]?.action === "retryCheckpoint") {
           state = recordRetryCheckpoint(state, step.index);
         }
-      }, startIndex);
+      }, startIndex, options.signal, (milliseconds) => { options.clockWaitTime.milliseconds += milliseconds; });
     } catch (caught) {
       error = caught;
       if (caught instanceof StepExecutionError) {
@@ -276,8 +286,11 @@ async function executeCaseAttempts(options: {
       }
     }
     options.steps.splice(0, options.steps.length, ...options.steps.filter((step) => step.index < startIndex), ...attemptSteps);
+    if (error instanceof CancellationError) {
+      throw error;
+    }
     failures = [...retainedFailures, ...failures];
-    if (elapsedMilliseconds(options.activeTimer, options.clock) - options.notificationTime.milliseconds >= ACTIVE_CASE_LIMIT_MS) {
+    if (elapsedMilliseconds(options.activeTimer, options.clock) - options.notificationTime.milliseconds - options.clockWaitTime.milliseconds >= ACTIVE_CASE_LIMIT_MS) {
       error = new ActiveCaseLimitError();
     }
     const hardFailure = error !== undefined && isHardAssertionFailure(error);
@@ -421,6 +434,7 @@ export async function executePlanRun(options: PlanRunOptions): Promise<PlanRunOu
       const attempts: ResultCaseAttempt[] = [];
       const notificationWarnings: ResultDiagnostic[] = [];
       const notificationTime = { milliseconds: 0 };
+      const clockWaitTime = { milliseconds: 0 };
       let accessibilityFindings: readonly ResultAccessibilityFinding[] = [];
       let hardFailure = false;
       let caseOperationalError = false;
@@ -481,13 +495,14 @@ export async function executePlanRun(options: PlanRunOptions): Promise<PlanRunOu
                 steps,
                 notificationWarnings,
                 notificationTime,
+                clockWaitTime,
                 ...(options.environment === undefined ? {} : { environment: options.environment }),
                 ...(options.notificationTransport === undefined ? {} : { notificationTransport: options.notificationTransport }),
               });
             } finally {
               activeDurationMs = Math.max(0, Math.round(elapsedMilliseconds(activeTimer, options.clock) - notificationTime.milliseconds));
             }
-            if (activeDurationMs >= ACTIVE_CASE_LIMIT_MS) {
+            if (activeDurationMs - clockWaitTime.milliseconds >= ACTIVE_CASE_LIMIT_MS) {
               throw new ActiveCaseLimitError();
             }
             return failures;

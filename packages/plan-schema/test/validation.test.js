@@ -17,6 +17,17 @@ import {
   validatePlanBundle,
 } from "@stagehand/plan-schema";
 
+test("validates clock-time Wait fields and defaults without changing the document", () => {
+  const makeCase = (wait) => ({ version: 1, id: "case-id", steps: [{ action: "navigate", protocol: "https://", url: "example.com", before: [wait] }] });
+  const wait = { waitUntil: "09:30" };
+  assert.equal(validateCase(makeCase(wait)).valid, true);
+  assert.deepEqual(wait, { waitUntil: "09:30" });
+  assert.equal(validateCase(makeCase({ waitUntil: "09:30:45", timeZone: "plan", past: "nextDay" })).valid, true);
+  for (const invalid of [{ waitUntil: "25:00" }, { waitUntil: "9:30" }, { waitUntil: "09:30", timeZone: "UTC" }, { waitUntil: "09:30", past: "tomorrow" }]) {
+    assert.equal(validateCase(makeCase(invalid)).valid, false);
+  }
+});
+
 test("validates optional descriptions for every Wait type", () => {
   const waits = [{ delay: 1 }, { waitFor: { css: "#ready" } }, { waitForState: "networkidle" }];
   for (const wait of waits) {
