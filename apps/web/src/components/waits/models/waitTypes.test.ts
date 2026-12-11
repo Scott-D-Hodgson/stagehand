@@ -20,12 +20,14 @@ describe('authored Wait types', () => {
     expect(draft).toEqual({ delay: -1 });
   });
 
-  it('recognizes CSS and Role waits without accepting unsupported locators', () => {
+  it('recognizes locator waits without accepting malformed alternatives', () => {
     expect(isLocatorWaitDraft({ waitFor: { css: '#ready' } })).toBe(true);
     expect(isLocatorWaitDraft({ waitFor: { xpath: '//button' } })).toBe(true);
     expect(isLocatorWaitDraft({ waitFor: { xpath: 42 } })).toBe(false);
     expect(isLocatorWaitDraft({ waitFor: { css: '#ready', xpath: '//button' } })).toBe(false);
-    expect(isLocatorWaitDraft({ waitFor: { label: 'Continue' } })).toBe(false);
+    expect(isLocatorWaitDraft({ waitFor: { label: 'Continue' } })).toBe(true);
+    expect(isLocatorWaitDraft({ waitFor: { label: 42 } })).toBe(false);
+    expect(isLocatorWaitDraft({ waitFor: { label: 'Continue', role: 'button' } })).toBe(false);
     expect(isLocatorWaitDraft({ waitFor: { role: 12 } })).toBe(false);
     expect(isLocatorWaitDraft({ waitFor: { role: 'button', name: 'Continue' } })).toBe(true);
     expect(isDelayWaitDraft({ delay: 10, description: 42 })).toBe(false);

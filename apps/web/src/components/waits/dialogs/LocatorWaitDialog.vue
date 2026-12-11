@@ -6,9 +6,10 @@ import type { LocatorWaitDraft } from '../models/locatorWaitDraft';
 const emit = defineEmits<{ close: []; save: [item: LocatorWaitDraft] }>();
 const { t } = useTranslation();
 const item = ref<{ waitFor: { role: string; name?: string }; timeout?: number }>({ waitFor: { role: '' } });
-const locatorType = ref<'role' | 'css' | 'xpath'>('role');
+const locatorType = ref<'role' | 'css' | 'xpath' | 'label'>('role');
 const css = ref('');
 const xpath = ref('');
+const label = ref('');
 const blurred = ref(false);
 
 /*
@@ -31,7 +32,7 @@ Output: A wait with omitted empty optional properties.
 */
 function save(): void {
   const { name, role } = item.value.waitFor;
-  const waitFor = locatorType.value === 'css' ? { css: css.value } : locatorType.value === 'xpath' ? { xpath: xpath.value } : { role, ...(name ? { name } : {}) };
+  const waitFor = locatorType.value === 'css' ? { css: css.value } : locatorType.value === 'xpath' ? { xpath: xpath.value } : locatorType.value === 'label' ? { label: label.value } : { role, ...(name ? { name } : {}) };
   emit('save', { waitFor, ...(item.value.timeout === undefined ? {} : { timeout: item.value.timeout }) });
 }
 
@@ -50,7 +51,7 @@ Output: Validation feedback or a pending save.
 */
 function submit(): void {
   showErrors.value = true;
-  if (!((locatorType.value === 'role' ? item.value.waitFor.role : locatorType.value === 'css' ? css.value : xpath.value).trim() === '' || invalidTimeout.value)) {
+  if (!((locatorType.value === 'role' ? item.value.waitFor.role : locatorType.value === 'css' ? css.value : locatorType.value === 'xpath' ? xpath.value : label.value).trim() === '' || invalidTimeout.value)) {
     saved = true;
     modal?.hide();
   }
@@ -68,6 +69,7 @@ function reset(): void {
   locatorType.value = 'role';
   css.value = '';
   xpath.value = '';
+  label.value = '';
   blurred.value = false;
   showErrors.value = false;
 }
@@ -141,6 +143,9 @@ onBeforeUnmount(() => modal?.dispose());
             <option
               value="xpath"
             >{{ t('editor.xpathSelector') }}</option>
+            <option
+              value="label"
+            >{{ t('editor.label') }}</option>
           </select>
           <template
             v-if="locatorType === 'role'"
@@ -191,7 +196,7 @@ onBeforeUnmount(() => modal?.dispose());
             >{{ t('editor.cssSelectorRequired') }}</div>
           </template>
           <template
-            v-else
+            v-else-if="locatorType === 'xpath'"
           >
             <label
               class="form-label"
@@ -208,6 +213,25 @@ onBeforeUnmount(() => modal?.dispose());
               v-if="(blurred || showErrors) && !xpath.trim()"
               class="invalid-feedback d-block"
             >{{ t('editor.xpathSelectorRequired') }}</div>
+          </template>
+          <template
+            v-else
+          >
+            <label
+              class="form-label"
+              for="wait-locator-label"
+            >{{ t('editor.label') }}</label>
+            <input
+              v-model="label"
+              id="wait-locator-label"
+              :class="['form-control', { 'is-invalid': (blurred || showErrors) && !label.trim() }]"
+              required
+              @blur="blurred = !closing"
+            />
+            <div
+              v-if="(blurred || showErrors) && !label.trim()"
+              class="invalid-feedback d-block"
+            >{{ t('editor.labelRequired') }}</div>
           </template>
           <label
             class="form-label mt-3"
