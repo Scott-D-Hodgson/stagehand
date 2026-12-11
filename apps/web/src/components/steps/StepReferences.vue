@@ -142,6 +142,7 @@ const clickRoleValidationMessage = computed(
 );
 const fillRole = ref('');
 const fillName = ref('');
+const fillLocatorType = ref<'role' | 'css' | 'xpath' | 'label'>('role');
 const fillValue = ref('');
 const fillValueReference = ref<{ var: string }>();
 const editingFillIndex = ref<number | undefined>();
@@ -1114,6 +1115,7 @@ Output: A visible Fill-step dialog for a new step.
 */
 function addFillStep(): void {
   editingFillIndex.value = undefined;
+  fillLocatorType.value = 'role';
   fillRole.value = '';
   fillName.value = '';
   fillValue.value = '';
@@ -1371,8 +1373,10 @@ function editStep(index: number, step: unknown): void {
   }
   if ((step as { action?: string }).action === 'fill') {
     editingFillIndex.value = index;
-    fillRole.value = (step as { locator?: { role?: string } }).locator?.role ?? '';
-    fillName.value = (step as { locator?: { name?: string } }).locator?.name ?? '';
+    const locator = (step as { locator?: { role?: string; name?: string; css?: string; xpath?: string; label?: string } }).locator;
+    fillLocatorType.value = locator?.css !== undefined ? 'css' : locator?.xpath !== undefined ? 'xpath' : locator?.label !== undefined ? 'label' : 'role';
+    fillRole.value = locator?.[fillLocatorType.value] ?? '';
+    fillName.value = locator?.name ?? '';
     const stepValue = (step as { value?: string | { var: string } }).value;
     fillValueReference.value = typeof stepValue === 'object' && stepValue !== null ? { ...stepValue } : undefined;
     fillValue.value = typeof stepValue === 'string' ? stepValue : '';
@@ -1717,6 +1721,7 @@ function openStep(index: number, event: MouseEvent): void {
     <FillStepDialog
       v-if="fillDialogOpen"
       :draft="{ name: fillName, role: fillRole, value: fillValue, valueReference: fillValueReference?.var }"
+      :initial-locator-type="fillLocatorType"
       :role-validation-message="fillRoleValidationMessage"
       :role-validation-visible="fillRoleBlurred"
       :value-validation-message="fillValueValidationMessage"

@@ -3,6 +3,7 @@ import type { VariableDefinitionDraft } from '../../../../services/planDraftServ
 import InteractionTextPage from './InteractionTextPage.vue';
 import type { FillStepDraft } from '../models/fillStepDraft';
 import { computed, watch } from 'vue';
+import type { Locator } from '@stagehand/plan-schema';
 
 const props = defineProps<{ editing: boolean; index: number; inheritedTimeout: number; planLocale: string; step: FillStepDraft; variables: Record<string, VariableDefinitionDraft> }>();
 const emit = defineEmits<{ 'update:after': [items: unknown[]]; 'update:before': [items: unknown[]]; 'update:step': [step: FillStepDraft]; 'update:scroll-into-view': [enabled: boolean]; 'update:timeout': [timeout: number | string]; save: [defaultPanel?: boolean] }>();
@@ -16,7 +17,7 @@ Inputs: The changed locator or value.
 ---
 Output: A complete replacement draft for the parent to apply later.
 */
-function updateStep(fields: { locator?: { name?: string; role: string }; value?: string | { var: string } }): void {
+function updateStep(fields: { locator?: Locator; value?: string | { var: string } }): void {
   currentStep = { ...currentStep, ...fields };
   emit('update:step', currentStep);
 }
@@ -33,6 +34,25 @@ const roleLocator = computed(
     const locator = props.step.locator;
     if (typeof locator !== 'object' || locator === null || !('role' in locator)) return { role: '', name: '' };
     return { role: typeof locator.role === 'string' ? locator.role : '', name: 'name' in locator && typeof locator.name === 'string' ? locator.name : '' };
+  }
+);
+
+/*
+Reads a supported locator without changing the recovered draft.
+---
+Inputs: The selected Fill Step's locator.
+---
+Output: A supported editable locator or an empty Role form.
+*/
+const fillLocator = computed(
+  (): Locator => {
+    const locator = props.step.locator;
+    if (typeof locator !== 'object' || locator === null) return { role: '' };
+    if ('role' in locator && typeof locator.role === 'string') return { role: locator.role, ...('name' in locator && typeof locator.name === 'string' ? { name: locator.name } : {}) };
+    if ('css' in locator && typeof locator.css === 'string') return { css: locator.css };
+    if ('xpath' in locator && typeof locator.xpath === 'string') return { xpath: locator.xpath };
+    if ('label' in locator && typeof locator.label === 'string') return { label: locator.label };
+    return { role: '' };
   }
 );
 
@@ -61,6 +81,7 @@ const formValue = computed(
     :index="props.index"
     :inherited-timeout="props.inheritedTimeout"
     kind="fill"
+    :fill-locator="fillLocator"
     :name="roleLocator.name"
     :plan-locale="props.planLocale"
     :role="roleLocator.role"
@@ -72,6 +93,7 @@ const formValue = computed(
     @update:after="emit('update:after', $event)"
     @update:before="emit('update:before', $event)"
     @update:locator="updateStep({ locator: $event })"
+    @update:fill-locator="updateStep({ locator: $event })"
     @update:scroll-into-view="emit('update:scroll-into-view', $event)"
     @update:text="updateStep({ value: $event })"
     @update:timeout="emit('update:timeout', $event)"
