@@ -47,7 +47,8 @@ three supported Wait shapes. A Locator wait uses the shared authored `Locator` c
 the web editor's currently supported Locator form is narrower.
 `ClockTimeWait` describes the 24-hour target and optional zone and past-time
 choices. Selecting Plan time requires a configured Plan browser time zone at
-execution; the editor does not yet author this Wait type.
+execution; the editor can author this Wait type and checks that the Plan time
+zone is configured when it is selected.
 The public `RetryCheckpointStep` type describes the marker and its optional
 description; it does not include a locator or waits.
 `SharedStepsReference` describes a group identifier and optional description;

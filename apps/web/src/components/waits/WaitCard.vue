@@ -3,11 +3,13 @@ import { useRoute } from 'vue-router';
 import { computed } from 'vue';
 import { useTranslation } from 'i18next-vue';
 import IconOnlyButton from '../controls/IconOnlyButton.vue';
+import WaitWatermark from './WaitWatermark.vue';
 import { isDelayWaitDraft, type DelayWaitDraft } from './models/delayWaitDraft';
 import { isLocatorWaitDraft, type LocatorWaitDraft } from './models/locatorWaitDraft';
 import { isPageStateWaitDraft, type PageStateWaitDraft } from './models/pageStateWaitDraft';
+import { isClockTimeWaitDraft, type ClockTimeWaitDraft } from './models/clockTimeWaitDraft';
 
-type WaitDraft = DelayWaitDraft | LocatorWaitDraft | PageStateWaitDraft;
+type WaitDraft = ClockTimeWaitDraft | DelayWaitDraft | LocatorWaitDraft | PageStateWaitDraft;
 
 const props = defineProps<{ editing: boolean; index: number; item: unknown; position: 'after' | 'before'; waitCount: number }>();
 const emit = defineEmits<{ move: [direction: -1 | 1]; remove: [] }>();
@@ -22,7 +24,22 @@ Inputs: The original wait-list item.
 Output: A supported editor draft, or undefined for an unsupported entry.
 */
 const wait = computed(
-  () => (isDelayWaitDraft(props.item) || isLocatorWaitDraft(props.item) || isPageStateWaitDraft(props.item)) ? props.item : undefined
+  () => (isDelayWaitDraft(props.item) || isLocatorWaitDraft(props.item) || isPageStateWaitDraft(props.item) || isClockTimeWaitDraft(props.item)) ? props.item : undefined
+);
+
+/*
+Selects the decorative icon for the wait type.
+---
+Inputs: The supported wait draft.
+---
+Output: A Font Awesome icon class, or no icon for an unsupported wait.
+*/
+const waitIcon = computed(
+  () => wait.value === undefined ? undefined
+    : 'delay' in wait.value ? 'fa-solid fa-hourglass-half'
+      : 'waitFor' in wait.value ? 'fa-solid fa-crosshairs'
+        : 'waitUntil' in wait.value ? 'fa-solid fa-clock'
+          : 'fa-solid fa-window-maximize'
 );
 
 /*
@@ -33,6 +50,9 @@ Inputs: A wait draft from an interaction boundary list.
 Output: A concise wait-type label.
 */
 function getWaitTypeLabel(item: WaitDraft): string {
+  if ('waitUntil' in item) {
+    return t('editor.waitForClockTime');
+  }
   if ('delay' in item) {
     return t('editor.waitForDelay');
   }
@@ -45,11 +65,15 @@ function getWaitTypeLabel(item: WaitDraft): string {
 
 <template>
   <article
-    class="card shadow-sm h-100 bg-body"
+    class="card shadow-sm h-100 bg-body overflow-hidden"
   >
     <div
       class="card-body position-relative pb-5"
     >
+      <WaitWatermark
+        v-if="waitIcon"
+        :icon="waitIcon"
+      />
       <h3
         class="h5"
       >
@@ -80,6 +104,19 @@ function getWaitTypeLabel(item: WaitDraft): string {
           <dt>{{ t('editor.accessibleName') }}</dt>
           <dd class="mb-0"><template v-if="wait.waitFor.name">{{ wait.waitFor.name }}</template><template v-else>&mdash;</template></dd>
         </template>
+        <template
+          v-else-if="'waitUntil' in wait"
+        >
+          <dt>{{ t('editor.clockTime') }}</dt>
+          <dd>{{ wait.waitUntil }}</dd>
+          <dt>{{ t('editor.timeZone') }}</dt>
+          <dd
+          >{{ t(wait.timeZone === 'plan' ? 'editor.clockPlanZone' : 'editor.clockLocalZone') }}</dd>
+          <dt>{{ t('editor.clockPast') }}</dt>
+          <dd
+            class="mb-0"
+          >{{ t(wait.past === 'nextDay' ? 'editor.clockNextDay' : 'editor.clockImmediate') }}</dd>
+        </template>
         <template v-else>
           <dt>{{ t('editor.waitForState') }}</dt>
           <dd class="mb-0">{{ wait.waitForState }}</dd>
@@ -94,7 +131,7 @@ function getWaitTypeLabel(item: WaitDraft): string {
         class="mt-2 mb-0 text-break text-body-secondary"
       >{{ JSON.stringify(props.item, null, 2) }}</pre>
       <dl
-        v-if="wait !== undefined && wait.timeout !== undefined"
+        v-if="wait !== undefined && 'timeout' in wait && wait.timeout !== undefined"
         class="mb-0 mt-3"
       >
         <dt>{{ t('editor.stepTimeout') }}</dt>

@@ -28,7 +28,7 @@ A Step can include a clock-time Wait such as
 Omitted options use machine-local time and continue immediately when the time
 has passed. Plan time requires a configured Plan browser time zone. Repeated
 local times use the earlier occurrence; skipped times move forward by the clock
-change. The editor does not yet author this Wait type. See the
+change. The editor can author this Wait type. See the
 [CLI reference](../../../../apps/cli/README.md) for the current format.
 
 A Case can also name an IFTTT event and the environment variable holding its

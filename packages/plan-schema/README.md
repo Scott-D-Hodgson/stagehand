@@ -6,7 +6,7 @@ Plans and Cases may include an optional non-empty `name` for human-readable
 display. Their `id` remains required and retains its existing identity role;
 documents without a name remain valid. They may also include an optional
 non-empty plain-text `description`. Steps, including shared Steps and retry
-checkpoints, accept descriptions too. Locator, Page-state, and Delay waits also
+checkpoints, accept descriptions too. Locator, Page-state, Delay, and clock-time waits also
 accept an optional non-empty plain-text description.
 
 The package also exports authored `AssertHtmlStep`, `AssertTextStep`, `AssertValueStep`, `ClickStep`, `FillStep`,
@@ -28,8 +28,8 @@ Before/After wait contract, including the optional v1 Delay timeout.
 `ClockTimeWait` adds `waitUntil` in 24-hour `HH:mm` or `HH:mm:ss` format,
 with optional `timeZone` (`local` or `plan`) and `past` (`immediate` or
 `nextDay`). The defaults are `local` and `immediate`. Selecting `plan` requires
-the Plan's browser time zone at execution. The editor does not yet author this
-Wait type.
+the Plan's browser time zone at execution. The editor supports authoring and
+editing this Wait type and requires that Plan setting when Plan time is chosen.
 The TypeScript declarations are maintained alongside the JSON Schema rather
 than generated from it, so changes to either must keep them aligned.
 
@@ -101,7 +101,7 @@ the corresponding plan reference. This function does not perform path
 matching, file loading, JSON parsing, or canonical filesystem containment.
 
 Every supported action and assertion Step may include ordered `before` and
-`after` wait lists. The schema validates their Locator, Page-state, and Delay
+`after` wait lists. The schema validates their Locator, Page-state, Delay, and clock-time
 items; runner-core defines their execution order. Navigate always completes at
 `domcontentloaded`; authors use an After Page-state wait when later completion
 is required.

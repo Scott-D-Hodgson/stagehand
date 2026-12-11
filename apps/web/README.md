@@ -166,8 +166,13 @@ this repository.
   fields are edited only on their dedicated Step route. Navigate, Click, Type,
   Fill, Select option, Assert text, Assert HTML, and Assert value Steps expose
   a Waits pill with separate Before and After read-only Wait-card lists. Add
-  first selects Locator, Page state, or Delay, then opens a type-specific
-  validated dialog; only Save adds its card. A card opens a dedicated Wait route
+  first selects Locator, Page state, Delay, or Clock time, then opens a type-specific
+  validated dialog; only Add adds its card. Clock time defaults to the machine's
+  local time and immediate continuation if the time has passed. Authors can
+  instead use the configured Plan time zone or wait until the next day; Plan
+  time requires an explicitly configured Plan time zone. Its Wait page applies
+  edits explicitly. Wait cards use decorative type-specific icon watermarks.
+  A card opens a dedicated Wait route
   for later editing. The breadcrumb records Plan, indexed
   Case, indexed action, and a non-link Before or After context for a Wait, so
   browser Back returns from Wait to Step to Case to Plan. Add and Edit use

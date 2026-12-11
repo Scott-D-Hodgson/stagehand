@@ -7,12 +7,14 @@ import WaitChooserDialog, { type WaitType } from './dialogs/WaitChooserDialog.vu
 import DelayWaitDialog from './dialogs/DelayWaitDialog.vue';
 import LocatorWaitDialog from './dialogs/LocatorWaitDialog.vue';
 import PageStateWaitDialog from './dialogs/PageStateWaitDialog.vue';
+import ClockTimeWaitDialog from './dialogs/ClockTimeWaitDialog.vue';
 import WaitCard from './WaitCard.vue';
 import type { DelayWaitDraft } from './models/delayWaitDraft';
 import type { LocatorWaitDraft } from './models/locatorWaitDraft';
 import type { PageStateWaitDraft } from './models/pageStateWaitDraft';
+import type { ClockTimeWaitDraft } from './models/clockTimeWaitDraft';
 
-type WaitDraft = DelayWaitDraft | LocatorWaitDraft | PageStateWaitDraft;
+type WaitDraft = ClockTimeWaitDraft | DelayWaitDraft | LocatorWaitDraft | PageStateWaitDraft;
 
 type WaitListPosition = 'after' | 'before';
 
@@ -271,6 +273,11 @@ function confirmWaitRemoval(): void {
     />
     <PageStateWaitDialog
       v-else-if="newWait?.type === 'state'"
+      @close="newWait = undefined"
+      @save="addWait"
+    />
+    <ClockTimeWaitDialog
+      v-else-if="newWait?.type === 'clockTime'"
       @close="newWait = undefined"
       @save="addWait"
     />

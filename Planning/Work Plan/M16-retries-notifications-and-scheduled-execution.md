@@ -225,8 +225,11 @@ verification except where an implemented slice is identified below.
   to [TE-023](../Backlog/technical-enablers/te-023-clock-time-transition-options.md).
   An asynchronous wait must not block the Node event loop; it does not by
   itself introduce parallel Case execution. Intentional clock waiting does not
-  count toward the active Case limit. The owner reported all tests passed;
-  the editor does not yet author clock-time Waits.
+  count toward the active Case limit. The editor now authors clock-time Waits
+  in Before and After lists, including on shared Steps, with a dedicated dialog,
+  card, and applied Wait form. Its Plan-zone selection requires a configured
+  Plan time zone. The owner reported all requested tests passed; a separate
+  real-dialog bilingual visual review remains outstanding.
 - **Human-readable names:** Add names to Plans and Cases alongside their IDs,
   including editor authoring, display, validation, recovery, and portable ZIP
   round trips. The first slice adds optional non-empty names; the editor falls
