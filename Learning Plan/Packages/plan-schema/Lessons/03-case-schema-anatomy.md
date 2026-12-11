@@ -38,9 +38,12 @@ The public authored `AssertHtmlStep`, `AssertTextStep`, `AssertValueStep`, `Clic
 literal or variable-reference values. Select option requires exactly one of
 Value or Label. The three assertion types use the shared `ExpectedValue` type
 for their defaults and optional locale entries, including Assert value's optional
-associated-label expectation. They use shared `Locator` and `ExpectedValue`
-types in `src/types` and `Wait` types in `src/waits`, are maintained beside the JSON
-Schema, and do not replace runtime validation of unknown data. The runner's
+associated-label expectation. The four individual locator types live in
+`src/locators`, `ExpectedValue` lives in `src/types`, and Wait types live in
+`src/waits`. The Case JSON Schema references individually named locator
+definitions for both Step targets and Locator Waits. The TypeScript declarations
+are maintained beside the JSON Schema and do not replace runtime validation of
+unknown data. The runner's
 resolved types serve a separate execution boundary.
 The exported `DelayWait`, `LocatorWait`, and `PageStateWait` types describe
 three supported Wait shapes. A Locator wait uses the shared authored `Locator` contract;

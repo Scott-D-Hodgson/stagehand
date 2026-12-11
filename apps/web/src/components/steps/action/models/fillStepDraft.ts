@@ -1,4 +1,4 @@
-import type { FillStep } from '@stagehand/plan-schema';
+import type { FillStep, RoleLocator } from '@stagehand/plan-schema';
 
 /** An imported or recovered Fill Step may be incomplete until it is repaired. */
 export type FillStepDraft = { action: 'fill' }
@@ -6,9 +6,7 @@ export type FillStepDraft = { action: 'fill' }
   & Record<string, unknown>;
 
 /** Editable dialog values can be incomplete before validation succeeds. */
-export interface FillStepForm {
-  role: string;
-  name: string;
+export interface FillStepForm extends Required<RoleLocator> {
   value: string;
   valueReference?: string;
 }

@@ -1,4 +1,4 @@
-import type { AssertHtmlStep } from '@stagehand/plan-schema';
+import type { AssertHtmlStep, RoleLocator } from '@stagehand/plan-schema';
 
 /** An imported or recovered Assert HTML Step may be incomplete until repaired. */
 export type AssertHtmlStepDraft = { action: 'assertHtml' }
@@ -6,9 +6,7 @@ export type AssertHtmlStepDraft = { action: 'assertHtml' }
   & Record<string, unknown>;
 
 /** Editable dialog values can be incomplete before validation succeeds. */
-export interface AssertHtmlStepForm {
-  role: string;
-  name: string;
+export interface AssertHtmlStepForm extends Required<RoleLocator> {
   expected: string;
   expectedReference?: string;
 }

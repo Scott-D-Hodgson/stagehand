@@ -10,8 +10,10 @@ variable values. Navigate has a separate HTTP/HTTPS protocol and literal or
 variable address. Select option has exactly one Value or Label, each accepting a
 literal or variable reference. Their declarations are maintained alongside the JSON Schema;
 they are not generated from it. Runtime validation remains necessary for imported
-JSON. The Step definitions live under `src/steps`; the shared `Locator` lives
-under `src/types` and Wait definitions live under `src/waits`. Assert text, Assert HTML, and Assert value
+JSON. The Step definitions live under `src/steps`; individual shared locator
+types live under `src/locators`, and Wait definitions live under `src/waits`.
+The editor's Role-based Step forms derive their locator fields from the shared
+`RoleLocator`, while retaining editable form values. Assert text, Assert HTML, and Assert value
 use the shared `ExpectedValue` type for their default and locale entries, which
 can contain literal values or variable references.
 
@@ -27,6 +29,10 @@ components. Each editor draft identifies its own Wait type for mixed lists. Thes
 identifiers are not runtime schema validation. Entries the editor cannot handle
 remain visible and are retained during list updates; see
 [Lesson 35](35-interaction-wait-authoring.md).
+
+The owner reported all requested checks passed for the separate locator types
+and reusable Case schema definitions. This establishes neither browser-element
+matching nor a manual verification of every locator form.
 
 `SharedStepsReference` is an authored marker containing a group identifier and
 optional description. Its selection dialog emits an authored reference; the

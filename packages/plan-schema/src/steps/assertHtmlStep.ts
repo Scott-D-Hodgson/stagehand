@@ -1,6 +1,9 @@
 import type { VariableDefinition } from "../variables/types.js";
 import type { ExpectedValue } from "../types/expectedValue.js";
-import type { Locator } from "../types/locator.js";
+import type { RoleLocator } from "../locators/roleLocator.js";
+import type { LabelLocator } from "../locators/labelLocator.js";
+import type { CssLocator } from "../locators/cssLocator.js";
+import type { XPathLocator } from "../locators/xpathLocator.js";
 import type { ClockTimeWait } from "../waits/clockTimeWait.js";
 import type { DelayWait } from "../waits/delayWait.js";
 import type { LocatorWait } from "../waits/locatorWait.js";
@@ -8,7 +11,7 @@ import type { PageStateWait } from "../waits/pageStateWait.js";
 
 export interface AssertHtmlStep {
   action: "assertHtml";
-  locator: Locator;
+  locator: RoleLocator | LabelLocator | CssLocator | XPathLocator;
   expected: ExpectedValue;
   description?: string;
   timeout?: number;

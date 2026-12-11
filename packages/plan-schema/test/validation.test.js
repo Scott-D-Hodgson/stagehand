@@ -250,6 +250,19 @@ test("accepts each supported locator strategy in click steps", () => {
   }
 });
 
+test("uses the same locator shapes for step targets and waits", () => {
+  const exampleCase = readFixture("../examples/cases/sign-in.json");
+  const locators = [{ role: "button", name: "Continue" }, { label: "Date" }, { css: "#date" }, { xpath: "//input" }];
+  for (const locator of locators) {
+    const step = { action: "click", locator, before: [{ waitFor: locator }] };
+    assert.deepEqual(validateCase({ ...exampleCase, steps: [step] }), { valid: true });
+  }
+  for (const locator of [{ role: "button", css: "#date" }, { label: "" }, { xpath: 5 }]) {
+    assert.equal(validateCase({ ...exampleCase, steps: [{ action: "click", locator }] }).valid, false);
+    assert.equal(validateCase({ ...exampleCase, steps: [{ action: "click", locator: { role: "button" }, before: [{ waitFor: locator }] }] }).valid, false);
+  }
+});
+
 test("rejects an action fixture with an unknown step property", () => {
   const invalidCase = readFixture("./fixtures/invalid-action-case.json");
   const result = validateCase(invalidCase);

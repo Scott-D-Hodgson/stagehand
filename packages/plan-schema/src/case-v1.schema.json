@@ -398,40 +398,44 @@
     },
     "locator": {
       "oneOf": [
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["role"],
-          "properties": {
-            "role": { "type": "string", "minLength": 1 },
-            "name": { "type": "string", "minLength": 1 }
-          }
-        },
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["label"],
-          "properties": {
-            "label": { "type": "string", "minLength": 1 }
-          }
-        },
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["css"],
-          "properties": {
-            "css": { "type": "string", "minLength": 1 }
-          }
-        },
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["xpath"],
-          "properties": {
-            "xpath": { "type": "string", "minLength": 1 }
-          }
-        }
+        { "$ref": "#/$defs/roleLocator" },
+        { "$ref": "#/$defs/labelLocator" },
+        { "$ref": "#/$defs/cssLocator" },
+        { "$ref": "#/$defs/xpathLocator" }
       ]
+    },
+    "roleLocator": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["role"],
+      "properties": {
+        "role": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "minLength": 1 }
+      }
+    },
+    "labelLocator": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label"],
+      "properties": {
+        "label": { "type": "string", "minLength": 1 }
+      }
+    },
+    "cssLocator": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["css"],
+      "properties": {
+        "css": { "type": "string", "minLength": 1 }
+      }
+    },
+    "xpathLocator": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["xpath"],
+      "properties": {
+        "xpath": { "type": "string", "minLength": 1 }
+      }
     },
     "caseSettings": {
       "type": "object",

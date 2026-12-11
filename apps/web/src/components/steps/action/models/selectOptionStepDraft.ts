@@ -1,4 +1,4 @@
-import type { SelectOptionStep } from '@stagehand/plan-schema';
+import type { SelectOptionStep, RoleLocator } from '@stagehand/plan-schema';
 
 /** An imported or recovered Select option Step may be incomplete until repaired. */
 export type SelectOptionStepDraft = { action: 'selectOption' }
@@ -6,9 +6,7 @@ export type SelectOptionStepDraft = { action: 'selectOption' }
   & Record<string, unknown>;
 
 /** Editable dialog values can be incomplete before validation succeeds. */
-export interface SelectOptionStepForm {
-  role: string;
-  name: string;
+export interface SelectOptionStepForm extends Required<RoleLocator> {
   selection: string;
   selectionReference?: string;
   selectionMode: 'label' | 'value';

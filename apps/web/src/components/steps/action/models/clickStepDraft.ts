@@ -1,4 +1,4 @@
-import type { ClickStep } from '@stagehand/plan-schema';
+import type { ClickStep, RoleLocator } from '@stagehand/plan-schema';
 
 /** An imported or recovered Click Step may be incomplete until it is repaired. */
 export type ClickStepDraft = { action: 'click' }
@@ -6,9 +6,7 @@ export type ClickStepDraft = { action: 'click' }
   & Record<string, unknown>;
 
 /** Editable dialog values can be incomplete before validation succeeds. */
-export interface ClickStepForm {
-  role: string;
-  name: string;
+export interface ClickStepForm extends Required<RoleLocator> {
 }
 
 /*
