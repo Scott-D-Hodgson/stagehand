@@ -22,6 +22,10 @@ The target can use Role with an optional Accessible name, CSS, XPath, or Label.
 Type accepts a literal Text value or a Plan-variable reference. The selected
 locator and Text have separate blur-gated messages. Locator changes on the Step
 page stay local until Apply, and the Case card summarizes the selected target.
+CSS and XPath targets can include optional inner text in the dialog or Step
+page. An empty value removes it; whitespace-only text is invalid. The card
+shows the condition, and changing the selector preserves it. Changing the
+locator type replaces the locator.
 
 The Type page's **Use variable?** switch replaces the literal field with
 selectable Plan-variable cards. The selected reference is stored as a whole
@@ -38,9 +42,10 @@ ground: common target behaviour has one owner, without hiding the meaningful
 differences between actions.
 
 The owner reported all requested tests passed for Type locator authoring. The
-browser test covers locator changes, card editing, dialog creation, and ZIP
-export with a variable-backed value. Manual recovery and bilingual visual
-checks remain outstanding.
+browser test covers locator changes, inner-text validation, card editing,
+dialog creation, and ZIP export; it also exercises a variable-backed value with
+a conditioned target. The owner reported all tests passed for this slice.
+Manual recovery and bilingual visual checks remain outstanding.
 
 ## Data and recovery
 
@@ -63,7 +68,9 @@ Add a Type step for a textbox named `Email`, with literal text
 `author@example.com`. Blur each empty required field separately and identify its
 message. Save the valid step, then choose a Plan variable on the Type page and
 apply it. Inspect the Case card, change the Plan locale, refresh the page, and
-restore the local recovery copy.
+restore the local recovery copy. Add a CSS or XPath Type target with inner
+text, verify whitespace-only input blocks Apply, and check the saved condition
+on the Case card with both literal and variable-backed text.
 
 ## You are ready when
 

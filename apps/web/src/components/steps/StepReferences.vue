@@ -208,6 +208,7 @@ const selectOptionSelectionValidationMessage = computed(
 const typeRole = ref('');
 const typeName = ref('');
 const typeLocatorType = ref<'role' | 'css' | 'xpath' | 'label'>('role');
+const typeInnerText = ref('');
 const typeText = ref('');
 const typeTextReference = ref<{ var: string }>();
 const editingTypeIndex = ref<number | undefined>();
@@ -584,6 +585,7 @@ Output: A visible Type-step dialog for a new step.
 */
 function addTypeStep(): void {
   typeLocatorType.value = 'role';
+  typeInnerText.value = '';
   editingTypeIndex.value = undefined;
   typeRole.value = '';
   typeName.value = '';
@@ -1387,10 +1389,11 @@ function editStep(index: number, step: unknown): void {
   }
   if ((step as { action?: string }).action === 'type') {
     editingTypeIndex.value = index;
-    const locator = (step as { locator?: { role?: string; name?: string; css?: string; xpath?: string; label?: string } }).locator;
+    const locator = (step as { locator?: { role?: string; name?: string; css?: string; xpath?: string; label?: string; innerText?: string } }).locator;
     typeLocatorType.value = locator?.css !== undefined ? 'css' : locator?.xpath !== undefined ? 'xpath' : locator?.label !== undefined ? 'label' : 'role';
     typeRole.value = locator?.[typeLocatorType.value] ?? '';
     typeName.value = locator?.name ?? '';
+    typeInnerText.value = locator?.innerText ?? '';
     const textValue = (step as { text?: string | { var: string } }).text;
     typeTextReference.value = typeof textValue === 'object' && textValue !== null ? { ...textValue } : undefined;
     typeText.value = typeof textValue === 'string' ? textValue : '';
@@ -1737,6 +1740,7 @@ function openStep(index: number, event: MouseEvent): void {
     <TypeStepDialog
       v-if="typeDialogOpen"
       :draft="{ name: typeName, role: typeRole, text: typeText, textReference: typeTextReference?.var }"
+      :initial-inner-text="typeInnerText"
       :initial-locator-type="typeLocatorType"
       :role-validation-message="typeRoleValidationMessage"
       :role-validation-visible="typeRoleBlurred"

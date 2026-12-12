@@ -74,6 +74,22 @@ const hiddenFeatures = computed(
     return features;
   }
 );
+
+/*
+Reads the Type locator's optional inner-text condition for its card.
+---
+Inputs: The displayed Step draft.
+---
+Output: The condition for a Type Step, if present.
+*/
+const innerText = computed(
+  () => {
+    const step = props.step;
+    if (typeof step !== 'object' || step === null || !('action' in step) || step.action !== 'type' || !('locator' in step)) return undefined;
+    const locator = step.locator;
+    return typeof locator === 'object' && locator !== null && 'innerText' in locator && typeof locator.innerText === 'string' ? locator.innerText : undefined;
+  }
+);
 </script>
 
 <template>
@@ -107,6 +123,10 @@ const hiddenFeatures = computed(
       v-if="hiddenFeatures.length > 0"
       :features="hiddenFeatures"
     /></p>
+    <p
+      v-if="innerText !== undefined"
+      class="mb-0 text-body-secondary text-break"
+    >{{ t('editor.innerText') }}: {{ innerText }}</p>
     <slot></slot>
   </StepCard>
 </template>
