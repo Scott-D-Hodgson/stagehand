@@ -126,6 +126,7 @@ const sharedReferenceDialogOpen = ref(false);
 const editingSharedReferenceIndex = ref<number>();
 const clickRole = ref('');
 const clickName = ref('');
+const clickLocatorType = ref<'role' | 'css' | 'xpath' | 'label'>('role');
 const editingClickIndex = ref<number | undefined>();
 const pendingStepRemoval = ref<number | undefined>();
 const clickRoleBlurred = ref(false);
@@ -527,6 +528,7 @@ Inputs: The selected case reference.
 Output: A visible Click-step dialog for a new step.
 */
 function addClickStep(): void {
+  clickLocatorType.value = 'role';
   editingClickIndex.value = undefined;
   clickRole.value = '';
   clickName.value = '';
@@ -1357,8 +1359,10 @@ function editStep(index: number, step: unknown): void {
   }
   if ((step as { action?: string }).action === 'click') {
     editingClickIndex.value = index;
-    clickRole.value = (step as { locator?: { role?: string } }).locator?.role ?? '';
-    clickName.value = (step as { locator?: { name?: string } }).locator?.name ?? '';
+    const locator = (step as { locator?: { role?: string; name?: string; css?: string; xpath?: string; label?: string } }).locator;
+    clickLocatorType.value = locator?.css !== undefined ? 'css' : locator?.xpath !== undefined ? 'xpath' : locator?.label !== undefined ? 'label' : 'role';
+    clickRole.value = locator?.[clickLocatorType.value] ?? '';
+    clickName.value = locator?.name ?? '';
     clickRoleBlurred.value = false;
     clickDialogOpen.value = true;
     return;
@@ -1700,6 +1704,7 @@ function openStep(index: number, event: MouseEvent): void {
     <ClickStepDialog
       v-if="clickDialogOpen"
       :draft="{ name: clickName, role: clickRole }"
+      :initial-locator-type="clickLocatorType"
       :validation-message="clickRoleValidationMessage"
       :validation-visible="clickRoleBlurred"
       @blur="clickRoleBlurred = true"

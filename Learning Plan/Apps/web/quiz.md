@@ -11,7 +11,7 @@ Use this quiz after completing the web editor course. Check answers against the 
 7. What information does the v1 recovery record contain, and why is an unsupported stored record not deleted automatically?
 8. Why must the recovery gate run before autosave?
 9. What does the current M9 case-reference dialog save, and what does it not create?
-10. Why does the Click-step dialog show a dedicated Role message instead of all schema failures for every locator alternative?
+10. Why does the Click-step dialog show validation for the selected locator type instead of all schema failures for every alternative?
 11. Which Type-step fields are currently authorable, and how can its text refer to a Plan variable?
 12. Why do dedicated Step pages keep their locator and action-specific fields together instead of adding another shared form component?
 13. Why does the Select option dialog use a Value-or-Label mode rather than show both fields at once?
@@ -67,7 +67,7 @@ Use this quiz after completing the web editor course. Check answers against the 
 7. It contains the raw plan draft, a non-negative revision, and an ISO 8601 saved time. An unsupported record may still contain recoverable user work, so it remains unreadable until a later explicit discard choice.
 8. Otherwise, the bundled sample could overwrite a recovery record before the person can restore or discard it.
 9. It saves an editable `cases[].path` value in the in-memory and recoverable plan draft. It does not create, read, or export a case JSON document.
-10. The current form can author only the Role/Accessible-name locator shape. Showing failures for unsupported `label`, `css`, and `xpath` alternatives would be misleading. The editor therefore gives one localized Role message, while full shared-schema validation still checks saved case content.
+10. The form offers Role/Accessible-name, Label, CSS, and XPath. It gives a localized message for the selected type rather than showing errors for alternatives the author did not choose; shared-schema validation still checks saved case content.
 11. The form authors Role, an optional Accessible name, and either literal Text or a selected Plan-variable reference. Apply stores the reference as `{ "var": "name" }` rather than embedding its resolved value.
 12. A dedicated Step page has one action-specific editing context. Keeping its locator and action-specific fields together makes the editable and read-only presentations easier to understand without introducing a second form-owner boundary.
 13. A Select option contract step must contain exactly one selection form. The mode presents either Value or Label and ensures the saved step has one field, never both. Either field can hold a literal or Plan-variable reference.
@@ -108,6 +108,6 @@ Use this quiz after completing the web editor course. Check answers against the 
 48. Authored Steps describe portable data; Assert HTML, Assert text, Assert value, Fill, Navigate, Select option, and Type can contain variable references. An editor draft may be incomplete or invalid and must be preserved for repair; the runner receives execution-ready data with referenced values resolved. Runtime validation is needed to establish whether imported data meets the schema.
 49. The machine's local time and immediate continuation when today's time has passed are the defaults. Choosing Plan time requires an explicitly configured Plan browser time zone; the author can choose to wait until the next day instead.
 50. Locator Waits support Role/Accessible-name and non-empty CSS, XPath, or Label values. Unsupported or malformed Wait entries remain read-only and retain their data during other list edits. Step target forms have their own support boundaries.
-51. Fill supports Role/Accessible-name, CSS, XPath, and Label. Its Step page keeps changes local until Apply; the Case card summarizes the selected locator. Type and Select option support the same choices, while other Step target forms retain their existing support.
+51. Fill supports Role/Accessible-name, CSS, XPath, and Label. Its Step page keeps changes local until Apply; the Case card summarizes the selected locator. Click, Type, and Select option support the same choices, while assertion target forms retain their existing support.
 52. Type supports Role/Accessible-name, CSS, XPath, and Label. The selected locator is independent of whether Text is literal or references a variable; the Step page applies both local changes explicitly.
 53. A Label locator identifies the target control; a Label selection identifies the option to choose. They are independent, and the selection may be literal or variable-backed.

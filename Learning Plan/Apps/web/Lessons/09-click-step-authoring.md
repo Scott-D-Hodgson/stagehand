@@ -17,12 +17,16 @@ step:
 }
 ```
 
-The Role is required; Accessible name is optional. The shared locator contract
-also permits other locator forms, such as `css` and `xpath`, but this M9 form
-does not offer those choices yet. A good form should validate the fields it
-actually gives an author. For an empty Role, the dialog therefore says one
-localized thing: enter a role. It does not expose the schema engine’s rejected
-alternatives for unrelated locator forms.
+Click can target a Role with an optional Accessible name, a CSS selector, an
+XPath selector, or a Label. The selected target is required; validation shows
+the relevant localized message rather than errors for every other locator
+alternative. The Step page keeps edits local until Apply, and the Case card
+summarizes the selected target.
+
+The owner reported all requested tests passed. Browser coverage exercises
+locator changes, card editing, creation, ZIP export, and preservation of the
+existing Step settings. Manual recovery and bilingual visual checks remain
+outstanding.
 
 ## Data and recovery
 
@@ -60,14 +64,15 @@ use the visible × and Cancel controls, and Bootstrap’s normal Escape handling
 Add a Click step with Role `button` and Accessible name `Continue`. Confirm
 cloning it, edit the clone to change the name, and remove the original after
 confirmation. Then open a new
-Click dialog, leave Role empty, blur it, and observe the one focused message.
+Click dialog, choose each locator type, leave its target empty, blur it, and
+observe the relevant message.
 Finally, cancel it with the × and with Cancel, then click the backdrop and
 confirm that the dialog remains open.
 
 ## You are ready when
 
-- You can explain why the current form supports a Role/Accessible-name locator
-  without claiming that all locator forms are editable.
+- You can identify the supported locator types and explain why validation
+  reports the selected type's error.
 - You know why nested reactive data needs a plain copy at the IndexedDB edge.
 - You can describe why a modal’s `shown` and `hidden` events matter to focus
   and page scrolling.
