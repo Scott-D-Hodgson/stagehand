@@ -279,8 +279,10 @@ verification except where an implemented slice is identified below.
   `innerText` condition. The agreed initial behaviour compares normalized
   whitespace exactly and case-sensitively, then requires exactly one match.
   HTML matching is out of scope. The contract and runner now support this for
-  Step targets and Locator Waits; the editor preserves conditioned Steps and
-  Waits as read-only until authoring is added. The owner reported all requested
+  Step targets and Locator Waits. The editor can now create and edit the
+  condition on CSS and XPath Locator Waits, with validation and card summaries;
+  conditioned Step targets remain read-only until their authoring is added.
+  The owner reported all tests passed for Wait authoring and the earlier runner
   tests passed after the real-browser ambiguity failure was corrected. The
   Windows package bridge was updated; a Windows-specific package build and
   browser check were not reported for this slice.

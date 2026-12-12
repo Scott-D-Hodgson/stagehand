@@ -155,6 +155,13 @@ function getWaitTypeLabel(item: WaitDraft): string {
         class="mt-2 mb-0 text-break text-body-secondary"
       >{{ JSON.stringify(props.item, null, 2) }}</pre>
       <dl
+        v-if="wait !== undefined && 'waitFor' in wait && ('css' in wait.waitFor || 'xpath' in wait.waitFor) && wait.waitFor.innerText !== undefined"
+        class="mt-3 mb-0"
+      >
+        <dt>{{ t('editor.innerText') }}</dt>
+        <dd class="mb-0 text-break">{{ wait.waitFor.innerText }}</dd>
+      </dl>
+      <dl
         v-if="wait !== undefined && 'timeout' in wait && wait.timeout !== undefined"
         class="mb-0 mt-3"
       >

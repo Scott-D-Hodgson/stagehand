@@ -10,6 +10,8 @@ const locatorType = ref<'role' | 'css' | 'xpath' | 'label'>('role');
 const css = ref('');
 const xpath = ref('');
 const label = ref('');
+const innerText = ref('');
+const innerTextBlurred = ref(false);
 const blurred = ref(false);
 
 /*
@@ -32,7 +34,7 @@ Output: A wait with omitted empty optional properties.
 */
 function save(): void {
   const { name, role } = item.value.waitFor;
-  const waitFor = locatorType.value === 'css' ? { css: css.value } : locatorType.value === 'xpath' ? { xpath: xpath.value } : locatorType.value === 'label' ? { label: label.value } : { role, ...(name ? { name } : {}) };
+  const waitFor = locatorType.value === 'css' ? { css: css.value, ...(innerText.value ? { innerText: innerText.value } : {}) } : locatorType.value === 'xpath' ? { xpath: xpath.value, ...(innerText.value ? { innerText: innerText.value } : {}) } : locatorType.value === 'label' ? { label: label.value } : { role, ...(name ? { name } : {}) };
   emit('save', { waitFor, ...(item.value.timeout === undefined ? {} : { timeout: item.value.timeout }) });
 }
 
@@ -51,7 +53,7 @@ Output: Validation feedback or a pending save.
 */
 function submit(): void {
   showErrors.value = true;
-  if (!((locatorType.value === 'role' ? item.value.waitFor.role : locatorType.value === 'css' ? css.value : locatorType.value === 'xpath' ? xpath.value : label.value).trim() === '' || invalidTimeout.value)) {
+  if (!((locatorType.value === 'role' ? item.value.waitFor.role : locatorType.value === 'css' ? css.value : locatorType.value === 'xpath' ? xpath.value : label.value).trim() === '' || invalidTimeout.value || ((locatorType.value === 'css' || locatorType.value === 'xpath') && innerText.value !== '' && innerText.value.trim() === ''))) {
     saved = true;
     modal?.hide();
   }
@@ -70,6 +72,8 @@ function reset(): void {
   css.value = '';
   xpath.value = '';
   label.value = '';
+  innerText.value = '';
+  innerTextBlurred.value = false;
   blurred.value = false;
   showErrors.value = false;
 }
@@ -233,6 +237,24 @@ onBeforeUnmount(() => modal?.dispose());
               class="invalid-feedback d-block"
             >{{ t('editor.labelRequired') }}</div>
           </template>
+          <template
+            v-if="locatorType === 'css' || locatorType === 'xpath'"
+          >
+            <label
+              class="form-label mt-3"
+              for="wait-locator-inner-text"
+            >{{ t('editor.innerTextOptional') }}</label>
+            <input
+              v-model="innerText"
+              id="wait-locator-inner-text"
+              :class="['form-control', { 'is-invalid': (innerTextBlurred || showErrors) && innerText !== '' && !innerText.trim() }]"
+              @blur="innerTextBlurred = !closing"
+            />
+            <div
+              v-if="(innerTextBlurred || showErrors) && innerText !== '' && !innerText.trim()"
+              class="invalid-feedback d-block"
+            >{{ t('editor.innerTextInvalid') }}</div>
+          </template>
           <label
             class="form-label mt-3"
             for="wait-timeout"
@@ -269,6 +291,7 @@ onBeforeUnmount(() => modal?.dispose());
           <button
             class="btn btn-primary"
             type="submit"
+            :disabled="!(locatorType === 'role' ? item.waitFor.role : locatorType === 'css' ? css : locatorType === 'xpath' ? xpath : label).trim() || invalidTimeout || ((locatorType === 'css' || locatorType === 'xpath') && innerText !== '' && !innerText.trim())"
           >{{ t('editor.add') }}</button>
         </div>
       </form>

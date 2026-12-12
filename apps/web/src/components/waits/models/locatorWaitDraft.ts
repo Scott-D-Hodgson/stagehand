@@ -21,7 +21,7 @@ export function isLocatorWaitDraft(value: unknown): value is LocatorWaitDraft {
   }
   const locator = value.waitFor;
   return typeof locator === 'object' && locator !== null && !Array.isArray(locator)
-    && !('innerText' in locator)
+    && (!('innerText' in locator) || (('css' in locator || 'xpath' in locator) && typeof locator.innerText === 'string'))
     && (('role' in locator && typeof locator.role === 'string' && !('css' in locator) && !('xpath' in locator) && !('label' in locator)
       && (!('name' in locator) || locator.name === undefined || typeof locator.name === 'string'))
       || ('css' in locator && typeof locator.css === 'string' && !('role' in locator) && !('xpath' in locator) && !('label' in locator))

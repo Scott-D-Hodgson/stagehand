@@ -50,8 +50,11 @@ or malformed entries remain in their original list positions as read-only cards 
 be reordered or explicitly removed, and other list updates retain them. A
 direct route to an unsupported entry offers a read-only view and Return.
 Malformed data still needs repair before a valid-only export can succeed.
-CSS and XPath Locator Waits with an `innerText` condition are preserved as
-read-only unsupported entries until the editor can author the condition.
+CSS and XPath Locator Waits can include an optional `innerText` condition.
+The creation dialog and Wait page show validation feedback for whitespace-only
+conditions; an empty field removes the condition. The Wait card summarizes it.
+Changing the selector preserves the condition, and Wait-page edits take effect
+only after Apply. Conditioned Step targets remain read-only for now.
 The editor checks that a CSS selector, XPath selector, or Label is non-empty;
 matching an element is an execution concern. Changing the locator type on the
 Wait page is a local edit until Apply. Step target forms have separate locator
@@ -108,7 +111,8 @@ recorded in [ATR-043](../../../../Planning/Backlog/epics/E01-plan-definition/sto
    editor retains it without presenting a Timeout control.
 7. Import a Label Locator wait next to a Delay wait. Edit its label, reorder
    the waits, and check recovery and export. Add a CSS or XPath Locator wait
-   and edit its selector as well.
+   with an inner-text condition and edit its selector and condition. Confirm
+   whitespace-only input blocks Apply, and verify the card and exported Wait.
 8. Add a Clock time Wait. Check its defaults, change the time and past-time
    behaviour, apply it, and check recovery and export. With no Plan time zone
    configured, confirm selecting Plan time shows feedback and prevents Apply.

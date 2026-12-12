@@ -7,6 +7,7 @@ const props = defineProps<{ editing: boolean; idPrefix: string; item: LocatorWai
 const emit = defineEmits<{ update: [item: LocatorWaitDraft] }>();
 const { t } = useTranslation();
 const roleWasBlurred = ref(false);
+const innerTextWasBlurred = ref(false);
 
 /*
 Updates one locator field while preserving the rest of the wait draft.
@@ -22,6 +23,27 @@ function updateLocator(field: 'name' | 'role', value: string): void {
   const locator = { ...props.item.waitFor, [field]: value };
   if (field === 'name' && value === '') {
     delete locator.name;
+  }
+  emit('update', { ...props.item, waitFor: locator });
+}
+
+/*
+Updates the optional inner-text condition in the local wait form.
+---
+Inputs: The text entered for a CSS or XPath locator.
+---
+Output: A replacement wait draft with an empty condition omitted.
+*/
+function updateInnerText(event: Event): void {
+  if (!('css' in props.item.waitFor) && !('xpath' in props.item.waitFor)) {
+    return;
+  }
+  const innerText = (event.target as HTMLInputElement).value;
+  const locator = { ...props.item.waitFor };
+  if (innerText === '') {
+    delete locator.innerText;
+  } else {
+    locator.innerText = innerText;
   }
   emit('update', { ...props.item, waitFor: locator });
 }
@@ -192,7 +214,7 @@ function validateTimeout(): void {
             :class="['form-control', { 'is-invalid': (props.validationRequested || roleWasBlurred) && props.item.waitFor.css.trim() === '' }]"
             :value="props.item.waitFor.css"
             @blur="validateRole"
-            @input="emit('update', { ...props.item, waitFor: { css: ($event.target as HTMLInputElement).value } })"
+            @input="emit('update', { ...props.item, waitFor: { ...props.item.waitFor, css: ($event.target as HTMLInputElement).value } })"
           />
           <div
             v-if="(props.validationRequested || roleWasBlurred) && props.item.waitFor.css.trim() === ''"
@@ -211,7 +233,7 @@ function validateTimeout(): void {
             :class="['form-control', { 'is-invalid': (props.validationRequested || roleWasBlurred) && props.item.waitFor.xpath.trim() === '' }]"
             :value="props.item.waitFor.xpath"
             @blur="validateRole"
-            @input="emit('update', { ...props.item, waitFor: { xpath: ($event.target as HTMLInputElement).value } })"
+            @input="emit('update', { ...props.item, waitFor: { ...props.item.waitFor, xpath: ($event.target as HTMLInputElement).value } })"
           />
           <div
             v-if="(props.validationRequested || roleWasBlurred) && props.item.waitFor.xpath.trim() === ''"
@@ -236,6 +258,25 @@ function validateTimeout(): void {
             v-if="(props.validationRequested || roleWasBlurred) && props.item.waitFor.label.trim() === ''"
             class="invalid-feedback d-block"
           >{{ t('editor.labelRequired') }}</div>
+        </template>
+        <template
+          v-if="'css' in props.item.waitFor || 'xpath' in props.item.waitFor"
+        >
+          <label
+            class="form-label mt-3"
+            :for="`${props.idPrefix}-inner-text`"
+          >{{ t('editor.innerTextOptional') }}</label>
+          <input
+            :id="`${props.idPrefix}-inner-text`"
+            :class="['form-control', { 'is-invalid': (props.validationRequested || innerTextWasBlurred) && props.item.waitFor.innerText !== undefined && !props.item.waitFor.innerText.trim() }]"
+            :value="props.item.waitFor.innerText ?? ''"
+            @blur="innerTextWasBlurred = true"
+            @input="updateInnerText"
+          />
+          <div
+            v-if="(props.validationRequested || innerTextWasBlurred) && props.item.waitFor.innerText !== undefined && !props.item.waitFor.innerText.trim()"
+            class="invalid-feedback d-block"
+          >{{ t('editor.innerTextInvalid') }}</div>
         </template>
       </template>
       <dl
@@ -275,6 +316,13 @@ function validateTimeout(): void {
           >{{ props.item.waitFor.label }}</dd>
         </template>
       </dl>
+      <dl
+        v-if="!props.editing && ('css' in props.item.waitFor || 'xpath' in props.item.waitFor) && props.item.waitFor.innerText !== undefined"
+        class="mt-3 mb-0"
+      >
+        <dt>{{ t('editor.innerText') }}</dt>
+        <dd class="mb-0 text-break">{{ props.item.waitFor.innerText }}</dd>
+      </dl>
       <template
         v-if="props.editing"
       >
@@ -284,7 +332,7 @@ function validateTimeout(): void {
         >{{ t('editor.stepTimeout') }}</label>
         <input
           :id="`${props.idPrefix}-timeout`"
-          :class="['form-control', { 'is-invalid': (props.validationRequested || timeoutWasBlurred) && (typeof props.item.timeout !== 'number' || props.item.timeout < 1) }]"
+          :class="['form-control', { 'is-invalid': (props.validationRequested || timeoutWasBlurred) && props.item.timeout !== undefined && (!Number.isInteger(props.item.timeout) || props.item.timeout < 1) }]"
           min="1"
           type="number"
           :value="props.item.timeout"
@@ -292,7 +340,7 @@ function validateTimeout(): void {
           @input="updateTimeout"
         />
         <div
-          v-if="(props.validationRequested || timeoutWasBlurred) && (typeof props.item.timeout !== 'number' || props.item.timeout < 1)"
+          v-if="(props.validationRequested || timeoutWasBlurred) && props.item.timeout !== undefined && (!Number.isInteger(props.item.timeout) || props.item.timeout < 1)"
           class="invalid-feedback d-block"
         >{{ t('editor.stepTimeoutInvalid') }}</div>
       </template>

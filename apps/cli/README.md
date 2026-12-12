@@ -5,8 +5,8 @@ CSS and XPath locators can include an `innerText` condition, for example
 the element's actual `innerText` exactly and case-sensitively after trimming
 and collapsing whitespace, then requires exactly one matching element. The
 same condition works in Locator Waits. HTML-based locator conditions are not supported. The
-web editor currently preserves conditioned Steps and Waits as read-only; it
-does not yet author the condition.
+web editor can author the condition in Locator Waits; conditioned Step
+targets remain read-only until their authoring support is added.
 
 The runner accepts clock-time Waits in Step Before/After lists. For example,
 `{ "waitUntil": "09:30", "timeZone": "plan", "past": "nextDay" }`
