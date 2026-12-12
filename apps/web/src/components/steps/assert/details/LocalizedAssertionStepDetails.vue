@@ -141,6 +141,7 @@ const hiddenFeatures = computed(
           :features="hiddenFeatures"
         />
       </p>
+      <slot></slot>
     </section>
     <section v-else :id="`step-locale-overrides-panel-${props.index}`" role="tabpanel" :aria-labelledby="`step-locale-overrides-tab-${props.index}`">
       <div class="d-flex align-items-center justify-content-between gap-3 mb-3">

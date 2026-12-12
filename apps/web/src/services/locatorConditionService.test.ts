@@ -17,7 +17,9 @@ describe('inner-text locator editing boundary', () => {
     expect(hasUnsupportedInnerTextCondition({ action: 'type', locator: { xpath: '//input', innerText: 'Hello' } })).toBe(false);
     expect(hasUnsupportedInnerTextCondition({ action: 'selectOption', locator: { css: '.item', innerText: 'Hello' } })).toBe(false);
     expect(hasUnsupportedInnerTextCondition({ action: 'selectOption', locator: { xpath: '//select', innerText: 'Hello' } })).toBe(false);
-    expect(hasUnsupportedInnerTextCondition({ action: 'assertText', locator: { css: '.item', innerText: 'Hello' } })).toBe(true);
+    expect(hasUnsupportedInnerTextCondition({ action: 'assertText', locator: { css: '.item', innerText: 'Hello' } })).toBe(false);
+    expect(hasUnsupportedInnerTextCondition({ action: 'assertText', locator: { xpath: '//h1', innerText: 'Hello' } })).toBe(false);
+    expect(hasUnsupportedInnerTextCondition({ action: 'assertHtml', locator: { css: '.item', innerText: 'Hello' } })).toBe(true);
     expect(hasUnsupportedInnerTextCondition({ action: 'click', locator: { css: '.item', innerText: 5 } })).toBe(true);
     expect(hasUnsupportedInnerTextCondition({ action: 'click', locator: { role: 'button', innerText: 'Hello' } })).toBe(true);
   });

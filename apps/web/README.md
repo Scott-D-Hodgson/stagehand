@@ -39,9 +39,10 @@ creation dialog and Wait page validate non-empty conditions, and Wait cards
 show them. An empty field removes the condition; whitespace alone is invalid.
 Wait-page edits remain local until Apply. Changing the selector preserves the
 condition; choosing another locator type replaces the locator. Click, Fill,
-Type, and Select option Steps also support this condition in their creation and
-edit dialogs and Step pages, with validation and Case-card summaries. Page edits remain local until
-Apply. Conditioned targets on other Step types remain read-only until supported.
+Type, Select option, and Assert text Steps also support this condition in their
+creation and edit dialogs and Step pages, with validation and Case-card
+summaries. Page edits remain local until Apply. Conditioned Assert HTML and
+Assert value targets remain read-only until supported.
 
 The Case Default form supports a validated count of additional retries, with
 zero as the default. Apply saves the Case ID, name, and retry count together; invalid
