@@ -22,8 +22,9 @@ The current editor authors this shared-contract shape:
 
 ## A deliberate expectation boundary
 
-The dialog requires Role and Expected text, while Accessible name remains
-optional. Each required field shows its localized feedback only after its own
+The dialog offers Role/Accessible-name, CSS, XPath, and Label targets. The
+selected target and Expected text are required; Accessible name is optional
+for Role. Each required field shows its localized feedback only after its own
 blur or an attempted save. This keeps the first view calm while still making
 an incomplete assertion clear before it reaches the case draft.
 
@@ -39,10 +40,14 @@ Case card shows the variable's locale-aware value and name.
 
 ## Reuse and recovery
 
-Assert text uses the same constrained locator shape as the existing actions because the
-current authoring target is the same constrained Role/Accessible-name locator.
-Expected text remains an Assert-text concern, so its input and feedback belong
-to the assertion dialog.
+Assert text supports the same four locator types as Click, Fill, Type, and
+Select option. The Step page keeps target edits local until Apply, and the Case
+card summarizes the selected locator. Expected text remains an Assert-text
+concern, so its input and feedback belong to the assertion dialog.
+
+The owner reported all requested tests passed. Browser coverage exercises
+locator changes, card editing, creation, ZIP export, and a variable-backed
+expectation. Manual recovery and bilingual visual checks remain outstanding.
 
 The nested locator and `expected.default` are copied into the plain recovery
 snapshot. Focused tests protect both detached draft copying and IndexedDB
@@ -56,6 +61,8 @@ Save the step and add a literal locale override. Select a Plan variable on its
 Step page and apply it. Confirm the override is removed, change the Plan
 locale, and inspect the Case card. Edit the step, clone it, then refresh and
 restore to check that the default reference remains.
+Try each target locator and verify the expectation and its variable reference
+remain unchanged when only the target is edited.
 
 ## You are ready when
 

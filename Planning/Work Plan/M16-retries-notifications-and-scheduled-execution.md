@@ -265,7 +265,7 @@ verification except where an implemented slice is identified below.
   authored locator types now live under the schema package's `src/locators`,
   and the self-contained Case schema has a separate shared definition for each
   variant. The owner reported all requested checks passed for this refactor.
-  Click, Fill, Type, and Select option Step targets and their cards now support
+  Click, Fill, Type, Select option, and Assert text Step targets and their cards now support
   Role/Accessible-name, CSS, XPath, and Label. The owner reported all requested
   tests passed for each slice; manual recovery and bilingual reviews remain
   outstanding. Other Step target forms

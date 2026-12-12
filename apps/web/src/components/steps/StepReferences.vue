@@ -234,6 +234,7 @@ const typeTextValidationMessage = computed(
 );
 const assertTextRole = ref('');
 const assertTextName = ref('');
+const assertTextLocatorType = ref<'role' | 'css' | 'xpath' | 'label'>('role');
 const assertTextExpected = ref('');
 const assertTextExpectedReference = ref<{ var: string }>();
 const assertTextLocaleOverrides = ref<LocaleOverride[]>([]);
@@ -631,6 +632,7 @@ Inputs: The selected case reference.
 Output: A visible Assert text-step dialog for a new step.
 */
 function addAssertTextStep(): void {
+  assertTextLocatorType.value = 'role';
   editingAssertTextIndex.value = undefined;
   assertTextRole.value = '';
   assertTextName.value = '';
@@ -1346,8 +1348,10 @@ function editStep(index: number, step: unknown): void {
   }
   if ((step as { action?: string }).action === 'assertText') {
     editingAssertTextIndex.value = index;
-    assertTextRole.value = (step as { locator?: { role?: string } }).locator?.role ?? '';
-    assertTextName.value = (step as { locator?: { name?: string } }).locator?.name ?? '';
+    const locator = (step as { locator?: { role?: string; name?: string; css?: string; xpath?: string; label?: string } }).locator;
+    assertTextLocatorType.value = locator?.css !== undefined ? 'css' : locator?.xpath !== undefined ? 'xpath' : locator?.label !== undefined ? 'label' : 'role';
+    assertTextRole.value = locator?.[assertTextLocatorType.value] ?? '';
+    assertTextName.value = locator?.name ?? '';
     const expected = (step as { expected?: { default?: string | { var: string } } }).expected?.default;
     assertTextExpectedReference.value = typeof expected === 'object' && expected !== null ? { ...expected } : undefined;
     assertTextExpected.value = typeof expected === 'string' ? expected : '';
@@ -1772,6 +1776,7 @@ function openStep(index: number, event: MouseEvent): void {
     <AssertTextStepDialog
       v-if="assertTextDialogOpen"
       :draft="{ name: assertTextName, role: assertTextRole, expected: assertTextExpected, expectedReference: assertTextExpectedReference?.var }"
+      :initial-locator-type="assertTextLocatorType"
       :expected-validation-message="assertTextExpectedValidationMessage"
       :expected-validation-visible="assertTextExpectedBlurred"
       :role-validation-message="assertTextRoleValidationMessage"
