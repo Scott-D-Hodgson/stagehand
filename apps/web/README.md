@@ -38,8 +38,8 @@ CSS and XPath Locator Waits can include an optional `innerText` condition. The
 creation dialog and Wait page validate non-empty conditions, and Wait cards
 show them. An empty field removes the condition; whitespace alone is invalid.
 Wait-page edits remain local until Apply. Changing the selector preserves the
-condition; choosing another locator type replaces the locator. Click and Fill
-Steps also support this condition in their creation and edit dialogs and Step
+condition; choosing another locator type replaces the locator. Click, Fill,
+and Type Steps also support this condition in their creation and edit dialogs and Step
 pages, with validation and Case-card summaries. Page edits remain local until
 Apply. Conditioned targets on other Step types remain read-only until supported.
 

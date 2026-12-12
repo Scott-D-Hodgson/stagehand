@@ -9,11 +9,13 @@ describe('inner-text locator editing boundary', () => {
     expect(hasInnerTextCondition({ locator: null })).toBe(false);
   });
 
-  it('allows supported Click conditions while protecting other or malformed conditions', () => {
+  it('allows supported action conditions while protecting other or malformed conditions', () => {
     expect(hasUnsupportedInnerTextCondition({ action: 'click', locator: { css: '.item', innerText: 'Hello' } })).toBe(false);
     expect(hasUnsupportedInnerTextCondition({ action: 'click', locator: { xpath: '//button', innerText: 'Hello' } })).toBe(false);
     expect(hasUnsupportedInnerTextCondition({ action: 'fill', locator: { css: '.item', innerText: 'Hello' } })).toBe(false);
-    expect(hasUnsupportedInnerTextCondition({ action: 'type', locator: { css: '.item', innerText: 'Hello' } })).toBe(true);
+    expect(hasUnsupportedInnerTextCondition({ action: 'type', locator: { css: '.item', innerText: 'Hello' } })).toBe(false);
+    expect(hasUnsupportedInnerTextCondition({ action: 'type', locator: { xpath: '//input', innerText: 'Hello' } })).toBe(false);
+    expect(hasUnsupportedInnerTextCondition({ action: 'selectOption', locator: { css: '.item', innerText: 'Hello' } })).toBe(true);
     expect(hasUnsupportedInnerTextCondition({ action: 'click', locator: { css: '.item', innerText: 5 } })).toBe(true);
     expect(hasUnsupportedInnerTextCondition({ action: 'click', locator: { role: 'button', innerText: 'Hello' } })).toBe(true);
   });
