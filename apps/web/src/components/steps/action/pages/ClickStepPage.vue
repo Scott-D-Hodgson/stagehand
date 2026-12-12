@@ -38,8 +38,11 @@ const name = ref(roleLocator.value.name);
 const roleWasBlurred = ref(false);
 const locatorType = ref<'role' | 'css' | 'xpath' | 'label'>('role');
 const locatorValue = ref('');
+const innerText = ref('');
+const innerTextWasBlurred = ref(false);
 
 watch(() => props.step.locator, (locator) => {
+  innerText.value = typeof locator === 'object' && locator !== null && 'innerText' in locator && typeof locator.innerText === 'string' ? locator.innerText : '';
   if (typeof locator !== 'object' || locator === null || 'role' in locator) { locatorType.value = 'role'; locatorValue.value = ''; return; }
   if ('css' in locator && typeof locator.css === 'string') { locatorType.value = 'css'; locatorValue.value = locator.css; return; }
   if ('xpath' in locator && typeof locator.xpath === 'string') { locatorType.value = 'xpath'; locatorValue.value = locator.xpath; return; }
@@ -61,7 +64,7 @@ Inputs: A changed Role or Accessible name field.
 Output: A replacement Click draft preserving the other Step fields.
 */
 function updateLocator(): void {
-  const locator = locatorType.value === 'role' ? { role: role.value, ...(name.value ? { name: name.value } : {}) } : locatorType.value === 'css' ? { css: locatorValue.value } : locatorType.value === 'xpath' ? { xpath: locatorValue.value } : { label: locatorValue.value };
+  const locator = locatorType.value === 'role' ? { role: role.value, ...(name.value ? { name: name.value } : {}) } : locatorType.value === 'css' ? { css: locatorValue.value, ...(innerText.value ? { innerText: innerText.value } : {}) } : locatorType.value === 'xpath' ? { xpath: locatorValue.value, ...(innerText.value ? { innerText: innerText.value } : {}) } : { label: locatorValue.value };
   emit('update:step', { ...props.step, locator });
 }
 
@@ -76,6 +79,8 @@ function changeLocatorType(): void {
   role.value = '';
   name.value = '';
   locatorValue.value = '';
+  innerText.value = '';
+  innerTextWasBlurred.value = false;
   roleWasBlurred.value = false;
   updateLocator();
 }
@@ -237,10 +242,29 @@ function applyDefault(): void {
                 class="invalid-feedback d-block"
               >{{ t(locatorType === 'css' ? 'editor.cssSelectorRequired' : locatorType === 'xpath' ? 'editor.xpathSelectorRequired' : 'editor.labelRequired') }}</div>
             </template>
+            <template
+              v-if="locatorType === 'css' || locatorType === 'xpath'"
+            >
+              <label
+                class="form-label mt-3"
+                :for="`click-inner-text-${props.index}`"
+              >{{ t('editor.innerTextOptional') }}</label>
+              <input
+                v-model="innerText"
+                :id="`click-inner-text-${props.index}`"
+                :class="['form-control', { 'is-invalid': innerTextWasBlurred && innerText !== '' && !innerText.trim() }]"
+                @blur="innerTextWasBlurred = true"
+                @input="updateLocator"
+              />
+              <div
+                v-if="innerTextWasBlurred && innerText !== '' && !innerText.trim()"
+                class="invalid-feedback d-block"
+              >{{ t('editor.innerTextInvalid') }}</div>
+            </template>
             <button
               class="btn btn-primary mt-3 d-block"
               type="button"
-              :disabled="(locatorType === 'role' ? role : locatorValue).trim() === ''"
+              :disabled="(locatorType === 'role' ? role : locatorValue).trim() === '' || ((locatorType === 'css' || locatorType === 'xpath') && innerText !== '' && !innerText.trim())"
               @click="applyDefault"
             >{{ t('editor.apply') }}</button>
           </section>
@@ -284,6 +308,12 @@ function applyDefault(): void {
           >
             <dt>{{ t(locatorType === 'css' ? 'editor.cssSelector' : locatorType === 'xpath' ? 'editor.xpathSelector' : 'editor.label') }}</dt>
             <dd>{{ locatorValue }}</dd>
+          </template>
+          <template
+            v-if="(locatorType === 'css' || locatorType === 'xpath') && innerText"
+          >
+            <dt>{{ t('editor.innerText') }}</dt>
+            <dd>{{ innerText }}</dd>
           </template>
         </dl>
         <dl v-else-if="selectedTab === 'overrides'" class="mb-0">
