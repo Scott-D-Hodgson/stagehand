@@ -967,9 +967,23 @@ test('creates and edits Assert value Steps while preserving settings and handlin
   await page.locator('input[name="assert-value-label-picker-0"][value="greeting"]').check();
   await page.getByRole('button', { name: 'Apply', exact: true }).click();
   await page.getByRole('link', { name: 'Return', exact: true }).click();
+  for (const [kind, target] of [['css', '#title'], ['xpath', '//input[@id="title"]'], ['label', 'Title']]) {
+    await page.locator('article').filter({ hasText: '1. Assert value' }).getByRole('link', { name: '1. Assert value', exact: true }).click();
+    await page.locator('#assert-value-locator-type-0').selectOption(kind);
+    await page.locator('#assert-value-locator-value-0').fill(target);
+    await page.getByRole('button', { name: 'Apply', exact: true }).click();
+    await page.getByRole('link', { name: 'Return', exact: true }).click();
+    await page.locator('article').filter({ hasText: '1. Assert value' }).getByText(target, { exact: false }).waitFor();
+    await page.locator('article').filter({ hasText: '1. Assert value' }).getByText(/Variable: greeting/).waitFor();
+  }
+  await page.locator('article').filter({ hasText: '1. Assert value' }).getByRole('button', { name: 'Edit', exact: true }).click();
+  assert.equal(await page.locator('#assert-value-locator-type').inputValue(), 'label');
+  assert.equal(await page.locator('#assert-value-locator-value').inputValue(), 'Title');
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await page.getByRole('button', { name: 'Assert value', exact: true }).click();
-  await page.locator('#assert-value-role').fill('heading');
+  await page.locator('#assert-value-locator-type').selectOption('css');
+  await page.locator('#assert-value-locator-value').fill('#new-title');
   await page.locator('#assert-value-expected').fill('New');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await page.getByRole('link', { name: '2. Assert value', exact: true }).waitFor();
@@ -981,8 +995,8 @@ test('creates and edits Assert value Steps while preserving settings and handlin
   for await (const chunk of stream) { chunks.push(chunk); }
   const exported = unzipSync(Buffer.concat(chunks));
   const exportedCase = JSON.parse(strFromU8(exported['cases/example.json']));
-  assert.deepEqual(exportedCase.steps[0], { ...original, locator: { role: 'heading', name: 'Updated title' }, expected: { default: { var: 'greeting' } }, associatedLabel: { default: { var: 'greeting' } } });
-  assert.deepEqual(exportedCase.steps[1], { action: 'assertValue', locator: { role: 'heading' }, expected: { default: 'New' } });
+  assert.deepEqual(exportedCase.steps[0], { ...original, locator: { label: 'Title' }, expected: { default: { var: 'greeting' } }, associatedLabel: { default: { var: 'greeting' } } });
+  assert.deepEqual(exportedCase.steps[1], { action: 'assertValue', locator: { css: '#new-title' }, expected: { default: 'New' } });
 });
 
 test('creates and edits Assert HTML Steps while preserving settings and handling locales', async (t) => {
