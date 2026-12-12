@@ -280,10 +280,10 @@ verification except where an implemented slice is identified below.
   whitespace exactly and case-sensitively, then requires exactly one match.
   HTML matching is out of scope. The contract and runner now support this for
   Step targets and Locator Waits. The editor can now create and edit the
-  condition on CSS and XPath Locator Waits and Click Steps, with validation
-  and card summaries. Other conditioned Step targets remain read-only until
-  their authoring is added. The owner reported all tests passed for Click and
-  Wait authoring; the earlier runner
+  condition on CSS and XPath Locator Waits and Click and Fill Steps, with
+  validation and card summaries. Other conditioned Step targets remain
+  read-only until their authoring is added. The owner reported all tests passed
+  for Click, Fill, and Wait authoring; the earlier runner
   tests passed after the real-browser ambiguity failure was corrected. The
   Windows package bridge was updated; a Windows-specific package build and
   browser check were not reported for this slice.

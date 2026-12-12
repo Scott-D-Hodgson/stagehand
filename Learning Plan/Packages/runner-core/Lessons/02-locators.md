@@ -14,7 +14,7 @@ The runner intersects that condition with the original selector before it
 checks uniqueness. Locator Waits use the same target logic. The real-browser
 check covers whitespace, hidden text, case, and ambiguous matches; the owner
 reported all requested tests passed. The editor can author conditioned Locator
-Waits and Click Steps; other conditioned Step targets remain read-only. HTML
+Waits and Click and Fill Steps; other conditioned Step targets remain read-only. HTML
 matching is out of scope.
 
 A locator is an address, not an action. Finding exactly one door does not mean Stagehand has opened it yet. Actions reuse locator resolution and then spend the remaining shared timeout on browser actionability or reading.

@@ -27,7 +27,7 @@ CSS and XPath locators can additionally contain a non-blank `innerText` string.
 The runner compares the element's actual `innerText` exactly and case-sensitively
 after collapsing whitespace and trimming both values; it then requires one
 matching element. Role and Label locators do not accept this condition. The
-editor supports authoring the condition in Locator Waits and Click Steps; other
+editor supports authoring the condition in Locator Waits and Click and Fill Steps; other
 conditioned Step targets remain read-only until their authoring support is added.
 The authored `RetryCheckpointStep` type represents the checkpoint marker and its
 optional description; it has neither a locator nor wait settings.
