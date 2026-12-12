@@ -1023,9 +1023,23 @@ test('creates and edits Assert HTML Steps while preserving settings and handling
   await page.locator('input[name="assert-html-variable-picker-0"][value="greeting"]').check();
   await page.getByRole('button', { name: 'Apply', exact: true }).click();
   await page.getByRole('link', { name: 'Return', exact: true }).click();
+  for (const [kind, target] of [['css', '#title'], ['xpath', '//h1[@id="title"]'], ['label', 'Title']]) {
+    await page.locator('article').filter({ hasText: '1. Assert HTML' }).getByRole('link', { name: '1. Assert HTML', exact: true }).click();
+    await page.locator('#assert-html-locator-type-0').selectOption(kind);
+    await page.locator('#assert-html-locator-value-0').fill(target);
+    await page.getByRole('button', { name: 'Apply', exact: true }).click();
+    await page.getByRole('link', { name: 'Return', exact: true }).click();
+    await page.locator('article').filter({ hasText: '1. Assert HTML' }).getByText(target, { exact: false }).waitFor();
+    await page.locator('article').filter({ hasText: '1. Assert HTML' }).getByText(/Variable: greeting/).waitFor();
+  }
+  await page.locator('article').filter({ hasText: '1. Assert HTML' }).getByRole('button', { name: 'Edit', exact: true }).click();
+  assert.equal(await page.locator('#assert-html-locator-type').inputValue(), 'label');
+  assert.equal(await page.locator('#assert-html-locator-value').inputValue(), 'Title');
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await page.getByRole('button', { name: 'Assert HTML', exact: true }).click();
-  await page.locator('#assert-html-role').fill('heading');
+  await page.locator('#assert-html-locator-type').selectOption('css');
+  await page.locator('#assert-html-locator-value').fill('#new-title');
   await page.locator('#assert-html-expected').fill('<b>New</b>');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await page.getByRole('link', { name: '2. Assert HTML', exact: true }).waitFor();
@@ -1037,8 +1051,8 @@ test('creates and edits Assert HTML Steps while preserving settings and handling
   for await (const chunk of stream) { chunks.push(chunk); }
   const exported = unzipSync(Buffer.concat(chunks));
   const exportedCase = JSON.parse(strFromU8(exported['cases/example.json']));
-  assert.deepEqual(exportedCase.steps[0], { ...original, locator: { role: 'heading', name: 'Updated title' }, expected: { default: { var: 'greeting' } } });
-  assert.deepEqual(exportedCase.steps[1], { action: 'assertHtml', locator: { role: 'heading' }, expected: { default: '<b>New</b>' } });
+  assert.deepEqual(exportedCase.steps[0], { ...original, locator: { label: 'Title' }, expected: { default: { var: 'greeting' } } });
+  assert.deepEqual(exportedCase.steps[1], { action: 'assertHtml', locator: { css: '#new-title' }, expected: { default: '<b>New</b>' } });
 });
 
 test('hidden settings preserve imported values and can be enabled from a warning', async (t) => {

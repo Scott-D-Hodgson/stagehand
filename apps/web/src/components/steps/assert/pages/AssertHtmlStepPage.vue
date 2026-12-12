@@ -101,6 +101,15 @@ watch(editorFeatures, (features) => {
 });
 const role = ref(roleLocator.value.role);
 const name = ref(roleLocator.value.name);
+const locatorType = ref<'role' | 'css' | 'xpath' | 'label'>('role');
+const locatorValue = ref('');
+
+watch(() => props.step.locator, (locator) => {
+  if (typeof locator !== 'object' || locator === null || 'role' in locator) { locatorType.value = 'role'; locatorValue.value = ''; return; }
+  if ('css' in locator && typeof locator.css === 'string') { locatorType.value = 'css'; locatorValue.value = locator.css; return; }
+  if ('xpath' in locator && typeof locator.xpath === 'string') { locatorType.value = 'xpath'; locatorValue.value = locator.xpath; return; }
+  if ('label' in locator && typeof locator.label === 'string') { locatorType.value = 'label'; locatorValue.value = locator.label; }
+}, { immediate: true, deep: true });
 const expected = ref(typeof defaultExpected.value === 'string' ? defaultExpected.value : '');
 const variable = ref(typeof defaultExpected.value === 'string' ? '' : defaultExpected.value.var);
 const useVariable = ref(typeof defaultExpected.value !== 'string');
@@ -172,8 +181,24 @@ Inputs: A changed Role or Accessible name field.
 Output: A replacement role/name locator.
 */
 function updateLocator(): void {
-  currentStep = { ...currentStep, locator: { name: name.value || undefined, role: role.value } };
+  const locator = locatorType.value === 'role' ? { role: role.value, ...(name.value ? { name: name.value } : {}) } : locatorType.value === 'css' ? { css: locatorValue.value } : locatorType.value === 'xpath' ? { xpath: locatorValue.value } : { label: locatorValue.value };
+  currentStep = { ...currentStep, locator };
   emit('update:step', currentStep);
+}
+
+/*
+Changes the local assertion locator type before applying the form.
+---
+Inputs: The selected locator type.
+---
+Output: An empty local locator and reset validation feedback.
+*/
+function changeLocatorType(): void {
+  role.value = '';
+  name.value = '';
+  locatorValue.value = '';
+  roleWasBlurred.value = false;
+  updateLocator();
 }
 
 /*
@@ -288,6 +313,32 @@ function applyDefault(): void {
             />
             <label
               class="form-label"
+              :for="`assert-html-locator-type-${props.index}`"
+            >{{ t('editor.locatorType') }}</label>
+            <select
+              v-model="locatorType"
+              :id="`assert-html-locator-type-${props.index}`"
+              class="form-select mb-3"
+              @change="changeLocatorType"
+            >
+              <option
+                value="role"
+              >{{ t('editor.role') }}</option>
+              <option
+                value="css"
+              >{{ t('editor.cssSelector') }}</option>
+              <option
+                value="xpath"
+              >{{ t('editor.xpathSelector') }}</option>
+              <option
+                value="label"
+              >{{ t('editor.label') }}</option>
+            </select>
+            <template
+              v-if="locatorType === 'role'"
+            >
+            <label
+              class="form-label"
               :for="`assert-html-role-${props.index}`"
             >Role</label>
             <input
@@ -296,7 +347,7 @@ function applyDefault(): void {
               :class="['form-control', { 'is-invalid': roleWasBlurred && role.trim() === '' }]"
               required
               @blur="validateRole"
-              @change="updateLocator"
+              @input="updateLocator"
             />
             <div
               v-if="roleWasBlurred && role.trim() === ''"
@@ -310,8 +361,28 @@ function applyDefault(): void {
               :id="`assert-html-name-${props.index}`"
               v-model="name"
               class="form-control"
-              @change="updateLocator"
+              @input="updateLocator"
             />
+            </template>
+            <template
+              v-else
+            >
+              <label
+                class="form-label"
+                :for="`assert-html-locator-value-${props.index}`"
+              >{{ t(locatorType === 'css' ? 'editor.cssSelector' : locatorType === 'xpath' ? 'editor.xpathSelector' : 'editor.label') }}</label>
+              <input
+                v-model="locatorValue"
+                :id="`assert-html-locator-value-${props.index}`"
+                :class="['form-control', { 'is-invalid': roleWasBlurred && locatorValue.trim() === '' }]"
+                @blur="validateRole"
+                @input="updateLocator"
+              />
+              <div
+                v-if="roleWasBlurred && locatorValue.trim() === ''"
+                class="invalid-feedback d-block"
+              >{{ t(locatorType === 'css' ? 'editor.cssSelectorRequired' : locatorType === 'xpath' ? 'editor.xpathSelectorRequired' : 'editor.labelRequired') }}</div>
+            </template>
             <div
               v-if="editorFeatures.variables"
               class="form-check form-switch mt-3"
@@ -368,7 +439,7 @@ function applyDefault(): void {
             <button
               class="btn btn-primary mt-3 d-block"
               type="button"
-              :disabled="role.trim() === '' || !expectedValid"
+              :disabled="(locatorType === 'role' ? role : locatorValue).trim() === '' || !expectedValid"
               @click="applyDefault"
             >{{ t('editor.apply') }}</button>
           </section>
@@ -399,10 +470,20 @@ function applyDefault(): void {
           <StepDescription
             :editing="false"
           />
-          <dt>Role</dt>
-          <dd>{{ roleLocator.role }}</dd>
-          <dt>{{ t('editor.accessibleName') }}</dt>
-          <dd><template v-if="roleLocator.name">{{ roleLocator.name }}</template><template v-else>&mdash;</template></dd>
+          <template
+            v-if="locatorType === 'role'"
+          >
+            <dt>{{ t('editor.role') }}</dt>
+            <dd>{{ roleLocator.role }}</dd>
+            <dt>{{ t('editor.accessibleName') }}</dt>
+            <dd><template v-if="roleLocator.name">{{ roleLocator.name }}</template><template v-else>&mdash;</template></dd>
+          </template>
+          <template
+            v-else
+          >
+            <dt>{{ t(locatorType === 'css' ? 'editor.cssSelector' : locatorType === 'xpath' ? 'editor.xpathSelector' : 'editor.label') }}</dt>
+            <dd>{{ locatorValue }}</dd>
+          </template>
           <dt>{{ t('editor.expectedHtml') }}</dt>
           <dd
             class="mb-0 text-break"

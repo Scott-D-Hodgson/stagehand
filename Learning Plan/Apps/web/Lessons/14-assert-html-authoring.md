@@ -39,18 +39,23 @@ identifies the variable while that default is active. Applying the variable
 removes the assertion's literal locale overrides; the variable's own locales
 then control the expectation.
 
-Role and Expected HTML are required and independently blur-gated; Accessible
-name remains optional. The early M11 workflow adds optional localized expected
+The selected locator and Expected HTML are required and independently
+blur-gated; Accessible name remains optional for Role. The early M11 workflow adds optional localized expected
 values; [Lesson 20](20-localized-assert-html.md) covers that dedicated Step-page flow.
 
 ## Shared target and recovery
 
-The current Assert HTML target is constrained to Role/Accessible-name. Several
-other actions and Assert text also offer CSS, XPath, and Label. Its HTML-specific expected field
-remains owned by the dedicated Step page. The nested locator and
+Assert HTML supports Role/Accessible-name, CSS, XPath, and Label targets, like
+Assert text and the interaction Steps. The Step page keeps target edits local
+until Apply, and the Case card summarizes the selected locator. Its
+HTML-specific expected field remains owned by the dedicated Step page. The nested locator and
 `expected.default` are copied into the plain
 recovery snapshot. Focused checks protect detached expected-HTML copying and
 IndexedDB autosave.
+
+The owner reported all requested tests passed. Browser coverage exercises
+locator changes, card editing, creation, ZIP export, and a variable-backed
+expectation. Manual recovery and bilingual visual checks remain outstanding.
 
 ## Try it
 
@@ -60,6 +65,8 @@ independently to compare their feedback. Save, add a literal locale override,
 then select and apply a Plan variable on the Step page. Confirm the override
 is removed, inspect the Case card, and edit and clone the step. Refresh and
 restore the recovery record.
+Try each target locator and confirm the HTML expectation remains unchanged
+when only the target is edited.
 
 ## You are ready when
 
