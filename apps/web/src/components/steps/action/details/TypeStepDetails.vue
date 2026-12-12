@@ -76,16 +76,16 @@ const hiddenFeatures = computed(
 );
 
 /*
-Reads the Type locator's optional inner-text condition for its card.
+Reads the locator's optional inner-text condition for its card.
 ---
 Inputs: The displayed Step draft.
 ---
-Output: The condition for a Type Step, if present.
+Output: The condition for a Type or Select option Step, if present.
 */
 const innerText = computed(
   () => {
     const step = props.step;
-    if (typeof step !== 'object' || step === null || !('action' in step) || step.action !== 'type' || !('locator' in step)) return undefined;
+    if (typeof step !== 'object' || step === null || !('action' in step) || (step.action !== 'type' && step.action !== 'selectOption') || !('locator' in step)) return undefined;
     const locator = step.locator;
     return typeof locator === 'object' && locator !== null && 'innerText' in locator && typeof locator.innerText === 'string' ? locator.innerText : undefined;
   }

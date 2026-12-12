@@ -157,7 +157,7 @@ Output: A replacement role/name locator.
 */
 function updateLocator(): void {
   if (props.targetLocator !== undefined) {
-    const condition = (props.kind === 'fill' || props.kind === 'type') && targetInnerText.value ? { innerText: targetInnerText.value } : {};
+    const condition = props.kind !== 'navigate' && targetInnerText.value ? { innerText: targetInnerText.value } : {};
     const locator = targetLocatorType.value === 'role' ? { role: role.value, ...(name.value ? { name: name.value } : {}) } : targetLocatorType.value === 'css' ? { css: targetLocatorValue.value, ...condition } : targetLocatorType.value === 'xpath' ? { xpath: targetLocatorValue.value, ...condition } : { label: targetLocatorValue.value };
     emit('update:target-locator', locator);
     return;
@@ -375,7 +375,7 @@ function applyDefault(): void {
               >{{ t(targetLocatorType === 'css' ? 'editor.cssSelectorRequired' : targetLocatorType === 'xpath' ? 'editor.xpathSelectorRequired' : 'editor.labelRequired') }}</div>
             </template>
             <template
-              v-if="(props.kind === 'fill' || props.kind === 'type') && (targetLocatorType === 'css' || targetLocatorType === 'xpath')"
+              v-if="props.kind !== 'navigate' && (targetLocatorType === 'css' || targetLocatorType === 'xpath')"
             >
               <label
                 class="form-label mt-3"
@@ -530,7 +530,7 @@ function applyDefault(): void {
             <button
               class="btn btn-primary mt-3 d-block"
               type="button"
-              :disabled="(props.kind !== 'navigate' && (props.targetLocator !== undefined && targetLocatorType !== 'role' ? targetLocatorValue : role).trim() === '') || !textValid || ((props.kind === 'fill' || props.kind === 'type') && (targetLocatorType === 'css' || targetLocatorType === 'xpath') && targetInnerText !== '' && !targetInnerText.trim())"
+              :disabled="(props.kind !== 'navigate' && (props.targetLocator !== undefined && targetLocatorType !== 'role' ? targetLocatorValue : role).trim() === '') || !textValid || (props.kind !== 'navigate' && (targetLocatorType === 'css' || targetLocatorType === 'xpath') && targetInnerText !== '' && !targetInnerText.trim())"
               @click="applyDefault"
             >{{ t('editor.apply') }}</button>
           </section>
@@ -577,7 +577,7 @@ function applyDefault(): void {
             <dd>{{ targetLocatorValue }}</dd>
           </template>
           <template
-            v-if="(props.kind === 'fill' || props.kind === 'type') && (targetLocatorType === 'css' || targetLocatorType === 'xpath') && targetInnerText"
+            v-if="props.kind !== 'navigate' && (targetLocatorType === 'css' || targetLocatorType === 'xpath') && targetInnerText"
           >
             <dt>{{ t('editor.innerText') }}</dt>
             <dd>{{ targetInnerText }}</dd>
