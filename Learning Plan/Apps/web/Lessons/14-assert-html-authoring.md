@@ -45,8 +45,8 @@ values; [Lesson 20](20-localized-assert-html.md) covers that dedicated Step-page
 
 ## Shared target and recovery
 
-The constrained Role/Accessible-name target is the same current target used by
-the other authored actions and assertions. Its HTML-specific expected field
+The current Assert HTML target is constrained to Role/Accessible-name. Several
+other actions and Assert text also offer CSS, XPath, and Label. Its HTML-specific expected field
 remains owned by the dedicated Step page. The nested locator and
 `expected.default` are copied into the plain
 recovery snapshot. Focused checks protect detached expected-HTML copying and

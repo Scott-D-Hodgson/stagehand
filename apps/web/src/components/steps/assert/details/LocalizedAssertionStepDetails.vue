@@ -45,8 +45,8 @@ Output: The role and optional accessible name.
 */
 const target = computed(
   () => {
-    const locator = (props.step as { locator?: { name?: string; role?: string } }).locator;
-    return `${locator?.role ?? ''}${locator?.name ? `: ${locator.name}` : ''}`;
+    const locator = (props.step as { locator?: { name?: string; role?: string; css?: string; xpath?: string; label?: string } }).locator;
+    return locator?.css !== undefined ? `${t('editor.cssSelector')}: ${locator.css}` : locator?.xpath !== undefined ? `${t('editor.xpathSelector')}: ${locator.xpath}` : locator?.label !== undefined ? `${t('editor.label')}: ${locator.label}` : `${locator?.role ?? ''}${locator?.name ? `: ${locator.name}` : ''}`;
   }
 );
 
