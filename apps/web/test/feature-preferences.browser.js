@@ -1445,6 +1445,7 @@ test('preserves and edits mixed wait types and their original positions', async 
   await page.getByRole('button', { name: 'Wait for locator', exact: true }).click();
   await page.locator('#wait-locator-type').selectOption('css');
   await page.locator('#wait-locator-css').fill('#ready');
+  await page.locator('#wait-locator-inner-text').fill('Ready');
   await page.locator('#wait-timeout').fill('1000');
   await page.locator('#wait-locator-css').locator('xpath=ancestor::form').getByRole('button', { name: 'Add', exact: true }).click();
   await before.getByRole('link', { name: '4. Wait for locator', exact: true }).click();
@@ -1452,10 +1453,17 @@ test('preserves and edits mixed wait types and their original positions', async 
   assert.equal(await page.locator('#before-wait-3-type').inputValue(), 'css');
   assert.equal(await page.locator('#before-wait-3-description').isVisible(), true);
   await page.locator('#before-wait-3-css').fill('#finished');
+  assert.equal(await page.locator('#before-wait-3-inner-text').inputValue(), 'Ready');
+  await page.locator('#before-wait-3-inner-text').fill('   ');
+  await page.locator('#before-wait-3-inner-text').blur();
+  await page.getByText('Enter text containing at least one non-whitespace character.').waitFor();
+  assert.equal(await page.getByRole('button', { name: 'Apply', exact: true }).isDisabled(), true);
+  await page.locator('#before-wait-3-inner-text').fill('Finished');
   await page.getByRole('button', { name: 'Apply', exact: true }).click();
   await page.getByRole('link', { name: 'Return', exact: true }).click();
   await page.getByRole('button', { name: 'Waits', exact: true }).click();
   await before.getByText('#finished', { exact: true }).waitFor();
+  await before.getByText('Finished', { exact: true }).waitFor();
   await before.getByRole('button', { name: 'Add', exact: true }).click();
   await page.getByRole('button', { name: 'Wait for locator', exact: true }).click();
   await page.locator('#wait-locator-type').selectOption('xpath');
@@ -1463,12 +1471,14 @@ test('preserves and edits mixed wait types and their original positions', async 
   await page.locator('#wait-locator-xpath').blur();
   await page.getByText('Enter an XPath selector.', { exact: true }).waitFor();
   await page.locator('#wait-locator-xpath').fill('//button');
+  await page.locator('#wait-locator-inner-text').fill('Continue');
   await page.locator('#wait-timeout').fill('1000');
   await page.locator('#wait-locator-xpath').locator('xpath=ancestor::form').getByRole('button', { name: 'Add', exact: true }).click();
   await before.getByRole('link', { name: '5. Wait for locator', exact: true }).click();
   await page.waitForURL('**/wait/before/4');
   assert.equal(await page.locator('#before-wait-4-type').inputValue(), 'xpath');
   await page.locator('#before-wait-4-xpath').fill('//button[@id="done"]');
+  assert.equal(await page.locator('#before-wait-4-inner-text').inputValue(), 'Continue');
   await page.getByRole('button', { name: 'Apply', exact: true }).click();
   await page.getByRole('link', { name: 'Return', exact: true }).click();
   await page.getByRole('button', { name: 'Waits', exact: true }).click();
@@ -1498,11 +1508,11 @@ test('preserves and edits mixed wait types and their original positions', async 
   for await (const chunk of stream) { chunks.push(chunk); }
   const exported = unzipSync(Buffer.concat(chunks));
   const exportedCase = JSON.parse(strFromU8(exported['case.json']));
-  assert.deepEqual(exportedCase.steps[0], { ...step, before: [{ delay: 250 }, { waitFor: { label: 'Ready' } }, { waitFor: { label: 'Continue' } }, { waitFor: { css: '#finished' }, timeout: 1000 }, { waitFor: { xpath: '//button[@id="done"]' }, timeout: 1000 }, { waitFor: { label: 'Start date' }, timeout: 1000 }] });
+  assert.deepEqual(exportedCase.steps[0], { ...step, before: [{ delay: 250 }, { waitFor: { label: 'Ready' } }, { waitFor: { label: 'Continue' } }, { waitFor: { css: '#finished', innerText: 'Finished' }, timeout: 1000 }, { waitFor: { xpath: '//button[@id="done"]', innerText: 'Continue' }, timeout: 1000 }, { waitFor: { label: 'Start date' }, timeout: 1000 }] });
   assert.deepEqual(errors, []);
 });
 
-test('preserves conditioned locators as read-only until editor authoring is available', async (t) => {
+test('preserves conditioned step locators and displays conditioned waits', async (t) => {
   const server = await createServer({ configFile: 'vite.config.ts', server: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' });
   await server.listen();
   t.after(async () => server.close());
@@ -1534,7 +1544,8 @@ test('preserves conditioned locators as read-only until editor authoring is avai
   await page.getByRole('link', { name: 'Return', exact: true }).click();
   await page.getByRole('link', { name: '2. Navigate', exact: true }).click();
   await page.getByRole('button', { name: 'Waits', exact: true }).click();
-  await page.getByText('Unsupported wait', { exact: false }).first().waitFor();
+  await page.getByRole('link', { name: '1. Wait for locator', exact: true }).waitFor();
+  await page.getByText('Continue', { exact: true }).waitFor();
   await page.getByRole('button', { name: 'Export', exact: true }).click();
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download', exact: true }).click();

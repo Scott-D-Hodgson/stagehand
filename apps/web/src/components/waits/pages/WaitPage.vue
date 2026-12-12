@@ -195,7 +195,10 @@ function isValidWait(item: WaitDraft): boolean {
   if ('waitFor' in item && ('role' in item.waitFor ? item.waitFor.role : 'css' in item.waitFor ? item.waitFor.css : 'xpath' in item.waitFor ? item.waitFor.xpath : item.waitFor.label).trim() === '') {
     return false;
   }
-  return Number.isInteger(item.timeout) && (item.timeout as number) >= 1;
+  if ('waitFor' in item && ('css' in item.waitFor || 'xpath' in item.waitFor) && item.waitFor.innerText !== undefined && item.waitFor.innerText.trim() === '') {
+    return false;
+  }
+  return item.timeout === undefined || (Number.isInteger(item.timeout) && item.timeout >= 1);
 }
 
 /*
