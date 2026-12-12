@@ -30,8 +30,8 @@ Data-set authoring remains later M12 work.
 Fill supports Role with an optional Accessible name, CSS, XPath, and Label
 locators. Its dialog and Step page provide the locator choice; the Case card
 summarizes it. A selector or label must be non-empty, and Step-page changes
-remain local until Apply. Type also supports all four locator types; Click,
-Select option, and the assertion forms currently use Role with an optional
+remain local until Apply. Type and Select option also support all four locator
+types; Click and the assertion forms currently use Role with an optional
 Accessible name. Each dialog
 still owns its action-specific fields and independent validation: none for
 Click, Text for Type, Value for Fill, a Value-or-Label choice for Select option,

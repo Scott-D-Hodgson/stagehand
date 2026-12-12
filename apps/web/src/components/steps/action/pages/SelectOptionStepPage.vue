@@ -3,6 +3,7 @@ import { computed, watch } from 'vue';
 import type { VariableDefinitionDraft } from '../../../../services/planDraftService';
 import InteractionTextPage from './InteractionTextPage.vue';
 import type { SelectOptionStepDraft } from '../models/selectOptionStepDraft';
+import type { Locator } from '@stagehand/plan-schema';
 
 type SelectionValue = string | { var: string };
 const props = defineProps<{ editing: boolean; index: number; inheritedTimeout: number; planLocale: string; step: SelectOptionStepDraft; variables: Record<string, VariableDefinitionDraft> }>();
@@ -22,6 +23,25 @@ const roleLocator = computed(
     const locator = props.step.locator;
     if (typeof locator !== 'object' || locator === null || !('role' in locator)) return { role: '', name: '' };
     return { role: typeof locator.role === 'string' ? locator.role : '', name: 'name' in locator && typeof locator.name === 'string' ? locator.name : '' };
+  }
+);
+
+/*
+Reads a supported locator without changing the recovered Step draft.
+---
+Inputs: The selected Select option Step's locator.
+---
+Output: An editable locator or an empty Role form.
+*/
+const targetLocator = computed(
+  (): Locator => {
+    const locator = props.step.locator;
+    if (typeof locator !== 'object' || locator === null) return { role: '' };
+    if ('role' in locator && typeof locator.role === 'string') return { role: locator.role, ...('name' in locator && typeof locator.name === 'string' ? { name: locator.name } : {}) };
+    if ('css' in locator && typeof locator.css === 'string') return { css: locator.css };
+    if ('xpath' in locator && typeof locator.xpath === 'string') return { xpath: locator.xpath };
+    if ('label' in locator && typeof locator.label === 'string') return { label: locator.label };
+    return { role: '' };
   }
 );
 
@@ -59,7 +79,7 @@ Inputs: A replacement Role locator.
 ---
 Output: A complete replacement draft for the parent.
 */
-function updateLocator(locator: { name?: string; role: string }): void {
+function updateLocator(locator: Locator): void {
   currentStep = { ...currentStep, locator };
   emit('update:step', currentStep);
 }
@@ -109,6 +129,7 @@ function changeSelection(selection: SelectionValue): void {
     :index="props.index"
     :inherited-timeout="props.inheritedTimeout"
     kind="selectOption"
+    :target-locator="targetLocator"
     :name="roleLocator.name"
     :plan-locale="props.planLocale"
     :role="roleLocator.role"
@@ -121,6 +142,7 @@ function changeSelection(selection: SelectionValue): void {
     @update:after="emit('update:after', $event)"
     @update:before="emit('update:before', $event)"
     @update:locator="updateLocator"
+    @update:target-locator="updateLocator"
     @update:scroll-into-view="emit('update:scroll-into-view', $event)"
     @update:selection-mode="changeMode"
     @update:text="changeSelection"
