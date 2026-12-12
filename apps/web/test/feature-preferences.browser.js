@@ -672,12 +672,24 @@ test('creates and edits Click Steps without losing their settings', async (t) =>
   await page.getByRole('button', { name: 'Apply', exact: true }).click();
   await page.getByRole('link', { name: 'Return', exact: true }).click();
   await page.locator('article').filter({ hasText: '1. Click' }).getByText(/After/).waitFor();
+  for (const [kind, target] of [['css', '#submit'], ['xpath', '//button[@id="submit"]'], ['label', 'Submit']]) {
+    await page.locator('article').filter({ hasText: '1. Click' }).getByRole('link', { name: '1. Click', exact: true }).click();
+    await page.locator('#click-locator-type-0').selectOption(kind);
+    await page.locator('#click-locator-value-0').fill(target);
+    await page.getByRole('button', { name: 'Apply', exact: true }).click();
+    await page.getByRole('link', { name: 'Return', exact: true }).click();
+    await page.locator('article').filter({ hasText: '1. Click' }).getByText(target, { exact: false }).waitFor();
+  }
+  await page.locator('article').filter({ hasText: '1. Click' }).getByRole('button', { name: 'Edit', exact: true }).click();
+  assert.equal(await page.locator('#click-locator-type').inputValue(), 'label');
+  assert.equal(await page.locator('#click-locator-value').inputValue(), 'Submit');
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await page.getByRole('button', { name: 'Click', exact: true }).click();
-  await page.locator('#click-role').fill('button');
-  await page.locator('#click-name').fill('New');
+  await page.locator('#click-locator-type').selectOption('css');
+  await page.locator('#click-locator-value').fill('#new');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await page.locator('article').filter({ hasText: '2. Click' }).getByText(/New/).waitFor();
+  await page.locator('article').filter({ hasText: '2. Click' }).getByText(/#new/).waitFor();
   await page.getByRole('button', { name: 'Export', exact: true }).click();
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download', exact: true }).click();
@@ -686,8 +698,8 @@ test('creates and edits Click Steps without losing their settings', async (t) =>
   for await (const chunk of stream) { chunks.push(chunk); }
   const exported = unzipSync(Buffer.concat(chunks));
   const exportedCase = JSON.parse(strFromU8(exported['cases/example.json']));
-  assert.deepEqual(exportedCase.steps[0], { ...original, locator: { role: 'button', name: 'After' } });
-  assert.deepEqual(exportedCase.steps[1], { action: 'click', locator: { role: 'button', name: 'New' } });
+  assert.deepEqual(exportedCase.steps[0], { ...original, locator: { label: 'Submit' } });
+  assert.deepEqual(exportedCase.steps[1], { action: 'click', locator: { css: '#new' } });
 });
 
 test('creates and edits Navigate Steps without losing their settings', async (t) => {

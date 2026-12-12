@@ -15,7 +15,7 @@ incomplete recovered values are not mistaken for validated data. The pages
 send replacement drafts to the parent, which retains the existing Apply and
 recovery boundary. The Fill, Navigate, Select option, and Type pages continue
 to use shared interaction controls.
-Fill, Type, and Select option Step targets support Role/Accessible-name, CSS,
+Click, Fill, Type, and Select option Step targets support Role/Accessible-name, CSS,
 XPath, and Label locators
 in the dialog and Step page. Page edits remain local until Apply, and Case cards
 summarize the selected locator. Other Step target forms keep their existing
@@ -274,14 +274,13 @@ this repository.
   numbered Bootstrap summaries. Navigate combines a separate HTTP/HTTPS
   protocol with an address that contains a host. A variable's effective
   address is checked when prepared for execution;
-  Click has a constrained Role/Accessible-name locator form, with Role required
-  and Accessible name optional. Type, Fill, and Select option also support
-  CSS, XPath, and Label locators. Type and Fill accept required literal Text
+  Click, Type, Fill, and Select option support Role/Accessible-name, CSS,
+  XPath, and Label locators. Type and Fill accept required literal Text
   or Value respectively, or a Plan-variable reference. Select option has a
   Value-or-Label mode, with either a literal or Plan-variable reference, and
   saves exactly one of those fields. Their Overrides panels author the default-enabled
   `scrollIntoView` setting: enabled stays omitted from portable data while an
-  explicit disablement writes `false`. Assert text uses that locator and a literal
+  explicit disablement writes `false`. Assert text uses a Role/Accessible-name locator and a literal
   or Plan-variable default Expected text value. Assert text, Assert HTML, and Assert value have dedicated
   Step-page Locales tabs using the catalogue. They preview the configured Plan Locale
   by emphasizing its matching override, or the default when no override

@@ -51,8 +51,8 @@ Select option supports Role/Accessible-name, CSS, XPath, and Label locators,
 like Fill and Type. Its page shares their text-or-variable form while retaining
 its own Value-or-Label choice. The target's Label locator and the option's Label
 selection are independent fields. The creation and edit dialog also keeps the
-selection mode specific to Select option. Click and the assertion forms retain
-their Role/Accessible-name target forms.
+selection mode specific to Select option. Click also supports all four target
+types; the assertion forms retain their Role/Accessible-name target forms.
 
 The owner reported all requested tests passed. Browser coverage exercises
 locator changes, card editing, dialog creation, a variable-backed selection,
