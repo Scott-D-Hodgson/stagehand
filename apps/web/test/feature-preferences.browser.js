@@ -1154,10 +1154,16 @@ test('creates and edits Assert HTML Steps while preserving settings and handling
     await page.locator('article').filter({ hasText: '1. Assert HTML' }).getByRole('link', { name: '1. Assert HTML', exact: true }).click();
     await page.locator('#assert-html-locator-type-0').selectOption(kind);
     await page.locator('#assert-html-locator-value-0').fill(target);
+    if (kind === 'xpath') {
+      await page.locator('#assert-html-inner-text-0').fill('Target text');
+    }
     await page.getByRole('button', { name: 'Apply', exact: true }).click();
     await page.getByRole('link', { name: 'Return', exact: true }).click();
     await page.locator('article').filter({ hasText: '1. Assert HTML' }).getByText(target, { exact: false }).waitFor();
     await page.locator('article').filter({ hasText: '1. Assert HTML' }).getByText(/Variable: greeting/).waitFor();
+    if (kind === 'xpath') {
+      await page.locator('article').filter({ hasText: '1. Assert HTML' }).getByText(/Target text/).waitFor();
+    }
   }
   await page.locator('article').filter({ hasText: '1. Assert HTML' }).getByRole('button', { name: 'Edit', exact: true }).click();
   assert.equal(await page.locator('#assert-html-locator-type').inputValue(), 'label');
@@ -1167,9 +1173,27 @@ test('creates and edits Assert HTML Steps while preserving settings and handling
   await page.getByRole('button', { name: 'Assert HTML', exact: true }).click();
   await page.locator('#assert-html-locator-type').selectOption('css');
   await page.locator('#assert-html-locator-value').fill('#new-title');
+  await page.locator('#assert-html-locator-inner-text').fill('   ');
+  await page.locator('#assert-html-locator-inner-text').blur();
+  await page.getByText('Enter text containing at least one non-whitespace character.').waitFor();
+  assert.equal(await page.getByRole('button', { name: 'Save', exact: true }).isDisabled(), true);
+  await page.locator('#assert-html-locator-inner-text').fill('Initial target');
   await page.locator('#assert-html-expected').fill('<b>New</b>');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await page.getByRole('link', { name: '2. Assert HTML', exact: true }).waitFor();
+  await page.getByRole('link', { name: '2. Assert HTML', exact: true }).click();
+  assert.equal(await page.locator('#assert-html-inner-text-1').inputValue(), 'Initial target');
+  await page.locator('#assert-html-inner-text-1').fill('   ');
+  await page.locator('#assert-html-inner-text-1').blur();
+  assert.equal(await page.getByRole('button', { name: 'Apply', exact: true }).isDisabled(), true);
+  await page.locator('#assert-html-inner-text-1').fill('Updated target');
+  await page.locator('#assert-html-locator-value-1').fill('#updated-title');
+  await page.getByRole('button', { name: 'Apply', exact: true }).click();
+  await page.getByRole('link', { name: 'Return', exact: true }).click();
+  await page.locator('article').filter({ hasText: '2. Assert HTML' }).getByText(/Updated target/).waitFor();
+  await page.locator('article').filter({ hasText: '2. Assert HTML' }).getByRole('button', { name: 'Edit', exact: true }).click();
+  assert.equal(await page.locator('#assert-html-locator-inner-text').inputValue(), 'Updated target');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   await page.getByRole('button', { name: 'Export', exact: true }).click();
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download', exact: true }).click();
@@ -1179,7 +1203,7 @@ test('creates and edits Assert HTML Steps while preserving settings and handling
   const exported = unzipSync(Buffer.concat(chunks));
   const exportedCase = JSON.parse(strFromU8(exported['cases/example.json']));
   assert.deepEqual(exportedCase.steps[0], { ...original, locator: { label: 'Title' }, expected: { default: { var: 'greeting' } } });
-  assert.deepEqual(exportedCase.steps[1], { action: 'assertHtml', locator: { css: '#new-title' }, expected: { default: '<b>New</b>' } });
+  assert.deepEqual(exportedCase.steps[1], { action: 'assertHtml', locator: { css: '#updated-title', innerText: 'Updated target' }, expected: { default: '<b>New</b>' } });
 });
 
 test('hidden settings preserve imported values and can be enabled from a warning', async (t) => {

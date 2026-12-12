@@ -47,15 +47,20 @@ values; [Lesson 20](20-localized-assert-html.md) covers that dedicated Step-page
 
 Assert HTML supports Role/Accessible-name, CSS, XPath, and Label targets, like
 Assert text and the interaction Steps. The Step page keeps target edits local
-until Apply, and the Case card summarizes the selected locator. Its
-HTML-specific expected field remains owned by the dedicated Step page. The nested locator and
+until Apply, and the Case card summarizes the selected locator. CSS and XPath
+targets can include optional inner text in the dialog or Step page. This
+condition identifies the target; it is distinct from the expected HTML. An empty
+condition removes it, whitespace-only text is invalid, and the Case card shows
+it. Changing the selector preserves the condition. Its HTML-specific expected
+field remains owned by the dedicated Step page. The nested locator and
 `expected.default` are copied into the plain
 recovery snapshot. Focused checks protect detached expected-HTML copying and
 IndexedDB autosave.
 
 The owner reported all requested tests passed. Browser coverage exercises
-locator changes, card editing, creation, ZIP export, and a variable-backed
-expectation. Manual recovery and bilingual visual checks remain outstanding.
+locator changes, inner-text validation, card editing, creation, ZIP export, and
+a variable-backed expectation. The owner reported all tests passed for this
+slice. Manual recovery and bilingual visual checks remain outstanding.
 
 ## Try it
 
@@ -66,7 +71,9 @@ then select and apply a Plan variable on the Step page. Confirm the override
 is removed, inspect the Case card, and edit and clone the step. Refresh and
 restore the recovery record.
 Try each target locator and confirm the HTML expectation remains unchanged
-when only the target is edited.
+when only the target is edited. Add a CSS or XPath target with inner text and
+verify it stays separate from the expected HTML, validates on blur, and appears
+on the Case card after Apply.
 
 ## You are ready when
 

@@ -6,7 +6,7 @@ the element's actual `innerText` exactly and case-sensitively after trimming
 and collapsing whitespace, then requires exactly one matching element. The
 same condition works in Locator Waits. HTML-based locator conditions are not supported. The
 web editor can author the condition in Locator Waits and Click, Fill, Type,
-Select option, and Assert text Steps. Conditioned Assert HTML and Assert value
+Select option, Assert text, and Assert HTML Steps. Conditioned Assert value
 targets remain read-only until supported.
 
 The runner accepts clock-time Waits in Step Before/After lists. For example,
