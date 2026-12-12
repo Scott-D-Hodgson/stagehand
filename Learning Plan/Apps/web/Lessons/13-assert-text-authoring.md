@@ -43,11 +43,16 @@ Case card shows the variable's locale-aware value and name.
 Assert text supports the same four locator types as Click, Fill, Type, and
 Select option. The Step page keeps target edits local until Apply, and the Case
 card summarizes the selected locator. Expected text remains an Assert-text
-concern, so its input and feedback belong to the assertion dialog.
+concern, so its input and feedback belong to the assertion dialog. CSS and
+XPath targets can include optional inner text in the dialog or Step page. This
+condition identifies the target separately from the assertion expectation.
+An empty value removes it; whitespace-only text is invalid. Changing the
+selector preserves the condition, and the Case card shows it.
 
 The owner reported all requested tests passed. Browser coverage exercises
-locator changes, card editing, creation, ZIP export, and a variable-backed
-expectation. Manual recovery and bilingual visual checks remain outstanding.
+locator changes, inner-text validation, card editing, creation, ZIP export, and
+a variable-backed expectation. The owner reported all tests passed for this
+slice. Manual recovery and bilingual visual checks remain outstanding.
 
 The nested locator and `expected.default` are copied into the plain recovery
 snapshot. Focused tests protect both detached draft copying and IndexedDB
@@ -62,7 +67,9 @@ Step page and apply it. Confirm the override is removed, change the Plan
 locale, and inspect the Case card. Edit the step, clone it, then refresh and
 restore to check that the default reference remains.
 Try each target locator and verify the expectation and its variable reference
-remain unchanged when only the target is edited.
+remain unchanged when only the target is edited. Add a CSS or XPath target
+with inner text and verify it stays separate from the expected value, validates
+on blur, and appears on the Case card after Apply.
 
 ## You are ready when
 

@@ -54,8 +54,9 @@ CSS and XPath Locator Waits can include an optional `innerText` condition.
 The creation dialog and Wait page show validation feedback for whitespace-only
 conditions; an empty field removes the condition. The Wait card summarizes it.
 Changing the selector preserves the condition, and Wait-page edits take effect
-only after Apply. Click, Fill, Type, and Select option Steps can also author this
-condition; conditioned targets on other Step types remain read-only for now.
+only after Apply. Click, Fill, Type, Select option, and Assert text Steps can
+also author this condition; conditioned Assert HTML and Assert value targets
+remain read-only for now.
 The editor checks that a CSS selector, XPath selector, or Label is non-empty;
 matching an element is an execution concern. Changing the locator type on the
 Wait page is a local edit until Apply. Step target forms have separate locator
