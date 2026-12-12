@@ -887,10 +887,16 @@ test('creates and edits Select option Steps without losing settings or mixing se
     await page.locator('article').filter({ hasText: '1. Select option' }).getByRole('link', { name: '1. Select option', exact: true }).click();
     await page.locator('#selectOption-locator-type-0').selectOption(kind);
     await page.locator('#selectOption-locator-value-0').fill(target);
+    if (kind === 'xpath') {
+      await page.locator('#selectOption-inner-text-0').fill('Available');
+    }
     await page.getByRole('button', { name: 'Apply', exact: true }).click();
     await page.getByRole('link', { name: 'Return', exact: true }).click();
     await page.locator('article').filter({ hasText: '1. Select option' }).getByText(target, { exact: false }).waitFor();
     await page.locator('article').filter({ hasText: '1. Select option' }).getByText(/Variable: choice/).waitFor();
+    if (kind === 'xpath') {
+      await page.locator('article').filter({ hasText: '1. Select option' }).getByText(/Available/).waitFor();
+    }
   }
   await page.locator('article').filter({ hasText: '1. Select option' }).getByRole('button', { name: 'Edit', exact: true }).click();
   assert.equal(await page.locator('#select-option-locator-type').inputValue(), 'label');
@@ -900,10 +906,28 @@ test('creates and edits Select option Steps without losing settings or mixing se
   await page.getByRole('button', { name: 'Select option', exact: true }).click();
   await page.locator('#select-option-locator-type').selectOption('css');
   await page.locator('#select-option-locator-value').fill('#new-choice');
+  await page.locator('#select-option-locator-inner-text').fill('   ');
+  await page.locator('#select-option-locator-inner-text').blur();
+  await page.getByText('Enter text containing at least one non-whitespace character.').waitFor();
+  assert.equal(await page.getByRole('button', { name: 'Save', exact: true }).isDisabled(), true);
+  await page.locator('#select-option-locator-inner-text').fill('Initial target');
   await page.locator('#select-option-by-label').check();
   await page.locator('#select-option-selection').fill('New');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await page.locator('article').filter({ hasText: '2. Select option' }).getByText(/New/).waitFor();
+  await page.getByRole('link', { name: '2. Select option', exact: true }).click();
+  assert.equal(await page.locator('#selectOption-inner-text-1').inputValue(), 'Initial target');
+  await page.locator('#selectOption-inner-text-1').fill('   ');
+  await page.locator('#selectOption-inner-text-1').blur();
+  assert.equal(await page.getByRole('button', { name: 'Apply', exact: true }).isDisabled(), true);
+  await page.locator('#selectOption-inner-text-1').fill('Updated target');
+  await page.locator('#selectOption-locator-value-1').fill('#updated-choice');
+  await page.getByRole('button', { name: 'Apply', exact: true }).click();
+  await page.getByRole('link', { name: 'Return', exact: true }).click();
+  await page.locator('article').filter({ hasText: '2. Select option' }).getByText(/Updated target/).waitFor();
+  await page.locator('article').filter({ hasText: '2. Select option' }).getByRole('button', { name: 'Edit', exact: true }).click();
+  assert.equal(await page.locator('#select-option-locator-inner-text').inputValue(), 'Updated target');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   await page.getByRole('button', { name: 'Export', exact: true }).click();
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download', exact: true }).click();
@@ -914,7 +938,7 @@ test('creates and edits Select option Steps without losing settings or mixing se
   const exportedCase = JSON.parse(strFromU8(exported['cases/example.json']));
   const { value: _value, ...withoutValue } = original;
   assert.deepEqual(exportedCase.steps[0], { ...withoutValue, locator: { label: 'Choose one' }, label: { var: 'choice' } });
-  assert.deepEqual(exportedCase.steps[1], { action: 'selectOption', locator: { css: '#new-choice' }, label: 'New' });
+  assert.deepEqual(exportedCase.steps[1], { action: 'selectOption', locator: { css: '#updated-choice', innerText: 'Updated target' }, label: 'New' });
 });
 
 test('creates and edits Assert text Steps while preserving settings and handling locales', async (t) => {

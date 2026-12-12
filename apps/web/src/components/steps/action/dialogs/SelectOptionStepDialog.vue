@@ -16,6 +16,7 @@ type SelectionMode = 'label' | 'value';
 const props = defineProps<{
   draft: SelectOptionStepForm;
   initialLocatorType: 'role' | 'css' | 'xpath' | 'label';
+  initialInnerText: string;
   roleValidationMessage?: string;
   roleValidationVisible: boolean;
   selectionValidationMessage?: string;
@@ -39,6 +40,8 @@ const { t } = useTranslation();
 const modalElement = ref<HTMLElement>();
 const locatorFields = ref<InstanceType<typeof LocatorFields>>();
 const locatorType = ref<'role' | 'css' | 'xpath' | 'label'>(props.initialLocatorType);
+const innerText = ref(props.initialInnerText);
+const innerTextBlurred = ref(false);
 let modal: BootstrapModal | undefined;
 let closing = false;
 
@@ -99,11 +102,12 @@ Inputs: A Select option form submission.
 Output: Validation feedback or a saved step followed by a hidden dialog.
 */
 function save(): void {
-  if (props.roleValidationMessage !== undefined || props.selectionValidationMessage !== undefined) {
+  if (props.roleValidationMessage !== undefined || props.selectionValidationMessage !== undefined || ((locatorType.value === 'css' || locatorType.value === 'xpath') && innerText.value !== '' && innerText.value.trim() === '')) {
     emit('validate');
+    innerTextBlurred.value = true;
     return;
   }
-  const locator = locatorType.value === 'css' ? { css: props.draft.role } : locatorType.value === 'xpath' ? { xpath: props.draft.role } : locatorType.value === 'label' ? { label: props.draft.role } : props.draft.name.trim() ? { role: props.draft.role.trim(), name: props.draft.name.trim() } : { role: props.draft.role.trim() };
+  const locator = locatorType.value === 'css' ? { css: props.draft.role, ...(innerText.value ? { innerText: innerText.value } : {}) } : locatorType.value === 'xpath' ? { xpath: props.draft.role, ...(innerText.value ? { innerText: innerText.value } : {}) } : locatorType.value === 'label' ? { label: props.draft.role } : props.draft.name.trim() ? { role: props.draft.role.trim(), name: props.draft.name.trim() } : { role: props.draft.role.trim() };
   const selection = props.draft.selectionReference === undefined ? props.draft.selection : { var: props.draft.selectionReference };
   const step: SelectOptionStep = props.draft.selectionMode === 'value'
     ? { action: 'selectOption', locator, value: selection }
@@ -210,6 +214,24 @@ onBeforeUnmount(() => modal?.dispose());
               class="invalid-feedback d-block"
             >{{ t(locatorType === 'css' ? 'editor.cssSelectorRequired' : locatorType === 'xpath' ? 'editor.xpathSelectorRequired' : 'editor.labelRequired') }}</div>
           </template>
+          <template
+            v-if="locatorType === 'css' || locatorType === 'xpath'"
+          >
+            <label
+              class="form-label mt-3"
+              for="select-option-locator-inner-text"
+            >{{ t('editor.innerTextOptional') }}</label>
+            <input
+              v-model="innerText"
+              id="select-option-locator-inner-text"
+              :class="['form-control', { 'is-invalid': innerTextBlurred && innerText !== '' && !innerText.trim() }]"
+              @blur="innerTextBlurred = !closing"
+            />
+            <div
+              v-if="innerTextBlurred && innerText !== '' && !innerText.trim()"
+              class="invalid-feedback d-block"
+            >{{ t('editor.innerTextInvalid') }}</div>
+          </template>
           <fieldset
             class="mt-3"
           >
@@ -274,7 +296,7 @@ onBeforeUnmount(() => modal?.dispose());
           <button
             class="btn btn-outline-secondary"
             type="button"
-            @click="locatorType = 'role'; emit('reset')"
+            @click="locatorType = 'role'; innerText = ''; innerTextBlurred = false; emit('reset')"
           >{{ t('editor.reset') }}</button>
           <button
             class="btn btn-outline-secondary"
@@ -285,6 +307,7 @@ onBeforeUnmount(() => modal?.dispose());
           <button
             class="btn btn-primary"
             type="submit"
+            :disabled="props.roleValidationMessage !== undefined || props.selectionValidationMessage !== undefined || ((locatorType === 'css' || locatorType === 'xpath') && innerText !== '' && !innerText.trim())"
           >{{ t('editor.save') }}</button>
         </div>
       </form>

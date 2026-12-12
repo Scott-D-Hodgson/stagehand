@@ -38,8 +38,8 @@ const targetLocator = computed(
     const locator = props.step.locator;
     if (typeof locator !== 'object' || locator === null) return { role: '' };
     if ('role' in locator && typeof locator.role === 'string') return { role: locator.role, ...('name' in locator && typeof locator.name === 'string' ? { name: locator.name } : {}) };
-    if ('css' in locator && typeof locator.css === 'string') return { css: locator.css };
-    if ('xpath' in locator && typeof locator.xpath === 'string') return { xpath: locator.xpath };
+    if ('css' in locator && typeof locator.css === 'string') return { css: locator.css, ...('innerText' in locator && typeof locator.innerText === 'string' ? { innerText: locator.innerText } : {}) };
+    if ('xpath' in locator && typeof locator.xpath === 'string') return { xpath: locator.xpath, ...('innerText' in locator && typeof locator.innerText === 'string' ? { innerText: locator.innerText } : {}) };
     if ('label' in locator && typeof locator.label === 'string') return { label: locator.label };
     return { role: '' };
   }

@@ -52,11 +52,17 @@ like Fill and Type. Its page shares their text-or-variable form while retaining
 its own Value-or-Label choice. The target's Label locator and the option's Label
 selection are independent fields. The creation and edit dialog also keeps the
 selection mode specific to Select option. Click also supports all four target
-types, as do Assert text, Assert HTML, and Assert value.
+types, as do Assert text, Assert HTML, and Assert value. CSS and XPath targets
+can include an optional inner-text condition in the dialog or Step page. An
+empty value removes it, whitespace-only text is invalid, and the Case card
+shows it. The condition belongs to the target and is independent of the option
+selection. Changing the selector preserves it; changing locator type replaces
+the locator. Step-page edits remain local until Apply.
 
 The owner reported all requested tests passed. Browser coverage exercises
-locator changes, card editing, dialog creation, a variable-backed selection,
-and ZIP export. Manual recovery and bilingual visual checks remain outstanding.
+locator changes, inner-text validation, card editing, dialog creation, a
+variable-backed selection, and ZIP export. The owner reported all tests passed
+for this slice; manual recovery and bilingual visual checks remain outstanding.
 
 The model refactor adds an authored `SelectOptionStep` type in plan-schema and
 `SelectOptionStepDraft` and `SelectOptionStepForm` in the editor. The authored
@@ -82,7 +88,9 @@ Blur an empty selection field in each mode to compare the localized feedback.
 Choose a Plan variable for each selection mode and apply each change. Refresh
 and restore the recovery copy, then inspect the cards to confirm each one
 presents the selection form it saved. Try a Label target with a Label selection
-and verify each can be changed independently.
+and verify each can be changed independently. Add a CSS or XPath target with
+inner text and verify the condition remains separate from the selected Value or
+Label, is validated on blur, and appears on the Case card after Apply.
 
 ## You are ready when
 
