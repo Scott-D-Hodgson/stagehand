@@ -18,11 +18,10 @@ authors this shared-contract shape:
 }
 ```
 
-The target uses the same current locator form as Click: required Role and
-optional Accessible name. Type accepts a literal Text value or a Plan-variable
-reference. Role and Text have
-separate blur-gated messages, so leaving Text empty does not produce a Role
-message, and vice versa.
+The target can use Role with an optional Accessible name, CSS, XPath, or Label.
+Type accepts a literal Text value or a Plan-variable reference. The selected
+locator and Text have separate blur-gated messages. Locator changes on the Step
+page stay local until Apply, and the Case card summarizes the selected target.
 
 The Type page's **Use variable?** switch replaces the literal field with
 selectable Plan-variable cards. The selected reference is stored as a whole
@@ -32,11 +31,16 @@ shows its name rather than a protected value. Apply commits the choice.
 
 ## Reuse after repetition
 
-Click and Type use the constrained Role/Accessible-name target fields. Fill also
-supports CSS, XPath, and Label targets. Each dialog keeps its action-specific field
+Type and Fill support the same four locator types; Click currently uses the
+constrained Role/Accessible-name target. Each dialog keeps its action-specific field
 and validation state: Text for Type and Value for Fill. This is a useful middle
 ground: common target behaviour has one owner, without hiding the meaningful
 differences between actions.
+
+The owner reported all requested tests passed for Type locator authoring. The
+browser test covers locator changes, card editing, dialog creation, and ZIP
+export with a variable-backed value. Manual recovery and bilingual visual
+checks remain outstanding.
 
 ## Data and recovery
 

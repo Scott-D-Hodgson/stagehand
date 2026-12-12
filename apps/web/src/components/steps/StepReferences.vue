@@ -202,6 +202,7 @@ const selectOptionSelectionValidationMessage = computed(
 );
 const typeRole = ref('');
 const typeName = ref('');
+const typeLocatorType = ref<'role' | 'css' | 'xpath' | 'label'>('role');
 const typeText = ref('');
 const typeTextReference = ref<{ var: string }>();
 const editingTypeIndex = ref<number | undefined>();
@@ -572,6 +573,7 @@ Inputs: The selected case reference.
 Output: A visible Type-step dialog for a new step.
 */
 function addTypeStep(): void {
+  typeLocatorType.value = 'role';
   editingTypeIndex.value = undefined;
   typeRole.value = '';
   typeName.value = '';
@@ -1361,8 +1363,10 @@ function editStep(index: number, step: unknown): void {
   }
   if ((step as { action?: string }).action === 'type') {
     editingTypeIndex.value = index;
-    typeRole.value = (step as { locator?: { role?: string } }).locator?.role ?? '';
-    typeName.value = (step as { locator?: { name?: string } }).locator?.name ?? '';
+    const locator = (step as { locator?: { role?: string; name?: string; css?: string; xpath?: string; label?: string } }).locator;
+    typeLocatorType.value = locator?.css !== undefined ? 'css' : locator?.xpath !== undefined ? 'xpath' : locator?.label !== undefined ? 'label' : 'role';
+    typeRole.value = locator?.[typeLocatorType.value] ?? '';
+    typeName.value = locator?.name ?? '';
     const textValue = (step as { text?: string | { var: string } }).text;
     typeTextReference.value = typeof textValue === 'object' && textValue !== null ? { ...textValue } : undefined;
     typeText.value = typeof textValue === 'string' ? textValue : '';
@@ -1704,6 +1708,7 @@ function openStep(index: number, event: MouseEvent): void {
     <TypeStepDialog
       v-if="typeDialogOpen"
       :draft="{ name: typeName, role: typeRole, text: typeText, textReference: typeTextReference?.var }"
+      :initial-locator-type="typeLocatorType"
       :role-validation-message="typeRoleValidationMessage"
       :role-validation-visible="typeRoleBlurred"
       :text-validation-message="typeTextValidationMessage"
