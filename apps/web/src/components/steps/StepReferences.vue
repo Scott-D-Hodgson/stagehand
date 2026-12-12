@@ -31,7 +31,7 @@ import SharedStepsReferenceDialog from '../sharedSteps/dialogs/SharedStepsRefere
 import SharedStepsReferenceDetails from '../sharedSteps/details/SharedStepsReferenceDetails.vue';
 import RetryCheckpointDetails from './details/RetryCheckpointDetails.vue';
 import { isMissingSharedReference } from '../../services/sharedReferenceService';
-import { hasInnerTextCondition } from '../../services/locatorConditionService';
+import { hasUnsupportedInnerTextCondition } from '../../services/locatorConditionService';
 
 interface LocaleOverride {
   locale: string;
@@ -128,6 +128,7 @@ const editingSharedReferenceIndex = ref<number>();
 const clickRole = ref('');
 const clickName = ref('');
 const clickLocatorType = ref<'role' | 'css' | 'xpath' | 'label'>('role');
+const clickInnerText = ref('');
 const editingClickIndex = ref<number | undefined>();
 const pendingStepRemoval = ref<number | undefined>();
 const clickRoleBlurred = ref(false);
@@ -533,6 +534,7 @@ Output: A visible Click-step dialog for a new step.
 */
 function addClickStep(): void {
   clickLocatorType.value = 'role';
+  clickInnerText.value = '';
   editingClickIndex.value = undefined;
   clickRole.value = '';
   clickName.value = '';
@@ -1372,10 +1374,11 @@ function editStep(index: number, step: unknown): void {
   }
   if ((step as { action?: string }).action === 'click') {
     editingClickIndex.value = index;
-    const locator = (step as { locator?: { role?: string; name?: string; css?: string; xpath?: string; label?: string } }).locator;
+    const locator = (step as { locator?: { role?: string; name?: string; css?: string; xpath?: string; label?: string; innerText?: string } }).locator;
     clickLocatorType.value = locator?.css !== undefined ? 'css' : locator?.xpath !== undefined ? 'xpath' : locator?.label !== undefined ? 'label' : 'role';
     clickRole.value = locator?.[clickLocatorType.value] ?? '';
     clickName.value = locator?.name ?? '';
+    clickInnerText.value = locator?.innerText ?? '';
     clickRoleBlurred.value = false;
     clickDialogOpen.value = true;
     return;
@@ -1678,7 +1681,7 @@ function openStep(index: number, event: MouseEvent): void {
           <component
             :is="getStepDetailComponent(item.step)"
             :action-label="getStepActionLabel(item.step)"
-            :editing="editing && !hasInnerTextCondition(item.step)"
+            :editing="editing && !hasUnsupportedInnerTextCondition(item.step)"
             :effective-locale="getConfiguredLocaleOverride(item.step)?.locale ?? getExpectedVariableLocale(item.step) ?? props.planLocale"
             :effective-value="getConfiguredLocaleOverride(item.step)?.value ?? getExpectedDefaultValue(item.step)"
             :has-locale-override="getConfiguredLocaleOverride(item.step) !== undefined || getExpectedVariableLocale(item.step) !== undefined"
@@ -1717,6 +1720,7 @@ function openStep(index: number, event: MouseEvent): void {
     <ClickStepDialog
       v-if="clickDialogOpen"
       :draft="{ name: clickName, role: clickRole }"
+      :initial-inner-text="clickInnerText"
       :initial-locator-type="clickLocatorType"
       :validation-message="clickRoleValidationMessage"
       :validation-visible="clickRoleBlurred"

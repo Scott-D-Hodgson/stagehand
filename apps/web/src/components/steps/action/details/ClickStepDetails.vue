@@ -47,5 +47,9 @@ const target = computed(
     <p
       class="mb-0 text-body-secondary text-break"
     >{{ target }}</p>
+    <p
+      v-if="typeof props.step.locator === 'object' && props.step.locator !== null && 'innerText' in props.step.locator && typeof props.step.locator.innerText === 'string'"
+      class="mb-0 text-body-secondary text-break"
+    >{{ t('editor.innerText') }}: {{ props.step.locator.innerText }}</p>
   </StepCard>
 </template>

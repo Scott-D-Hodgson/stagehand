@@ -21,7 +21,10 @@ Click can target a Role with an optional Accessible name, a CSS selector, an
 XPath selector, or a Label. The selected target is required; validation shows
 the relevant localized message rather than errors for every other locator
 alternative. The Step page keeps edits local until Apply, and the Case card
-summarizes the selected target.
+summarizes the selected target. CSS and XPath targets can include an optional
+inner-text condition in the dialog or on the Step page; an empty value removes
+it and whitespace-only text is invalid. The card shows the condition. Editing
+the selector preserves it, and changing locator type replaces the locator.
 
 The owner reported all requested tests passed. Browser coverage exercises
 locator changes, card editing, creation, ZIP export, and preservation of the
@@ -43,7 +46,7 @@ can be incomplete and is not necessarily a valid portable Step. [Lesson 48](48-f
 compares these boundaries across Click, Fill, and Type.
 
 The step chooser leads to a Navigate, Click, or Type dialog. Existing steps can be
-edited, cloned into a new step, or removed after confirmation. These are small
+edited, cloned after confirmation, or removed after confirmation. These are small
 forms today, but their values remain part of the same recoverable case-document
 draft as every other M9 change.
 
@@ -65,7 +68,8 @@ Add a Click step with Role `button` and Accessible name `Continue`. Confirm
 cloning it, edit the clone to change the name, and remove the original after
 confirmation. Then open a new
 Click dialog, choose each locator type, leave its target empty, blur it, and
-observe the relevant message.
+observe the relevant message. Add a CSS Click target with inner text, edit its
+selector and condition on the Step page, and check Apply and the Case card.
 Finally, cancel it with the × and with Cancel, then click the backdrop and
 confirm that the dialog remains open.
 

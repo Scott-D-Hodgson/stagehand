@@ -14,6 +14,7 @@ interface BootstrapModal {
 const props = defineProps<{
   draft: ClickStepForm;
   initialLocatorType: 'role' | 'css' | 'xpath' | 'label';
+  initialInnerText: string;
   validationMessage?: string;
   validationVisible: boolean;
 }>();
@@ -31,6 +32,8 @@ const { t } = useTranslation();
 const modalElement = ref<HTMLElement>();
 const locatorFields = ref<InstanceType<typeof LocatorFields>>();
 const locatorType = ref<'role' | 'css' | 'xpath' | 'label'>(props.initialLocatorType);
+const innerText = ref(props.initialInnerText);
+const innerTextBlurred = ref(false);
 let modal: BootstrapModal | undefined;
 let closing = false;
 
@@ -78,11 +81,12 @@ Inputs: A Click-step form submission.
 Output: Validation feedback or a saved step followed by a hidden dialog.
 */
 function save(): void {
-  if (props.validationMessage !== undefined) {
+  if (props.validationMessage !== undefined || ((locatorType.value === 'css' || locatorType.value === 'xpath') && innerText.value !== '' && innerText.value.trim() === '')) {
     emit('blur');
+    innerTextBlurred.value = true;
     return;
   }
-  const locator = locatorType.value === 'css' ? { css: props.draft.role } : locatorType.value === 'xpath' ? { xpath: props.draft.role } : locatorType.value === 'label' ? { label: props.draft.role } : props.draft.name.trim() ? { role: props.draft.role.trim(), name: props.draft.name.trim() } : { role: props.draft.role.trim() };
+  const locator = locatorType.value === 'css' ? { css: props.draft.role, ...(innerText.value ? { innerText: innerText.value } : {}) } : locatorType.value === 'xpath' ? { xpath: props.draft.role, ...(innerText.value ? { innerText: innerText.value } : {}) } : locatorType.value === 'label' ? { label: props.draft.role } : props.draft.name.trim() ? { role: props.draft.role.trim(), name: props.draft.name.trim() } : { role: props.draft.role.trim() };
   emit('save', { action: 'click', locator });
   modal?.hide();
 }
@@ -191,6 +195,24 @@ onBeforeUnmount(() => modal?.dispose());
               class="invalid-feedback d-block"
             >{{ t(locatorType === 'css' ? 'editor.cssSelectorRequired' : locatorType === 'xpath' ? 'editor.xpathSelectorRequired' : 'editor.labelRequired') }}</div>
           </template>
+          <template
+            v-if="locatorType === 'css' || locatorType === 'xpath'"
+          >
+            <label
+              class="form-label mt-3"
+              for="click-locator-inner-text"
+            >{{ t('editor.innerTextOptional') }}</label>
+            <input
+              v-model="innerText"
+              id="click-locator-inner-text"
+              :class="['form-control', { 'is-invalid': innerTextBlurred && innerText !== '' && !innerText.trim() }]"
+              @blur="innerTextBlurred = !closing"
+            />
+            <div
+              v-if="innerTextBlurred && innerText !== '' && !innerText.trim()"
+              class="invalid-feedback d-block"
+            >{{ t('editor.innerTextInvalid') }}</div>
+          </template>
         </div>
         <div
           class="modal-footer"
@@ -198,7 +220,7 @@ onBeforeUnmount(() => modal?.dispose());
           <button
             class="btn btn-outline-secondary"
             type="button"
-            @click="locatorType = 'role'; emit('reset')"
+            @click="locatorType = 'role'; innerText = ''; innerTextBlurred = false; emit('reset')"
           >{{ t('editor.reset') }}</button>
           <button
             class="btn btn-outline-secondary"
@@ -209,6 +231,7 @@ onBeforeUnmount(() => modal?.dispose());
           <button
             class="btn btn-primary"
             type="submit"
+            :disabled="props.validationMessage !== undefined || ((locatorType === 'css' || locatorType === 'xpath') && innerText !== '' && !innerText.trim())"
           >{{ t('editor.save') }}</button>
         </div>
       </form>

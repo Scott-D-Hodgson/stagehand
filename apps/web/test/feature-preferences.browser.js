@@ -688,8 +688,24 @@ test('creates and edits Click Steps without losing their settings', async (t) =>
   await page.getByRole('button', { name: 'Click', exact: true }).click();
   await page.locator('#click-locator-type').selectOption('css');
   await page.locator('#click-locator-value').fill('#new');
+  await page.locator('#click-locator-inner-text').fill('New target');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await page.locator('article').filter({ hasText: '2. Click' }).getByText(/#new/).waitFor();
+  await page.locator('article').filter({ hasText: '2. Click' }).getByText(/New target/).waitFor();
+  await page.getByRole('link', { name: '2. Click', exact: true }).click();
+  assert.equal(await page.locator('#click-inner-text-1').inputValue(), 'New target');
+  await page.locator('#click-inner-text-1').fill('   ');
+  await page.locator('#click-inner-text-1').blur();
+  await page.getByText('Enter text containing at least one non-whitespace character.').waitFor();
+  assert.equal(await page.getByRole('button', { name: 'Apply', exact: true }).isDisabled(), true);
+  await page.locator('#click-inner-text-1').fill('Updated target');
+  await page.locator('#click-locator-value-1').fill('#updated');
+  await page.getByRole('button', { name: 'Apply', exact: true }).click();
+  await page.getByRole('link', { name: 'Return', exact: true }).click();
+  await page.locator('article').filter({ hasText: '2. Click' }).getByText(/Updated target/).waitFor();
+  await page.locator('article').filter({ hasText: '2. Click' }).getByRole('button', { name: 'Edit', exact: true }).click();
+  assert.equal(await page.locator('#click-locator-inner-text').inputValue(), 'Updated target');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   await page.getByRole('button', { name: 'Export', exact: true }).click();
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download', exact: true }).click();
@@ -699,7 +715,7 @@ test('creates and edits Click Steps without losing their settings', async (t) =>
   const exported = unzipSync(Buffer.concat(chunks));
   const exportedCase = JSON.parse(strFromU8(exported['cases/example.json']));
   assert.deepEqual(exportedCase.steps[0], { ...original, locator: { label: 'Submit' } });
-  assert.deepEqual(exportedCase.steps[1], { action: 'click', locator: { css: '#new' } });
+  assert.deepEqual(exportedCase.steps[1], { action: 'click', locator: { css: '#updated', innerText: 'Updated target' } });
 });
 
 test('creates and edits Navigate Steps without losing their settings', async (t) => {
@@ -1538,9 +1554,9 @@ test('preserves conditioned step locators and displays conditioned waits', async
   await page.locator('input[type="file"]').first().setInputFiles({ name: 'condition.zip', mimeType: 'application/zip', buffer: Buffer.from(archive) });
   await page.getByRole('link', { name: '1. example', exact: true }).click();
   const card = page.locator('article').filter({ has: page.getByRole('link', { name: '1. Click', exact: true }) });
-  assert.equal(await card.getByRole('button', { name: 'Edit', exact: true }).count(), 0);
+  assert.equal(await card.getByRole('button', { name: 'Edit', exact: true }).count(), 1);
   await card.getByRole('link', { name: '1. Click', exact: true }).click();
-  await page.getByText('This step uses an inner-text condition that cannot yet be edited here. Its settings are preserved.').waitFor();
+  assert.equal(await page.locator('#click-inner-text-0').inputValue(), 'Ready');
   await page.getByRole('link', { name: 'Return', exact: true }).click();
   await page.getByRole('link', { name: '2. Navigate', exact: true }).click();
   await page.getByRole('button', { name: 'Waits', exact: true }).click();

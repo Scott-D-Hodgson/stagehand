@@ -12,3 +12,18 @@ export function hasInnerTextCondition(step: unknown): boolean {
   const locator = step.locator;
   return typeof locator === 'object' && locator !== null && 'innerText' in locator;
 }
+
+/*
+Identifies a conditioned Step that cannot be safely edited yet.
+---
+Inputs: An unknown Step draft.
+---
+Output: Whether its condition requires the read-only safeguard.
+*/
+export function hasUnsupportedInnerTextCondition(step: unknown): boolean {
+  if (!hasInnerTextCondition(step) || typeof step !== 'object' || step === null || !('locator' in step)) {
+    return false;
+  }
+  const locator = step.locator;
+  return !('action' in step && step.action === 'click' && typeof locator === 'object' && locator !== null && ('css' in locator || 'xpath' in locator) && 'innerText' in locator && typeof locator.innerText === 'string');
+}

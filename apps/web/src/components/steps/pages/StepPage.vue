@@ -16,7 +16,7 @@ import LocaleOverrideDialog from '../assert/dialogs/LocaleOverrideDialog.vue';
 import ConfirmationModal from '../../controls/dialogs/ConfirmationModal.vue';
 import WaitPage from '../../waits/pages/WaitPage.vue';
 import { showAppliedChanges } from '../../../modules/feedback/applyFeedback';
-import { hasInnerTextCondition } from '../../../services/locatorConditionService';
+import { hasUnsupportedInnerTextCondition } from '../../../services/locatorConditionService';
 import RetryCheckpointPage from './RetryCheckpointPage.vue';
 import SharedStepsReferencePage from '../../sharedSteps/pages/SharedStepsReferencePage.vue';
 import { isSharedStepsReferenceDraft, type SharedStepsReferenceDraft } from '../../sharedSteps/models/sharedStepsReferenceDraft';
@@ -655,7 +655,7 @@ function formatActionName(action: string | undefined): string {
     class="h2"
   >{{ stepIndex + 1 }}. {{ formatActionName((selectedStep as { action?: string } | undefined)?.action) }}</h1>
   <section
-    v-if="routeName === 'step' && hasInnerTextCondition(selectedStep)"
+    v-if="routeName === 'step' && hasUnsupportedInnerTextCondition(selectedStep)"
     class="alert alert-info"
     role="status"
   >
