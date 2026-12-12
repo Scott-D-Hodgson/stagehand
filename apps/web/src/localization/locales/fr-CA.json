@@ -220,6 +220,7 @@
     "clockImmediate": "Continuer immédiatement",
     "clockNextDay": "Attendre le lendemain",
     "unsupportedWait": "Attente non prise en charge",
+    "innerTextReadOnly": "Cette étape utilise une condition sur le texte interne qui ne peut pas encore être modifiée ici. Ses paramètres sont conservés.",
     "unsupportedWaitExplanation": "Cette attente ne peut pas être modifiée ici. Ses données sont conservées à moins de la supprimer.",
     "delayMilliseconds": "Délai (ms)",
     "delayInvalid": "Entrez un nombre entier de 1 à 30 000.",

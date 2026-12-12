@@ -1,5 +1,12 @@
 # `@stagehand/runner-core`
 
+CSS and XPath locator definitions can include a non-blank `innerText` value.
+The runner compares actual element `innerText` after trimming and collapsing
+whitespace, exactly and case-sensitively. The selector and text condition are
+both applied before the existing unique-match rule, including for Locator Waits.
+The registered Playwright selector evaluates the condition in the browser;
+HTML-based locator conditions and editor authoring are not part of this slice.
+
 Plan execution retries failed assertions and browser actions within the Case's
 existing open session, using its Case-wide retry limit and most recently
 reached checkpoint, including checkpoints expanded from shared groups. Attempt

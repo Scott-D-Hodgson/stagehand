@@ -4,6 +4,7 @@ import { DEFAULT_VIEWPORT } from "../defaults.js";
 import { resolveAccessibilitySettings } from "../accessibility/settings.js";
 import { createCaseBrowserSession } from "./case-session.js";
 import { resolveStepTimeout } from "../steps/timeout.js";
+import { registerInnerTextSelector } from "../locators.js";
 
 /*
 Launches Chromium and manages isolated case sessions.
@@ -16,6 +17,7 @@ export async function startBrowserRun(
   settings: BrowserRunSettings = {},
 ): Promise<BrowserRun> {
   const runAccessibility = resolveAccessibilitySettings(settings.accessibility);
+  await registerInnerTextSelector();
   const browser = await chromium.launch({
     headless: settings.browser?.headless ?? true,
   });

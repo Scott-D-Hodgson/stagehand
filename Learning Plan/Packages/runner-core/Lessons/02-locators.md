@@ -7,6 +7,15 @@
 
 The current locator forms are role, label, CSS, and XPath. Role and label names match exactly. `resolveUniqueLocator` waits for one match, fails immediately on multiple matches, and retries a missing target up to three attempts when the timeout allows.
 
+CSS and XPath locators can add a non-blank `innerText` condition. A registered
+browser selector compares the element's actual `innerText`, collapsing
+whitespace and trimming both sides before an exact, case-sensitive comparison.
+The runner intersects that condition with the original selector before it
+checks uniqueness. Locator Waits use the same target logic. The real-browser
+check covers whitespace, hidden text, case, and ambiguous matches; the owner
+reported all requested tests passed. The editor currently preserves conditioned
+locators as read-only. HTML matching is out of scope.
+
 A locator is an address, not an action. Finding exactly one door does not mean Stagehand has opened it yet. Actions reuse locator resolution and then spend the remaining shared timeout on browser actionability or reading.
 
 ## Try it

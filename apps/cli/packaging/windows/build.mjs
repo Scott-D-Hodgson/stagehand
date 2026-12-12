@@ -59,7 +59,7 @@ async function buildPackage() {
     await bundle.close();
   }
   const source = await readFile(bundlePath, 'utf8');
-  const imports = 'import AxeBuilder from "@axe-core/playwright";\nimport { chromium, errors } from "playwright";\nimport { createRequire } from "module";';
+  const imports = /import AxeBuilder from "@axe-core\/playwright";\s*import \{\s*([^}]+)\s*\} from "playwright";\s*import \{ createRequire \} from "module";/;
   const bridge = `import { createRequire } from "node:module";
 import { realpathSync as seaRealpath } from "node:fs";
 import { dirname as seaDirname, join as seaJoin, relative as seaRelative, isAbsolute as seaIsAbsolute } from "node:path";
@@ -79,8 +79,10 @@ for (const name of ["playwright", "playwright-core", "@axe-core/playwright", "ax
   }
 }
 const AxeBuilder = seaRequire("@axe-core/playwright");
-const { chromium, errors } = seaRequire("playwright");`;
-  if (!source.includes(imports)) {
+const { chromium, errors, selectors } = seaRequire("playwright");`;
+  const matchedImports = source.match(imports);
+  const playwrightImports = matchedImports?.[1]?.split(',').map((name) => name.trim()).sort();
+  if (playwrightImports?.join(',') !== 'chromium,errors,selectors') {
     throw new Error('The generated imports changed; review the experimental dependency bridge.');
   }
   await writeFile(bridgePath, source.replace(imports, bridge));

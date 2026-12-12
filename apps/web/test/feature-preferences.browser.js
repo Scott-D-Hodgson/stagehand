@@ -1502,6 +1502,49 @@ test('preserves and edits mixed wait types and their original positions', async 
   assert.deepEqual(errors, []);
 });
 
+test('preserves conditioned locators as read-only until editor authoring is available', async (t) => {
+  const server = await createServer({ configFile: 'vite.config.ts', server: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' });
+  await server.listen();
+  t.after(async () => server.close());
+  const browser = await chromium.launch({ headless: true });
+  t.after(async () => browser.close());
+  const page = await browser.newPage();
+  await page.route('**/*', async (route) => {
+    if (new URL(route.request().url()).hostname === '127.0.0.1') await route.continue();
+    else await route.abort();
+  });
+  await page.addInitScript(() => {
+    window.bootstrap = { Modal: class {
+      constructor(element) { this.element = element; }
+      show() { this.element.removeAttribute('aria-hidden'); this.element.style.display = 'block'; this.element.dispatchEvent(new Event('shown.bs.modal')); }
+      hide() { this.element.setAttribute('aria-hidden', 'true'); this.element.style.display = 'none'; this.element.dispatchEvent(new Event('hidden.bs.modal')); }
+      dispose() {}
+    }, Toast: class { show() {} hide() {} dispose() {} } };
+  });
+  const plan = { version: 1, id: 'synthetic', defaults: { locale: 'en-CA' }, cases: [{ path: 'case.json' }] };
+  const steps = [{ action: 'click', locator: { css: '.item', innerText: 'Ready' } }, { action: 'navigate', protocol: 'https://', url: 'example.test', before: [{ waitFor: { xpath: '//button', innerText: 'Continue' } }] }];
+  const archive = zipSync({ 'plan.json': strToU8(JSON.stringify(plan)), 'case.json': strToU8(JSON.stringify({ version: 1, id: 'example', steps })) });
+  await page.goto(server.resolvedUrls.local[0], { waitUntil: 'domcontentloaded' });
+  await page.locator('input[type="file"]').first().setInputFiles({ name: 'condition.zip', mimeType: 'application/zip', buffer: Buffer.from(archive) });
+  await page.getByRole('link', { name: '1. example', exact: true }).click();
+  const card = page.locator('article').filter({ has: page.getByRole('link', { name: '1. Click', exact: true }) });
+  assert.equal(await card.getByRole('button', { name: 'Edit', exact: true }).count(), 0);
+  await card.getByRole('link', { name: '1. Click', exact: true }).click();
+  await page.getByText('This step uses an inner-text condition that cannot yet be edited here. Its settings are preserved.').waitFor();
+  await page.getByRole('link', { name: 'Return', exact: true }).click();
+  await page.getByRole('link', { name: '2. Navigate', exact: true }).click();
+  await page.getByRole('button', { name: 'Waits', exact: true }).click();
+  await page.getByText('Unsupported wait', { exact: false }).first().waitFor();
+  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download', exact: true }).click();
+  const stream = await (await downloadPromise).createReadStream();
+  const chunks = [];
+  for await (const chunk of stream) { chunks.push(chunk); }
+  const exported = unzipSync(Buffer.concat(chunks));
+  assert.deepEqual(JSON.parse(strFromU8(exported['case.json'])).steps, steps);
+});
+
 test('authors and recovers a clock-time wait with its settings', async (t) => {
   const server = await createServer({ configFile: 'vite.config.ts', server: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' });
   await server.listen();

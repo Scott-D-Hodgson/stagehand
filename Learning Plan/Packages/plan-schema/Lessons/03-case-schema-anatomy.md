@@ -45,6 +45,10 @@ definitions for both Step targets and Locator Waits. The TypeScript declarations
 are maintained beside the JSON Schema and do not replace runtime validation of
 unknown data. The runner's
 resolved types serve a separate execution boundary.
+CSS and XPath locators may include a non-blank `innerText` condition; Role and
+Label locators do not accept it. The runner applies exact, case-sensitive
+matching after whitespace normalization. This condition does not add HTML
+matching or locale-specific values.
 The exported `DelayWait`, `LocatorWait`, and `PageStateWait` types describe
 three supported Wait shapes. A Locator wait uses the shared authored `Locator` contract;
 the web editor's currently supported Locator form is narrower.

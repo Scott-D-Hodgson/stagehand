@@ -7,8 +7,24 @@ import { join } from 'node:path';
 import test, { mock } from 'node:test';
 import { strToU8, zipSync } from 'fflate';
 import { validateResult } from '@stagehand/result-model';
-import { executePlanRun } from '@stagehand/runner-core';
+import { executePlanRun, startBrowserRun } from '@stagehand/runner-core';
 import { chromium } from 'playwright';
+
+test('matches CSS and XPath targets using actual normalized innerText', async (t) => {
+  const run = await startBrowserRun();
+  t.after(async () => run.close());
+  const session = await run.createCaseSession();
+  await session.page.setContent('<button class="item" id="first">Hello <span style="display:none">hidden</span>   world</button><button class="item">hello world</button>');
+  const css = await session.resolveLocator({ css: '.item', innerText: ' Hello\n world ' }, { timeout: 1000 });
+  assert.equal(await css.getAttribute('id'), 'first');
+  const xpath = await session.resolveLocator({ xpath: '//button', innerText: 'Hello world' }, { timeout: 1000 });
+  assert.equal(await xpath.getAttribute('id'), 'first');
+  await session.runWaitList([{ waitFor: { css: '.item', innerText: 'Hello world' }, timeout: 1000 }]);
+  await assert.rejects(session.resolveLocator({ css: '.item', innerText: 'HELLO WORLD' }, { timeout: 100 }));
+  await session.page.evaluate(() => { document.body.insertAdjacentHTML('beforeend', '<button class="item">Hello world</button>'); });
+  await assert.rejects(session.resolveLocator({ css: '.item', innerText: 'Hello world' }, { timeout: 1000 }), /exactly one/);
+  await assert.rejects(session.runWaitList([{ waitFor: { xpath: '//button', innerText: 'Hello world' }, timeout: 1000 }]), /exactly one/);
+});
 
 /*
 Invokes the built CLI as a separate process.

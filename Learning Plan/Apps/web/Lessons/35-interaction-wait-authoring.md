@@ -50,6 +50,8 @@ or malformed entries remain in their original list positions as read-only cards 
 be reordered or explicitly removed, and other list updates retain them. A
 direct route to an unsupported entry offers a read-only view and Return.
 Malformed data still needs repair before a valid-only export can succeed.
+CSS and XPath Locator Waits with an `innerText` condition are preserved as
+read-only unsupported entries until the editor can author the condition.
 The editor checks that a CSS selector, XPath selector, or Label is non-empty;
 matching an element is an execution concern. Changing the locator type on the
 Wait page is a local edit until Apply. Step target forms have separate locator

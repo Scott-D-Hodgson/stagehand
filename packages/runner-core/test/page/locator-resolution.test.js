@@ -62,6 +62,23 @@ test("resolves role, label, CSS, and XPath locator definitions", async () => {
   await run.close();
 });
 
+test("intersects selector locators with the inner-text selector", async () => {
+  const calls = [];
+  const matched = createLocatorDouble();
+  const page = {
+    locator(selector) {
+      calls.push(selector);
+      if (selector.startsWith('stagehandinner=')) return matched;
+      return { and(other) { assert.equal(other, matched); return matched; } };
+    },
+  };
+  const { run, session } = await createSession(page);
+  await session.resolveLocator({ css: '.item', innerText: 'A "quoted" value' });
+  await session.resolveLocator({ xpath: '//button', innerText: 'Next' });
+  assert.deepEqual(calls, ['.item', 'stagehandinner="A \\"quoted\\" value"', 'xpath=//button', 'stagehandinner="Next"']);
+  await run.close();
+});
+
 test("fails immediately when a locator matches multiple elements", async () => {
   const locator = createLocatorDouble({ count: 2 });
   const { run, session } = await createSession({ locator: () => locator });
@@ -69,6 +86,29 @@ test("fails immediately when a locator matches multiple elements", async () => {
     session.resolveLocator({ css: ".save" }),
     (error) => error instanceof LocatorResolutionError && /2 elements/.test(error.message),
   );
+  await run.close();
+});
+
+test("reports a uniqueness error when Playwright rejects an ambiguous wait", async () => {
+  const locator = createLocatorDouble({
+    count: 2,
+    waitFor: async () => { throw new Error("locator.waitFor: strict mode violation"); },
+  });
+  const { run, session } = await createSession({ locator: () => locator });
+  await assert.rejects(
+    session.resolveLocator({ css: ".save" }),
+    (error) => error instanceof LocatorResolutionError && /2 elements; exactly one/.test(error.message),
+  );
+  await run.close();
+});
+
+test("accepts a locator that becomes unique after a strict-mode error", async () => {
+  const locator = createLocatorDouble({
+    count: 1,
+    waitFor: async () => { throw new Error("locator.waitFor: strict mode violation"); },
+  });
+  const { run, session } = await createSession({ locator: () => locator });
+  assert.equal(await session.resolveLocator({ css: ".save" }), locator);
   await run.close();
 });
 

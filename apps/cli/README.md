@@ -1,5 +1,13 @@
 # Stagehand CLI
 
+CSS and XPath locators can include an `innerText` condition, for example
+`{ "css": ".booking", "innerText": "Available" }`. The runner compares
+the element's actual `innerText` exactly and case-sensitively after trimming
+and collapsing whitespace, then requires exactly one matching element. The
+same condition works in Locator Waits. HTML-based locator conditions are not supported. The
+web editor currently preserves conditioned Steps and Waits as read-only; it
+does not yet author the condition.
+
 The runner accepts clock-time Waits in Step Before/After lists. For example,
 `{ "waitUntil": "09:30", "timeZone": "plan", "past": "nextDay" }`
 uses the Plan's configured browser time zone and waits until the next day if

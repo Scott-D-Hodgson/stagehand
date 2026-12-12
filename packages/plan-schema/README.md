@@ -23,6 +23,12 @@ The `src/locators` directory contains individual `RoleLocator`, `LabelLocator`,
 union are exported for consumers. The self-contained Case JSON Schema has a
 separate reusable definition for each locator variant, referenced by both Step
 targets and Locator Waits. Imported values still need runtime validation.
+CSS and XPath locators can additionally contain a non-blank `innerText` string.
+The runner compares the element's actual `innerText` exactly and case-sensitively
+after collapsing whitespace and trimming both values; it then requires one
+matching element. Role and Label locators do not accept this condition. The
+editor currently preserves conditioned locators as read-only until authoring is
+added.
 The authored `RetryCheckpointStep` type represents the checkpoint marker and its
 optional description; it has neither a locator nor wait settings.
 The authored `SharedStepsReference` type represents a group identifier and an
