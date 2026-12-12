@@ -31,6 +31,7 @@ import SharedStepsReferenceDialog from '../sharedSteps/dialogs/SharedStepsRefere
 import SharedStepsReferenceDetails from '../sharedSteps/details/SharedStepsReferenceDetails.vue';
 import RetryCheckpointDetails from './details/RetryCheckpointDetails.vue';
 import { isMissingSharedReference } from '../../services/sharedReferenceService';
+import { hasInnerTextCondition } from '../../services/locatorConditionService';
 
 interface LocaleOverride {
   locale: string;
@@ -1677,7 +1678,7 @@ function openStep(index: number, event: MouseEvent): void {
           <component
             :is="getStepDetailComponent(item.step)"
             :action-label="getStepActionLabel(item.step)"
-            :editing="editing"
+            :editing="editing && !hasInnerTextCondition(item.step)"
             :effective-locale="getConfiguredLocaleOverride(item.step)?.locale ?? getExpectedVariableLocale(item.step) ?? props.planLocale"
             :effective-value="getConfiguredLocaleOverride(item.step)?.value ?? getExpectedDefaultValue(item.step)"
             :has-locale-override="getConfiguredLocaleOverride(item.step) !== undefined || getExpectedVariableLocale(item.step) !== undefined"

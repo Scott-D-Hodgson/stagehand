@@ -220,6 +220,7 @@
     "clockImmediate": "Continue immediately",
     "clockNextDay": "Wait until the next day",
     "unsupportedWait": "Unsupported wait",
+    "innerTextReadOnly": "This step uses an inner-text condition that cannot yet be edited here. Its settings are preserved.",
     "unsupportedWaitExplanation": "This wait cannot be edited here. Its data is retained unless you remove it.",
     "delayMilliseconds": "Delay (ms)",
     "delayInvalid": "Enter a whole number from 1 to 30,000.",

@@ -263,6 +263,17 @@ test("uses the same locator shapes for step targets and waits", () => {
   }
 });
 
+test("accepts inner-text conditions only on CSS and XPath locators", () => {
+  const exampleCase = readFixture("../examples/cases/sign-in.json");
+  for (const locator of [{ css: ".item", innerText: "Hello world" }, { xpath: "//button", innerText: "Continue" }]) {
+    assert.equal(validateCase({ ...exampleCase, steps: [{ action: "click", locator, before: [{ waitFor: locator }] }] }).valid, true);
+  }
+  for (const locator of [{ role: "button", innerText: "Hello" }, { label: "Name", innerText: "Hello" }, { css: ".item", innerText: "   " }, { xpath: "//button", innerText: 42 }, { css: ".item", innerHTML: "<b>Hello</b>" }]) {
+    assert.equal(validateCase({ ...exampleCase, steps: [{ action: "click", locator }] }).valid, false);
+    assert.equal(validateCase({ ...exampleCase, steps: [{ action: "click", locator: { role: "button" }, before: [{ waitFor: locator }] }] }).valid, false);
+  }
+});
+
 test("rejects an action fixture with an unknown step property", () => {
   const invalidCase = readFixture("./fixtures/invalid-action-case.json");
   const result = validateCase(invalidCase);

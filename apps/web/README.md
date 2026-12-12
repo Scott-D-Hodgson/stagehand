@@ -34,6 +34,11 @@ remains a local edit until Apply. Unsupported Wait entries
 remain visible as read-only cards and retain their
 original data and list positions through ordinary list updates. Authors can
 reorder them or explicitly confirm removal.
+CSS and XPath locators with an `innerText` condition are not yet editable.
+Steps using them open as read-only data and their card editing controls are
+hidden; conditioned Locator Waits remain read-only unsupported entries. This
+prevents the editor from silently removing the condition before dedicated
+authoring is available.
 
 The Case Default form supports a validated count of additional retries, with
 zero as the default. Apply saves the Case ID, name, and retry count together; invalid

@@ -22,6 +22,8 @@ describe('authored Wait types', () => {
 
   it('recognizes locator waits without accepting malformed alternatives', () => {
     expect(isLocatorWaitDraft({ waitFor: { css: '#ready' } })).toBe(true);
+    expect(isLocatorWaitDraft({ waitFor: { css: '#ready', innerText: 'Ready' } })).toBe(false);
+    expect(isLocatorWaitDraft({ waitFor: { xpath: '//button', innerText: 'Ready' } })).toBe(false);
     expect(isLocatorWaitDraft({ waitFor: { xpath: '//button' } })).toBe(true);
     expect(isLocatorWaitDraft({ waitFor: { xpath: 42 } })).toBe(false);
     expect(isLocatorWaitDraft({ waitFor: { css: '#ready', xpath: '//button' } })).toBe(false);

@@ -1,11 +1,37 @@
-import { errors, type Locator, type Page } from "playwright";
+import { errors, selectors, type Locator, type Page } from "playwright";
+import type { Locator as AuthoredLocator } from "@stagehand/plan-schema";
 import { LOCATOR_RETRY_DELAY, MAX_LOCATOR_ATTEMPTS } from "./defaults.js";
 
-export type LocatorDefinition =
-  | { role: string; name?: string }
-  | { label: string }
-  | { css: string }
-  | { xpath: string };
+export type LocatorDefinition = AuthoredLocator;
+
+let selectorRegistration: Promise<void> | undefined;
+
+/*
+Registers the selector that compares actual rendered innerText.
+---
+Inputs: The process-wide Playwright selector registry.
+---
+Output: A shared registration promise completed before pages are created.
+*/
+export async function registerInnerTextSelector(): Promise<void> {
+  selectorRegistration ??= selectors.register("stagehandinner", () => {
+    const normalize = (value: string) => value.replace(/\s+/gu, " ").trim();
+    const queryAll = (root: ParentNode, selector: string): Element[] => {
+      const expected = normalize(JSON.parse(selector) as string);
+      const matches: Element[] = [];
+      const visit = (node: ParentNode): void => {
+        for (const element of node.querySelectorAll("*")) {
+          if (typeof (element as HTMLElement).innerText === "string" && normalize((element as HTMLElement).innerText) === expected) matches.push(element);
+          if (element.shadowRoot) visit(element.shadowRoot);
+        }
+      };
+      visit(root);
+      return matches;
+    };
+    return { query: (root: ParentNode, selector: string) => queryAll(root, selector)[0] ?? null, queryAll };
+  }, { contentScript: true });
+  await selectorRegistration;
+}
 
 export interface LocatorResolutionOptions {
   timeout?: number;
@@ -39,9 +65,11 @@ export function createLocator(page: Page, definition: LocatorDefinition): Locato
     return page.getByLabel(definition.label, { exact: true });
   }
   if ("css" in definition) {
-    return page.locator(definition.css);
+    const locator = page.locator(definition.css);
+    return definition.innerText === undefined ? locator : locator.and(page.locator(`stagehandinner=${JSON.stringify(definition.innerText)}`));
   }
-  return page.locator(`xpath=${definition.xpath}`);
+  const locator = page.locator(`xpath=${definition.xpath}`);
+  return definition.innerText === undefined ? locator : locator.and(page.locator(`stagehandinner=${JSON.stringify(definition.innerText)}`));
 }
 
 /*
@@ -88,6 +116,22 @@ export async function resolveUniqueLocator(
     try {
       await locator.waitFor({ state: "attached", timeout: waitBudget });
     } catch (error) {
+      if (error instanceof Error && error.message.includes("strict mode violation")) {
+        const matchCount = await locator.count();
+        if (matchCount > 1) {
+          throw new LocatorResolutionError(
+            `Locator matched ${matchCount} elements; exactly one match is required.`,
+          );
+        }
+        if (matchCount === 1) {
+          return locator;
+        }
+        if (attempt === attemptCount - 1 || deadline - performance.now() <= LOCATOR_RETRY_DELAY) {
+          break;
+        }
+        await page.waitForTimeout(LOCATOR_RETRY_DELAY);
+        continue;
+      }
       if (!(error instanceof errors.TimeoutError)) {
         throw error;
       }

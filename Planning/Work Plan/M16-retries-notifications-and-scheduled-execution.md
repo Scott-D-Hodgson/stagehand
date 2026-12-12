@@ -275,10 +275,15 @@ verification except where an implemented slice is identified below.
   checks cover all three types and browser coverage exercises descriptions in
   a shared group and ZIP export after cloning the parent Step. Manual review
   and a separate Wait-description recovery walkthrough remain outstanding.
-- **Selector plus content:** Add a locator that combines CSS or XPath with an
-  entered text or HTML condition. Define exact versus partial matching, text
-  normalization, HTML semantics, localization, and multiple-match behaviour;
-  verify it through the schema, runner, waits, and editor.
+- **Selector plus text:** Combine a CSS or XPath locator with an optional
+  `innerText` condition. The agreed initial behaviour compares normalized
+  whitespace exactly and case-sensitively, then requires exactly one match.
+  HTML matching is out of scope. The contract and runner now support this for
+  Step targets and Locator Waits; the editor preserves conditioned Steps and
+  Waits as read-only until authoring is added. The owner reported all requested
+  tests passed after the real-browser ambiguity failure was corrected. The
+  Windows package bridge was updated; a Windows-specific package build and
+  browser check were not reported for this slice.
 
 Break these into focused PR slices after the behaviour decisions are made.
 The full M16 integration workflow should also exercise the agreed capabilities.

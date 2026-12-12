@@ -16,6 +16,7 @@ import LocaleOverrideDialog from '../assert/dialogs/LocaleOverrideDialog.vue';
 import ConfirmationModal from '../../controls/dialogs/ConfirmationModal.vue';
 import WaitPage from '../../waits/pages/WaitPage.vue';
 import { showAppliedChanges } from '../../../modules/feedback/applyFeedback';
+import { hasInnerTextCondition } from '../../../services/locatorConditionService';
 import RetryCheckpointPage from './RetryCheckpointPage.vue';
 import SharedStepsReferencePage from '../../sharedSteps/pages/SharedStepsReferencePage.vue';
 import { isSharedStepsReferenceDraft, type SharedStepsReferenceDraft } from '../../sharedSteps/models/sharedStepsReferenceDraft';
@@ -653,8 +654,18 @@ function formatActionName(action: string | undefined): string {
     v-if="routeName === 'step'"
     class="h2"
   >{{ stepIndex + 1 }}. {{ formatActionName((selectedStep as { action?: string } | undefined)?.action) }}</h1>
+  <section
+    v-if="routeName === 'step' && hasInnerTextCondition(selectedStep)"
+    class="alert alert-info"
+    role="status"
+  >
+    <p>{{ t('editor.innerTextReadOnly') }}</p>
+    <pre
+      class="mb-0 text-break"
+    >{{ JSON.stringify((selectedStep as { locator?: unknown }).locator, null, 2) }}</pre>
+  </section>
   <NavigateStepPage
-    v-if="routeName === 'step' && isNavigateStepDraft(selectedStep)"
+    v-else-if="routeName === 'step' && isNavigateStepDraft(selectedStep)"
     :editing="props.editing"
     :index="stepIndex"
     :inherited-timeout="effectiveCaseTimeout"
