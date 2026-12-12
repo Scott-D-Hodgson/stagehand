@@ -25,5 +25,5 @@ export function hasUnsupportedInnerTextCondition(step: unknown): boolean {
     return false;
   }
   const locator = step.locator;
-  return !('action' in step && step.action === 'click' && typeof locator === 'object' && locator !== null && ('css' in locator || 'xpath' in locator) && 'innerText' in locator && typeof locator.innerText === 'string');
+  return !('action' in step && (step.action === 'click' || step.action === 'fill') && typeof locator === 'object' && locator !== null && ('css' in locator || 'xpath' in locator) && 'innerText' in locator && typeof locator.innerText === 'string');
 }

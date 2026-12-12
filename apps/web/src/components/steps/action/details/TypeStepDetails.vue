@@ -107,5 +107,6 @@ const hiddenFeatures = computed(
       v-if="hiddenFeatures.length > 0"
       :features="hiddenFeatures"
     /></p>
+    <slot></slot>
   </StepCard>
 </template>

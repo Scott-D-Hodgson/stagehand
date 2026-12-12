@@ -535,9 +535,15 @@ test('creates and edits a Fill Step through its dialog, card, and page', async (
     await page.locator('article').filter({ hasText: '2. Fill' }).getByRole('link', { name: '2. Fill', exact: true }).click();
     await page.locator('#fill-locator-type-1').selectOption(kind);
     await page.locator('#fill-locator-value-1').fill(value);
+    if (kind === 'xpath') {
+      await page.locator('#fill-inner-text-1').fill('XPath target');
+    }
     await page.getByRole('button', { name: 'Apply', exact: true }).click();
     await page.getByRole('link', { name: 'Return', exact: true }).click();
     await page.locator('article').filter({ hasText: '2. Fill' }).getByText(value, { exact: false }).waitFor();
+    if (kind === 'xpath') {
+      await page.locator('article').filter({ hasText: '2. Fill' }).getByText(/XPath target/).waitFor();
+    }
   }
   await page.locator('article').filter({ hasText: '2. Fill' }).getByRole('button', { name: 'Edit', exact: true }).click();
   assert.equal(await page.locator('#fill-locator-type').inputValue(), 'label');
@@ -547,9 +553,28 @@ test('creates and edits a Fill Step through its dialog, card, and page', async (
   await page.getByRole('button', { name: 'Fill', exact: true }).click();
   await page.locator('#fill-locator-type').selectOption('css');
   await page.locator('#fill-locator-value').fill('#other');
+  await page.locator('#fill-locator-inner-text').fill('   ');
+  await page.locator('#fill-locator-inner-text').blur();
+  await page.getByText('Enter text containing at least one non-whitespace character.').waitFor();
+  assert.equal(await page.getByRole('button', { name: 'Save', exact: true }).isDisabled(), true);
+  await page.locator('#fill-locator-inner-text').fill('Initial');
   await page.locator('#fill-value').fill('new value');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await page.locator('article').filter({ hasText: '3. Fill' }).getByText('#other', { exact: false }).waitFor();
+  await page.locator('article').filter({ hasText: '3. Fill' }).getByText(/Initial/).waitFor();
+  await page.getByRole('link', { name: '3. Fill', exact: true }).click();
+  assert.equal(await page.locator('#fill-inner-text-2').inputValue(), 'Initial');
+  await page.locator('#fill-inner-text-2').fill('   ');
+  await page.locator('#fill-inner-text-2').blur();
+  assert.equal(await page.getByRole('button', { name: 'Apply', exact: true }).isDisabled(), true);
+  await page.locator('#fill-inner-text-2').fill('Updated');
+  await page.locator('#fill-locator-value-2').fill('#updated');
+  await page.getByRole('button', { name: 'Apply', exact: true }).click();
+  await page.getByRole('link', { name: 'Return', exact: true }).click();
+  await page.locator('article').filter({ hasText: '3. Fill' }).getByText(/Updated/).waitFor();
+  await page.locator('article').filter({ hasText: '3. Fill' }).getByRole('button', { name: 'Edit', exact: true }).click();
+  assert.equal(await page.locator('#fill-locator-inner-text').inputValue(), 'Updated');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   await page.getByRole('button', { name: 'Export', exact: true }).click();
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download', exact: true }).click();
@@ -559,7 +584,7 @@ test('creates and edits a Fill Step through its dialog, card, and page', async (
   const exported = unzipSync(Buffer.concat(chunks));
   const exportedCase = JSON.parse(strFromU8(exported['cases/example.json']));
   assert.deepEqual(exportedCase.steps[1].locator, { label: 'Start date' });
-  assert.deepEqual(exportedCase.steps[2].locator, { css: '#other' });
+  assert.deepEqual(exportedCase.steps[2].locator, { css: '#updated', innerText: 'Updated' });
 });
 
 test('creates and edits a Type Step through its dialog, card, and page', async (t) => {

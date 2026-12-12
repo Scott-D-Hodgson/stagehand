@@ -38,6 +38,8 @@ const role = ref(props.role);
 const name = ref(props.name);
 const targetLocatorType = ref<'role' | 'css' | 'xpath' | 'label'>('role');
 const targetLocatorValue = ref('');
+const targetInnerText = ref('');
+const targetInnerTextWasBlurred = ref(false);
 const text = ref(typeof props.text === 'string' ? props.text : '');
 const variable = ref(typeof props.text === 'object' ? props.text.var : '');
 const textSource = ref<'text' | 'variable'>(typeof props.text === 'object' ? 'variable' : 'text');
@@ -49,6 +51,7 @@ const protocol = ref(props.protocol ?? 'https://');
 watch(() => props.role, (value) => { role.value = value; });
 watch(() => props.name, (value) => { name.value = value; });
 watch(() => props.targetLocator, (locator) => {
+  targetInnerText.value = locator !== undefined && ('css' in locator || 'xpath' in locator) ? locator.innerText ?? '' : '';
   if (locator === undefined || 'role' in locator) { targetLocatorType.value = 'role'; targetLocatorValue.value = locator?.role ?? ''; return; }
   if ('css' in locator) { targetLocatorType.value = 'css'; targetLocatorValue.value = locator.css; return; }
   if ('xpath' in locator) { targetLocatorType.value = 'xpath'; targetLocatorValue.value = locator.xpath; return; }
@@ -154,7 +157,8 @@ Output: A replacement role/name locator.
 */
 function updateLocator(): void {
   if (props.targetLocator !== undefined) {
-    const locator = targetLocatorType.value === 'role' ? { role: role.value, ...(name.value ? { name: name.value } : {}) } : targetLocatorType.value === 'css' ? { css: targetLocatorValue.value } : targetLocatorType.value === 'xpath' ? { xpath: targetLocatorValue.value } : { label: targetLocatorValue.value };
+    const condition = props.kind === 'fill' && targetInnerText.value ? { innerText: targetInnerText.value } : {};
+    const locator = targetLocatorType.value === 'role' ? { role: role.value, ...(name.value ? { name: name.value } : {}) } : targetLocatorType.value === 'css' ? { css: targetLocatorValue.value, ...condition } : targetLocatorType.value === 'xpath' ? { xpath: targetLocatorValue.value, ...condition } : { label: targetLocatorValue.value };
     emit('update:target-locator', locator);
     return;
   }
@@ -172,6 +176,8 @@ function changeTargetLocatorType(): void {
   role.value = '';
   name.value = '';
   targetLocatorValue.value = '';
+  targetInnerText.value = '';
+  targetInnerTextWasBlurred.value = false;
   roleWasBlurred.value = false;
   updateLocator();
 }
@@ -368,6 +374,25 @@ function applyDefault(): void {
                 class="invalid-feedback d-block"
               >{{ t(targetLocatorType === 'css' ? 'editor.cssSelectorRequired' : targetLocatorType === 'xpath' ? 'editor.xpathSelectorRequired' : 'editor.labelRequired') }}</div>
             </template>
+            <template
+              v-if="props.kind === 'fill' && (targetLocatorType === 'css' || targetLocatorType === 'xpath')"
+            >
+              <label
+                class="form-label mt-3"
+                :for="`fill-inner-text-${props.index}`"
+              >{{ t('editor.innerTextOptional') }}</label>
+              <input
+                v-model="targetInnerText"
+                :id="`fill-inner-text-${props.index}`"
+                :class="['form-control', { 'is-invalid': targetInnerTextWasBlurred && targetInnerText !== '' && !targetInnerText.trim() }]"
+                @blur="targetInnerTextWasBlurred = true"
+                @input="updateLocator"
+              />
+              <div
+                v-if="targetInnerTextWasBlurred && targetInnerText !== '' && !targetInnerText.trim()"
+                class="invalid-feedback d-block"
+              >{{ t('editor.innerTextInvalid') }}</div>
+            </template>
             <fieldset
               v-if="props.kind === 'selectOption'"
               class="mt-3"
@@ -505,7 +530,7 @@ function applyDefault(): void {
             <button
               class="btn btn-primary mt-3 d-block"
               type="button"
-              :disabled="(props.kind !== 'navigate' && (props.targetLocator !== undefined && targetLocatorType !== 'role' ? targetLocatorValue : role).trim() === '') || !textValid"
+              :disabled="(props.kind !== 'navigate' && (props.targetLocator !== undefined && targetLocatorType !== 'role' ? targetLocatorValue : role).trim() === '') || !textValid || (props.kind === 'fill' && (targetLocatorType === 'css' || targetLocatorType === 'xpath') && targetInnerText !== '' && !targetInnerText.trim())"
               @click="applyDefault"
             >{{ t('editor.apply') }}</button>
           </section>
@@ -550,6 +575,12 @@ function applyDefault(): void {
           >
             <dt>{{ t(targetLocatorType === 'css' ? 'editor.cssSelector' : targetLocatorType === 'xpath' ? 'editor.xpathSelector' : 'editor.label') }}</dt>
             <dd>{{ targetLocatorValue }}</dd>
+          </template>
+          <template
+            v-if="props.kind === 'fill' && (targetLocatorType === 'css' || targetLocatorType === 'xpath') && targetInnerText"
+          >
+            <dt>{{ t('editor.innerText') }}</dt>
+            <dd>{{ targetInnerText }}</dd>
           </template>
           <dt>{{ t(props.kind === 'navigate' ? 'editor.navigateUrl' : props.kind === 'selectOption' && props.selectionMode === 'label' ? 'editor.label' : props.kind === 'type' ? 'editor.text' : 'editor.value') }}</dt>
           <dd

@@ -34,7 +34,7 @@ change. The editor can author this Wait type. See the
 For a CSS or XPath target, an optional `innerText` string narrows matching to
 the element's actual text after whitespace is trimmed and collapsed. Matching
 is exact and case-sensitive, and the combined target must be unique. The same
-condition can be authored for Locator Waits and Click Steps in the editor. Other
+condition can be authored for Locator Waits and Click and Fill Steps in the editor. Other
 conditioned Step targets remain read-only until their authoring is added.
 
 A Case can also name an IFTTT event and the environment variable holding its
