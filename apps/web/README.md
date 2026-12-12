@@ -15,7 +15,7 @@ incomplete recovered values are not mistaken for validated data. The pages
 send replacement drafts to the parent, which retains the existing Apply and
 recovery boundary. The Fill, Navigate, Select option, and Type pages continue
 to use shared interaction controls.
-Click, Fill, Type, Select option, and Assert text Step targets support Role/Accessible-name, CSS,
+Click, Fill, Type, Select option, Assert text, and Assert HTML Step targets support Role/Accessible-name, CSS,
 XPath, and Label locators
 in the dialog and Step page. Page edits remain local until Apply, and Case cards
 summarize the selected locator. Other Step target forms keep their existing
@@ -285,9 +285,9 @@ this repository.
   Assert text, Assert HTML, and Assert value have dedicated
   Step-page Locales tabs using the catalogue. They preview the configured Plan Locale
   by emphasizing its matching override, or the default when no override
-  matches. Assert HTML uses a Role/Accessible-name locator, a literal or
+  matches. Assert HTML supports the same four locator types, a literal or
   Plan-variable default Expected HTML value, and multiline literal base and
-  override fields. Assert value uses the same Role locator and a literal or
+  override fields. Assert value uses a Role/Accessible-name locator and a literal or
   Plan-variable default Expected value, with literal overrides; its optional
   associated-label check is an optional always-soft assertion with its own
   default and localized expected values. Selecting a variable for that default
