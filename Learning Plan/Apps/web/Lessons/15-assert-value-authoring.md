@@ -39,11 +39,18 @@ removes the former literal label overrides on Apply.
 
 ## Shared target and recovery
 
-Assert value uses the same constrained
-Role/Accessible-name target as the other current forms. Its Expected value
-field belongs in the assertion dialog. The nested locator and expected value
+Assert value supports Role/Accessible-name, CSS, XPath, and Label targets, like
+the other applicable Steps. The Step page keeps target edits local until Apply,
+and the Case card summarizes the selected locator. A Label locator identifies
+the target; the optional associated-label assertion remains a separate check.
+Its Expected value field belongs in the assertion dialog. The nested locator and expected value
 are copied into the plain recovery snapshot; focused checks cover detached
 copying and IndexedDB autosave.
+
+The owner reported all requested tests passed. Browser coverage exercises
+locator changes, card editing, creation, ZIP export, and preservation of both
+variable-backed expected value and associated-label checks. Manual recovery and
+bilingual visual checks remain outstanding.
 
 ## Try it
 
@@ -52,6 +59,8 @@ Add an Assert value step for a textbox named `Email`, with Expected value
 then save and add a literal locale override. Select and apply a Plan variable,
 then check that the override is removed and inspect the Case card. Configure the associated-label
 check, edit and clone the step, then refresh and restore the recovery copy.
+Try each target locator and confirm the associated-label check is unaffected
+when only the target changes.
 
 ## You are ready when
 

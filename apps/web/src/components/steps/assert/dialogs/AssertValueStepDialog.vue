@@ -13,6 +13,7 @@ interface BootstrapModal {
 
 const props = defineProps<{
   draft: AssertValueStepForm;
+  initialLocatorType: 'role' | 'css' | 'xpath' | 'label';
   expectedValidationMessage?: string;
   expectedValidationVisible: boolean;
   roleValidationMessage?: string;
@@ -34,6 +35,7 @@ const emit = defineEmits<{
 const { t } = useTranslation();
 const modalElement = ref<HTMLElement>();
 const locatorFields = ref<InstanceType<typeof LocatorFields>>();
+const locatorType = ref<'role' | 'css' | 'xpath' | 'label'>(props.initialLocatorType);
 let modal: BootstrapModal | undefined;
 let closing = false;
 
@@ -98,7 +100,7 @@ function save(): void {
     emit('validate');
     return;
   }
-  const locator = props.draft.name.trim() ? { role: props.draft.role.trim(), name: props.draft.name.trim() } : { role: props.draft.role.trim() };
+  const locator = locatorType.value === 'css' ? { css: props.draft.role } : locatorType.value === 'xpath' ? { xpath: props.draft.role } : locatorType.value === 'label' ? { label: props.draft.role } : props.draft.name.trim() ? { role: props.draft.role.trim(), name: props.draft.name.trim() } : { role: props.draft.role.trim() };
   const value = props.draft.expectedReference === undefined ? props.draft.expected : { var: props.draft.expectedReference };
   emit('save', { action: 'assertValue', locator, expected: { default: value } });
   modal?.hide();
@@ -106,7 +108,13 @@ function save(): void {
 
 onMounted(() => {
   modal = new (window as unknown as Window & { bootstrap: { Modal: new (element: HTMLElement, options?: { backdrop?: 'static' }) => BootstrapModal } }).bootstrap.Modal(modalElement.value!, { backdrop: 'static' });
-  modalElement.value?.addEventListener('shown.bs.modal', () => locatorFields.value?.focusRoleInput(), { once: true });
+  modalElement.value?.addEventListener('shown.bs.modal', () => {
+    if (locatorFields.value) {
+      locatorFields.value.focusRoleInput();
+    } else {
+      modalElement.value?.querySelector<HTMLElement>('#assert-value-locator-value')?.focus();
+    }
+  }, { once: true });
   modalElement.value?.addEventListener('hide.bs.modal', () => { closing = true; }, { once: true });
   modalElement.value?.addEventListener('hidden.bs.modal', () => emit('close'), { once: true });
   modal.show();
@@ -147,7 +155,31 @@ onBeforeUnmount(() => modal?.dispose());
         <div
           class="modal-body"
         >
+          <label
+            class="form-label"
+            for="assert-value-locator-type"
+          >{{ t('editor.locatorType') }}</label>
+          <select
+            v-model="locatorType"
+            id="assert-value-locator-type"
+            class="form-select mb-3"
+            @change="emit('update:role', ''); emit('update:name', '')"
+          >
+            <option
+              value="role"
+            >{{ t('editor.role') }}</option>
+            <option
+              value="css"
+            >{{ t('editor.cssSelector') }}</option>
+            <option
+              value="xpath"
+            >{{ t('editor.xpathSelector') }}</option>
+            <option
+              value="label"
+            >{{ t('editor.label') }}</option>
+          </select>
           <LocatorFields
+            v-if="locatorType === 'role'"
             ref="locatorFields"
             :name="props.draft.name"
             prefix="assert-value"
@@ -158,6 +190,26 @@ onBeforeUnmount(() => modal?.dispose());
             @update:name="emit('update:name', $event)"
             @update:role="emit('update:role', $event)"
           />
+          <template
+            v-else
+          >
+            <label
+              class="form-label"
+              for="assert-value-locator-value"
+            >{{ t(locatorType === 'css' ? 'editor.cssSelector' : locatorType === 'xpath' ? 'editor.xpathSelector' : 'editor.label') }}</label>
+            <input
+              id="assert-value-locator-value"
+              class="form-control"
+              :class="{ 'is-invalid': props.roleValidationVisible && props.roleValidationMessage !== undefined }"
+              :value="props.draft.role"
+              @blur="reportRoleBlur"
+              @input="emit('update:role', ($event.target as HTMLInputElement).value)"
+            />
+            <div
+              v-if="props.roleValidationVisible && props.roleValidationMessage"
+              class="invalid-feedback d-block"
+            >{{ t(locatorType === 'css' ? 'editor.cssSelectorRequired' : locatorType === 'xpath' ? 'editor.xpathSelectorRequired' : 'editor.labelRequired') }}</div>
+          </template>
           <label
             class="form-label mt-3"
             for="assert-value-expected"
@@ -183,7 +235,7 @@ onBeforeUnmount(() => modal?.dispose());
           <button
             class="btn btn-outline-secondary"
             type="button"
-            @click="emit('reset')"
+            @click="locatorType = 'role'; emit('reset')"
           >{{ t('editor.reset') }}</button>
           <button
             class="btn btn-outline-secondary"
