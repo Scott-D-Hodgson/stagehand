@@ -47,12 +47,16 @@ authoring remains later M12 work.
 
 ## Shared target, separate selection
 
-Select option currently uses the same constrained locator shape as Click,
-Assert text, Assert HTML, and Assert value: required Role and optional
-Accessible name. Fill and Type also support CSS, XPath, and Label. The Select option
-page shares the text-or-variable form with Type
-and Fill, while retaining its own Value-or-Label choice. The creation and edit
-dialog also keeps that selection mode specific to Select option.
+Select option supports Role/Accessible-name, CSS, XPath, and Label locators,
+like Fill and Type. Its page shares their text-or-variable form while retaining
+its own Value-or-Label choice. The target's Label locator and the option's Label
+selection are independent fields. The creation and edit dialog also keeps the
+selection mode specific to Select option. Click and the assertion forms retain
+their Role/Accessible-name target forms.
+
+The owner reported all requested tests passed. Browser coverage exercises
+locator changes, card editing, dialog creation, a variable-backed selection,
+and ZIP export. Manual recovery and bilingual visual checks remain outstanding.
 
 The model refactor adds an authored `SelectOptionStep` type in plan-schema and
 `SelectOptionStepDraft` and `SelectOptionStepForm` in the editor. The authored
@@ -77,7 +81,8 @@ label, and save `Ontario`.
 Blur an empty selection field in each mode to compare the localized feedback.
 Choose a Plan variable for each selection mode and apply each change. Refresh
 and restore the recovery copy, then inspect the cards to confirm each one
-presents the selection form it saved.
+presents the selection form it saved. Try a Label target with a Label selection
+and verify each can be changed independently.
 
 ## You are ready when
 

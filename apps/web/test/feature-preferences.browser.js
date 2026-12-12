@@ -806,9 +806,23 @@ test('creates and edits Select option Steps without losing settings or mixing se
   await page.getByRole('button', { name: 'Apply', exact: true }).click();
   await page.getByRole('link', { name: 'Return', exact: true }).click();
   await page.locator('article').filter({ hasText: '1. Select option' }).getByText(/Example/).waitFor();
+  for (const [kind, target] of [['css', '#choice'], ['xpath', '//select[@id="choice"]'], ['label', 'Choose one']]) {
+    await page.locator('article').filter({ hasText: '1. Select option' }).getByRole('link', { name: '1. Select option', exact: true }).click();
+    await page.locator('#selectOption-locator-type-0').selectOption(kind);
+    await page.locator('#selectOption-locator-value-0').fill(target);
+    await page.getByRole('button', { name: 'Apply', exact: true }).click();
+    await page.getByRole('link', { name: 'Return', exact: true }).click();
+    await page.locator('article').filter({ hasText: '1. Select option' }).getByText(target, { exact: false }).waitFor();
+    await page.locator('article').filter({ hasText: '1. Select option' }).getByText(/Variable: choice/).waitFor();
+  }
+  await page.locator('article').filter({ hasText: '1. Select option' }).getByRole('button', { name: 'Edit', exact: true }).click();
+  assert.equal(await page.locator('#select-option-locator-type').inputValue(), 'label');
+  assert.equal(await page.locator('#select-option-locator-value').inputValue(), 'Choose one');
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await page.getByRole('button', { name: 'Select option', exact: true }).click();
-  await page.locator('#select-option-role').fill('combobox');
+  await page.locator('#select-option-locator-type').selectOption('css');
+  await page.locator('#select-option-locator-value').fill('#new-choice');
   await page.locator('#select-option-by-label').check();
   await page.locator('#select-option-selection').fill('New');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
@@ -822,8 +836,8 @@ test('creates and edits Select option Steps without losing settings or mixing se
   const exported = unzipSync(Buffer.concat(chunks));
   const exportedCase = JSON.parse(strFromU8(exported['cases/example.json']));
   const { value: _value, ...withoutValue } = original;
-  assert.deepEqual(exportedCase.steps[0], { ...withoutValue, label: { var: 'choice' } });
-  assert.deepEqual(exportedCase.steps[1], { action: 'selectOption', locator: { role: 'combobox' }, label: 'New' });
+  assert.deepEqual(exportedCase.steps[0], { ...withoutValue, locator: { label: 'Choose one' }, label: { var: 'choice' } });
+  assert.deepEqual(exportedCase.steps[1], { action: 'selectOption', locator: { css: '#new-choice' }, label: 'New' });
 });
 
 test('creates and edits Assert text Steps while preserving settings and handling locales', async (t) => {

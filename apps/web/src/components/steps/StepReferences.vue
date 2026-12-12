@@ -172,6 +172,7 @@ const fillValueValidationMessage = computed(
 );
 const selectOptionRole = ref('');
 const selectOptionName = ref('');
+const selectOptionLocatorType = ref<'role' | 'css' | 'xpath' | 'label'>('role');
 const selectOptionSelection = ref('');
 const selectOptionReference = ref<{ var: string }>();
 const selectOptionMode = ref<'label' | 'value'>('value');
@@ -1171,6 +1172,7 @@ Inputs: The selected case reference.
 Output: A visible Select option dialog for a new step.
 */
 function addSelectOptionStep(): void {
+  selectOptionLocatorType.value = 'role';
   editingSelectOptionIndex.value = undefined;
   selectOptionRole.value = '';
   selectOptionName.value = '';
@@ -1391,8 +1393,10 @@ function editStep(index: number, step: unknown): void {
   }
   if ((step as { action?: string }).action === 'selectOption') {
     editingSelectOptionIndex.value = index;
-    selectOptionRole.value = (step as { locator?: { role?: string } }).locator?.role ?? '';
-    selectOptionName.value = (step as { locator?: { name?: string } }).locator?.name ?? '';
+    const locator = (step as { locator?: { role?: string; name?: string; css?: string; xpath?: string; label?: string } }).locator;
+    selectOptionLocatorType.value = locator?.css !== undefined ? 'css' : locator?.xpath !== undefined ? 'xpath' : locator?.label !== undefined ? 'label' : 'role';
+    selectOptionRole.value = locator?.[selectOptionLocatorType.value] ?? '';
+    selectOptionName.value = locator?.name ?? '';
     selectOptionMode.value = (step as { value?: string }).value === undefined ? 'label' : 'value';
     const optionValue = (step as { value?: string | { var: string }; label?: string | { var: string } }).value ?? (step as { label?: string | { var: string } }).label;
     selectOptionReference.value = typeof optionValue === 'object' && optionValue !== null ? { ...optionValue } : undefined;
@@ -1744,6 +1748,7 @@ function openStep(index: number, event: MouseEvent): void {
     <SelectOptionStepDialog
       v-if="selectOptionDialogOpen"
       :draft="{ name: selectOptionName, role: selectOptionRole, selection: selectOptionSelection, selectionReference: selectOptionReference?.var, selectionMode: selectOptionMode }"
+      :initial-locator-type="selectOptionLocatorType"
       :role-validation-message="selectOptionRoleValidationMessage"
       :role-validation-visible="selectOptionRoleBlurred"
       :selection-validation-message="selectOptionSelectionValidationMessage"
