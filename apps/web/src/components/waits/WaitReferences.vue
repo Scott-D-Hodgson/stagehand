@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, inject, ref } from 'vue';
 import { useTranslation } from 'i18next-vue';
 import IconOnlyButton from '../controls/IconOnlyButton.vue';
 import ConfirmationModal from '../controls/dialogs/ConfirmationModal.vue';
@@ -12,7 +12,7 @@ import LabelLocatorWaitDialog from './dialogs/LabelLocatorWaitDialog.vue';
 import PageStateWaitDialog from './dialogs/PageStateWaitDialog.vue';
 import ClockTimeWaitDialog from './dialogs/ClockTimeWaitDialog.vue';
 import WaitCard from './WaitCard.vue';
-import ClickAccordionItem from '../steps/action/controls/ClickAccordionItem.vue';
+import StepAccordionItem from '../steps/action/controls/StepAccordionItem.vue';
 import type { DelayWaitDraft } from './models/delayWaitDraft';
 import type { CssLocatorWaitDraft } from './models/cssLocatorWaitDraft';
 import type { XPathLocatorWaitDraft } from './models/xpathLocatorWaitDraft';
@@ -28,6 +28,7 @@ type WaitListPosition = 'after' | 'before';
 const props = defineProps<{ after: unknown[]; before: unknown[]; editing: boolean; chronological?: boolean }>();
 const emit = defineEmits<{ 'update:after': [items: unknown[]]; 'update:before': [items: unknown[]] }>();
 const { t } = useTranslation();
+const requestStepPanelChange = inject<(change: () => void) => void>('stagehandRequestStepPanelChange', (change) => change());
 const chooserPosition = ref<WaitListPosition>();
 const newWait = ref<{ position: WaitListPosition; type: WaitType }>();
 const pendingWaitRemoval = ref<{ index: number; position: WaitListPosition }>();
@@ -90,6 +91,10 @@ Inputs: The Before-or-After list receiving the new wait.
 Output: A visible wait-type chooser.
 */
 function openChooser(position: WaitListPosition): void {
+  if (props.chronological) {
+    requestStepPanelChange(() => { chooserPosition.value = position; });
+    return;
+  }
   chooserPosition.value = position;
 }
 
@@ -133,6 +138,21 @@ Inputs: A list position, item index, and promote-or-demote direction.
 Output: A replacement list with two adjacent waits exchanged.
 */
 function moveWait(position: WaitListPosition, index: number, direction: -1 | 1): void {
+  if (props.chronological) {
+    requestStepPanelChange(() => { moveWaitNow(position, index, direction); });
+    return;
+  }
+  moveWaitNow(position, index, direction);
+}
+
+/*
+Moves a wait after any pending Step edits have been resolved.
+---
+Inputs: A list position, item index, and promote-or-demote direction.
+---
+Output: A replacement ordered wait list.
+*/
+function moveWaitNow(position: WaitListPosition, index: number, direction: -1 | 1): void {
   const items = [...(position === 'before' ? beforeItems.value : afterItems.value)];
   const destination = index + direction;
   if (destination < 0 || destination >= items.length) {
@@ -150,6 +170,10 @@ Inputs: A list position and target item index.
 Output: A pending wait-removal confirmation.
 */
 function requestWaitRemoval(position: WaitListPosition, index: number): void {
+  if (props.chronological) {
+    requestStepPanelChange(() => { pendingWaitRemoval.value = { index, position }; });
+    return;
+  }
   pendingWaitRemoval.value = { index, position };
 }
 
@@ -182,8 +206,11 @@ function confirmWaitRemoval(): void {
       id="waits-heading"
       class="h3 mb-3"
     >{{ t('editor.waits') }}</h2>
+    <slot
+      name="start"
+    ></slot>
     <component
-      :is="props.chronological ? ClickAccordionItem : 'div'"
+      :is="props.chronological ? StepAccordionItem : 'div'"
       id="click-before-waits"
       :title="t('editor.waitsBefore')"
     >
@@ -239,7 +266,7 @@ function confirmWaitRemoval(): void {
       name="between"
     ></slot>
     <component
-      :is="props.chronological ? ClickAccordionItem : 'div'"
+      :is="props.chronological ? StepAccordionItem : 'div'"
       id="click-after-waits"
       :title="t('editor.waitsAfter')"
     >

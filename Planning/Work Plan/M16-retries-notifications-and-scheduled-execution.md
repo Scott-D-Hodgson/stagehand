@@ -300,14 +300,18 @@ schema; do not split Step models by locator. Keep the current Step JSON shape.
 The Click creation dialog now offers Role, Label, CSS, and XPath as visible
 choices, defaulting to Role and remembering the author's last choice locally.
 The preference does not change plan data or execution. Its Step page presents
-Before waits, Action, After waits, and feature-controlled Overrides as accordion
-sections. Action links from a read-only locator card to a dedicated Locator
+Description, Before waits, Locator, After waits, and feature-controlled Overrides
+as accordion sections. Locator links from a read-only card to a dedicated Locator
 page. That page switches locator type, clears the former local fields, validates
 the replacement, and applies it explicitly; unapplied changes are protected by
 the navigation gate. Description and Overrides have separate Apply actions.
-Wait cards share the Case and Step responsive grid. The owner approved the
-layout; the latest browser test and build have not yet been reported for these
-changes. Verify recovery, shared-Step routes, both interface languages, and
+Fill now uses the same creation choices and remembered preference. Its Step
+page separates Description, Before waits, Locator, Value, After waits, and
+feature-controlled Overrides into accordion sections; Value supports literal
+and variable-backed input. Its dedicated Locator page supports Case and
+shared-Step routes. Wait cards share the Case and Step responsive grid. The
+owner approved the layout and reported tests passed; the specific checks were
+not listed. Verify recovery, shared-Step routes, both interface languages, and
 dirty forms, then consider extending the pattern to the other Step types.
 
 Break remaining work into focused PR slices after the behaviour decisions are made.

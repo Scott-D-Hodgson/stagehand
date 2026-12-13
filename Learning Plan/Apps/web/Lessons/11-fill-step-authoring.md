@@ -28,10 +28,14 @@ Data-set authoring remains later M12 work.
 ## Shared locator fields
 
 Fill supports Role with an optional Accessible name, CSS, XPath, and Label
-locators. Its dialog and Step page provide the locator choice; the Case card
-summarizes it. A selector or label must be non-empty, and Step-page changes
-remain local until Apply. CSS and XPath targets can include optional inner text
-in the dialog or on the Step page; an empty value removes the condition and
+locators. Its creation dialog offers visible choices and remembers the last
+selected type locally, defaulting to Role. The Case card summarizes the target.
+The Fill page orders Description, Before waits, Locator, Value, After waits, and
+feature-controlled Overrides as accordion sections. The Locator card opens a
+dedicated page where the author can change its type and fields. A selector or
+label must be non-empty, and changes remain local until Apply. CSS and XPath
+targets can include optional inner text in the dialog or on the Locator page;
+an empty value removes the condition and
 whitespace-only text is invalid. The Case card shows the condition. Changing
 the selector preserves it; selecting another locator type replaces the locator. Click, Type, and Select option also support all four
 locator types, as do Assert text, Assert HTML, and Assert value. Each dialog
@@ -40,10 +44,10 @@ Click, Text for Type, Value for Fill, a Value-or-Label choice for Select option,
 Expected text for Assert text, Expected HTML for Assert HTML, and Expected value
 for Assert value.
 
-The owner reported all requested tests passed for the Fill locator slice. The
-browser test covers locator choices, inner-text validation and editing, card
-summaries, dialog creation, and ZIP export. The owner reported all tests passed
-for this slice; manual recovery and bilingual visual checks remain outstanding.
+The owner reported that tests passed after the Fill and Click layout updates.
+The browser scenario covers locator choices, the variable switch, inner-text
+validation and editing, card summaries, dialog creation, and ZIP export.
+Manual recovery and bilingual visual checks remain outstanding.
 
 This is a practical rule for component design: share a thing only when it has
 the same meaning, behaviour, and future direction everywhere it appears.
@@ -69,11 +73,13 @@ examines these boundaries in more detail.
 Add a Fill step for a textbox named `Email` with Value
 `author@example.com`. Blur the empty Role and Value fields one at a time and
 compare their messages. Save, select a Plan variable on the Fill page, and
-apply it. Inspect the Case card's locale-aware preview, then clone the card,
+apply it. Switch back to a literal and confirm the Value field returns before
+applying. Inspect the Case card's locale-aware preview, then clone the card,
 refresh, and restore the recovery copy. Finally, open Click and Type to confirm
 their shared locator fields still focus and validate correctly. Add a CSS or
-XPath Fill target with inner text, change its selector and condition, and check
-that invalid whitespace blocks Apply and the Case card shows the saved value.
+XPath Fill target with inner text, open the Locator page, change its selector
+and condition, and check that invalid whitespace blocks Apply and the Case
+card shows the saved value. Check the accordion order and separate Apply actions.
 
 ## You are ready when
 

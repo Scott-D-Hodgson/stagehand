@@ -184,7 +184,7 @@ this repository.
   fields are edited only on their dedicated Step route. Navigate, Click, Type,
   Fill, Select option, Assert text, Assert HTML, and Assert value Steps expose
   a Waits pill with separate Before and After read-only Wait-card lists, except
-  for Click, which presents both lists in its chronological accordion. Add
+  for Click and Fill, which present both lists in their chronological accordion. Add
   first selects a CSS, XPath, Role, or Label Locator, Page state, Delay, or Clock time
   wait, then opens a type-specific
   validated dialog; only Add adds its card. Clock time defaults to the machine's
@@ -280,7 +280,7 @@ this repository.
   retain contextual move, edit, clone, and remove controls. View presents plan,
   case, and Step settings through plain read-only summaries. Most pages use
   Bootstrap-style tabs and preserve the selected tab when changing modes;
-  the Click Step uses accordion sections instead.
+  Click and Fill Steps use accordion sections instead.
 - Navigate, Click, Type, Fill, Select option, Assert text, Assert HTML, and
   Assert value have dedicated Step routes whose fields switch between editable
   controls and read-only summaries. Case-route cards appear as
@@ -292,11 +292,13 @@ this repository.
   or Value respectively, or a Plan-variable reference. Select option has a
   Value-or-Label mode, with either a literal or Plan-variable reference, and
   saves exactly one of those fields. Click creation presents the four locator
-  choices and remembers the last selected type locally, defaulting to Role.
-  Its Step page groups Before waits, Action, After waits, and feature-controlled
-  Overrides in that order in an accordion. Action contains a locator summary
-  linking to a dedicated Locator page and an independently applied description.
-  The Locator page switches type and applies validated changes; replacing the
+  choices and remembers the last selected type locally, defaulting to Role; Fill
+  creation uses the same preference. The Click page groups Description,
+  Before waits, Locator, After waits, and feature-controlled Overrides in an accordion. The
+  Fill page instead orders Description, Before waits, Locator, Value, After
+  waits, and feature-controlled Overrides as separate accordion sections. Their
+  locator summaries link to dedicated Locator pages; Fill's Value section
+  accepts a literal or variable reference. The Locator page switches type and applies validated changes; replacing the
   type clears the previous local locator fields. Wait cards use the same
   responsive column breakpoints as Case and Step cards. The other Step types
   retain their existing page layouts. The interaction Steps' Overrides author the default-enabled

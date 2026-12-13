@@ -501,6 +501,7 @@ test('creates and edits a Fill Step through its dialog, card, and page', async (
     else await route.abort();
   });
   await page.addInitScript(() => {
+    localStorage.setItem('stagehand.editor-features', JSON.stringify({ variables: true }));
     window.bootstrap = { Modal: class {
       constructor(element) { this.element = element; }
       show() { this.element.removeAttribute('aria-hidden'); this.element.style.display = 'block'; this.element.dispatchEvent(new Event('shown.bs.modal')); }
@@ -509,7 +510,7 @@ test('creates and edits a Fill Step through its dialog, card, and page', async (
     }, Toast: class { show() {} hide() {} dispose() {} } };
   });
   await page.goto(server.resolvedUrls.local[0], { waitUntil: 'domcontentloaded' });
-  const plan = { version: 1, id: 'synthetic', defaults: { locale: 'en-CA' }, cases: [{ path: 'cases/example.json' }] };
+  const plan = { version: 1, id: 'synthetic', defaults: { locale: 'en-CA' }, variables: { greeting: { default: 'hello' } }, cases: [{ path: 'cases/example.json' }] };
   const testCase = { version: 1, id: 'example', steps: [{ action: 'navigate', protocol: 'https://', url: 'example.test' }] };
   const archive = zipSync({ 'plan.json': strToU8(JSON.stringify(plan)), 'cases/example.json': strToU8(JSON.stringify(testCase)) });
   await page.locator('input[type="file"]').first().setInputFiles({ name: 'synthetic.zip', mimeType: 'application/zip', buffer: Buffer.from(archive) });
@@ -523,17 +524,30 @@ test('creates and edits a Fill Step through its dialog, card, and page', async (
   const card = page.locator('article').filter({ hasText: '2. Fill' });
   await card.getByText('before', { exact: true }).waitFor();
   await card.getByRole('link', { name: '2. Fill', exact: true }).click();
-  assert.equal(await page.locator('#type-role-1').inputValue(), 'textbox');
+  const fillDetails = page.locator('section[aria-label="Fill step details"]');
+  assert.deepEqual(await fillDetails.locator('h2').allTextContents(), ['Description', 'Waits Before', 'Locator', 'Value', 'Waits After']);
   assert.equal(await page.locator('#type-text-1').inputValue(), 'before');
-  await page.locator('#type-name-1').fill('Updated name');
+  await page.locator('#type-source-1').check();
+  await page.locator('input[name="type-variable-1"][value="greeting"]').check();
+  assert.equal(await page.locator('#type-text-1').count(), 0);
+  await page.locator('#type-source-1').uncheck();
+  assert.equal(await page.locator('#type-text-1').inputValue(), 'before');
+  assert.equal(await page.locator('input[name="type-variable-1"]').count(), 0);
   await page.locator('#type-text-1').fill('after');
+  await page.getByRole('button', { name: 'Apply', exact: true }).click();
+  await fillDetails.getByRole('button', { name: 'Locator', exact: true }).click();
+  await page.getByRole('link', { name: 'Locator', exact: true }).click();
+  assert.equal(await page.locator('#fill-role-1').inputValue(), 'textbox');
+  await page.locator('#fill-name-1').fill('Updated name');
   await page.getByRole('button', { name: 'Apply', exact: true }).click();
   await page.getByRole('link', { name: 'Return', exact: true }).click();
   await page.locator('article').filter({ hasText: '2. Fill' }).getByText('after', { exact: true }).waitFor();
   await page.locator('article').filter({ hasText: '2. Fill' }).getByText(/Updated name/).waitFor();
   for (const [kind, value] of [['css', '#startDate'], ['xpath', '//input[@id="startDate"]'], ['label', 'Start date']]) {
     await page.locator('article').filter({ hasText: '2. Fill' }).getByRole('link', { name: '2. Fill', exact: true }).click();
-    await page.locator('#fill-locator-type-1').selectOption(kind);
+    await fillDetails.getByRole('button', { name: 'Locator', exact: true }).click();
+    await page.getByRole('link', { name: 'Locator', exact: true }).click();
+    await page.locator(`#fill-locator-type-${kind}`).click();
     await page.locator('#fill-locator-value-1').fill(value);
     if (kind === 'xpath') {
       await page.locator('#fill-inner-text-1').fill('XPath target');
@@ -546,12 +560,12 @@ test('creates and edits a Fill Step through its dialog, card, and page', async (
     }
   }
   await page.locator('article').filter({ hasText: '2. Fill' }).getByRole('button', { name: 'Edit', exact: true }).click();
-  assert.equal(await page.locator('#fill-locator-type').inputValue(), 'label');
+  assert.equal(await page.locator('#fill-locator-choice-label').isChecked(), true);
   assert.equal(await page.locator('#fill-locator-value').inputValue(), 'Start date');
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await page.getByRole('button', { name: 'Fill', exact: true }).click();
-  await page.locator('#fill-locator-type').selectOption('css');
+  await page.locator('#fill-locator-choice-css').check({ force: true });
   await page.locator('#fill-locator-value').fill('#other');
   await page.locator('#fill-locator-inner-text').fill('   ');
   await page.locator('#fill-locator-inner-text').blur();
@@ -563,6 +577,8 @@ test('creates and edits a Fill Step through its dialog, card, and page', async (
   await page.locator('article').filter({ hasText: '3. Fill' }).getByText('#other', { exact: false }).waitFor();
   await page.locator('article').filter({ hasText: '3. Fill' }).getByText(/Initial/).waitFor();
   await page.getByRole('link', { name: '3. Fill', exact: true }).click();
+  await fillDetails.getByRole('button', { name: 'Locator', exact: true }).click();
+  await page.getByRole('link', { name: 'Locator', exact: true }).click();
   assert.equal(await page.locator('#fill-inner-text-2').inputValue(), 'Initial');
   await page.locator('#fill-inner-text-2').fill('   ');
   await page.locator('#fill-inner-text-2').blur();
@@ -719,8 +735,8 @@ test('creates and edits Click Steps without losing their settings', async (t) =>
   await page.getByRole('link', { name: '1. Click', exact: true }).click();
   const clickDetails = page.locator('section[aria-label="Click step details"]');
   await clickDetails.getByRole('heading', { name: 'Waits Before', exact: true }).waitFor();
-  assert.deepEqual(await clickDetails.locator('h2').allTextContents(), ['Waits Before', 'Action', 'Waits After', 'Overrides']);
-  assert.equal(await clickDetails.getByRole('button', { name: 'Action', exact: true }).getAttribute('aria-expanded'), 'true');
+  assert.deepEqual(await clickDetails.locator('h2').allTextContents(), ['Description', 'Waits Before', 'Locator', 'Waits After', 'Overrides']);
+  assert.equal(await clickDetails.getByRole('button', { name: 'Locator', exact: true }).getAttribute('aria-expanded'), 'true');
   await clickDetails.getByRole('button', { name: 'Waits Before', exact: true }).click();
   await clickDetails.getByRole('link', { name: '1. Wait for delay', exact: true }).waitFor();
   await clickDetails.getByRole('button', { name: 'Waits After', exact: true }).click();
@@ -733,6 +749,7 @@ test('creates and edits Click Steps without losing their settings', async (t) =>
   assert.equal(await overrides.locator('#click-0-timeout').inputValue(), '7000');
   await overrides.getByRole('button', { name: 'Apply', exact: true }).click();
   await page.getByRole('button', { name: 'Overrides', exact: true }).click();
+  await clickDetails.getByRole('button', { name: 'Description', exact: true }).click();
   await page.locator('#step-description').fill('Updated context');
   await page.getByRole('link', { name: 'Locator', exact: true }).click();
   await page.getByText('Leave this page without applying your changes?').waitFor();

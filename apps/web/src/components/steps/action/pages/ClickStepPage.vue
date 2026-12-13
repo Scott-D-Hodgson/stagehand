@@ -5,8 +5,8 @@ import { useTranslation } from 'i18next-vue';
 import { editorFeatures } from '../../../../modules/preferences/featurePreferenceService';
 import StepDescription from '../../StepDescription.vue';
 import StepWatermark from '../../StepWatermark.vue';
-import ClickAccordionItem from '../controls/ClickAccordionItem.vue';
-import ClickOverrides from '../controls/ClickOverrides.vue';
+import StepAccordionItem from '../controls/StepAccordionItem.vue';
+import InteractionOverrides from '../controls/InteractionOverrides.vue';
 import WaitReferences from '../../../waits/WaitReferences.vue';
 import type { ClickStepDraft } from '../models/clickStepDraft';
 
@@ -81,12 +81,40 @@ const locatorIcon = computed(
       @update:before="emit('update:before', $event)"
     >
       <template
+        #start
+      >
+        <StepAccordionItem
+          id="click-description"
+          :title="t('editor.description')"
+        >
+          <template
+            v-if="props.editing"
+          >
+            <StepDescription
+              :editing="true"
+            />
+            <button
+              class="btn btn-primary mt-3"
+              type="button"
+              @click="emit('save', true)"
+            >{{ t('editor.apply') }}</button>
+          </template>
+          <dl
+            v-else
+          >
+            <StepDescription
+              :editing="false"
+            />
+          </dl>
+        </StepAccordionItem>
+      </template>
+      <template
         #between
       >
-        <ClickAccordionItem
-          id="click-action"
+        <StepAccordionItem
+          id="click-locator"
           initially-open
-          :title="t('editor.action')"
+          :title="t('editor.locator')"
         >
           <article
             class="card shadow-sm overflow-hidden"
@@ -114,44 +142,26 @@ const locatorIcon = computed(
               >{{ t('editor.innerText') }}: {{ locatorSummary.innerText }}</p>
             </div>
           </article>
-          <template
-            v-if="props.editing"
-          >
-            <StepDescription
-              :editing="true"
-            />
-            <button
-              class="btn btn-primary mt-3"
-              type="button"
-              @click="emit('save', true)"
-            >{{ t('editor.apply') }}</button>
-          </template>
-          <dl
-            v-else
-          >
-            <StepDescription
-              :editing="false"
-            />
-          </dl>
-        </ClickAccordionItem>
+        </StepAccordionItem>
       </template>
       <template
         #end
       >
-        <ClickAccordionItem
+        <StepAccordionItem
           v-if="editorFeatures.overrides"
           id="click-overrides"
           :title="t('editor.overridesTab')"
         >
-          <ClickOverrides
+          <InteractionOverrides
             :editing="props.editing"
             :index="props.index"
             :inherited-timeout="props.inheritedTimeout"
+            kind="click"
             :scroll-into-view="props.step.scrollIntoView !== false"
             :timeout="props.step.timeout"
             @apply="applyOverrides"
           />
-        </ClickAccordionItem>
+        </StepAccordionItem>
       </template>
     </WaitReferences>
   </section>
