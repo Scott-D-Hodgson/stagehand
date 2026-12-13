@@ -3,9 +3,10 @@ import { DEFAULT_WAIT_TIMEOUT, LOCATOR_RETRY_DELAY } from "./defaults.js";
 import { createLocator, type LocatorDefinition } from "./locators.js";
 import { calculateClockTimeDelay } from "./execution/clock-time.js";
 import { CancellationError, throwIfCancelled } from "./execution/cancellation.js";
+import type { CssLocatorWait, XPathLocatorWait, RoleLocatorWait, LabelLocatorWait } from "@stagehand/plan-schema";
 
 export type WaitDefinition =
-  | { waitFor: LocatorDefinition; timeout?: number }
+  | CssLocatorWait | XPathLocatorWait | RoleLocatorWait | LabelLocatorWait
   | { waitForState: "domcontentloaded" | "networkidle"; timeout?: number }
   | { delay: number; timeout?: number }
   | { waitUntil: string; timeZone?: "local" | "plan"; past?: "immediate" | "nextDay" };

@@ -3,16 +3,35 @@ import { computed, inject, onBeforeUnmount, ref, toRaw, watch, type ComputedRef 
 import { useRoute, useRouter } from 'vue-router';
 import { useTranslation } from 'i18next-vue';
 import DelayWaitPage from './DelayWaitPage.vue';
-import LocatorWaitPage from './LocatorWaitPage.vue';
+import CssLocatorWaitPage from './CssLocatorWaitPage.vue';
+import XPathLocatorWaitPage from './XPathLocatorWaitPage.vue';
+import RoleLocatorWaitPage from './RoleLocatorWaitPage.vue';
+import LabelLocatorWaitPage from './LabelLocatorWaitPage.vue';
 import PageStateWaitPage from './PageStateWaitPage.vue';
 import ClockTimeWaitPage from './ClockTimeWaitPage.vue';
 import { isDelayWaitDraft, type DelayWaitDraft } from '../models/delayWaitDraft';
-import { isLocatorWaitDraft, type LocatorWaitDraft } from '../models/locatorWaitDraft';
+import { isCssLocatorWaitDraft, type CssLocatorWaitDraft } from '../models/cssLocatorWaitDraft';
+import { isXPathLocatorWaitDraft, type XPathLocatorWaitDraft } from '../models/xpathLocatorWaitDraft';
+import { isRoleLocatorWaitDraft, type RoleLocatorWaitDraft } from '../models/roleLocatorWaitDraft';
+import { isLabelLocatorWaitDraft, type LabelLocatorWaitDraft } from '../models/labelLocatorWaitDraft';
 import { isPageStateWaitDraft, type PageStateWaitDraft } from '../models/pageStateWaitDraft';
 import { isClockTimeWaitDraft, isValidClockTimeWait, type ClockTimeWaitDraft } from '../models/clockTimeWaitDraft';
 
 import ConfirmationModal from '../../controls/dialogs/ConfirmationModal.vue';
 import { showAppliedChanges } from '../../../modules/feedback/applyFeedback';
+
+type LocatorWaitDraft = CssLocatorWaitDraft | XPathLocatorWaitDraft | RoleLocatorWaitDraft | LabelLocatorWaitDraft;
+
+/*
+Identifies one of the supported locator waits.
+---
+Inputs: A recovered or imported wait.
+---
+Output: Whether one of the individual locator drafts matches.
+*/
+function isLocatorWaitDraft(value: unknown): value is LocatorWaitDraft {
+  return isCssLocatorWaitDraft(value) || isXPathLocatorWaitDraft(value) || isRoleLocatorWaitDraft(value) || isLabelLocatorWaitDraft(value);
+}
 
 type WaitDraft = ClockTimeWaitDraft | DelayWaitDraft | LocatorWaitDraft | PageStateWaitDraft;
 
@@ -162,7 +181,7 @@ function getWaitTypeLabel(item: WaitDraft | undefined): string {
     return t('editor.waitForDelay');
   }
   if ('waitFor' in item) {
-    return t('editor.waitForLocator');
+    return t('css' in item.waitFor ? 'editor.waitForCssLocator' : 'xpath' in item.waitFor ? 'editor.waitForXpathLocator' : 'label' in item.waitFor ? 'editor.waitForLabelLocator' : 'editor.waitForRoleLocator');
   }
   return t('editor.waitForState');
 }
@@ -246,14 +265,36 @@ function applyWait(): void {
       :wait-count="items.length"
       @update="updateFormWait"
     />
-    <LocatorWaitPage
-      v-else-if="'waitFor' in formWait"
+    <CssLocatorWaitPage
+      v-else-if="isCssLocatorWaitDraft(formWait)"
       :editing="props.editing"
       :id-prefix="`${position}-wait-${waitIndex}`"
-      :index="waitIndex"
       :item="formWait"
       :validation-requested="validationRequested"
-      :wait-count="items.length"
+      @update="updateFormWait"
+    />
+    <XPathLocatorWaitPage
+      v-else-if="isXPathLocatorWaitDraft(formWait)"
+      :editing="props.editing"
+      :id-prefix="`${position}-wait-${waitIndex}`"
+      :item="formWait"
+      :validation-requested="validationRequested"
+      @update="updateFormWait"
+    />
+    <RoleLocatorWaitPage
+      v-else-if="isRoleLocatorWaitDraft(formWait)"
+      :editing="props.editing"
+      :id-prefix="`${position}-wait-${waitIndex}`"
+      :item="formWait"
+      :validation-requested="validationRequested"
+      @update="updateFormWait"
+    />
+    <LabelLocatorWaitPage
+      v-else-if="isLabelLocatorWaitDraft(formWait)"
+      :editing="props.editing"
+      :id-prefix="`${position}-wait-${waitIndex}`"
+      :item="formWait"
+      :validation-requested="validationRequested"
       @update="updateFormWait"
     />
     <ClockTimeWaitPage

@@ -49,9 +49,12 @@ CSS and XPath locators may include a non-blank `innerText` condition; Role and
 Label locators do not accept it. The runner applies exact, case-sensitive
 matching after whitespace normalization. This condition does not add HTML
 matching or locale-specific values.
-The exported `DelayWait`, `LocatorWait`, and `PageStateWait` types describe
-three supported Wait shapes. A Locator wait uses the shared authored `Locator` contract;
-the web editor's currently supported Locator form is narrower.
+The exported `CssLocatorWait`, `XPathLocatorWait`, `RoleLocatorWait`, and
+`LabelLocatorWait` types each use the corresponding authored locator type.
+Their separate Case schema definitions retain the existing `waitFor` JSON
+shape. `DelayWait` and `PageStateWait` describe the other non-clock Waits.
+The previous aggregate `LocatorWait` TypeScript export is no longer provided;
+consumers use the individual types.
 `ClockTimeWait` describes the 24-hour target and optional zone and past-time
 choices. Selecting Plan time requires a configured Plan browser time zone at
 execution; the editor can author this Wait type and checks that the Plan time

@@ -5,9 +5,25 @@ import { useTranslation } from 'i18next-vue';
 import IconOnlyButton from '../controls/IconOnlyButton.vue';
 import WaitWatermark from './WaitWatermark.vue';
 import { isDelayWaitDraft, type DelayWaitDraft } from './models/delayWaitDraft';
-import { isLocatorWaitDraft, type LocatorWaitDraft } from './models/locatorWaitDraft';
+import { isCssLocatorWaitDraft, type CssLocatorWaitDraft } from './models/cssLocatorWaitDraft';
+import { isXPathLocatorWaitDraft, type XPathLocatorWaitDraft } from './models/xpathLocatorWaitDraft';
+import { isRoleLocatorWaitDraft, type RoleLocatorWaitDraft } from './models/roleLocatorWaitDraft';
+import { isLabelLocatorWaitDraft, type LabelLocatorWaitDraft } from './models/labelLocatorWaitDraft';
 import { isPageStateWaitDraft, type PageStateWaitDraft } from './models/pageStateWaitDraft';
 import { isClockTimeWaitDraft, type ClockTimeWaitDraft } from './models/clockTimeWaitDraft';
+
+type LocatorWaitDraft = CssLocatorWaitDraft | XPathLocatorWaitDraft | RoleLocatorWaitDraft | LabelLocatorWaitDraft;
+
+/*
+Identifies one of the supported locator waits.
+---
+Inputs: A recovered or imported wait.
+---
+Output: Whether one of the individual locator drafts matches.
+*/
+function isLocatorWaitDraft(value: unknown): value is LocatorWaitDraft {
+  return isCssLocatorWaitDraft(value) || isXPathLocatorWaitDraft(value) || isRoleLocatorWaitDraft(value) || isLabelLocatorWaitDraft(value);
+}
 
 type WaitDraft = ClockTimeWaitDraft | DelayWaitDraft | LocatorWaitDraft | PageStateWaitDraft;
 
@@ -37,7 +53,10 @@ Output: A Font Awesome icon class, or no icon for an unsupported wait.
 const waitIcon = computed(
   () => wait.value === undefined ? undefined
     : 'delay' in wait.value ? 'fa-solid fa-hourglass-half'
-      : 'waitFor' in wait.value ? 'fa-solid fa-crosshairs'
+      : 'waitFor' in wait.value ? ('css' in wait.value.waitFor ? 'fa-solid fa-brackets-curly'
+        : 'xpath' in wait.value.waitFor ? 'fa-solid fa-diagram-project'
+          : 'role' in wait.value.waitFor ? 'fa-solid fa-user-tag'
+            : 'fa-solid fa-tag')
         : 'waitUntil' in wait.value ? 'fa-solid fa-clock'
           : 'fa-solid fa-window-maximize'
 );
@@ -57,7 +76,7 @@ function getWaitTypeLabel(item: WaitDraft): string {
     return t('editor.waitForDelay');
   }
   if ('waitFor' in item) {
-    return t('editor.waitForLocator');
+    return t('css' in item.waitFor ? 'editor.waitForCssLocator' : 'xpath' in item.waitFor ? 'editor.waitForXpathLocator' : 'label' in item.waitFor ? 'editor.waitForLabelLocator' : 'editor.waitForRoleLocator');
   }
   return t('editor.waitForState');
 }

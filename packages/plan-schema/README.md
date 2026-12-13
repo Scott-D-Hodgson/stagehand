@@ -23,7 +23,9 @@ The `src/locators` directory contains individual `RoleLocator`, `LabelLocator`,
 union are exported for consumers. The self-contained Case JSON Schema has a
 separate reusable definition for each locator variant, referenced by both Step
 targets and Locator Waits. Imported values still need runtime validation.
-CSS and XPath locators can additionally contain a non-blank `innerText` string.
+Locator Waits use separately exported CSS, XPath, Role, and Label authored
+types and separate schema definitions, while retaining the existing `waitFor`
+JSON shape. CSS and XPath locators can additionally contain a non-blank `innerText` string.
 The runner compares the element's actual `innerText` exactly and case-sensitively
 after collapsing whitespace and trimming both values; it then requires one
 matching element. Role and Label locators do not accept this condition. The
@@ -33,9 +35,11 @@ The authored `RetryCheckpointStep` type represents the checkpoint marker and its
 optional description; it has neither a locator nor wait settings.
 The authored `SharedStepsReference` type represents a group identifier and an
 optional description; it calls a shared group rather than copying its steps.
-The individually named `DelayWait`, `LocatorWait`, and `PageStateWait` types
-describe the existing Step
-Before/After wait contract, including the optional v1 Delay timeout.
+The individually named `CssLocatorWait`, `XPathLocatorWait`, `RoleLocatorWait`,
+`LabelLocatorWait`, `DelayWait`, and `PageStateWait` types describe the existing
+Step Before/After wait contract, including the optional v1 Delay timeout. The
+former aggregate `LocatorWait` TypeScript export has been removed; consumers
+should use the individual types.
 `ClockTimeWait` adds `waitUntil` in 24-hour `HH:mm` or `HH:mm:ss` format,
 with optional `timeZone` (`local` or `plan`) and `past` (`immediate` or
 `nextDay`). The defaults are `local` and `immediate`. Selecting `plan` requires

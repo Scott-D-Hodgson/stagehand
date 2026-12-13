@@ -261,15 +261,20 @@ verification except where an implemented slice is identified below.
   after correcting a browser-test locator. Locator Waits now support Label,
   CSS, and XPath as well as Role/Accessible-name in the editor. The owner
   reported all requested tests passed for the CSS, XPath, and Label slices.
-  The Label choice is available in the Locator Wait dialog. Individual
-  authored locator types now live under the schema package's `src/locators`,
+  Locator Waits now have separate CSS, XPath, Role, and Label chooser options,
+  authored Wait types and schema definitions, and editor drafts, dialogs,
+  details, and pages. Cards use distinct watermarks. The existing `waitFor` JSON
+  shape is retained, while the former aggregate `LocatorWait` TypeScript export
+  is removed. The owner reported all requested tests passed for this refactor;
+  bilingual real-dialog and visual review remains outstanding. Individual
+  authored locator types live under the schema package's `src/locators`,
   and the self-contained Case schema has a separate shared definition for each
   variant. The owner reported all requested checks passed for this refactor.
   Click, Fill, Type, Select option, Assert text, Assert HTML, and Assert value
   Step targets and their cards now support
   Role/Accessible-name, CSS, XPath, and Label. The owner reported all requested
   tests passed for each slice; manual recovery and bilingual reviews remain
-  outstanding. Selector-plus-content matching remains a separate follow-up. Delay,
+  outstanding. The selector-plus-text implementation is described below. Delay,
   Locator, and Page-state Waits now accept optional descriptions edited on
   their respective Wait pages. The owner reported all tests passed; schema
   checks cover all three types and browser coverage exercises descriptions in
@@ -288,7 +293,21 @@ verification except where an implemented slice is identified below.
   Windows package bridge was updated; a Windows-specific package build and
   browser check were not reported for this slice.
 
-Break these into focused PR slices after the behaviour decisions are made.
+### Agreed Step locator authoring follow-up
+
+Keep each existing authored Step model and the shared locator types in the plan
+schema; do not split Step models by locator. Keep the current Step JSON shape.
+In the editor, offer Role, Label, CSS, and XPath as visible choices within the
+Step creation dialog. Default to Role until a choice has been remembered, then
+use the author's last choice as a local editor preference. The preference does
+not change plan data or execution. On a Step page show only the selected
+locator's fields, with a deliberate Change locator type action that explains
+that replacing the locator clears its former settings. Treat the change as an
+unapplied local form edit, subject to validation, Apply, and the dirty-form
+navigation gate. Establish the pattern with Click before extending other Steps.
+These are agreed future editor behaviours, not yet implemented.
+
+Break remaining work into focused PR slices after the behaviour decisions are made.
 The full M16 integration workflow should also exercise the agreed capabilities.
 
 The contract was prioritised first; the order of later slices is proposed.

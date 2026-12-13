@@ -29,7 +29,8 @@ Before or After list unchanged.
 Add first opens a type chooser. Authors select one of the currently supported
 waits:
 
-- Locator waits for a locator condition.
+- CSS, XPath, Role, and Label Locator waits, each selecting its locator type
+  in the chooser.
 - Page state waits for the selected page state.
 - Delay waits for a fixed number of milliseconds.
 - Clock time waits until a specified local or Plan-zone time.
@@ -44,8 +45,9 @@ page compact.
 Each type has its own editor draft, creation dialog, and detail page. The
 schema package exports individual authored Wait types from its
 `src/waits` folder. The route coordinator selects the matching page. These
-TypeScript types do not validate imported data. The editor's current Locator
-form supports Role/Accessible-name, CSS, XPath, and Label locators. Unsupported
+TypeScript types do not validate imported data. Each Locator Wait has its own
+draft, creation dialog, details component, and page, with distinct card
+watermarks for Role/Accessible-name, CSS, XPath, and Label. Unsupported
 or malformed entries remain in their original list positions as read-only cards showing their data. They can
 be reordered or explicitly removed, and other list updates retain them. A
 direct route to an unsupported entry offers a read-only view and Return.
@@ -57,9 +59,10 @@ Changing the selector preserves the condition, and Wait-page edits take effect
 only after Apply. Click, Fill, Type, Select option, Assert text, Assert HTML,
 and Assert value Steps can also author this condition. Unsupported conditioned targets retain their read-only safeguard.
 The editor checks that a CSS selector, XPath selector, or Label is non-empty;
-matching an element is an execution concern. Changing the locator type on the
-Wait page is a local edit until Apply. Step target forms have separate locator
-support and are a follow-up.
+matching an element is an execution concern. Each Wait keeps its selected
+locator type, and page edits remain local until Apply. The owner reported all
+requested tests passed for the separate Locator Wait refactor. The tests do not
+by themselves establish a bilingual visual review of the actual dialogs.
 
 ## Clock-time Waits
 
