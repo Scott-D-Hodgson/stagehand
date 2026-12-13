@@ -86,6 +86,8 @@ const selectedCase = computed(
 );
 const formSteps = ref<unknown[]>([]);
 const formDescription = ref('');
+const nestedFormDirty = ref(false);
+provide('stagehandSetNestedFormDirty', (dirty: boolean) => { nestedFormDirty.value = dirty; });
 
 /*
 Determines the step selected by the current route.
@@ -227,7 +229,7 @@ Inputs: The local step form and persisted case steps.
 Output: Whether leaving would discard local changes.
 */
 const hasUnappliedChanges = computed(
-  () => JSON.stringify(copyStepValues(formSteps.value)) !== JSON.stringify(copyStepValues(props.caseDrafts[props.casePath]?.steps ?? [])) || formDescription.value !== ((props.caseDrafts[props.casePath]?.steps[stepIndex.value] as { description?: string } | undefined)?.description ?? '')
+  () => nestedFormDirty.value || JSON.stringify(copyStepValues(formSteps.value)) !== JSON.stringify(copyStepValues(props.caseDrafts[props.casePath]?.steps ?? [])) || formDescription.value !== ((props.caseDrafts[props.casePath]?.steps[stepIndex.value] as { description?: string } | undefined)?.description ?? '')
 );
 
 /*

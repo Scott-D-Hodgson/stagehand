@@ -183,8 +183,10 @@ this repository.
   Selecting a card navigates to the corresponding Case or Step route; Step
   fields are edited only on their dedicated Step route. Navigate, Click, Type,
   Fill, Select option, Assert text, Assert HTML, and Assert value Steps expose
-  a Waits pill with separate Before and After read-only Wait-card lists. Add
-  first selects Locator, Page state, Delay, or Clock time, then opens a type-specific
+  a Waits pill with separate Before and After read-only Wait-card lists, except
+  for Click, which presents both lists in its chronological accordion. Add
+  first selects a CSS, XPath, Role, or Label Locator, Page state, Delay, or Clock time
+  wait, then opens a type-specific
   validated dialog; only Add adds its card. Clock time defaults to the machine's
   local time and immediate continuation if the time has passed. Authors can
   instead use the configured Plan time zone or wait until the next day; Plan
@@ -276,8 +278,9 @@ this repository.
   record. It affects the settings shown in the current route. Case and Step
   cards remain read-only navigational summaries, while their parent routes
   retain contextual move, edit, clone, and remove controls. View presents plan,
-  case, and Step settings through the same Bootstrap-style tab controls with
-  plain read-only summaries. Changing modes preserves the selected tab.
+  case, and Step settings through plain read-only summaries. Most pages use
+  Bootstrap-style tabs and preserve the selected tab when changing modes;
+  the Click Step uses accordion sections instead.
 - Navigate, Click, Type, Fill, Select option, Assert text, Assert HTML, and
   Assert value have dedicated Step routes whose fields switch between editable
   controls and read-only summaries. Case-route cards appear as
@@ -288,7 +291,15 @@ this repository.
   XPath, and Label locators. Type and Fill accept required literal Text
   or Value respectively, or a Plan-variable reference. Select option has a
   Value-or-Label mode, with either a literal or Plan-variable reference, and
-  saves exactly one of those fields. Their Overrides panels author the default-enabled
+  saves exactly one of those fields. Click creation presents the four locator
+  choices and remembers the last selected type locally, defaulting to Role.
+  Its Step page groups Before waits, Action, After waits, and feature-controlled
+  Overrides in that order in an accordion. Action contains a locator summary
+  linking to a dedicated Locator page and an independently applied description.
+  The Locator page switches type and applies validated changes; replacing the
+  type clears the previous local locator fields. Wait cards use the same
+  responsive column breakpoints as Case and Step cards. The other Step types
+  retain their existing page layouts. The interaction Steps' Overrides author the default-enabled
   `scrollIntoView` setting: enabled stays omitted from portable data while an
   explicit disablement writes `false`. Assert text supports the same four
   locator types and a literal or Plan-variable default Expected text value.

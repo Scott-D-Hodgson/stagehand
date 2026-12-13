@@ -13,7 +13,7 @@ Use this quiz after completing the web editor course. Check answers against the 
 9. What does the current M9 case-reference dialog save, and what does it not create?
 10. Why does the Click-step dialog show validation for the selected locator type instead of all schema failures for every alternative?
 11. Which Type-step fields are currently authorable, and how can its text refer to a Plan variable?
-12. Why do dedicated Step pages keep their locator and action-specific fields together instead of adding another shared form component?
+12. How does the Click Step page separate its locator from the rest of the action?
 13. Why does the Select option dialog use a Value-or-Label mode rather than show both fields at once?
 14. What is the current Assert text expected-value shape, and how does its Locale overrides panel select the value previewed on the card?
 15. How does Assert HTML reuse the localized expected-value pattern while preserving practical HTML authoring?
@@ -55,6 +55,7 @@ Use this quiz after completing the web editor course. Check answers against the 
 51. Which locator types can a Fill Step use, and when are Step-page changes applied?
 52. Which locator types can a Type Step use, and how do they interact with variable-backed text?
 53. How does a Select option Step's Label locator differ from its Label selection?
+54. What happens to the previous Click locator when a different locator type is applied?
 
 ## Answer key
 
@@ -69,7 +70,7 @@ Use this quiz after completing the web editor course. Check answers against the 
 9. It saves an editable `cases[].path` value in the in-memory and recoverable plan draft. It does not create, read, or export a case JSON document.
 10. The form offers Role/Accessible-name, Label, CSS, and XPath. It gives a localized message for the selected type rather than showing errors for alternatives the author did not choose; shared-schema validation still checks saved case content.
 11. The form authors Role, an optional Accessible name, and either literal Text or a selected Plan-variable reference. Apply stores the reference as `{ "var": "name" }` rather than embedding its resolved value.
-12. A dedicated Step page has one action-specific editing context. Keeping its locator and action-specific fields together makes the editable and read-only presentations easier to understand without introducing a second form-owner boundary.
+12. The Action section shows a locator summary linking to a dedicated Locator page. The description remains on the Step page with its own Apply action; waits and Overrides have separate accordion sections.
 13. A Select option contract step must contain exactly one selection form. The mode presents either Value or Label and ensures the saved step has one field, never both. Either field can hold a literal or Plan-variable reference.
 14. Assert text saves a literal or variable `expected.default`. A literal can have `expected.locales`; applying a variable removes those overrides and uses the variable's locales. Interface language does not select the expected value.
 15. Assert HTML uses a literal or Plan-variable reference in `expected.default`. A literal can have `expected.locales` overrides; a variable uses its own locales. Literal base and override inputs are multiline because HTML commonly contains markup over multiple lines.
@@ -111,3 +112,4 @@ Use this quiz after completing the web editor course. Check answers against the 
 51. Fill supports Role/Accessible-name, CSS, XPath, and Label. Its Step page keeps changes local until Apply; the Case card summarizes the selected locator. Click, Type, Select option, Assert text, Assert HTML, and Assert value support the same choices.
 52. Type supports Role/Accessible-name, CSS, XPath, and Label. The selected locator is independent of whether Text is literal or references a variable; the Step page applies both local changes explicitly.
 53. A Label locator identifies the target control; a Label selection identifies the option to choose. They are independent, and the selection may be literal or variable-backed.
+54. The type change clears the former local fields, and Apply replaces the stored locator with the validated new one. Until Apply, the navigation gate protects the unapplied edit.

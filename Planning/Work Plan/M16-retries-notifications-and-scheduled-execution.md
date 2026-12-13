@@ -293,19 +293,22 @@ verification except where an implemented slice is identified below.
   Windows package bridge was updated; a Windows-specific package build and
   browser check were not reported for this slice.
 
-### Agreed Step locator authoring follow-up
+### Step locator authoring and follow-up
 
 Keep each existing authored Step model and the shared locator types in the plan
 schema; do not split Step models by locator. Keep the current Step JSON shape.
-In the editor, offer Role, Label, CSS, and XPath as visible choices within the
-Step creation dialog. Default to Role until a choice has been remembered, then
-use the author's last choice as a local editor preference. The preference does
-not change plan data or execution. On a Step page show only the selected
-locator's fields, with a deliberate Change locator type action that explains
-that replacing the locator clears its former settings. Treat the change as an
-unapplied local form edit, subject to validation, Apply, and the dirty-form
-navigation gate. Establish the pattern with Click before extending other Steps.
-These are agreed future editor behaviours, not yet implemented.
+The Click creation dialog now offers Role, Label, CSS, and XPath as visible
+choices, defaulting to Role and remembering the author's last choice locally.
+The preference does not change plan data or execution. Its Step page presents
+Before waits, Action, After waits, and feature-controlled Overrides as accordion
+sections. Action links from a read-only locator card to a dedicated Locator
+page. That page switches locator type, clears the former local fields, validates
+the replacement, and applies it explicitly; unapplied changes are protected by
+the navigation gate. Description and Overrides have separate Apply actions.
+Wait cards share the Case and Step responsive grid. The owner approved the
+layout; the latest browser test and build have not yet been reported for these
+changes. Verify recovery, shared-Step routes, both interface languages, and
+dirty forms, then consider extending the pattern to the other Step types.
 
 Break remaining work into focused PR slices after the behaviour decisions are made.
 The full M16 integration workflow should also exercise the agreed capabilities.

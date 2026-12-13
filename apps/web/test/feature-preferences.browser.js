@@ -701,6 +701,7 @@ test('creates and edits Click Steps without losing their settings', async (t) =>
     else await route.abort();
   });
   await page.addInitScript(() => {
+    localStorage.setItem('stagehand.editor-features', JSON.stringify({ overrides: true }));
     window.bootstrap = { Modal: class {
       constructor(element) { this.element = element; }
       show() { this.element.removeAttribute('aria-hidden'); this.element.style.display = 'block'; this.element.dispatchEvent(new Event('shown.bs.modal')); }
@@ -716,6 +717,22 @@ test('creates and edits Click Steps without losing their settings', async (t) =>
   await page.locator('input[type="file"]').first().setInputFiles({ name: 'synthetic.zip', mimeType: 'application/zip', buffer: Buffer.from(archive) });
   await page.getByRole('link', { name: '1. example', exact: true }).click();
   await page.getByRole('link', { name: '1. Click', exact: true }).click();
+  const clickDetails = page.locator('section[aria-label="Click step details"]');
+  await clickDetails.getByRole('heading', { name: 'Waits Before', exact: true }).waitFor();
+  assert.deepEqual(await clickDetails.locator('h2').allTextContents(), ['Waits Before', 'Action', 'Waits After', 'Overrides']);
+  assert.equal(await clickDetails.getByRole('button', { name: 'Action', exact: true }).getAttribute('aria-expanded'), 'true');
+  await clickDetails.getByRole('button', { name: 'Waits Before', exact: true }).click();
+  await clickDetails.getByRole('link', { name: '1. Wait for delay', exact: true }).waitFor();
+  await clickDetails.getByRole('button', { name: 'Waits After', exact: true }).click();
+  await clickDetails.getByRole('link', { name: '1. Wait for page state', exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Overrides', exact: true }).click();
+  const overrides = page.locator('#click-overrides');
+  await overrides.locator('#click-0-timeout').fill('7000');
+  await page.getByRole('button', { name: 'Overrides', exact: true }).click();
+  await page.getByRole('button', { name: 'Overrides', exact: true }).click();
+  assert.equal(await overrides.locator('#click-0-timeout').inputValue(), '7000');
+  await overrides.getByRole('button', { name: 'Apply', exact: true }).click();
+  await page.getByRole('button', { name: 'Overrides', exact: true }).click();
   await page.locator('#step-description').fill('Updated context');
   await page.getByRole('link', { name: 'Locator', exact: true }).click();
   await page.getByText('Leave this page without applying your changes?').waitFor();
@@ -783,7 +800,7 @@ test('creates and edits Click Steps without losing their settings', async (t) =>
   for await (const chunk of stream) { chunks.push(chunk); }
   const exported = unzipSync(Buffer.concat(chunks));
   const exportedCase = JSON.parse(strFromU8(exported['cases/example.json']));
-  assert.deepEqual(exportedCase.steps[0], { ...original, description: 'Updated context', locator: { label: 'Submit' } });
+  assert.deepEqual(exportedCase.steps[0], { ...original, description: 'Updated context', timeout: 7000, locator: { label: 'Submit' } });
   assert.deepEqual(exportedCase.steps[1], { action: 'click', locator: { css: '#updated', innerText: 'Updated target' } });
 });
 

@@ -20,28 +20,29 @@ step:
 Click can target a Role with an optional Accessible name, a CSS selector, an
 XPath selector, or a Label. The selected target is required; validation shows
 the relevant localized message rather than errors for every other locator
-alternative. The Step page keeps edits local until Apply, and the Case card
-summarizes the selected target. CSS and XPath targets can include an optional
-inner-text condition in the dialog or on the Step page; an empty value removes
-it and whitespace-only text is invalid. The card shows the condition. Editing
-the selector preserves it, and changing locator type replaces the locator.
+alternative. The Case card summarizes the selected target. CSS and XPath
+targets can include an optional inner-text condition in the dialog or on the
+Locator page; an empty value removes it and whitespace-only text is invalid.
+The card shows the condition. Editing the selector preserves it, and applying
+a different locator type replaces the locator.
 
-The owner reported all requested tests passed. Browser coverage exercises
-locator changes, card editing, creation, ZIP export, and preservation of the
-existing Step settings. Manual recovery and bilingual visual checks remain
-outstanding.
+The owner approved the chronological layout. The updated browser test covers
+locator changes, accordion sections, card editing, creation, ZIP export, and
+preservation of existing Step settings, but its result for this slice has not
+yet been reported. Manual recovery and bilingual visual checks remain open.
 
-## Agreed editor follow-up
+## Locator choices and the Click page
 
-The planned Click interface will offer Role, Label, CSS, and XPath as visible
-choices in its creation dialog and remember the last choice locally. Role is the
-initial default. The Step page will show the selected locator's fields and
-offer a deliberate Change locator type action. Changing type will replace the
-previous locator only when the local form is applied, with the existing dirty-
-form navigation gate. These behaviours are agreed future work; the current
-controls still operate as described above. The existing Click model and shared
-locator types remain in plan-schema; no separate Click model per locator is
-planned.
+The Click creation dialog offers Role, Label, CSS, and XPath as visible choices
+and remembers the last choice locally; Role is the initial default. The Click
+page arranges Before waits, Action, After waits, and optional Overrides in an
+accordion. The Action section contains a locator summary and a separately
+applied description. Opening the locator card leads to a dedicated page where
+the author can change type or fields. Changing type clears the former local
+fields; the stored locator changes only on Apply, and navigation protects
+unapplied edits. The existing Click model and shared locator types remain in
+plan-schema; no separate Click model per locator is planned. Other Step types
+retain their existing layouts for now.
 
 ## Data and recovery
 
@@ -81,7 +82,9 @@ cloning it, edit the clone to change the name, and remove the original after
 confirmation. Then open a new
 Click dialog, choose each locator type, leave its target empty, blur it, and
 observe the relevant message. Add a CSS Click target with inner text, edit its
-selector and condition on the Step page, and check Apply and the Case card.
+selector and condition on its Locator page, and check Apply and the Case card.
+Open each accordion section and check the order, responsive wait cards, and
+separate description and Overrides Apply actions.
 Finally, cancel it with the × and with Cancel, then click the backdrop and
 confirm that the dialog remains open.
 
