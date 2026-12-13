@@ -35,7 +35,7 @@ For a CSS or XPath target, an optional `innerText` string narrows matching to
 the element's actual text after whitespace is trimmed and collapsed. Matching
 is exact and case-sensitive, and the combined target must be unique. The same
 condition can be authored for Locator Waits and Click, Fill, Type, Select
-option, and Assert text Steps in the editor. Conditioned Assert HTML and Assert
+option, Assert text, and Assert HTML Steps in the editor. Conditioned Assert
 value targets remain read-only until supported.
 
 A Case can also name an IFTTT event and the environment variable holding its

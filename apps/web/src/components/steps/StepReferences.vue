@@ -278,6 +278,7 @@ const pendingLocaleOverrideRemoval = ref<{ locale: string; stepIndex: number }>(
 const assertHtmlRole = ref('');
 const assertHtmlName = ref('');
 const assertHtmlLocatorType = ref<'role' | 'css' | 'xpath' | 'label'>('role');
+const assertHtmlInnerText = ref('');
 const assertHtmlExpected = ref('');
 const assertHtmlExpectedReference = ref<{ var: string }>();
 const assertHtmlLocaleOverrides = ref<LocaleOverride[]>([]);
@@ -1013,6 +1014,7 @@ Output: A visible Assert HTML-step dialog for a new step.
 */
 function addAssertHtmlStep(): void {
   assertHtmlLocatorType.value = 'role';
+  assertHtmlInnerText.value = '';
   editingAssertHtmlIndex.value = undefined;
   assertHtmlRole.value = '';
   assertHtmlName.value = '';
@@ -1352,10 +1354,11 @@ function editStep(index: number, step: unknown): void {
   }
   if ((step as { action?: string }).action === 'assertHtml') {
     editingAssertHtmlIndex.value = index;
-    const locator = (step as { locator?: { role?: string; name?: string; css?: string; xpath?: string; label?: string } }).locator;
+    const locator = (step as { locator?: { role?: string; name?: string; css?: string; xpath?: string; label?: string; innerText?: string } }).locator;
     assertHtmlLocatorType.value = locator?.css !== undefined ? 'css' : locator?.xpath !== undefined ? 'xpath' : locator?.label !== undefined ? 'label' : 'role';
     assertHtmlRole.value = locator?.[assertHtmlLocatorType.value] ?? '';
     assertHtmlName.value = locator?.name ?? '';
+    assertHtmlInnerText.value = locator?.innerText ?? '';
     const expected = (step as { expected?: { default?: string | { var: string } } }).expected?.default;
     assertHtmlExpectedReference.value = typeof expected === 'object' && expected !== null ? { ...expected } : undefined;
     assertHtmlExpected.value = typeof expected === 'string' ? expected : '';
@@ -1837,6 +1840,7 @@ function openStep(index: number, event: MouseEvent): void {
     <AssertHtmlStepDialog
       v-if="assertHtmlDialogOpen"
       :draft="{ role: assertHtmlRole, name: assertHtmlName, expected: assertHtmlExpected, expectedReference: assertHtmlExpectedReference?.var }"
+      :initial-inner-text="assertHtmlInnerText"
       :initial-locator-type="assertHtmlLocatorType"
       :expected-validation-message="assertHtmlExpectedValidationMessage"
       :expected-validation-visible="assertHtmlExpectedBlurred"
