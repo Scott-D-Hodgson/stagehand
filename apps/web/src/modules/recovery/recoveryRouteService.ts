@@ -45,7 +45,7 @@ export function resolveRecoveryRoute(options: ResolveRecoveryRouteOptions): Reco
     }
     if (options.routeName === 'shared-step-locator') {
       const step = steps[stepIndex];
-      return typeof step === 'object' && step !== null && 'action' in step && step.action === 'click'
+      return typeof step === 'object' && step !== null && 'action' in step && (step.action === 'click' || step.action === 'fill')
         ? { name: 'shared-step-locator', sharedStepsId: id, stepIndex }
         : { name: 'shared-step', sharedStepsId: id, stepIndex };
     }
@@ -81,7 +81,7 @@ export function resolveRecoveryRoute(options: ResolveRecoveryRouteOptions): Reco
   }
   if (options.routeName === 'step-locator') {
     const step = caseDraft.steps[stepIndex];
-    return typeof step === 'object' && step !== null && 'action' in step && step.action === 'click'
+    return typeof step === 'object' && step !== null && 'action' in step && (step.action === 'click' || step.action === 'fill')
       ? { name: 'step-locator', cardIndex, stepIndex }
       : { name: 'step', cardIndex, stepIndex };
   }

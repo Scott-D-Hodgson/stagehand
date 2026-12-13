@@ -4,6 +4,7 @@ import { useTranslation } from 'i18next-vue';
 import LocatorFields from '../../../controls/LocatorFields.vue';
 import type { FillStep } from '@stagehand/plan-schema';
 import type { FillStepForm } from '../models/fillStepDraft';
+import { saveLocatorPreference, type LocatorPreference } from '../../../../modules/preferences/locatorPreferenceService';
 
 interface BootstrapModal {
   dispose(): void;
@@ -15,6 +16,7 @@ const props = defineProps<{
   draft: FillStepForm;
   initialLocatorType: 'role' | 'css' | 'xpath' | 'label';
   initialInnerText: string;
+  rememberChoice: boolean;
   roleValidationMessage?: string;
   roleValidationVisible: boolean;
   valueValidationMessage?: string;
@@ -41,6 +43,27 @@ const innerText = ref(props.initialInnerText);
 const innerTextBlurred = ref(false);
 let modal: BootstrapModal | undefined;
 let closing = false;
+
+/*
+Selects a locator type for the local Fill form.
+---
+Inputs: The selected locator type.
+---
+Output: Cleared fields and a remembered choice for new Steps.
+*/
+function chooseLocatorType(type: LocatorPreference): void {
+  if (locatorType.value === type) {
+    return;
+  }
+  locatorType.value = type;
+  innerText.value = '';
+  innerTextBlurred.value = false;
+  emit('update:role', '');
+  emit('update:name', '');
+  if (props.rememberChoice) {
+    saveLocatorPreference(type);
+  }
+}
 
 /*
 Closes the Fill-step dialog without saving its fields.
@@ -152,29 +175,32 @@ onBeforeUnmount(() => modal?.dispose());
         <div
           class="modal-body"
         >
-          <label
-            class="form-label"
-            for="fill-locator-type"
-          >{{ t('editor.locatorType') }}</label>
-          <select
-            v-model="locatorType"
-            id="fill-locator-type"
-            class="form-select mb-3"
-            @change="emit('update:role', ''); emit('update:name', '')"
-          >
-            <option
-              value="role"
-            >{{ t('editor.role') }}</option>
-            <option
-              value="css"
-            >{{ t('editor.cssSelector') }}</option>
-            <option
-              value="xpath"
-            >{{ t('editor.xpathSelector') }}</option>
-            <option
-              value="label"
-            >{{ t('editor.label') }}</option>
-          </select>
+          <fieldset>
+            <legend
+              class="form-label fs-6"
+            >{{ t('editor.locatorType') }}</legend>
+            <div
+              class="btn-group flex-wrap mb-3"
+            >
+              <template
+                v-for="type in (['role', 'label', 'css', 'xpath'] as const)"
+                :key="type"
+              >
+                <input
+                  :id="`fill-locator-choice-${type}`"
+                  class="btn-check"
+                  type="radio"
+                  name="fill-locator-choice"
+                  :checked="locatorType === type"
+                  @change="chooseLocatorType(type)"
+                />
+                <label
+                  class="btn btn-outline-secondary"
+                  :for="`fill-locator-choice-${type}`"
+                >{{ t(type === 'role' ? 'editor.role' : type === 'label' ? 'editor.label' : type === 'css' ? 'editor.cssSelector' : 'editor.xpathSelector') }}</label>
+              </template>
+            </div>
+          </fieldset>
           <LocatorFields
             v-if="locatorType === 'role'"
             ref="locatorFields"

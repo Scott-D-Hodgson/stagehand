@@ -4,7 +4,7 @@ import { useTranslation } from 'i18next-vue';
 import ScrollIntoViewOption from '../../ScrollIntoViewOption.vue';
 import StepTimeoutOverride from '../../StepTimeoutOverride.vue';
 
-const props = defineProps<{ editing: boolean; inheritedTimeout: number; timeout: unknown; scrollIntoView: boolean; index: number }>();
+const props = defineProps<{ editing: boolean; inheritedTimeout: number; timeout: unknown; scrollIntoView: boolean; index: number; kind: 'click' | 'fill' }>();
 const emit = defineEmits<{ apply: [settings: { timeout: number | string; scrollIntoView: boolean }] }>();
 const { t } = useTranslation();
 const setNestedFormDirty = inject<(dirty: boolean) => void>('stagehandSetNestedFormDirty', () => undefined);
@@ -72,7 +72,7 @@ onBeforeUnmount(() => {
   <div>
   <StepTimeoutOverride
     v-if="props.editing"
-    :id-prefix="`click-${props.index}`"
+    :id-prefix="`${props.kind}-${props.index}`"
     :inherited-timeout="props.inheritedTimeout"
     :timeout="timeout"
     @update:timeout="updateTimeout"
@@ -86,7 +86,7 @@ onBeforeUnmount(() => {
   </dl>
   <ScrollIntoViewOption
     :editing="props.editing"
-    :id-prefix="`click-${props.index}`"
+    :id-prefix="`${props.kind}-${props.index}`"
     :scroll-into-view="scrollIntoView"
     @update:scroll-into-view="scrollIntoView = $event"
   />

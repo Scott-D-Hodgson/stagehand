@@ -26,18 +26,18 @@ Locator page; an empty value removes it and whitespace-only text is invalid.
 The card shows the condition. Editing the selector preserves it, and applying
 a different locator type replaces the locator.
 
-The owner approved the chronological layout. The updated browser test covers
-locator changes, accordion sections, card editing, creation, ZIP export, and
-preservation of existing Step settings, but its result for this slice has not
-yet been reported. Manual recovery and bilingual visual checks remain open.
+The owner approved the chronological layout and reported that tests passed
+after the Click and Fill updates. Browser coverage includes locator changes,
+accordion sections, card editing, creation, ZIP export, and preservation of
+existing Step settings. Manual recovery and bilingual visual checks remain open.
 
 ## Locator choices and the Click page
 
 The Click creation dialog offers Role, Label, CSS, and XPath as visible choices
 and remembers the last choice locally; Role is the initial default. The Click
-page arranges Before waits, Action, After waits, and optional Overrides in an
-accordion. The Action section contains a locator summary and a separately
-applied description. Opening the locator card leads to a dedicated page where
+page arranges Description, Before waits, Locator, After waits, and optional
+Overrides in an accordion. Description has its own Apply action. Opening the
+locator card leads to a dedicated page where
 the author can change type or fields. Changing type clears the former local
 fields; the stored locator changes only on Apply, and navigation protects
 unapplied edits. The existing Click model and shared locator types remain in

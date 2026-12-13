@@ -9,6 +9,7 @@ import ClickStepPage from '../action/pages/ClickStepPage.vue';
 import ClickLocatorPage from '../action/pages/ClickLocatorPage.vue';
 import TypeStepPage from '../action/pages/TypeStepPage.vue';
 import FillStepPage from '../action/pages/FillStepPage.vue';
+import FillLocatorPage from '../action/pages/FillLocatorPage.vue';
 import SelectOptionStepPage from '../action/pages/SelectOptionStepPage.vue';
 import AssertTextStepPage from '../assert/pages/AssertTextStepPage.vue';
 import AssertHtmlStepPage from '../assert/pages/AssertHtmlStepPage.vue';
@@ -233,7 +234,7 @@ const hasUnappliedChanges = computed(
 );
 
 /*
-Requests a panel change while protecting an unapplied description.
+Requests a panel change while protecting unapplied Step edits.
 ---
 Inputs: A callback that selects the requested panel.
 ---
@@ -241,7 +242,7 @@ Output: An immediate switch or a pending discard confirmation.
 */
 function requestStepPanelChange(changePanel: () => void): void {
   const saved = (props.caseDrafts[props.casePath]?.steps[stepIndex.value] as { description?: string } | undefined)?.description ?? '';
-  if (formDescription.value !== saved) {
+  if (formDescription.value !== saved || JSON.stringify(copyStepValues(formSteps.value)) !== JSON.stringify(copyStepValues(props.caseDrafts[props.casePath]?.steps ?? []))) {
     pendingPanelSwitch.value = changePanel;
     return;
   }
@@ -250,16 +251,17 @@ function requestStepPanelChange(changePanel: () => void): void {
 provide('stagehandRequestStepPanelChange', requestStepPanelChange);
 
 /*
-Discards an unapplied description before changing panels.
+Discards unapplied Step edits before changing panels.
 ---
 Inputs: The pending panel change and saved description.
 ---
-Output: The requested panel is selected with its saved description.
+Output: The requested panel is selected with the saved Step and description.
 */
 function discardDescriptionAndSwitch(): void {
   const changePanel = pendingPanelSwitch.value;
   pendingPanelSwitch.value = undefined;
   formDescription.value = (props.caseDrafts[props.casePath]?.steps[stepIndex.value] as { description?: string } | undefined)?.description ?? '';
+  formSteps.value = copyStepValues(props.caseDrafts[props.casePath]?.steps ?? []) as unknown[];
   changePanel?.();
 }
 
@@ -752,6 +754,15 @@ function formatActionName(action: string | undefined): string {
     @update:step="updateFillStep"
     @update:scroll-into-view="updateScrollIntoView"
     @update:timeout="updateTimeout"
+  />
+  <FillLocatorPage
+    v-else-if="routeName === 'step-locator' && isFillStepDraft(selectedStep)"
+    :editing="props.editing"
+    :index="stepIndex"
+    :inherited-timeout="effectiveCaseTimeout"
+    :step="selectedStep"
+    @save="applyStepForm"
+    @update:step="updateFillStep"
   />
   <SelectOptionStepPage
     v-else-if="routeName === 'step' && isSelectOptionStepDraft(selectedStep)"

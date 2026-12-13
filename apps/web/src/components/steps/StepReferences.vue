@@ -1140,7 +1140,7 @@ Output: A visible Fill-step dialog for a new step.
 */
 function addFillStep(): void {
   editingFillIndex.value = undefined;
-  fillLocatorType.value = 'role';
+  fillLocatorType.value = readLocatorPreference();
   fillInnerText.value = '';
   fillRole.value = '';
   fillName.value = '';
@@ -1775,6 +1775,7 @@ function openStep(index: number, event: MouseEvent): void {
       :draft="{ name: fillName, role: fillRole, value: fillValue, valueReference: fillValueReference?.var }"
       :initial-inner-text="fillInnerText"
       :initial-locator-type="fillLocatorType"
+      :remember-choice="editingFillIndex === undefined"
       :role-validation-message="fillRoleValidationMessage"
       :role-validation-visible="fillRoleBlurred"
       :value-validation-message="fillValueValidationMessage"
