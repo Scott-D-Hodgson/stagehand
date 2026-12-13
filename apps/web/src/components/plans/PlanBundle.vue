@@ -838,7 +838,7 @@ function cancelConfirmation(): void {
     @update:steps="changeSharedSteps"
   />
   <StepPage
-    v-else-if="(route.name === 'shared-step' || route.name === 'shared-wait') && Object.hasOwn(plan.sharedSteps ?? {}, String(route.params.sharedStepsId))"
+    v-else-if="(route.name === 'shared-step' || route.name === 'shared-step-locator' || route.name === 'shared-wait') && Object.hasOwn(plan.sharedSteps ?? {}, String(route.params.sharedStepsId))"
     :key="route.fullPath"
     :case-count="0"
     :case-drafts="sharedStepDrafts"
@@ -890,7 +890,7 @@ function cancelConfirmation(): void {
     @update:timeout="changeCaseTimeout"
   />
   <StepPage
-    v-else-if="(route.name === 'step' || route.name === 'wait') && selectedCaseReference"
+    v-else-if="(route.name === 'step' || route.name === 'step-locator' || route.name === 'wait') && selectedCaseReference"
     :key="route.fullPath"
     :case-count="plan.cases.length"
     :case-drafts="caseDrafts"

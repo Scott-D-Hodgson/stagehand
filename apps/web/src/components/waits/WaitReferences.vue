@@ -12,6 +12,7 @@ import LabelLocatorWaitDialog from './dialogs/LabelLocatorWaitDialog.vue';
 import PageStateWaitDialog from './dialogs/PageStateWaitDialog.vue';
 import ClockTimeWaitDialog from './dialogs/ClockTimeWaitDialog.vue';
 import WaitCard from './WaitCard.vue';
+import ClickAccordionItem from '../steps/action/controls/ClickAccordionItem.vue';
 import type { DelayWaitDraft } from './models/delayWaitDraft';
 import type { CssLocatorWaitDraft } from './models/cssLocatorWaitDraft';
 import type { XPathLocatorWaitDraft } from './models/xpathLocatorWaitDraft';
@@ -24,7 +25,7 @@ type WaitDraft = ClockTimeWaitDraft | DelayWaitDraft | CssLocatorWaitDraft | XPa
 
 type WaitListPosition = 'after' | 'before';
 
-const props = defineProps<{ after: unknown[]; before: unknown[]; editing: boolean }>();
+const props = defineProps<{ after: unknown[]; before: unknown[]; editing: boolean; chronological?: boolean }>();
 const emit = defineEmits<{ 'update:after': [items: unknown[]]; 'update:before': [items: unknown[]] }>();
 const { t } = useTranslation();
 const chooserPosition = ref<WaitListPosition>();
@@ -173,95 +174,127 @@ function confirmWaitRemoval(): void {
 
 <template>
   <section
-    aria-labelledby="waits-heading"
+    :class="{ accordion: props.chronological }"
+    :aria-labelledby="props.chronological ? undefined : 'waits-heading'"
   >
     <h2
+      v-if="!props.chronological"
       id="waits-heading"
       class="h3 mb-3"
     >{{ t('editor.waits') }}</h2>
-    <section
-      aria-labelledby="before-waits-heading"
+    <component
+      :is="props.chronological ? ClickAccordionItem : 'div'"
+      id="click-before-waits"
+      :title="t('editor.waitsBefore')"
     >
-      <h3
-        id="before-waits-heading"
-        class="h5"
-      >{{ t('editor.before') }}</h3>
-      <IconOnlyButton
-        v-if="props.editing"
-        class="btn btn-outline-secondary btn-sm my-1"
-        icon="fa-solid fa-plus"
-        :label="t('editor.add')"
-        @click="openChooser('before')"
-      />
-      <p
-        v-if="beforeItems.length === 0"
-        class="mb-0 mt-3 text-body-secondary"
-      >{{ t('editor.noWaits') }}</p>
-      <TransitionGroup
-        v-else
-        name="wait"
-        tag="div"
-        class="row row-cols-1 row-cols-lg-2 g-3 mt-0"
+      <section
+        aria-labelledby="before-waits-heading"
       >
-        <div
-          v-for="(item, index) in beforeItems"
-          :key="getWaitKey('before', item, index, beforeItems)"
-          class="col"
+        <span
+          v-if="props.chronological"
+          id="before-waits-heading"
+          class="visually-hidden"
+        >{{ t('editor.waitsBefore') }}</span>
+        <h3
+          v-else
+          id="before-waits-heading"
+          class="h5"
+        >{{ t('editor.before') }}</h3>
+        <IconOnlyButton
+          v-if="props.editing"
+          class="btn btn-outline-secondary btn-sm my-1"
+          icon="fa-solid fa-plus"
+          :label="t('editor.add')"
+          @click="openChooser('before')"
+        />
+        <p
+          v-if="beforeItems.length === 0"
+          class="mb-0 mt-3 text-body-secondary"
+        >{{ t('editor.noWaits') }}</p>
+        <TransitionGroup
+          v-else
+          name="wait"
+          tag="div"
+          class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3 mt-0"
         >
-          <WaitCard
-            :editing="props.editing"
-            :index="index"
-            :item="item"
-            position="before"
-            :wait-count="beforeItems.length"
-            @move="moveWait('before', index, $event)"
-            @remove="requestWaitRemoval('before', index)"
-          />
-        </div>
-      </TransitionGroup>
-    </section>
-    <section
-      class="mt-4"
-      aria-labelledby="after-waits-heading"
+          <div
+            v-for="(item, index) in beforeItems"
+            :key="getWaitKey('before', item, index, beforeItems)"
+            class="col"
+          >
+            <WaitCard
+              :editing="props.editing"
+              :index="index"
+              :item="item"
+              position="before"
+              :wait-count="beforeItems.length"
+              @move="moveWait('before', index, $event)"
+              @remove="requestWaitRemoval('before', index)"
+            />
+          </div>
+        </TransitionGroup>
+      </section>
+    </component>
+    <slot
+      name="between"
+    ></slot>
+    <component
+      :is="props.chronological ? ClickAccordionItem : 'div'"
+      id="click-after-waits"
+      :title="t('editor.waitsAfter')"
     >
-      <h3
-        id="after-waits-heading"
-        class="h5"
-      >{{ t('editor.after') }}</h3>
-      <IconOnlyButton
-        v-if="props.editing"
-        class="btn btn-outline-secondary btn-sm my-1"
-        icon="fa-solid fa-plus"
-        :label="t('editor.add')"
-        @click="openChooser('after')"
-      />
-      <p
-        v-if="afterItems.length === 0"
-        class="mb-0 mt-3 text-body-secondary"
-      >{{ t('editor.noWaits') }}</p>
-      <TransitionGroup
-        v-else
-        name="wait"
-        tag="div"
-        class="row row-cols-1 row-cols-lg-2 g-3 mt-0"
+      <section
+        :class="{ 'mt-4': !props.chronological }"
+        aria-labelledby="after-waits-heading"
       >
-        <div
-          v-for="(item, index) in afterItems"
-          :key="getWaitKey('after', item, index, afterItems)"
-          class="col"
+        <span
+          v-if="props.chronological"
+          id="after-waits-heading"
+          class="visually-hidden"
+        >{{ t('editor.waitsAfter') }}</span>
+        <h3
+          v-else
+          id="after-waits-heading"
+          class="h5"
+        >{{ t('editor.after') }}</h3>
+        <IconOnlyButton
+          v-if="props.editing"
+          class="btn btn-outline-secondary btn-sm my-1"
+          icon="fa-solid fa-plus"
+          :label="t('editor.add')"
+          @click="openChooser('after')"
+        />
+        <p
+          v-if="afterItems.length === 0"
+          class="mb-0 mt-3 text-body-secondary"
+        >{{ t('editor.noWaits') }}</p>
+        <TransitionGroup
+          v-else
+          name="wait"
+          tag="div"
+          class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3 mt-0"
         >
-          <WaitCard
-            :editing="props.editing"
-            :index="index"
-            :item="item"
-            position="after"
-            :wait-count="afterItems.length"
-            @move="moveWait('after', index, $event)"
-            @remove="requestWaitRemoval('after', index)"
-          />
-        </div>
-      </TransitionGroup>
-    </section>
+          <div
+            v-for="(item, index) in afterItems"
+            :key="getWaitKey('after', item, index, afterItems)"
+            class="col"
+          >
+            <WaitCard
+              :editing="props.editing"
+              :index="index"
+              :item="item"
+              position="after"
+              :wait-count="afterItems.length"
+              @move="moveWait('after', index, $event)"
+              @remove="requestWaitRemoval('after', index)"
+            />
+          </div>
+        </TransitionGroup>
+      </section>
+    </component>
+    <slot
+      name="end"
+    ></slot>
     <WaitChooserDialog
       v-if="chooserPosition !== undefined"
       @choose="openWaitDialog"

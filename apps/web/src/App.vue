@@ -157,7 +157,7 @@ const breadcrumbs = computed<Array<{ label: string; to?: RouteLocationRaw }>>(
       return [];
     }
     const items: Array<{ label: string; to?: RouteLocationRaw }> = [{ label: editorDraft.value.plan.name ?? editorDraft.value.plan.id, to: { name: 'plan' } }];
-    if (route.name === 'shared-steps' || route.name === 'shared-step' || route.name === 'shared-wait') {
+    if (route.name === 'shared-steps' || route.name === 'shared-step' || route.name === 'shared-step-locator' || route.name === 'shared-wait') {
       const sharedStepsId = String(route.params.sharedStepsId);
       const stepIndex = Number(route.params.stepIndex);
       const step = editorDraft.value.plan.sharedSteps?.[sharedStepsId]?.[stepIndex] as { action?: string } | undefined;
@@ -169,6 +169,9 @@ const breadcrumbs = computed<Array<{ label: string; to?: RouteLocationRaw }>>(
       if (route.name === 'shared-wait') {
         items.push({ label: route.params.position === 'before' ? t('editor.before') : t('editor.after') });
         items.push({ label: `${Number(route.params.waitIndex) + 1}. ${t('editor.wait')}` });
+      }
+      if (route.name === 'shared-step-locator') {
+        items.push({ label: t('editor.locator') });
       }
       return items;
     }
@@ -186,9 +189,12 @@ const breadcrumbs = computed<Array<{ label: string; to?: RouteLocationRaw }>>(
     if (caseReference !== undefined) {
       items.push({ label: `${caseIndex + 1}. ${editorDraft.value.cases[caseReference.path]?.name ?? editorDraft.value.cases[caseReference.path]?.id ?? caseReference.path}`, to: { name: 'case', params: { cardIndex: caseIndex } } });
     }
-    if (route.name === 'step' || route.name === 'wait') {
+    if (route.name === 'step' || route.name === 'step-locator' || route.name === 'wait') {
       const action = step?.action?.replace(/([A-Z])/g, ' $1').replace(/^./, (letter) => letter.toUpperCase()) ?? 'Step';
       items.push({ label: `${stepIndex + 1}. ${action}`, to: { name: 'step', params: { cardIndex: caseIndex, stepIndex: route.params.stepIndex } } });
+    }
+    if (route.name === 'step-locator') {
+      items.push({ label: t('editor.locator') });
     }
     if (route.name === 'wait') {
       const position = route.params.position === 'before' ? t('editor.before') : t('editor.after');
@@ -325,6 +331,9 @@ function getRecoveredRouteLocation(draft: EditorBundleDraft): RouteLocationRaw {
   if (target.name === 'shared-step') {
     return { name: 'shared-step', params: { sharedStepsId: target.sharedStepsId, stepIndex: target.stepIndex } };
   }
+  if (target.name === 'shared-step-locator') {
+    return { name: 'shared-step-locator', params: { sharedStepsId: target.sharedStepsId, stepIndex: target.stepIndex } };
+  }
   if (target.name === 'shared-wait') {
     return { name: 'shared-wait', params: { sharedStepsId: target.sharedStepsId, stepIndex: target.stepIndex, position: target.position, waitIndex: target.waitIndex } };
   }
@@ -333,6 +342,9 @@ function getRecoveredRouteLocation(draft: EditorBundleDraft): RouteLocationRaw {
   }
   if (target.name === 'step') {
     return { name: 'step', params: { cardIndex: target.cardIndex, stepIndex: target.stepIndex } };
+  }
+  if (target.name === 'step-locator') {
+    return { name: 'step-locator', params: { cardIndex: target.cardIndex, stepIndex: target.stepIndex } };
   }
   return { name: 'wait', params: { cardIndex: target.cardIndex, position: target.position, stepIndex: target.stepIndex, waitIndex: target.waitIndex } };
 }
