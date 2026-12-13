@@ -716,32 +716,44 @@ test('creates and edits Click Steps without losing their settings', async (t) =>
   await page.locator('input[type="file"]').first().setInputFiles({ name: 'synthetic.zip', mimeType: 'application/zip', buffer: Buffer.from(archive) });
   await page.getByRole('link', { name: '1. example', exact: true }).click();
   await page.getByRole('link', { name: '1. Click', exact: true }).click();
+  await page.locator('#step-description').fill('Updated context');
+  await page.getByRole('link', { name: 'Locator', exact: true }).click();
+  await page.getByText('Leave this page without applying your changes?').waitFor();
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await page.getByRole('button', { name: 'Apply', exact: true }).click();
+  await page.getByRole('link', { name: 'Locator', exact: true }).click();
   assert.equal(await page.locator('#click-role-0').inputValue(), 'button');
   await page.locator('#click-name-0').fill('After');
   await page.getByRole('button', { name: 'Apply', exact: true }).click();
   await page.getByRole('link', { name: 'Return', exact: true }).click();
+  await page.waitForURL('**/plan/card/0');
   await page.locator('article').filter({ hasText: '1. Click' }).getByText(/After/).waitFor();
   for (const [kind, target] of [['css', '#submit'], ['xpath', '//button[@id="submit"]'], ['label', 'Submit']]) {
     await page.locator('article').filter({ hasText: '1. Click' }).getByRole('link', { name: '1. Click', exact: true }).click();
-    await page.locator('#click-locator-type-0').selectOption(kind);
+    await page.getByRole('link', { name: 'Locator', exact: true }).click();
+    await page.locator(`#click-locator-type-${kind}`).click();
+    assert.equal(await page.locator(`#click-locator-type-${kind}`).getAttribute('aria-pressed'), 'true');
     await page.locator('#click-locator-value-0').fill(target);
     await page.getByRole('button', { name: 'Apply', exact: true }).click();
     await page.getByRole('link', { name: 'Return', exact: true }).click();
+    await page.waitForURL('**/plan/card/0');
     await page.locator('article').filter({ hasText: '1. Click' }).getByText(target, { exact: false }).waitFor();
   }
   await page.locator('article').filter({ hasText: '1. Click' }).getByRole('button', { name: 'Edit', exact: true }).click();
-  assert.equal(await page.locator('#click-locator-type').inputValue(), 'label');
+  assert.equal(await page.locator('#click-locator-choice-label').isChecked(), true);
   assert.equal(await page.locator('#click-locator-value').inputValue(), 'Submit');
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await page.getByRole('button', { name: 'Click', exact: true }).click();
-  await page.locator('#click-locator-type').selectOption('css');
+  assert.equal(await page.locator('#click-locator-choice-role').isChecked(), true);
+  await page.locator('#click-locator-choice-css').check({ force: true });
   await page.locator('#click-locator-value').fill('#new');
   await page.locator('#click-locator-inner-text').fill('New target');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await page.locator('article').filter({ hasText: '2. Click' }).getByText(/#new/).waitFor();
   await page.locator('article').filter({ hasText: '2. Click' }).getByText(/New target/).waitFor();
   await page.getByRole('link', { name: '2. Click', exact: true }).click();
+  await page.getByRole('link', { name: 'Locator', exact: true }).click();
   assert.equal(await page.locator('#click-inner-text-1').inputValue(), 'New target');
   await page.locator('#click-inner-text-1').fill('   ');
   await page.locator('#click-inner-text-1').blur();
@@ -749,12 +761,20 @@ test('creates and edits Click Steps without losing their settings', async (t) =>
   assert.equal(await page.getByRole('button', { name: 'Apply', exact: true }).isDisabled(), true);
   await page.locator('#click-inner-text-1').fill('Updated target');
   await page.locator('#click-locator-value-1').fill('#updated');
+  await page.getByRole('link', { name: 'Return', exact: true }).click();
+  await page.getByText('Leave this page without applying your changes?').waitFor();
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await page.getByRole('button', { name: 'Apply', exact: true }).click();
   await page.getByRole('link', { name: 'Return', exact: true }).click();
+  await page.waitForURL('**/plan/card/0');
   await page.locator('article').filter({ hasText: '2. Click' }).getByText(/Updated target/).waitFor();
   await page.locator('article').filter({ hasText: '2. Click' }).getByRole('button', { name: 'Edit', exact: true }).click();
   assert.equal(await page.locator('#click-locator-inner-text').inputValue(), 'Updated target');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await page.getByRole('button', { name: 'Click', exact: true }).click();
+  assert.equal(await page.locator('#click-locator-choice-css').isChecked(), true);
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await page.getByRole('button', { name: 'Export', exact: true }).click();
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download', exact: true }).click();
@@ -763,7 +783,7 @@ test('creates and edits Click Steps without losing their settings', async (t) =>
   for await (const chunk of stream) { chunks.push(chunk); }
   const exported = unzipSync(Buffer.concat(chunks));
   const exportedCase = JSON.parse(strFromU8(exported['cases/example.json']));
-  assert.deepEqual(exportedCase.steps[0], { ...original, locator: { label: 'Submit' } });
+  assert.deepEqual(exportedCase.steps[0], { ...original, description: 'Updated context', locator: { label: 'Submit' } });
   assert.deepEqual(exportedCase.steps[1], { action: 'click', locator: { css: '#updated', innerText: 'Updated target' } });
 });
 
@@ -1698,8 +1718,10 @@ test('preserves conditioned step locators and displays conditioned waits', async
   const card = page.locator('article').filter({ has: page.getByRole('link', { name: '1. Click', exact: true }) });
   assert.equal(await card.getByRole('button', { name: 'Edit', exact: true }).count(), 1);
   await card.getByRole('link', { name: '1. Click', exact: true }).click();
+  await page.getByRole('link', { name: 'Locator', exact: true }).click();
   assert.equal(await page.locator('#click-inner-text-0').inputValue(), 'Ready');
   await page.getByRole('link', { name: 'Return', exact: true }).click();
+  await page.waitForURL('**/plan/card/0');
   await page.getByRole('link', { name: '2. Navigate', exact: true }).click();
   await page.getByRole('button', { name: 'Waits', exact: true }).click();
   await page.getByRole('link', { name: '1. Wait for XPath Locator', exact: true }).waitFor();

@@ -6,6 +6,7 @@ import { updateCaseAssertionSoft, updateCaseInteractionScrollIntoView, updateCas
 import CaseDetails from '../../cases/details/CaseDetails.vue';
 import NavigateStepPage from '../action/pages/NavigateStepPage.vue';
 import ClickStepPage from '../action/pages/ClickStepPage.vue';
+import ClickLocatorPage from '../action/pages/ClickLocatorPage.vue';
 import TypeStepPage from '../action/pages/TypeStepPage.vue';
 import FillStepPage from '../action/pages/FillStepPage.vue';
 import SelectOptionStepPage from '../action/pages/SelectOptionStepPage.vue';
@@ -57,7 +58,7 @@ Inputs: The active router location.
 Output: The active route name.
 */
 const routeName = computed(
-  () => route.name === 'shared-step' ? 'step' : route.name === 'shared-wait' ? 'wait' : route.name
+  () => route.name === 'shared-step' ? 'step' : route.name === 'shared-step-locator' ? 'step-locator' : route.name === 'shared-wait' ? 'wait' : route.name
 );
 const router = useRouter();
 const { t } = useTranslation();
@@ -708,9 +709,17 @@ function formatActionName(action: string | undefined): string {
     @save="applyStepForm"
     @update:after="updateStepWaitList('after', $event)"
     @update:before="updateStepWaitList('before', $event)"
-    @update:step="updateClickStep"
     @update:scroll-into-view="updateScrollIntoView"
     @update:timeout="updateTimeout"
+  />
+  <ClickLocatorPage
+    v-else-if="routeName === 'step-locator' && isClickStepDraft(selectedStep)"
+    :editing="props.editing"
+    :index="stepIndex"
+    :inherited-timeout="effectiveCaseTimeout"
+    :step="selectedStep"
+    @save="applyStepForm"
+    @update:step="updateClickStep"
   />
   <TypeStepPage
     v-else-if="routeName === 'step' && isTypeStepDraft(selectedStep)"
@@ -885,7 +894,7 @@ function formatActionName(action: string | undefined): string {
     @update:timeout="() => undefined"
   />
   <div
-    v-if="routeName === 'step'"
+    v-if="routeName === 'step' || routeName === 'step-locator'"
     class="mt-4"
   >
     <RouterLink

@@ -212,6 +212,7 @@
     "innerText": "Texte int?rieur",
     "innerTextOptional": "Texte int?rieur (facultatif)",
     "innerTextInvalid": "Saisissez du texte contenant au moins un caract?re autre qu?une espace.",
+    "locator": "Localisateur",
     "locatorType": "Type de localisateur",
     "cssSelector": "Sélecteur CSS",
     "cssSelectorRequired": "Entrez un sélecteur CSS.",

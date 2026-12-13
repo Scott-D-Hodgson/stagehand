@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { useTranslation } from 'i18next-vue';
 import { resolveVariable, validateCase, type AssertHtmlStep, type AssertTextStep, type AssertValueStep, type ClickStep, type FillStep, type NavigateStep, type RetryCheckpointStep, type SelectOptionStep, type SharedStepsReference, type TypeStep, type VariableDefinition } from '@stagehand/plan-schema';
 import { editorFeatures } from '../../modules/preferences/featurePreferenceService';
+import { readLocatorPreference } from '../../modules/preferences/locatorPreferenceService';
 import { cloneCaseStep, moveCaseStep, updateCaseStepTimeout, type CaseDraft, type VariableDefinitionDraft } from '../../services/planDraftService';
 import { getInvalidCaseStepIndexes } from '../../services/validationService';
 import { createAssertionExpectation } from '../../services/assertionExpectationService';
@@ -539,7 +540,7 @@ Inputs: The selected case reference.
 Output: A visible Click-step dialog for a new step.
 */
 function addClickStep(): void {
-  clickLocatorType.value = 'role';
+  clickLocatorType.value = readLocatorPreference();
   clickInnerText.value = '';
   editingClickIndex.value = undefined;
   clickRole.value = '';
@@ -1739,6 +1740,7 @@ function openStep(index: number, event: MouseEvent): void {
       v-if="clickDialogOpen"
       :draft="{ name: clickName, role: clickRole }"
       :initial-inner-text="clickInnerText"
+      :remember-choice="editingClickIndex === undefined"
       :initial-locator-type="clickLocatorType"
       :validation-message="clickRoleValidationMessage"
       :validation-visible="clickRoleBlurred"
