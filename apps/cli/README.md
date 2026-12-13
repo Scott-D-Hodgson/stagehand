@@ -6,8 +6,7 @@ the element's actual `innerText` exactly and case-sensitively after trimming
 and collapsing whitespace, then requires exactly one matching element. The
 same condition works in Locator Waits. HTML-based locator conditions are not supported. The
 web editor can author the condition in Locator Waits and Click, Fill, Type,
-Select option, Assert text, and Assert HTML Steps. Conditioned Assert value
-targets remain read-only until supported.
+Select option, Assert text, Assert HTML, and Assert value Steps. Unsupported conditioned targets retain their read-only safeguard.
 
 The runner accepts clock-time Waits in Step Before/After lists. For example,
 `{ "waitUntil": "09:30", "timeZone": "plan", "past": "nextDay" }`

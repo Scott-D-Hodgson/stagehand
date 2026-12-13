@@ -22,8 +22,8 @@ current editor authors this shared-contract shape:
 
 ## A literal or variable default value
 
-The dialog requires Role and Expected value, while Accessible name remains
-optional. Each field’s feedback is independently blur-gated. The creation
+The dialog requires a target and Expected value, while Accessible name remains
+optional for a Role target. Each field’s feedback is independently blur-gated. The creation
 dialog saves a literal `expected.default`; the Step page can replace it with a
 Plan-variable reference. Apply saves the reference, and the Case card previews
 its locale-aware value and identifies the variable. Applying the variable
@@ -43,14 +43,19 @@ Assert value supports Role/Accessible-name, CSS, XPath, and Label targets, like
 the other applicable Steps. The Step page keeps target edits local until Apply,
 and the Case card summarizes the selected locator. A Label locator identifies
 the target; the optional associated-label assertion remains a separate check.
+CSS and XPath targets can include optional inner text in the dialog or Step
+page. This condition identifies the target independently of the expected value
+and associated-label check. An empty condition removes it; whitespace-only text
+is invalid. Changing the selector preserves it, and the Case card shows it.
 Its Expected value field belongs in the assertion dialog. The nested locator and expected value
 are copied into the plain recovery snapshot; focused checks cover detached
 copying and IndexedDB autosave.
 
 The owner reported all requested tests passed. Browser coverage exercises
-locator changes, card editing, creation, ZIP export, and preservation of both
-variable-backed expected value and associated-label checks. Manual recovery and
-bilingual visual checks remain outstanding.
+locator changes, inner-text validation, card editing, creation, ZIP export, and
+preservation of variable-backed expected value and associated-label checks. The
+owner reported all tests passed for this slice. Manual recovery and bilingual
+visual checks remain outstanding.
 
 ## Try it
 
@@ -60,7 +65,9 @@ then save and add a literal locale override. Select and apply a Plan variable,
 then check that the override is removed and inspect the Case card. Configure the associated-label
 check, edit and clone the step, then refresh and restore the recovery copy.
 Try each target locator and confirm the associated-label check is unaffected
-when only the target changes.
+when only the target changes. Add a CSS or XPath target with inner text and
+verify it stays separate from both assertions, validates on blur, and appears
+on the Case card after Apply.
 
 ## You are ready when
 
