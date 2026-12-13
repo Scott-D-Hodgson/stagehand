@@ -310,6 +310,7 @@ const assertHtmlExpectedValidationMessage = computed(
 const assertValueRole = ref('');
 const assertValueName = ref('');
 const assertValueLocatorType = ref<'role' | 'css' | 'xpath' | 'label'>('role');
+const assertValueInnerText = ref('');
 const assertValueExpected = ref('');
 const assertValueExpectedReference = ref<{ var: string }>();
 const assertValueLocaleOverrides = ref<LocaleOverride[]>([]);
@@ -1076,6 +1077,7 @@ Output: A visible Assert value-step dialog for a new step.
 */
 function addAssertValueStep(): void {
   assertValueLocatorType.value = 'role';
+  assertValueInnerText.value = '';
   editingAssertValueIndex.value = undefined;
   assertValueRole.value = '';
   assertValueName.value = '';
@@ -1339,10 +1341,11 @@ function editStep(index: number, step: unknown): void {
   }
   if ((step as { action?: string }).action === 'assertValue') {
     editingAssertValueIndex.value = index;
-    const locator = (step as { locator?: { role?: string; name?: string; css?: string; xpath?: string; label?: string } }).locator;
+    const locator = (step as { locator?: { role?: string; name?: string; css?: string; xpath?: string; label?: string; innerText?: string } }).locator;
     assertValueLocatorType.value = locator?.css !== undefined ? 'css' : locator?.xpath !== undefined ? 'xpath' : locator?.label !== undefined ? 'label' : 'role';
     assertValueRole.value = locator?.[assertValueLocatorType.value] ?? '';
     assertValueName.value = locator?.name ?? '';
+    assertValueInnerText.value = locator?.innerText ?? '';
     const expected = (step as { expected?: { default?: string | { var: string } } }).expected?.default;
     assertValueExpectedReference.value = typeof expected === 'object' && expected !== null ? { ...expected } : undefined;
     assertValueExpected.value = typeof expected === 'string' ? expected : '';
@@ -1859,6 +1862,7 @@ function openStep(index: number, event: MouseEvent): void {
     <AssertValueStepDialog
       v-if="assertValueDialogOpen"
       :draft="{ role: assertValueRole, name: assertValueName, expected: assertValueExpected, expectedReference: assertValueExpectedReference?.var }"
+      :initial-inner-text="assertValueInnerText"
       :initial-locator-type="assertValueLocatorType"
       :expected-validation-message="assertValueExpectedValidationMessage"
       :expected-validation-visible="assertValueExpectedBlurred"

@@ -28,8 +28,7 @@ The runner compares the element's actual `innerText` exactly and case-sensitivel
 after collapsing whitespace and trimming both values; it then requires one
 matching element. Role and Label locators do not accept this condition. The
 editor supports authoring the condition in Locator Waits and Click, Fill, Type,
-Select option, Assert text, and Assert HTML Steps. Conditioned Assert value
-targets remain read-only until supported.
+Select option, Assert text, Assert HTML, and Assert value Steps. Unsupported conditioned targets retain their read-only safeguard.
 The authored `RetryCheckpointStep` type represents the checkpoint marker and its
 optional description; it has neither a locator nor wait settings.
 The authored `SharedStepsReference` type represents a group identifier and an
