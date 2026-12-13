@@ -31,6 +31,18 @@ locator changes, card editing, creation, ZIP export, and preservation of the
 existing Step settings. Manual recovery and bilingual visual checks remain
 outstanding.
 
+## Agreed editor follow-up
+
+The planned Click interface will offer Role, Label, CSS, and XPath as visible
+choices in its creation dialog and remember the last choice locally. Role is the
+initial default. The Step page will show the selected locator's fields and
+offer a deliberate Change locator type action. Changing type will replace the
+previous locator only when the local form is applied, with the existing dirty-
+form navigation gate. These behaviours are agreed future work; the current
+controls still operate as described above. The existing Click model and shared
+locator types remain in plan-schema; no separate Click model per locator is
+planned.
+
 ## Data and recovery
 
 Click steps include a nested `locator` object. Vue makes editor state reactive,

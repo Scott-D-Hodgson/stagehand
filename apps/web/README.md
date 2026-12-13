@@ -27,10 +27,12 @@ their selection dialog, card, and page; editing the selected group preserves the
 reference's description.
 The editor's Wait drafts, creation dialogs, and detail pages are separated by
 Wait type. The route coordinator and shared controls handle common behaviour.
-The Locator Wait creation dialog and Wait page support Role/Accessible-name,
-CSS, XPath, and Label locators. A CSS selector, XPath selector, or Label must be
-non-empty; the editor does not establish that it matches an element. Choosing another locator type on the Wait page
-remains a local edit until Apply. Unsupported Wait entries
+The Wait chooser offers separate Role, CSS, XPath, and Label Locator Waits.
+Each opens a form for its selected locator; its Wait page retains that type. A CSS selector, XPath selector, or Label must be
+non-empty; the editor does not establish that it matches an element. The
+selected Wait type stays fixed on its page; edits remain local until Apply.
+Each has its own draft, dialog, details component, and page. Their cards use
+distinct watermark icons. Unsupported Wait entries
 remain visible as read-only cards and retain their
 original data and list positions through ordinary list updates. Authors can
 reorder them or explicitly confirm removal.
@@ -38,7 +40,7 @@ CSS and XPath Locator Waits can include an optional `innerText` condition. The
 creation dialog and Wait page validate non-empty conditions, and Wait cards
 show them. An empty field removes the condition; whitespace alone is invalid.
 Wait-page edits remain local until Apply. Changing the selector preserves the
-condition; choosing another locator type replaces the locator. Click, Fill,
+condition; the Wait type remains fixed. Click, Fill,
 Type, Select option, Assert text, Assert HTML, and Assert value Steps also support
 this condition in their creation and edit dialogs and Step pages, with validation
 and Case-card summaries. Page edits remain local until Apply. Unsupported conditioned targets retain their read-only safeguard.

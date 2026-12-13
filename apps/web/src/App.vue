@@ -198,7 +198,9 @@ const breadcrumbs = computed<Array<{ label: string; to?: RouteLocationRaw }>>(
       const waitLabel = typeof wait === 'object' && wait !== null && 'delay' in wait
         ? t('editor.waitForDelay')
         : typeof wait === 'object' && wait !== null && 'waitFor' in wait
-          ? t('editor.waitForLocator')
+          ? typeof wait.waitFor === 'object' && wait.waitFor !== null
+            ? t('css' in wait.waitFor ? 'editor.waitForCssLocator' : 'xpath' in wait.waitFor ? 'editor.waitForXpathLocator' : 'label' in wait.waitFor ? 'editor.waitForLabelLocator' : 'editor.waitForRoleLocator')
+            : t('editor.waitForLocator')
           : typeof wait === 'object' && wait !== null && 'waitForState' in wait
             ? t('editor.waitForState')
             : typeof wait === 'object' && wait !== null && 'waitUntil' in wait

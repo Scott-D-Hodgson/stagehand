@@ -5,16 +5,22 @@ import IconOnlyButton from '../controls/IconOnlyButton.vue';
 import ConfirmationModal from '../controls/dialogs/ConfirmationModal.vue';
 import WaitChooserDialog, { type WaitType } from './dialogs/WaitChooserDialog.vue';
 import DelayWaitDialog from './dialogs/DelayWaitDialog.vue';
-import LocatorWaitDialog from './dialogs/LocatorWaitDialog.vue';
+import CssLocatorWaitDialog from './dialogs/CssLocatorWaitDialog.vue';
+import XPathLocatorWaitDialog from './dialogs/XPathLocatorWaitDialog.vue';
+import RoleLocatorWaitDialog from './dialogs/RoleLocatorWaitDialog.vue';
+import LabelLocatorWaitDialog from './dialogs/LabelLocatorWaitDialog.vue';
 import PageStateWaitDialog from './dialogs/PageStateWaitDialog.vue';
 import ClockTimeWaitDialog from './dialogs/ClockTimeWaitDialog.vue';
 import WaitCard from './WaitCard.vue';
 import type { DelayWaitDraft } from './models/delayWaitDraft';
-import type { LocatorWaitDraft } from './models/locatorWaitDraft';
+import type { CssLocatorWaitDraft } from './models/cssLocatorWaitDraft';
+import type { XPathLocatorWaitDraft } from './models/xpathLocatorWaitDraft';
+import type { RoleLocatorWaitDraft } from './models/roleLocatorWaitDraft';
+import type { LabelLocatorWaitDraft } from './models/labelLocatorWaitDraft';
 import type { PageStateWaitDraft } from './models/pageStateWaitDraft';
 import type { ClockTimeWaitDraft } from './models/clockTimeWaitDraft';
 
-type WaitDraft = ClockTimeWaitDraft | DelayWaitDraft | LocatorWaitDraft | PageStateWaitDraft;
+type WaitDraft = ClockTimeWaitDraft | DelayWaitDraft | CssLocatorWaitDraft | XPathLocatorWaitDraft | RoleLocatorWaitDraft | LabelLocatorWaitDraft | PageStateWaitDraft;
 
 type WaitListPosition = 'after' | 'before';
 
@@ -266,8 +272,23 @@ function confirmWaitRemoval(): void {
       @close="newWait = undefined"
       @save="addWait"
     />
-    <LocatorWaitDialog
-      v-else-if="newWait?.type === 'locator'"
+    <CssLocatorWaitDialog
+      v-else-if="newWait?.type === 'css'"
+      @close="newWait = undefined"
+      @save="addWait"
+    />
+    <XPathLocatorWaitDialog
+      v-else-if="newWait?.type === 'xpath'"
+      @close="newWait = undefined"
+      @save="addWait"
+    />
+    <RoleLocatorWaitDialog
+      v-else-if="newWait?.type === 'role'"
+      @close="newWait = undefined"
+      @save="addWait"
+    />
+    <LabelLocatorWaitDialog
+      v-else-if="newWait?.type === 'label'"
       @close="newWait = undefined"
       @save="addWait"
     />

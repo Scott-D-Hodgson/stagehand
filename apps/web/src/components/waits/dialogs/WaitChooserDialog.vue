@@ -8,7 +8,7 @@ interface BootstrapModal {
   show(): void;
 }
 
-export type WaitType = 'clockTime' | 'delay' | 'locator' | 'state';
+export type WaitType = 'clockTime' | 'delay' | 'css' | 'xpath' | 'role' | 'label' | 'state';
 
 const emit = defineEmits<{ choose: [type: WaitType]; close: [] }>();
 const { t } = useTranslation();
@@ -93,8 +93,23 @@ onBeforeUnmount(() => modal?.dispose());
               ref="locatorButton"
               class="btn btn-outline-secondary"
               type="button"
-              @click="choose('locator')"
-            >{{ t('editor.waitForLocator') }}</button>
+              @click="choose('css')"
+            >{{ t('editor.waitForCssLocator') }}</button>
+            <button
+              class="btn btn-outline-secondary"
+              type="button"
+              @click="choose('xpath')"
+            >{{ t('editor.waitForXpathLocator') }}</button>
+            <button
+              class="btn btn-outline-secondary"
+              type="button"
+              @click="choose('role')"
+            >{{ t('editor.waitForRoleLocator') }}</button>
+            <button
+              class="btn btn-outline-secondary"
+              type="button"
+              @click="choose('label')"
+            >{{ t('editor.waitForLabelLocator') }}</button>
             <button
               class="btn btn-outline-secondary"
               type="button"

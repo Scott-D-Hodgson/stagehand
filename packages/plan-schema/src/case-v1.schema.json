@@ -154,13 +154,43 @@
         }
       ]
     },
-    "locatorWait": {
+    "cssLocatorWait": {
       "type": "object",
       "additionalProperties": false,
       "required": ["waitFor"],
       "properties": {
         "description": { "type": "string", "minLength": 1 },
-        "waitFor": { "$ref": "#/$defs/locator" },
+        "waitFor": { "$ref": "#/$defs/cssLocator" },
+        "timeout": { "$ref": "#/$defs/timeout" }
+      }
+    },
+    "xpathLocatorWait": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["waitFor"],
+      "properties": {
+        "description": { "type": "string", "minLength": 1 },
+        "waitFor": { "$ref": "#/$defs/xpathLocator" },
+        "timeout": { "$ref": "#/$defs/timeout" }
+      }
+    },
+    "roleLocatorWait": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["waitFor"],
+      "properties": {
+        "description": { "type": "string", "minLength": 1 },
+        "waitFor": { "$ref": "#/$defs/roleLocator" },
+        "timeout": { "$ref": "#/$defs/timeout" }
+      }
+    },
+    "labelLocatorWait": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["waitFor"],
+      "properties": {
+        "description": { "type": "string", "minLength": 1 },
+        "waitFor": { "$ref": "#/$defs/labelLocator" },
         "timeout": { "$ref": "#/$defs/timeout" }
       }
     },
@@ -199,7 +229,10 @@
       "type": "array",
       "items": {
         "oneOf": [
-          { "$ref": "#/$defs/locatorWait" },
+          { "$ref": "#/$defs/cssLocatorWait" },
+          { "$ref": "#/$defs/xpathLocatorWait" },
+          { "$ref": "#/$defs/roleLocatorWait" },
+          { "$ref": "#/$defs/labelLocatorWait" },
           { "$ref": "#/$defs/stateWait" },
           { "$ref": "#/$defs/delayWait" },
           { "$ref": "#/$defs/clockTimeWait" }
