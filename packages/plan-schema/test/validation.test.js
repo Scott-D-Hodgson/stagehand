@@ -17,8 +17,30 @@ import {
   validatePlanBundle,
 } from "@stagehand/plan-schema";
 
+test("requires a non-blank description on every Step type", () => {
+  const steps = [
+    { action: "navigate", protocol: "https://", url: "example.test" },
+    { action: "click", locator: { css: "#button" } },
+    { action: "type", locator: { css: "#input" }, text: "text" },
+    { action: "fill", locator: { css: "#input" }, value: "value" },
+    { action: "selectOption", locator: { css: "#select" }, value: "value" },
+    { action: "assertText", locator: { css: "#target" }, expected: { default: "text" } },
+    { action: "assertHtml", locator: { css: "#target" }, expected: { default: "html" } },
+    { action: "assertValue", locator: { css: "#target" }, expected: { default: "value" } },
+    { action: "retryCheckpoint" },
+    { action: "sharedSteps", id: "shared" },
+  ];
+  for (const step of steps) {
+    const makeCase = (description) => ({ version: 1, id: "case-id", steps: [{ ...step, ...(description === undefined ? {} : { description }) }] });
+    assert.equal(validateCase(makeCase("Describe the Step")).valid, true, step.action);
+    for (const description of [undefined, "", "   ", null]) {
+      assert.equal(validateCase(makeCase(description)).valid, false, `${step.action}: ${description}`);
+    }
+  }
+});
+
 test("validates clock-time Wait fields and defaults without changing the document", () => {
-  const makeCase = (wait) => ({ version: 1, id: "case-id", steps: [{ action: "navigate", protocol: "https://", url: "example.com", before: [wait] }] });
+  const makeCase = (wait) => ({ version: 1, id: "case-id", steps: [{ action: "navigate", description: "Open the page", protocol: "https://", url: "example.com", before: [wait] }] });
   const wait = { waitUntil: "09:30" };
   assert.equal(validateCase(makeCase(wait)).valid, true);
   assert.deepEqual(wait, { waitUntil: "09:30" });
@@ -31,7 +53,7 @@ test("validates clock-time Wait fields and defaults without changing the documen
 test("validates optional descriptions for every Wait type", () => {
   const waits = [{ delay: 1 }, { waitFor: { css: "#ready" } }, { waitForState: "networkidle" }];
   for (const wait of waits) {
-    const makeCase = (value) => ({ version: 1, id: "case-id", steps: [{ action: "navigate", protocol: "https://", url: "example.com", before: [value] }] });
+    const makeCase = (value) => ({ version: 1, id: "case-id", steps: [{ action: "navigate", description: "Open the page", protocol: "https://", url: "example.com", before: [value] }] });
     assert.equal(validateCase(makeCase(wait)).valid, true);
     assert.equal(validateCase(makeCase({ ...wait, description: "Wait context" })).valid, true);
     for (const description of ["", 42, null]) {
@@ -68,16 +90,16 @@ test("accepts optional plain-text Plan and Case descriptions", () => {
 
 test("validates descriptions on all Case and shared Step types", () => {
   const steps = [
-    { action: "navigate", protocol: "https://", url: "example.com" },
-    { action: "click", locator: { role: "button" } },
-    { action: "type", locator: { role: "textbox" }, text: "value" },
-    { action: "fill", locator: { role: "textbox" }, value: "value" },
-    { action: "selectOption", locator: { role: "combobox" }, value: "value" },
-    { action: "assertText", locator: { role: "heading" }, expected: { default: "value" } },
-    { action: "assertHtml", locator: { role: "heading" }, expected: { default: "value" } },
-    { action: "assertValue", locator: { role: "textbox" }, expected: { default: "value" } },
-    { action: "retryCheckpoint" },
-    { action: "sharedSteps", id: "group" },
+    { action: "navigate", description: 'Test Step', protocol: "https://", url: "example.com" },
+    { action: "click", description: 'Test Step', locator: { role: "button" } },
+    { action: "type", description: 'Test Step', locator: { role: "textbox" }, text: "value" },
+    { action: "fill", description: 'Test Step', locator: { role: "textbox" }, value: "value" },
+    { action: "selectOption", description: 'Test Step', locator: { role: "combobox" }, value: "value" },
+    { action: "assertText", description: 'Test Step', locator: { role: "heading" }, expected: { default: "value" } },
+    { action: "assertHtml", description: 'Test Step', locator: { role: "heading" }, expected: { default: "value" } },
+    { action: "assertValue", description: 'Test Step', locator: { role: "textbox" }, expected: { default: "value" } },
+    { action: "retryCheckpoint", description: 'Test Step' },
+    { action: "sharedSteps", description: 'Test Step', id: "group" },
   ];
   for (const step of steps) {
     assert.equal(validateCase({ version: 1, id: "case", steps: [{ ...step, description: "Line one\nLine two" }] }).valid, true, step.action);
@@ -110,7 +132,7 @@ function planWithReferences(...paths) {
 }
 
 test("validates Case retry counts and checkpoint steps without changing the source", () => {
-  const caseFile = { version: 1, id: "booking", settings: { retryCount: 2 }, steps: [{ action: "retryCheckpoint" }, { action: "retryCheckpoint" }] };
+  const caseFile = { version: 1, id: "booking", settings: { retryCount: 2 }, steps: [{ action: "retryCheckpoint", description: "First checkpoint" }, { action: "retryCheckpoint", description: "Second checkpoint" }] };
   const original = structuredClone(caseFile);
   assert.deepEqual(validateCase(caseFile), { valid: true });
   assert.deepEqual(caseFile, original);
@@ -119,12 +141,12 @@ test("validates Case retry counts and checkpoint steps without changing the sour
   for (const retryCount of [-1, 1.5, "2", null, 9007199254740992]) {
     assert.equal(validateCase({ ...caseFile, settings: { retryCount } }).valid, false);
   }
-  assert.equal(validateCase({ ...caseFile, steps: [{ action: "retryCheckpoint", timeout: 1 }] }).valid, false);
+  assert.equal(validateCase({ ...caseFile, steps: [{ action: "retryCheckpoint", description: 'Test Step', timeout: 1 }] }).valid, false);
 });
 
 test("preserves retry checkpoints and their identity inside shared groups", () => {
-  const caseFile = { version: 1, id: "booking", settings: { retryCount: 2 }, steps: [{ action: "retryCheckpoint" }, { action: "sharedSteps", id: "booking-flow" }] };
-  const sharedSteps = { "booking-flow": [{ action: "retryCheckpoint" }, { action: "retryCheckpoint" }] };
+  const caseFile = { version: 1, id: "booking", settings: { retryCount: 2 }, steps: [{ action: "retryCheckpoint", description: "Case checkpoint" }, { action: "sharedSteps", id: "booking-flow", description: "Run shared steps" }] };
+  const sharedSteps = { "booking-flow": [{ action: "retryCheckpoint", description: "First shared checkpoint" }, { action: "retryCheckpoint", description: "Second shared checkpoint" }] };
   const plan = { ...planWithReferences("cases/booking.json"), sharedSteps };
   assert.deepEqual(validatePlanBundle(plan, [caseFile]), { valid: true });
   const result = prepareCaseSharedSteps({ case: caseFile, sharedSteps, locale: "en-CA" });
@@ -132,10 +154,10 @@ test("preserves retry checkpoints and their identity inside shared groups", () =
   if (!result.prepared) {
     return;
   }
-  assert.deepEqual(result.steps.map(({ step, caseStepIndex, sharedStepId, sharedStepIndex }) => ({ action: step.action, caseStepIndex, sharedStepId, sharedStepIndex })), [
-    { action: "retryCheckpoint", caseStepIndex: 0, sharedStepId: undefined, sharedStepIndex: undefined },
-    { action: "retryCheckpoint", caseStepIndex: 1, sharedStepId: "booking-flow", sharedStepIndex: 0 },
-    { action: "retryCheckpoint", caseStepIndex: 1, sharedStepId: "booking-flow", sharedStepIndex: 1 },
+  assert.deepEqual(result.steps.map(({ step, caseStepIndex, sharedStepId, sharedStepIndex }) => ({ action: step.action, description: step.description, caseStepIndex, sharedStepId, sharedStepIndex })), [
+    { action: "retryCheckpoint", description: "Case checkpoint", caseStepIndex: 0, sharedStepId: undefined, sharedStepIndex: undefined },
+    { action: "retryCheckpoint", description: "First shared checkpoint", caseStepIndex: 1, sharedStepId: "booking-flow", sharedStepIndex: 0 },
+    { action: "retryCheckpoint", description: "Second shared checkpoint", caseStepIndex: 1, sharedStepId: "booking-flow", sharedStepIndex: 1 },
   ]);
 });
 
@@ -244,7 +266,7 @@ test("accepts each supported locator strategy in click steps", () => {
     { xpath: "//button" },
   ];
   for (const locator of locators) {
-    assert.deepEqual(validateCase({ ...exampleCase, steps: [{ action: "click", locator }] }), {
+    assert.deepEqual(validateCase({ ...exampleCase, steps: [{ action: "click", description: 'Test Step', locator }] }), {
       valid: true,
     });
   }
@@ -254,23 +276,23 @@ test("uses the same locator shapes for step targets and waits", () => {
   const exampleCase = readFixture("../examples/cases/sign-in.json");
   const locators = [{ role: "button", name: "Continue" }, { label: "Date" }, { css: "#date" }, { xpath: "//input" }];
   for (const locator of locators) {
-    const step = { action: "click", locator, before: [{ waitFor: locator }] };
+    const step = { action: "click", description: 'Test Step', locator, before: [{ waitFor: locator }] };
     assert.deepEqual(validateCase({ ...exampleCase, steps: [step] }), { valid: true });
   }
   for (const locator of [{ role: "button", css: "#date" }, { label: "" }, { xpath: 5 }]) {
-    assert.equal(validateCase({ ...exampleCase, steps: [{ action: "click", locator }] }).valid, false);
-    assert.equal(validateCase({ ...exampleCase, steps: [{ action: "click", locator: { role: "button" }, before: [{ waitFor: locator }] }] }).valid, false);
+    assert.equal(validateCase({ ...exampleCase, steps: [{ action: "click", description: 'Test Step', locator }] }).valid, false);
+    assert.equal(validateCase({ ...exampleCase, steps: [{ action: "click", description: 'Test Step', locator: { role: "button" }, before: [{ waitFor: locator }] }] }).valid, false);
   }
 });
 
 test("accepts inner-text conditions only on CSS and XPath locators", () => {
   const exampleCase = readFixture("../examples/cases/sign-in.json");
   for (const locator of [{ css: ".item", innerText: "Hello world" }, { xpath: "//button", innerText: "Continue" }]) {
-    assert.equal(validateCase({ ...exampleCase, steps: [{ action: "click", locator, before: [{ waitFor: locator }] }] }).valid, true);
+    assert.equal(validateCase({ ...exampleCase, steps: [{ action: "click", description: 'Test Step', locator, before: [{ waitFor: locator }] }] }).valid, true);
   }
   for (const locator of [{ role: "button", innerText: "Hello" }, { label: "Name", innerText: "Hello" }, { css: ".item", innerText: "   " }, { xpath: "//button", innerText: 42 }, { css: ".item", innerHTML: "<b>Hello</b>" }]) {
-    assert.equal(validateCase({ ...exampleCase, steps: [{ action: "click", locator }] }).valid, false);
-    assert.equal(validateCase({ ...exampleCase, steps: [{ action: "click", locator: { role: "button" }, before: [{ waitFor: locator }] }] }).valid, false);
+    assert.equal(validateCase({ ...exampleCase, steps: [{ action: "click", description: 'Test Step', locator }] }).valid, false);
+    assert.equal(validateCase({ ...exampleCase, steps: [{ action: "click", description: 'Test Step', locator: { role: "button" }, before: [{ waitFor: locator }] }] }).valid, false);
   }
 });
 
@@ -285,11 +307,11 @@ test("rejects unsupported actions and missing action-specific fields", () => {
   const exampleCase = readFixture("../examples/cases/sign-in.json");
   const invalidSteps = [
     { action: "hover", locator: { role: "button" } },
-    { action: "click" },
-    { action: "type", locator: { label: "Email" } },
-    { action: "fill", locator: { label: "Email" } },
-    { action: "navigate" },
-    { action: "assertText", locator: { role: "heading" } },
+    { action: "click", description: 'Test Step' },
+    { action: "type", description: 'Test Step', locator: { label: "Email" } },
+    { action: "fill", description: 'Test Step', locator: { label: "Email" } },
+    { action: "navigate", description: 'Test Step' },
+    { action: "assertText", description: 'Test Step', locator: { role: "heading" } },
   ];
   for (const step of invalidSteps) {
     assert.equal(validateCase({ ...exampleCase, steps: [step] }).valid, false);
@@ -303,7 +325,7 @@ test("requires a protocol and a valid navigation address", () => {
     "localhost:3000/sign-in",
   ]) {
     assert.deepEqual(
-      validateCase({ ...exampleCase, steps: [{ action: "navigate", protocol: "https://", url }] }),
+      validateCase({ ...exampleCase, steps: [{ action: "navigate", description: 'Test Step', protocol: "https://", url }] }),
       { valid: true },
     );
   }
@@ -318,7 +340,7 @@ test("requires a protocol and a valid navigation address", () => {
   ]) {
     const result = validateCase({
       ...exampleCase,
-      steps: [{ action: "navigate", protocol: "https://", url }],
+      steps: [{ action: "navigate", description: 'Test Step', protocol: "https://", url }],
     });
     assert.equal(result.valid, false, `Expected ${url} to be rejected.`);
     assert.ok(
@@ -332,7 +354,7 @@ test("requires a protocol and a valid navigation address", () => {
   }
   const missingHost = validateCase({
     ...exampleCase,
-    steps: [{ action: "navigate", protocol: "https://", url: "https://" }],
+    steps: [{ action: "navigate", description: 'Test Step', protocol: "https://", url: "https://" }],
   });
   assert.ok(
     missingHost.issues.some(
@@ -349,14 +371,14 @@ test("requires selectOption to use exactly one of value or label", () => {
   for (const selection of [{}, { value: "CA", label: "Canada" }]) {
     const result = validateCase({
       ...exampleCase,
-      steps: [{ action: "selectOption", locator, ...selection }],
+      steps: [{ action: "selectOption", description: 'Test Step', locator, ...selection }],
     });
     assert.equal(result.valid, false);
   }
   for (const selection of [{ value: "CA" }, { label: "Canada" }]) {
     assert.deepEqual(validateCase({
       ...exampleCase,
-      steps: [{ action: "selectOption", locator, ...selection }],
+      steps: [{ action: "selectOption", description: 'Test Step', locator, ...selection }],
     }), { valid: true });
   }
 });
@@ -380,10 +402,10 @@ test("accepts before and after wait lists on navigation and assertion steps", ()
   const exampleCase = readFixture("../examples/cases/sign-in.json");
   const waitList = [{ delay: 10 }];
   const steps = [
-    { action: "navigate", protocol: "https://", url: "example.test", before: waitList, after: waitList },
-    { action: "assertText", locator: { role: "heading" }, expected: { default: "Welcome" }, before: waitList, after: waitList },
-    { action: "assertHtml", locator: { role: "main" }, expected: { default: "<h1>Welcome</h1>" }, before: waitList, after: waitList },
-    { action: "assertValue", locator: { role: "textbox" }, expected: { default: "tester@example.test" }, before: waitList, after: waitList },
+    { action: "navigate", description: 'Test Step', protocol: "https://", url: "example.test", before: waitList, after: waitList },
+    { action: "assertText", description: 'Test Step', locator: { role: "heading" }, expected: { default: "Welcome" }, before: waitList, after: waitList },
+    { action: "assertHtml", description: 'Test Step', locator: { role: "main" }, expected: { default: "<h1>Welcome</h1>" }, before: waitList, after: waitList },
+    { action: "assertValue", description: 'Test Step', locator: { role: "textbox" }, expected: { default: "tester@example.test" }, before: waitList, after: waitList },
   ];
   assert.deepEqual(validateCase({ ...exampleCase, steps }), { valid: true });
 });
@@ -393,7 +415,7 @@ test("rejects invalid and duplicate canonical locale keys in expected values", (
   const makeCase = (locales) => ({
     ...exampleCase,
     steps: [{
-      action: "assertText",
+      action: "assertText", description: 'Test Step',
       locator: { role: "heading" },
       expected: { default: "Welcome", locales },
     }],
@@ -529,7 +551,7 @@ test("accepts stable shared-step group IDs and ordinary case calls", () => {
 test("rejects private shared-step definitions", () => {
   const privateVariables = validatePlan({
     ...planWithReferences(),
-    sharedSteps: { "sign-in": [{ action: "type", variables: { email: { default: "private@example.test" } } }] },
+    sharedSteps: { "sign-in": [{ action: "type", description: 'Test Step', variables: { email: { default: "private@example.test" } } }] },
   });
   assert.equal(privateVariables.valid, false);
   assert.ok(privateVariables.issues.some((issue) => issue.path === "/sharedSteps/sign-in/0/variables" && issue.keyword === "sharedStepVariables"));
@@ -538,7 +560,7 @@ test("rejects private shared-step definitions", () => {
 test("rejects unknown and nested shared-step group calls", () => {
   const nested = validatePlan({
     ...planWithReferences(),
-    sharedSteps: { "sign-in": [{ action: "sharedSteps", id: "another-group" }] },
+    sharedSteps: { "sign-in": [{ action: "sharedSteps", description: 'Test Step', id: "another-group" }] },
   });
   assert.equal(nested.valid, false);
   assert.ok(nested.issues.some((issue) => issue.path === "/sharedSteps/sign-in/0/action" && issue.keyword === "nestedSharedSteps"));
@@ -546,7 +568,7 @@ test("rejects unknown and nested shared-step group calls", () => {
   const unknown = validatePlanBundle(plan, [{
     version: 1,
     id: "sign-in-case",
-    steps: [{ action: "sharedSteps", id: "missing" }],
+    steps: [{ action: "sharedSteps", description: 'Test Step', id: "missing" }],
   }]);
   assert.equal(unknown.valid, false);
   assert.ok(unknown.issues.some((issue) => issue.path === "/caseFiles/0/steps/0/id" && issue.keyword === "unknownSharedSteps"));
@@ -558,14 +580,14 @@ test("expands shared-step calls in authored order with caller and inner-step ide
       version: 1,
       id: "checkout",
       steps: [
-        { action: "navigate", protocol: "https://", url: "example.test/start" },
-        { action: "sharedSteps", id: "sign-in" },
-        { action: "click", locator: { css: "#continue" } },
+        { action: "navigate", description: 'Test Step', protocol: "https://", url: "example.test/start" },
+        { action: "sharedSteps", description: 'Test Step', id: "sign-in" },
+        { action: "click", description: 'Test Step', locator: { css: "#continue" } },
       ],
     },
     sharedSteps: { "sign-in": [
-        { action: "navigate", protocol: "https://", url: "example.test/sign-in" },
-        { action: "type", locator: { css: "#email" }, text: { var: "email" } },
+        { action: "navigate", description: 'Test Step', protocol: "https://", url: "example.test/sign-in" },
+        { action: "type", description: 'Test Step', locator: { css: "#email" }, text: { var: "email" } },
       ],
     },
   });
@@ -575,14 +597,15 @@ test("expands shared-step calls in authored order with caller and inner-step ide
   }
   assert.deepEqual(result.steps.map((step) => ({
     action: step.step.action,
+    description: step.step.description,
     caseStepIndex: step.caseStepIndex,
     sharedStepId: step.sharedStepId,
     sharedStepIndex: step.sharedStepIndex,
   })), [
-    { action: "navigate", caseStepIndex: 0, sharedStepId: undefined, sharedStepIndex: undefined },
-    { action: "navigate", caseStepIndex: 1, sharedStepId: "sign-in", sharedStepIndex: 0 },
-    { action: "type", caseStepIndex: 1, sharedStepId: "sign-in", sharedStepIndex: 1 },
-    { action: "click", caseStepIndex: 2, sharedStepId: undefined, sharedStepIndex: undefined },
+    { action: "navigate", description: 'Test Step', caseStepIndex: 0, sharedStepId: undefined, sharedStepIndex: undefined },
+    { action: "navigate", description: 'Test Step', caseStepIndex: 1, sharedStepId: "sign-in", sharedStepIndex: 0 },
+    { action: "type", description: 'Test Step', caseStepIndex: 1, sharedStepId: "sign-in", sharedStepIndex: 1 },
+    { action: "click", description: 'Test Step', caseStepIndex: 2, sharedStepId: undefined, sharedStepIndex: undefined },
   ]);
 });
 
@@ -592,9 +615,9 @@ test("prepares expanded shared steps with the calling case and selected data-set
       version: 1,
       id: "sign-in",
       variables: { email: { default: "case@example.test" } },
-      steps: [{ action: "sharedSteps", id: "sign-in" }],
+      steps: [{ action: "sharedSteps", description: 'Test Step', id: "sign-in" }],
     },
-    sharedSteps: { "sign-in": [{ action: "type", locator: { css: "#email" }, text: { var: "email" } }] },
+    sharedSteps: { "sign-in": [{ action: "type", description: 'Test Step', locator: { css: "#email" }, text: { var: "email" } }] },
     locale: "fr-CA",
     dataSetVariables: { email: { default: "data@example.test", locales: { "fr-CA": "data-fr@example.test" } } },
   });
@@ -608,13 +631,13 @@ test("prepares expanded shared steps with the calling case and selected data-set
     caseStepIndex: 0,
     sharedStepId: "sign-in",
     sharedStepIndex: 0,
-    step: { action: "type", locator: { css: "#email" }, text: "data-fr@example.test" },
+    step: { action: "type", description: 'Test Step', locator: { css: "#email" }, text: "data-fr@example.test" },
   });
 });
 
 test("reports unknown and nested shared-step calls without starting execution", () => {
   assert.deepEqual(expandCaseSharedSteps({
-    case: { version: 1, id: "sign-in", steps: [{ action: "sharedSteps", id: "missing" }] },
+    case: { version: 1, id: "sign-in", steps: [{ action: "sharedSteps", description: 'Test Step', id: "missing" }] },
     sharedSteps: {},
   }), {
     expanded: false,
@@ -623,8 +646,8 @@ test("reports unknown and nested shared-step calls without starting execution", 
     message: "No shared steps named \"missing\" are available in this plan.",
   });
   assert.deepEqual(expandCaseSharedSteps({
-    case: { version: 1, id: "sign-in", steps: [{ action: "sharedSteps", id: "outer" }] },
-    sharedSteps: { outer: [{ action: "sharedSteps", id: "inner" }] },
+    case: { version: 1, id: "sign-in", steps: [{ action: "sharedSteps", description: 'Test Step', id: "outer" }] },
+    sharedSteps: { outer: [{ action: "sharedSteps", description: 'Test Step', id: "inner" }] },
   }), {
     expanded: false,
     path: "/sharedSteps/outer/0/action",
@@ -759,7 +782,7 @@ test("keeps selected protected values unresolved during preparation", () => {
     case: {
       version: 1,
       id: "protected-variable-case",
-      steps: [{ action: "fill", locator: { css: "#password" }, value: { var: "password" } }],
+      steps: [{ action: "fill", description: 'Test Step', locator: { css: "#password" }, value: { var: "password" } }],
     },
     locale: "fr-CA",
     dataSetVariables: {
@@ -776,7 +799,7 @@ test("keeps selected protected values unresolved during preparation", () => {
     case: {
       version: 1,
       id: "protected-variable-case",
-      steps: [{ action: "fill", locator: { css: "#password" }, value: { var: "password" } }],
+      steps: [{ action: "fill", description: 'Test Step', locator: { css: "#password" }, value: { var: "password" } }],
     },
     locale: "fr-CA",
     environment: { TEST_PASSWORD_FR: "not-a-real-password" },
@@ -788,7 +811,7 @@ test("keeps selected protected values unresolved during preparation", () => {
     case: {
       version: 1,
       id: "protected-variable-case",
-      steps: [{ action: "fill", locator: { css: "#password" }, value: "not-a-real-password" }],
+      steps: [{ action: "fill", description: 'Test Step', locator: { css: "#password" }, value: "not-a-real-password" }],
     },
     protectedValues: ["not-a-real-password"],
   });
@@ -873,7 +896,7 @@ test("reports an invalid resolver locale without throwing", () => {
 
 test("prepares supported variable references without mutating the source step", () => {
   const step = {
-    action: "fill",
+    action: "fill", description: 'Test Step',
     locator: { label: "Attempts" },
     value: { var: "attempts" },
     variables: { attempts: { default: 4 } },
@@ -882,7 +905,7 @@ test("prepares supported variable references without mutating the source step", 
   assert.deepEqual(result, {
     prepared: true,
     step: {
-      action: "fill",
+      action: "fill", description: 'Test Step',
       locator: { label: "Attempts" },
       value: "4",
       variables: { attempts: { default: 4 } },
@@ -899,26 +922,26 @@ test("prepares navigation, selection, and assertion reference fields", () => {
     label: { default: "Email address" },
   };
   assert.deepEqual(prepareCaseStep({
-    step: { action: "navigate", protocol: "https://", url: { var: "baseUrl" } },
+    step: { action: "navigate", description: 'Test Step', protocol: "https://", url: { var: "baseUrl" } },
     stepIndex: 0,
     locale: "fr-CA",
     planVariables,
   }), {
     prepared: true,
-    step: { action: "navigate", protocol: "https://", url: "example.invalid" },
+    step: { action: "navigate", description: 'Test Step', protocol: "https://", url: "example.invalid" },
   });
   assert.deepEqual(prepareCaseStep({
-    step: { action: "selectOption", locator: { label: "Region" }, value: { var: "region" } },
+    step: { action: "selectOption", description: 'Test Step', locator: { label: "Region" }, value: { var: "region" } },
     stepIndex: 1,
     locale: "fr-CA",
     planVariables,
   }), {
     prepared: true,
-    step: { action: "selectOption", locator: { label: "Region" }, value: "3" },
+    step: { action: "selectOption", description: 'Test Step', locator: { label: "Region" }, value: "3" },
   });
   assert.deepEqual(prepareCaseStep({
     step: {
-      action: "assertValue",
+      action: "assertValue", description: 'Test Step',
       locator: { label: "Email" },
       expected: {
         default: { var: "expected" },
@@ -932,7 +955,7 @@ test("prepares navigation, selection, and assertion reference fields", () => {
   }), {
     prepared: true,
     step: {
-      action: "assertValue",
+      action: "assertValue", description: 'Test Step',
       locator: { label: "Email" },
       expected: { default: "false" },
       associatedLabel: { default: "Email address" },
@@ -956,7 +979,7 @@ test("a default variable takes precedence over legacy assertion locale overrides
 
 test("reports the source field for an unresolved prepared reference", () => {
   assert.deepEqual(prepareCaseStep({
-    step: { action: "type", locator: { label: "Email" }, text: { var: "missing" } },
+    step: { action: "type", description: 'Test Step', locator: { label: "Email" }, text: { var: "missing" } },
     stepIndex: 4,
     locale: "en-CA",
   }), {
@@ -974,9 +997,9 @@ test("prepares every case step before runner integration", () => {
       id: "prepared-case",
       variables: { email: { default: "case@example.invalid" } },
       steps: [
-        { action: "navigate", protocol: "https://", url: { var: "baseUrl" } },
+        { action: "navigate", description: 'Test Step', protocol: "https://", url: { var: "baseUrl" } },
         {
-          action: "fill",
+          action: "fill", description: 'Test Step',
           locator: { label: "Email" },
           value: { var: "email" },
           variables: { email: { default: "step@example.invalid" } },
@@ -1009,7 +1032,7 @@ test("prepares a case with selected data-set values before browser work", () => 
       version: 1,
       id: "sign-in",
       variables: { email: { default: "case@example.test" } },
-      steps: [{ action: "fill", locator: { label: "Email" }, value: { var: "email" } }],
+      steps: [{ action: "fill", description: 'Test Step', locator: { label: "Email" }, value: { var: "email" } }],
     },
     locale: "fr-CA",
     dataSetVariables: selection.variables,
@@ -1027,8 +1050,8 @@ test("reports the first unresolved reference and revalidates prepared values", (
       version: 1,
       id: "missing-variable",
       steps: [
-        { action: "type", locator: { label: "Email" }, text: { var: "missing" } },
-        { action: "fill", locator: { label: "Password" }, value: { var: "alsoMissing" } },
+        { action: "type", description: 'Test Step', locator: { label: "Email" }, text: { var: "missing" } },
+        { action: "fill", description: 'Test Step', locator: { label: "Password" }, value: { var: "alsoMissing" } },
       ],
     },
     locale: "en-CA",
@@ -1043,7 +1066,7 @@ test("reports the first unresolved reference and revalidates prepared values", (
     case: {
       version: 1,
       id: "invalid-url",
-      steps: [{ action: "navigate", protocol: "https://", url: { var: "baseUrl" } }],
+      steps: [{ action: "navigate", description: 'Test Step', protocol: "https://", url: { var: "baseUrl" } }],
     },
     locale: "en-CA",
     planVariables: { baseUrl: { default: "invalid host" } },
@@ -1059,18 +1082,18 @@ test("reports the first unresolved reference and revalidates prepared values", (
 test("accepts variable references in agreed action and assertion fields", () => {
   const exampleCase = readFixture("../examples/cases/sign-in.json");
   const steps = [
-    { action: "navigate", protocol: "https://", url: { var: "baseUrl" } },
-    { action: "type", locator: { label: "Email" }, text: { var: "email" } },
-    { action: "fill", locator: { label: "Password" }, value: { var: "password" } },
-    { action: "selectOption", locator: { label: "Region" }, value: { var: "region" } },
-    { action: "selectOption", locator: { label: "Language" }, label: { var: "language" } },
+    { action: "navigate", description: 'Test Step', protocol: "https://", url: { var: "baseUrl" } },
+    { action: "type", description: 'Test Step', locator: { label: "Email" }, text: { var: "email" } },
+    { action: "fill", description: 'Test Step', locator: { label: "Password" }, value: { var: "password" } },
+    { action: "selectOption", description: 'Test Step', locator: { label: "Region" }, value: { var: "region" } },
+    { action: "selectOption", description: 'Test Step', locator: { label: "Language" }, label: { var: "language" } },
     {
-      action: "assertText",
+      action: "assertText", description: 'Test Step',
       locator: { role: "heading" },
       expected: { default: { var: "heading" }, locales: { "fr-CA": { var: "headingFr" } } },
     },
     {
-      action: "assertValue",
+      action: "assertValue", description: 'Test Step',
       locator: { label: "Email" },
       expected: { default: { var: "email" } },
       associatedLabel: { default: { var: "emailLabel" } },
@@ -1082,12 +1105,12 @@ test("accepts variable references in agreed action and assertion fields", () => 
 test("rejects malformed variable references in supported fields", () => {
   const exampleCase = readFixture("../examples/cases/sign-in.json");
   const invalidSteps = [
-    { action: "navigate", url: { var: "" } },
-    { action: "type", locator: { label: "Email" }, text: { var: 3 } },
-    { action: "fill", locator: { label: "Email" }, value: { var: "email", extra: true } },
-    { action: "selectOption", locator: { label: "Region" }, value: { variable: "region" } },
+    { action: "navigate", description: 'Test Step', url: { var: "" } },
+    { action: "type", description: 'Test Step', locator: { label: "Email" }, text: { var: 3 } },
+    { action: "fill", description: 'Test Step', locator: { label: "Email" }, value: { var: "email", extra: true } },
+    { action: "selectOption", description: 'Test Step', locator: { label: "Region" }, value: { variable: "region" } },
     {
-      action: "assertText",
+      action: "assertText", description: 'Test Step',
       locator: { role: "heading" },
       expected: { default: { var: "heading", extra: true } },
     },
@@ -1100,12 +1123,12 @@ test("rejects malformed variable references in supported fields", () => {
 test("rejects variable references outside agreed fields and deprecated navigation completion", () => {
   const exampleCase = readFixture("../examples/cases/sign-in.json");
   const invalidSteps = [
-    { action: "navigate", protocol: "https://", url: "example.invalid", waitUntil: "networkidle" },
-    { action: "click", locator: { role: { var: "buttonRole" } } },
-    { action: "type", locator: { label: "Email" }, text: "email", timeout: { var: "timeout" } },
-    { action: "fill", locator: { label: "Email" }, value: "email", scrollIntoView: { var: "scroll" } },
+    { action: "navigate", description: 'Test Step', protocol: "https://", url: "example.invalid", waitUntil: "networkidle" },
+    { action: "click", description: 'Test Step', locator: { role: { var: "buttonRole" } } },
+    { action: "type", description: 'Test Step', locator: { label: "Email" }, text: "email", timeout: { var: "timeout" } },
+    { action: "fill", description: 'Test Step', locator: { label: "Email" }, value: "email", scrollIntoView: { var: "scroll" } },
     {
-      action: "assertText",
+      action: "assertText", description: 'Test Step',
       locator: { role: "heading" },
       expected: { default: "Welcome" },
       soft: { var: "soft" },
@@ -1121,7 +1144,7 @@ test("accepts step-level variable definitions with same-type locale variants", (
   const result = validateCase({
     ...exampleCase,
     steps: [{
-      action: "fill",
+      action: "fill", description: 'Test Step',
       locator: { label: "Email" },
       value: "tester@example.invalid",
       variables: {
@@ -1147,7 +1170,7 @@ test("rejects invalid step-level variable definitions and locale keys", () => {
     const result = validateCase({
       ...exampleCase,
       steps: [{
-        action: "fill",
+        action: "fill", description: 'Test Step',
         locator: { label: "Email" },
         value: "tester@example.invalid",
         variables,
@@ -1368,7 +1391,7 @@ test("rejects duplicate case IDs within a plan bundle", () => {
   const firstCase = readFixture("../examples/cases/sign-in.json");
   const secondCase = {
     ...firstCase,
-    steps: [{ action: "click", locator: { role: "button" } }],
+    steps: [{ action: "click", description: 'Test Step', locator: { role: "button" } }],
   };
   const result = validatePlanBundle(plan, [firstCase, secondCase]);
   assert.equal(result.valid, false);

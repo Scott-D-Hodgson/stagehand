@@ -20,8 +20,8 @@ variable reference.
 ## Checkpoint cards
 
 Choose **Add** in the Case Steps section, then select **Retry checkpoint**.
-Selection immediately adds the marker. Its card links to a dedicated Step page
-where an optional description can be applied; the card has no separate Edit
+A dialog requires a description before adding the marker. Its card links to a
+dedicated Step page where that description can be edited and applied; the card has no separate Edit
 action. It can be promoted, demoted, cloned, and removed using the existing
 confirmation dialogs.
 Checkpoints are retained by browser-local recovery and valid ZIP export/import.

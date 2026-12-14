@@ -21,8 +21,8 @@ explain the issue. It does not silently repair a time zone or viewport value.
 
 `StepReferences` coordinates the ordered case-step array, dialogs, and emitted
 draft changes. It does not define every card. Dedicated Step-page components
-own their action-specific route details and tabs. Localized assertion Step
-pages additionally own their Default, Overrides, and Locales tabs.
+own their action-specific route details and accordion sections. Localized assertion Step
+pages additionally provide Overrides and Locales sections.
 
 This separation means a change to a step card's presentation stays with that
 step type, while list movement, recovery, and document updates retain one
@@ -30,10 +30,9 @@ coordinator.
 
 ## Edit and inspect deliberately
 
-The active case in Edit mode shows its settings tabs and step controls. Other
-cases use the same reduced read-only step display as View mode. View mode shows
-each Case ID and its step bodies; it hides card tabs, headers, and footers, and
-localized assertions show their Default value. Neither mode is plan data or a
+The Case page shows settings tabs and Step summary cards. In Edit mode the
+cards provide management controls; in View mode they provide read-only summaries.
+A Step page uses accordion sections for its settings. Neither mode is plan data or a
 recovery preference.
 
 ## Try it
@@ -43,8 +42,8 @@ recovery preference.
 2. Remove the override and confirm the case reports inherited settings.
 3. Switch among two cases in Edit mode, then switch to View mode; compare the
    active editing presentation with the reduced inspection presentation.
-4. Open a localized assertion's Locale overrides tab in Edit mode, then switch
-   to View and confirm its Default content remains visible.
+4. Open a localized assertion's Locales section in Edit mode, then switch
+   to View and confirm its values remain visible without editing controls.
 
 ## You are ready when
 

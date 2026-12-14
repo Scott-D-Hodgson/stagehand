@@ -30,8 +30,8 @@ Data-set authoring remains later M12 work.
 Fill supports Role with an optional Accessible name, CSS, XPath, and Label
 locators. Its creation dialog offers visible choices and remembers the last
 selected type locally, defaulting to Role. The Case card summarizes the target.
-The Fill page orders Description, Before waits, Locator, Value, After waits, and
-feature-controlled Overrides as accordion sections. The Locator card opens a
+The Fill page puts the required Description above accordion sections for Before
+waits, Locator, Value, After waits, and feature-controlled Overrides. The Locator card opens a
 dedicated page where the author can change its type and fields. A selector or
 label must be non-empty, and changes remain local until Apply. CSS and XPath
 targets can include optional inner text in the dialog or on the Locator page;

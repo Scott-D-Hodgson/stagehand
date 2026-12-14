@@ -2,13 +2,14 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useTranslation } from 'i18next-vue';
 import type { SharedStepsReference } from '@stagehand/plan-schema';
+import StepDescriptionInput from '../../steps/controls/StepDescriptionInput.vue';
 
-const props = defineProps<{ groups: Record<string, unknown[]>; selected?: string }>();
+const props = defineProps<{ groups: Record<string, unknown[]>; selected?: string; initialDescription?: string }>();
 const emit = defineEmits<{ close: []; save: [reference: SharedStepsReference] }>();
 const { t } = useTranslation();
 const modalElement = ref<HTMLElement>();
-const input = ref<HTMLSelectElement>();
 const selected = ref(props.selected ?? '');
+const description = ref(props.initialDescription ?? '');
 const touched = ref(false);
 let pendingId: string | undefined;
 let modal: { dispose(): void; hide(): void; show(): void } | undefined;
@@ -31,8 +32,19 @@ Inputs: The selected identifier and current group collection.
 ---
 Output: Whether the selection can be saved.
 */
-const valid = computed(
+const validSelection = computed(
   () => Object.hasOwn(props.groups, selected.value)
+);
+
+/*
+Checks whether the complete shared-step reference can be saved.
+---
+Inputs: The selected group and its description.
+---
+Output: Whether the creation form is valid.
+*/
+const valid = computed(
+  () => validSelection.value && description.value.trim() !== ''
 );
 
 /*
@@ -52,12 +64,12 @@ function save(): void {
 
 onMounted(() => {
   modal = new (window as unknown as Window & { bootstrap: { Modal: new (element: HTMLElement, options: { backdrop: 'static' }) => { dispose(): void; hide(): void; show(): void } } }).bootstrap.Modal(modalElement.value!, { backdrop: 'static' });
-  modalElement.value?.addEventListener('shown.bs.modal', () => input.value?.focus(), { once: true });
+  modalElement.value?.addEventListener('shown.bs.modal', () => modalElement.value?.querySelector<HTMLTextAreaElement>('#shared-reference-description')?.focus(), { once: true });
   modalElement.value?.addEventListener('hidden.bs.modal', () => {
     if (pendingId === undefined) {
       emit('close');
     } else {
-      emit('save', { action: 'sharedSteps', id: pendingId });
+      emit('save', { action: 'sharedSteps', id: pendingId, description: description.value });
     }
   }, { once: true });
   modal.show();
@@ -97,18 +109,21 @@ onBeforeUnmount(() => modal?.dispose());
         <div
           class="modal-body"
         >
+          <StepDescriptionInput
+            v-model="description"
+            id="shared-reference-description"
+          />
           <label
             class="form-label"
             for="shared-reference-id"
           >{{ t('editor.sharedStepsGroup') }}</label>
           <select
             id="shared-reference-id"
-            ref="input"
             v-model="selected"
             class="form-select"
-            :class="{ 'is-invalid': touched && !valid }"
-            :aria-invalid="touched && !valid"
-            :aria-describedby="touched && !valid ? 'shared-reference-error' : undefined"
+            :class="{ 'is-invalid': touched && !validSelection }"
+            :aria-invalid="touched && !validSelection"
+            :aria-describedby="touched && !validSelection ? 'shared-reference-error' : undefined"
             @blur="touched = true"
           >
             <option
@@ -121,7 +136,7 @@ onBeforeUnmount(() => modal?.dispose());
             >{{ id }}</option>
           </select>
           <div
-            v-if="touched && !valid"
+            v-if="touched && !validSelection"
             id="shared-reference-error"
             class="invalid-feedback"
           >{{ t('editor.sharedReferenceRequired') }}</div>

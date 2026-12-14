@@ -18,6 +18,7 @@ import LocaleOverrideDialog from './assert/dialogs/LocaleOverrideDialog.vue';
 import NavigateStepDialog from './action/dialogs/NavigateStepDialog.vue';
 import SelectOptionStepDialog from './action/dialogs/SelectOptionStepDialog.vue';
 import StepChooserDialog from './dialogs/StepChooserDialog.vue';
+import RetryCheckpointDialog from './dialogs/RetryCheckpointDialog.vue';
 import TypeStepDialog from './action/dialogs/TypeStepDialog.vue';
 import IconOnlyButton from '../controls/IconOnlyButton.vue';
 import AssertHtmlStepDetails from './assert/details/AssertHtmlStepDetails.vue';
@@ -33,6 +34,7 @@ import SharedStepsReferenceDetails from '../sharedSteps/details/SharedStepsRefer
 import RetryCheckpointDetails from './details/RetryCheckpointDetails.vue';
 import { isMissingSharedReference } from '../../services/sharedReferenceService';
 import { hasUnsupportedInnerTextCondition } from '../../services/locatorConditionService';
+import { stepActionIcons, type StepAction } from './step-icons';
 
 interface LocaleOverride {
   locale: string;
@@ -59,6 +61,8 @@ const emit = defineEmits<{
 const { t } = useTranslation();
 const route = useRoute();
 const router = useRouter();
+const quickStepActions: StepAction[] = ['navigate', 'click', 'type', 'fill', 'selectOption', 'assertText', 'assertHtml', 'assertValue', 'retryCheckpoint'];
+const checkpointDialogOpen = ref(false);
 
 /*
 Determines the selected case for step-card rendering.
@@ -70,6 +74,18 @@ Output: The selected case draft, when present.
 const selectedCase = computed(
   () => props.caseDrafts[props.selectedPath]
 );
+
+/*
+Reads an existing Step description for its editing dialog.
+---
+Inputs: The optional index of the Step being edited.
+---
+Output: The existing description or an empty form value.
+*/
+function readStepDescription(index: number | undefined): string {
+  const step = index === undefined ? undefined : selectedCase.value?.steps[index];
+  return typeof step === 'object' && step !== null && 'description' in step && typeof step.description === 'string' ? step.description : '';
+}
 
 /*
 Determines which selected-case steps have validation issues.
@@ -360,8 +376,8 @@ const navigateValidationIssues = computed(
       return [];
     }
     const steps = editingStepIndex.value === undefined
-      ? [...selectedCase.value.steps, { action: 'navigate', protocol: navigateProtocol.value, url: navigateUrlReference.value ?? navigateUrl.value }]
-      : selectedCase.value.steps.map((step, index) => index === editingStepIndex.value ? { ...(step as Record<string, unknown>), protocol: navigateProtocol.value, url: navigateUrlReference.value ?? navigateUrl.value } : step);
+      ? [...selectedCase.value.steps, { action: 'navigate', description: 'Draft', protocol: navigateProtocol.value, url: navigateUrlReference.value ?? navigateUrl.value }]
+      : selectedCase.value.steps.map((step, index) => index === editingStepIndex.value ? { ...(step as Record<string, unknown>), description: 'Draft', protocol: navigateProtocol.value, url: navigateUrlReference.value ?? navigateUrl.value } : step);
     const validation = validateCase({ ...selectedCase.value, steps });
     return validation.valid ? [] : validation.issues.filter((issue) => issue.path === `/steps/${editingStepIndex.value === undefined ? steps.length - 1 : editingStepIndex.value}/url`);
   }
@@ -436,10 +452,7 @@ Output: A visible dialog with fields reset for a new step.
 function chooseStep(action: 'assertHtml' | 'assertText' | 'assertValue' | 'click' | 'fill' | 'navigate' | 'retryCheckpoint' | 'selectOption' | 'sharedSteps' | 'type'): void {
   stepChooserOpen.value = false;
   if (action === 'retryCheckpoint') {
-    if (selectedCase.value !== undefined) {
-      const step: RetryCheckpointStep = { action: 'retryCheckpoint' };
-      emit('update:steps', props.selectedPath, [...selectedCase.value.steps, step]);
-    }
+    checkpointDialogOpen.value = true;
     return;
   }
   if (action === 'sharedSteps') {
@@ -478,6 +491,31 @@ function chooseStep(action: 'assertHtml' | 'assertText' | 'assertValue' | 'click
     return;
   }
   addNavigateStep();
+}
+
+/*
+Opens the selected quick-add form for a Case Step.
+---
+Inputs: The requested Step action.
+---
+Output: Its creation dialog or a checkpoint confirmation.
+*/
+function quickAddStep(action: StepAction): void {
+  chooseStep(action);
+}
+
+/*
+Adds a retry checkpoint created in its dialog.
+---
+Inputs: A validated checkpoint from its dialog.
+---
+Output: A new checkpoint in the selected Case.
+*/
+function saveCheckpoint(step: RetryCheckpointStep): void {
+  checkpointDialogOpen.value = false;
+  if (selectedCase.value !== undefined) {
+    emit('update:steps', props.selectedPath, [...selectedCase.value.steps, step]);
+  }
 }
 
 /*
@@ -645,7 +683,7 @@ Inputs: The selected case reference.
 Output: A visible Assert text-step dialog for a new step.
 */
 function addAssertTextStep(): void {
-  assertTextLocatorType.value = 'role';
+  assertTextLocatorType.value = readLocatorPreference();
   assertTextInnerText.value = '';
   editingAssertTextIndex.value = undefined;
   assertTextRole.value = '';
@@ -1015,7 +1053,7 @@ Inputs: The selected case reference.
 Output: A visible Assert HTML-step dialog for a new step.
 */
 function addAssertHtmlStep(): void {
-  assertHtmlLocatorType.value = 'role';
+  assertHtmlLocatorType.value = readLocatorPreference();
   assertHtmlInnerText.value = '';
   editingAssertHtmlIndex.value = undefined;
   assertHtmlRole.value = '';
@@ -1077,7 +1115,7 @@ Inputs: The selected case reference.
 Output: A visible Assert value-step dialog for a new step.
 */
 function addAssertValueStep(): void {
-  assertValueLocatorType.value = 'role';
+  assertValueLocatorType.value = readLocatorPreference();
   assertValueInnerText.value = '';
   editingAssertValueIndex.value = undefined;
   assertValueRole.value = '';
@@ -1195,7 +1233,7 @@ Inputs: The selected case reference.
 Output: A visible Select option dialog for a new step.
 */
 function addSelectOptionStep(): void {
-  selectOptionLocatorType.value = 'role';
+  selectOptionLocatorType.value = readLocatorPreference();
   selectOptionInnerText.value = '';
   editingSelectOptionIndex.value = undefined;
   selectOptionRole.value = '';
@@ -1661,22 +1699,50 @@ function openStep(index: number, event: MouseEvent): void {
     v-if="selectedCase"
     :aria-label="t('editor.caseDetails')"
   >
+    <h2
+      id="case-references-heading"
+      class="h3 my-3"
+    >{{ t('editor.steps') }}</h2>
     <div
       v-if="invalidStepIndexes.length > 0"
       class="alert alert-danger"
       role="alert"
     >{{ t('editor.invalidStepSummary', { count: invalidStepIndexes.length }) }}</div>
-    <h2
-      id="case-references-heading"
-      class="h3 my-3"
-    >{{ t('editor.steps') }}</h2>
-    <IconOnlyButton
+    <div
       v-if="editing && route.name !== 'step'"
-      class="btn btn-outline-secondary mb-3"
-      icon="fa-solid fa-plus"
-      :label="t('editor.add')"
-      @click="stepChooserOpen = true"
-    />
+      class="d-flex flex-wrap align-items-start gap-2 mb-3"
+    >
+      <IconOnlyButton
+        class="btn btn-outline-secondary"
+        icon="fa-solid fa-plus"
+        :label="t('editor.add')"
+        @click="stepChooserOpen = true"
+      />
+      <div
+        v-if="route.name === 'case' && !props.preview"
+        class="btn-group flex-wrap"
+        role="group"
+        :aria-label="t('editor.quickAdd')"
+      >
+        <IconOnlyButton
+          v-for="action in quickStepActions"
+          class="btn btn-outline-secondary"
+          :key="action"
+          :icon="stepActionIcons[action]"
+          :label="t('editor.quickAddStep', { step: t(`editor.${action}`) })"
+          :title="t('editor.quickAddStep', { step: t(`editor.${action}`) })"
+          @click="quickAddStep(action)"
+        />
+        <IconOnlyButton
+          v-if="editorFeatures.sharedSteps"
+          class="btn btn-outline-secondary"
+          :icon="stepActionIcons.sharedSteps"
+          :label="t('editor.quickAddStep', { step: t('editor.sharedSteps') })"
+          :title="t('editor.quickAddStep', { step: t('editor.sharedSteps') })"
+          @click="chooseStep('sharedSteps')"
+        />
+      </div>
+    </div>
     <p
       v-if="selectedCase.steps.length === 0"
       class="mb-0 text-body-secondary"
@@ -1727,6 +1793,7 @@ function openStep(index: number, event: MouseEvent): void {
     <NavigateStepDialog
       v-if="navigateDialogOpen"
       :draft="{ url: navigateUrl, protocol: navigateProtocol, urlReference: navigateUrlReference?.var }"
+      :initial-description="readStepDescription(editingStepIndex)"
       :validation-issues="navigateValidationIssues"
       :validation-visible="navigateUrlBlurred"
       @blur="navigateUrlBlurred = true"
@@ -1739,6 +1806,7 @@ function openStep(index: number, event: MouseEvent): void {
     <ClickStepDialog
       v-if="clickDialogOpen"
       :draft="{ name: clickName, role: clickRole }"
+      :initial-description="readStepDescription(editingClickIndex)"
       :initial-inner-text="clickInnerText"
       :remember-choice="editingClickIndex === undefined"
       :initial-locator-type="clickLocatorType"
@@ -1754,6 +1822,7 @@ function openStep(index: number, event: MouseEvent): void {
     <TypeStepDialog
       v-if="typeDialogOpen"
       :draft="{ name: typeName, role: typeRole, text: typeText, textReference: typeTextReference?.var }"
+      :initial-description="readStepDescription(editingTypeIndex)"
       :initial-inner-text="typeInnerText"
       :initial-locator-type="typeLocatorType"
       :remember-choice="editingTypeIndex === undefined"
@@ -1774,6 +1843,7 @@ function openStep(index: number, event: MouseEvent): void {
     <FillStepDialog
       v-if="fillDialogOpen"
       :draft="{ name: fillName, role: fillRole, value: fillValue, valueReference: fillValueReference?.var }"
+      :initial-description="readStepDescription(editingFillIndex)"
       :initial-inner-text="fillInnerText"
       :initial-locator-type="fillLocatorType"
       :remember-choice="editingFillIndex === undefined"
@@ -1794,8 +1864,10 @@ function openStep(index: number, event: MouseEvent): void {
     <SelectOptionStepDialog
       v-if="selectOptionDialogOpen"
       :draft="{ name: selectOptionName, role: selectOptionRole, selection: selectOptionSelection, selectionReference: selectOptionReference?.var, selectionMode: selectOptionMode }"
+      :initial-description="readStepDescription(editingSelectOptionIndex)"
       :initial-inner-text="selectOptionInnerText"
       :initial-locator-type="selectOptionLocatorType"
+      :remember-choice="editingSelectOptionIndex === undefined"
       :role-validation-message="selectOptionRoleValidationMessage"
       :role-validation-visible="selectOptionRoleBlurred"
       :selection-validation-message="selectOptionSelectionValidationMessage"
@@ -1814,8 +1886,10 @@ function openStep(index: number, event: MouseEvent): void {
     <AssertTextStepDialog
       v-if="assertTextDialogOpen"
       :draft="{ name: assertTextName, role: assertTextRole, expected: assertTextExpected, expectedReference: assertTextExpectedReference?.var }"
+      :initial-description="readStepDescription(editingAssertTextIndex)"
       :initial-inner-text="assertTextInnerText"
       :initial-locator-type="assertTextLocatorType"
+      :remember-choice="editingAssertTextIndex === undefined"
       :expected-validation-message="assertTextExpectedValidationMessage"
       :expected-validation-visible="assertTextExpectedBlurred"
       :role-validation-message="assertTextRoleValidationMessage"
@@ -1847,8 +1921,10 @@ function openStep(index: number, event: MouseEvent): void {
     <AssertHtmlStepDialog
       v-if="assertHtmlDialogOpen"
       :draft="{ role: assertHtmlRole, name: assertHtmlName, expected: assertHtmlExpected, expectedReference: assertHtmlExpectedReference?.var }"
+      :initial-description="readStepDescription(editingAssertHtmlIndex)"
       :initial-inner-text="assertHtmlInnerText"
       :initial-locator-type="assertHtmlLocatorType"
+      :remember-choice="editingAssertHtmlIndex === undefined"
       :expected-validation-message="assertHtmlExpectedValidationMessage"
       :expected-validation-visible="assertHtmlExpectedBlurred"
       :role-validation-message="assertHtmlRoleValidationMessage"
@@ -1866,8 +1942,10 @@ function openStep(index: number, event: MouseEvent): void {
     <AssertValueStepDialog
       v-if="assertValueDialogOpen"
       :draft="{ role: assertValueRole, name: assertValueName, expected: assertValueExpected, expectedReference: assertValueExpectedReference?.var }"
+      :initial-description="readStepDescription(editingAssertValueIndex)"
       :initial-inner-text="assertValueInnerText"
       :initial-locator-type="assertValueLocatorType"
+      :remember-choice="editingAssertValueIndex === undefined"
       :expected-validation-message="assertValueExpectedValidationMessage"
       :expected-validation-visible="assertValueExpectedBlurred"
       :role-validation-message="assertValueRoleValidationMessage"
@@ -1888,9 +1966,15 @@ function openStep(index: number, event: MouseEvent): void {
       @choose="chooseStep"
       @close="stepChooserOpen = false"
     />
+    <RetryCheckpointDialog
+      v-if="checkpointDialogOpen"
+      @close="checkpointDialogOpen = false"
+      @save="saveCheckpoint"
+    />
     <SharedStepsReferenceDialog
       v-if="sharedReferenceDialogOpen"
       :groups="props.sharedGroups ?? {}"
+      :initial-description="readStepDescription(editingSharedReferenceIndex)"
       :selected="editingSharedReferenceIndex === undefined ? undefined : (selectedCase.steps[editingSharedReferenceIndex] as { id?: string })?.id"
       @close="sharedReferenceDialogOpen = false"
       @save="saveSharedReference"

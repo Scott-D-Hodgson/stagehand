@@ -34,7 +34,7 @@ a Plan-variable reference such as `{ "var": "welcome" }`. Select a variable
 card and choose Apply to save it. The reference names the variable; it does not
 copy the variable's value into the assertion.
 
-The Locales tab supports overrides for literal expectations. Applying a
+The Locales section supports overrides for literal expectations. Applying a
 variable removes those overrides and uses the variable's locales instead. The
 Case card shows the variable's locale-aware value and name.
 

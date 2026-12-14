@@ -22,8 +22,8 @@ The target can use Role with an optional Accessible name, CSS, XPath, or Label.
 Type accepts a literal Text value or a Plan-variable reference. The selected
 locator and Text have separate blur-gated messages. The creation dialog offers
 visible locator choices and remembers the last selected type locally, with
-Role as the initial default. The Type page orders Description, Before waits,
-Locator, Text, After waits, and feature-controlled Overrides in an accordion.
+Role as the initial default. The Type page puts the required Description above
+an accordion for Before waits, Locator, Text, After waits, and feature-controlled Overrides.
 Its Locator card opens a dedicated Locator page. Changes stay local until Apply,
 and the Case card summarizes the selected target. CSS and XPath targets can
 include optional inner text in the dialog or Locator page. An empty value

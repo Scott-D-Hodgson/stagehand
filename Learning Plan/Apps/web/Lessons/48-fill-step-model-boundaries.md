@@ -4,7 +4,7 @@
 
 The authored `AssertHtmlStep`, `AssertTextStep`, `AssertValueStep`, `ClickStep`, `FillStep`, `NavigateStep`,
 `SelectOptionStep`, and `TypeStep` types are exported by `@stagehand/plan-schema`. They describe portable plan fields: an
-action and optional description, waits, variables, and timeout. Click, Fill,
+action and required description, plus optional waits, variables, and timeout. Click, Fill,
 Select option, and Type have locators and scrolling settings; Fill and Type have literal or
 variable values. Navigate has a separate HTTP/HTTPS protocol and literal or
 variable address. Select option has exactly one Value or Label, each accepting a
@@ -17,11 +17,11 @@ The editor's Role-based Step forms derive their locator fields from the shared
 use the shared `ExpectedValue` type for their default and locale entries, which
 can contain literal values or variable references.
 
-`RetryCheckpointStep` is a simpler authored marker with an optional description;
+`RetryCheckpointStep` is a simpler authored marker with a required description;
 it has no locator or waits. Its editor draft can retain invalid recovered fields
 for repair. The chooser creates an authored checkpoint, its card and dedicated
 page receive the draft, and the parent applies the page's description edits.
-Unlike the action Steps, it needs no creation form or dialog of its own.
+Its creation dialog requires a description before adding the marker.
 
 Waits use individually named authored types in `src/waits`, with separate
 editor draft files, creation dialogs, and type-specific detail pages and
@@ -35,7 +35,7 @@ and reusable Case schema definitions. This establishes neither browser-element
 matching nor a manual verification of every locator form.
 
 `SharedStepsReference` is an authored marker containing a group identifier and
-optional description. Its selection dialog emits an authored reference; the
+required description. Its selection dialog emits an authored reference; the
 card and dedicated page receive a recoverable draft. Editing the group from the
 card preserves the reference's other fields, including its description. The
 page keeps changes local until Apply and previews the selected group's Steps.

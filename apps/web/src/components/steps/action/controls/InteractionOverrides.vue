@@ -4,7 +4,7 @@ import { useTranslation } from 'i18next-vue';
 import ScrollIntoViewOption from '../../ScrollIntoViewOption.vue';
 import StepTimeoutOverride from '../../StepTimeoutOverride.vue';
 
-const props = defineProps<{ editing: boolean; inheritedTimeout: number; timeout: unknown; scrollIntoView: boolean; index: number; kind: 'click' | 'fill' | 'type' }>();
+const props = defineProps<{ editing: boolean; inheritedTimeout: number; timeout: unknown; scrollIntoView: boolean; index: number; kind: 'click' | 'fill' | 'type' | 'selectOption' | 'navigate' }>();
 const emit = defineEmits<{ apply: [settings: { timeout: number | string; scrollIntoView: boolean }] }>();
 const { t } = useTranslation();
 const setNestedFormDirty = inject<(dirty: boolean) => void>('stagehandSetNestedFormDirty', () => undefined);
@@ -85,6 +85,7 @@ onBeforeUnmount(() => {
     <dd>{{ timeout ?? t('editor.inherited') }}</dd>
   </dl>
   <ScrollIntoViewOption
+    v-if="props.kind !== 'navigate'"
     :editing="props.editing"
     :id-prefix="`${props.kind}-${props.index}`"
     :scroll-into-view="scrollIntoView"

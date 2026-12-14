@@ -5,6 +5,7 @@
     "sign-in": [
         {
           "action": "navigate",
+          "description": "Open the sign-in page",
           "protocol": "https://",
           "url": "example.test/sign-in"
         }

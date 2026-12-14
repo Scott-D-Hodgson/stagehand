@@ -5,10 +5,9 @@ import { editorFeatures } from '../../../modules/preferences/featurePreferenceSe
 import type { CaseDraft, VariableDefinitionDraft } from '../../../services/planDraftService';
 import HiddenFeatureWarning from '../../controls/HiddenFeatureWarning.vue';
 import StepReferences from '../../steps/StepReferences.vue';
-import StepDescription from '../../steps/StepDescription.vue';
 import type { SharedStepsReferenceDraft } from '../models/sharedStepsReferenceDraft';
 
-const props = defineProps<{ step: SharedStepsReferenceDraft; editing: boolean; hasUnappliedChanges: boolean; description: string; sharedGroups?: Record<string, unknown[]>; previewDrafts?: Record<string, CaseDraft>; caseIndex: number; planLocale: string; planVariables: Record<string, VariableDefinitionDraft> }>();
+const props = defineProps<{ step: SharedStepsReferenceDraft; editing: boolean; hasUnappliedChanges: boolean; sharedGroups?: Record<string, unknown[]>; previewDrafts?: Record<string, CaseDraft>; caseIndex: number; planLocale: string; planVariables: Record<string, VariableDefinitionDraft> }>();
 const emit = defineEmits<{ apply: []; 'update:step': [step: SharedStepsReferenceDraft] }>();
 const { t } = useTranslation();
 
@@ -55,9 +54,6 @@ const referenceId = computed(
           :value="id"
         >{{ id }}</option>
       </select>
-      <StepDescription
-        :editing="true"
-      />
       <button
         class="btn btn-primary mt-3 d-block"
         type="button"
@@ -72,14 +68,6 @@ const referenceId = computed(
         feature="sharedSteps"
       />
     </p>
-    <dl
-      v-if="!props.editing && props.description"
-      class="mb-0"
-    >
-      <StepDescription
-        :editing="false"
-      />
-    </dl>
     <p
       v-if="!Object.hasOwn(props.sharedGroups ?? {}, referenceId)"
       class="text-danger mt-2"

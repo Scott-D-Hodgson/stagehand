@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import StepDescription from '../../StepDescription.vue';
-import { inject } from 'vue';
+import StepAccordionItem from '../../action/controls/StepAccordionItem.vue';
+import AssertionLocatorCard from '../controls/AssertionLocatorCard.vue';
 import { editorFeatures } from '../../../../modules/preferences/featurePreferenceService';
 import { findActiveLocaleValue } from '../../../../modules/preferences/hiddenLocaleService';
 import HiddenFeatureWarning from '../../../controls/HiddenFeatureWarning.vue';
@@ -48,27 +48,6 @@ const view = computed(
     return { role, name, expected: expected?.default ?? '', associatedLabel, overrides: Object.entries(expected?.locales ?? {}).map(([locale, value]) => ({ locale, value })), associatedLabelOverrides: Object.entries(associatedLabel?.locales ?? {}).map(([locale, value]) => ({ locale, value })) };
   }
 );
-const requestStepPanelChange = inject<(changePanel: () => void) => void>('stagehandRequestStepPanelChange', (changePanel) => changePanel());
-const selectedTab = ref<'associatedLabel' | 'default' | 'locales' | 'overrides' | 'waits'>('default');
-watch(editorFeatures, (features) => {
-  if ((selectedTab.value === 'overrides' && !features.overrides) || (selectedTab.value === 'locales' && !features.locale)) {
-    selectedTab.value = 'default';
-  }
-});
-const role = ref(view.value.role);
-const name = ref(view.value.name);
-const locatorType = ref<'role' | 'css' | 'xpath' | 'label'>('role');
-const locatorValue = ref('');
-const innerText = ref('');
-const innerTextWasBlurred = ref(false);
-
-watch(() => props.step.locator, (locator) => {
-  innerText.value = typeof locator === 'object' && locator !== null && 'innerText' in locator && typeof locator.innerText === 'string' ? locator.innerText : '';
-  if (typeof locator !== 'object' || locator === null || 'role' in locator) { locatorType.value = 'role'; locatorValue.value = ''; return; }
-  if ('css' in locator && typeof locator.css === 'string') { locatorType.value = 'css'; locatorValue.value = locator.css; return; }
-  if ('xpath' in locator && typeof locator.xpath === 'string') { locatorType.value = 'xpath'; locatorValue.value = locator.xpath; return; }
-  if ('label' in locator && typeof locator.label === 'string') { locatorType.value = 'label'; locatorValue.value = locator.label; }
-}, { immediate: true, deep: true });
 const expected = ref(typeof view.value.expected === 'string' ? view.value.expected : '');
 const variable = ref(typeof view.value.expected === 'string' ? '' : view.value.expected.var);
 const useVariable = ref(typeof view.value.expected !== 'string');
@@ -83,7 +62,6 @@ Output: The active hidden literal value, if any.
 const hiddenLocaleValue = computed(
   () => !editorFeatures.value.locale && !useVariable.value ? findActiveLocaleValue(view.value.overrides, props.planLocale) : undefined
 );
-const roleWasBlurred = ref(false);
 const expectedWasBlurred = ref(false);
 const associatedLabelExpected = ref(typeof view.value.associatedLabel?.default === 'string' ? view.value.associatedLabel.default : '');
 const associatedLabelVariable = ref(typeof view.value.associatedLabel?.default === 'object' ? view.value.associatedLabel.default.var : '');
@@ -103,13 +81,6 @@ const associatedLabelLocales = ref(view.value.associatedLabel?.locales);
 const associatedLabelWasBlurred = ref(false);
 const associatedLabelEnabled = ref(view.value.associatedLabel !== undefined);
 
-watch(useVariable, (value) => {
-  if (value && selectedTab.value === 'locales') {
-    selectedTab.value = 'default';
-  }
-});
-watch(() => view.value.role, (value) => { role.value = value; });
-watch(() => view.value.name, (value) => { name.value = value; });
 watch(() => props.step.expected, () => {
   const value = view.value.expected;
   if (typeof value === 'string') {
@@ -192,48 +163,13 @@ function updateExpected(): void {
 }
 
 /*
-Emits the current locator fields from the dedicated Assert value page.
+Marks the expected value as ready to show validation feedback.
 ---
-Inputs: A changed Role or Accessible name field.
+Inputs: The expected-value field blur event.
 ---
-Output: A replacement role/name locator.
+Output: Local validation feedback and a synchronized draft.
 */
-function updateLocator(): void {
-  const locator = locatorType.value === 'role' ? { role: role.value, ...(name.value ? { name: name.value } : {}) } : locatorType.value === 'css' ? { css: locatorValue.value, ...(innerText.value ? { innerText: innerText.value } : {}) } : locatorType.value === 'xpath' ? { xpath: locatorValue.value, ...(innerText.value ? { innerText: innerText.value } : {}) } : { label: locatorValue.value };
-  currentStep = { ...currentStep, locator };
-  emit('update:step', currentStep);
-}
-
-/*
-Changes the local assertion locator type before applying the form.
----
-Inputs: The selected locator type.
----
-Output: An empty local locator and reset validation feedback.
-*/
-function changeLocatorType(): void {
-  role.value = '';
-  name.value = '';
-  locatorValue.value = '';
-  innerText.value = '';
-  innerTextWasBlurred.value = false;
-  roleWasBlurred.value = false;
-  updateLocator();
-}
-
-/*
-Validates the required Assert value fields after focus leaves them.
----
-Inputs: A Role or Expected value field name.
----
-Output: Local feedback and synchronized local form data.
-*/
-function validateDefaultField(field: 'expected' | 'role'): void {
-  if (field === 'role') {
-    roleWasBlurred.value = true;
-    updateLocator();
-    return;
-  }
+function validateExpected(): void {
   expectedWasBlurred.value = true;
   updateExpected();
 }
@@ -246,10 +182,9 @@ Inputs: The current locator and Expected value field values.
 Output: A synchronized local step followed by an Apply request.
 */
 function applyDefault(): void {
-  updateLocator();
   updateExpected();
   pendingLiteralLocales = undefined;
-  emit('save', true);
+  emit('save');
 }
 
 /*
@@ -277,173 +212,33 @@ function applyAssociatedLabel(enabled: boolean): void {
   <section
     aria-label="Assert value step details"
   >
-    <ul
-      class="nav nav-pills my-3"
-      role="tablist"
+    <WaitReferences
+      chronological
+      :after="Array.isArray(props.step.after) ? props.step.after : []"
+      :before="Array.isArray(props.step.before) ? props.step.before : []"
+      :editing="props.editing"
+      @update:after="emit('update:after', $event)"
+      @update:before="emit('update:before', $event)"
     >
-      <li
-        class="nav-item"
-        role="presentation"
+      <template
+        #between
       >
-        <button
-          :class="['nav-link', { active: selectedTab === 'default' }]"
-          type="button"
-          @click="requestStepPanelChange(() => { selectedTab = 'default'; })"
-        >{{ t('editor.defaultTab') }}</button>
-      </li>
-      <li
-        v-if="editorFeatures.overrides"
-        class="nav-item"
-        role="presentation"
-      >
-        <button
-          :class="['nav-link', { active: selectedTab === 'overrides' }]"
-          type="button"
-          @click="requestStepPanelChange(() => { selectedTab = 'overrides'; })"
-        >{{ t('editor.overridesTab') }}</button>
-      </li>
-      <li
-        v-if="editorFeatures.locale && (!useVariable)"
-        class="nav-item"
-        role="presentation"
-      >
-        <button
-          :class="['nav-link', { active: selectedTab === 'locales' }]"
-          type="button"
-          @click="requestStepPanelChange(() => { selectedTab = 'locales'; })"
-        >{{ t('editor.localeOverrides') }}</button>
-      </li>
-      <li
-        class="nav-item"
-        role="presentation"
-      >
-        <button
-          :class="['nav-link', { active: selectedTab === 'associatedLabel' }]"
-          type="button"
-          @click="requestStepPanelChange(() => { selectedTab = 'associatedLabel'; })"
-        >{{ t('editor.associatedLabel') }}</button>
-      </li>
-      <li
-        class="nav-item"
-        role="presentation"
-      >
-        <button
-          :class="['nav-link', { active: selectedTab === 'waits' }]"
-          type="button"
-          @click="requestStepPanelChange(() => { selectedTab = 'waits'; })"
-        >{{ t('editor.waits') }}</button>
-      </li>
-    </ul>
-    <div
-      class="card shadow-sm bg-body-tertiary"
-    >
-      <div
-        class="card-body"
-      >
-        <h2
-          v-if="selectedTab !== 'waits'"
-          class="h3"
-        >{{ selectedTab === 'default' ? t('editor.defaultTab') : selectedTab === 'overrides' ? t('editor.overridesTab') : selectedTab === 'associatedLabel' ? t('editor.associatedLabel') : t('editor.localeOverrides') }}</h2>
-        <template
-          v-if="props.editing && selectedTab !== 'locales' && selectedTab !== 'waits' && selectedTab !== 'associatedLabel'"
+        <StepAccordionItem
+          id="assert-value-locator"
+          :title="t('editor.locator')"
         >
-          <section
-            v-if="selectedTab === 'default'"
+          <AssertionLocatorCard
+            :locator="props.step.locator"
+          />
+        </StepAccordionItem>
+        <StepAccordionItem
+          id="assert-value-expected"
+          initially-open
+          :title="t('editor.expectedValue')"
+        >
+          <template
+            v-if="props.editing"
           >
-            <StepDescription
-              :editing="true"
-            />
-            <label
-              class="form-label"
-              :for="`assert-value-locator-type-${props.index}`"
-            >{{ t('editor.locatorType') }}</label>
-            <select
-              v-model="locatorType"
-              :id="`assert-value-locator-type-${props.index}`"
-              class="form-select mb-3"
-              @change="changeLocatorType"
-            >
-              <option
-                value="role"
-              >{{ t('editor.role') }}</option>
-              <option
-                value="css"
-              >{{ t('editor.cssSelector') }}</option>
-              <option
-                value="xpath"
-              >{{ t('editor.xpathSelector') }}</option>
-              <option
-                value="label"
-              >{{ t('editor.label') }}</option>
-            </select>
-            <template
-              v-if="locatorType === 'role'"
-            >
-            <label
-              class="form-label"
-              :for="`assert-value-role-${props.index}`"
-            >Role</label>
-            <input
-              :id="`assert-value-role-${props.index}`"
-              v-model="role"
-              :class="['form-control', { 'is-invalid': roleWasBlurred && role.trim() === '' }]"
-              required
-              @blur="validateDefaultField('role')"
-              @input="updateLocator"
-            />
-            <div
-              v-if="roleWasBlurred && role.trim() === ''"
-              class="invalid-feedback d-block"
-            >{{ t('editor.roleRequired') }}</div>
-            <label
-              class="form-label mt-3"
-              :for="`assert-value-name-${props.index}`"
-            >Accessible name</label>
-            <input
-              :id="`assert-value-name-${props.index}`"
-              v-model="name"
-              class="form-control"
-              @input="updateLocator"
-            />
-            </template>
-            <template
-              v-else
-            >
-              <label
-                class="form-label"
-                :for="`assert-value-locator-value-${props.index}`"
-              >{{ t(locatorType === 'css' ? 'editor.cssSelector' : locatorType === 'xpath' ? 'editor.xpathSelector' : 'editor.label') }}</label>
-              <input
-                v-model="locatorValue"
-                :id="`assert-value-locator-value-${props.index}`"
-                :class="['form-control', { 'is-invalid': roleWasBlurred && locatorValue.trim() === '' }]"
-                @blur="validateDefaultField('role')"
-                @input="updateLocator"
-              />
-              <div
-                v-if="roleWasBlurred && locatorValue.trim() === ''"
-                class="invalid-feedback d-block"
-              >{{ t(locatorType === 'css' ? 'editor.cssSelectorRequired' : locatorType === 'xpath' ? 'editor.xpathSelectorRequired' : 'editor.labelRequired') }}</div>
-            </template>
-            <template
-              v-if="locatorType === 'css' || locatorType === 'xpath'"
-            >
-              <label
-                class="form-label mt-3"
-                :for="`assert-value-inner-text-${props.index}`"
-              >{{ t('editor.innerTextOptional') }}</label>
-              <input
-                v-model="innerText"
-                :id="`assert-value-inner-text-${props.index}`"
-                :class="['form-control', { 'is-invalid': innerTextWasBlurred && innerText !== '' && !innerText.trim() }]"
-                @blur="innerTextWasBlurred = true"
-                @input="updateLocator"
-              />
-              <div
-                v-if="innerTextWasBlurred && innerText !== '' && !innerText.trim()"
-                class="invalid-feedback d-block"
-              >{{ t('editor.innerTextInvalid') }}</div>
-            </template>
             <div
               v-if="editorFeatures.variables"
               class="form-check form-switch mt-3"
@@ -471,7 +266,7 @@ function applyAssociatedLabel(enabled: boolean): void {
               v-model="expected"
               :class="['form-control', { 'is-invalid': expectedWasBlurred && expected.trim() === '' }]"
               required
-              @blur="validateDefaultField('expected')"
+              @blur="validateExpected()"
               @input="updateExpected"
             />
             <span
@@ -499,34 +294,44 @@ function applyAssociatedLabel(enabled: boolean): void {
             <button
               class="btn btn-primary mt-3 d-block"
               type="button"
-              :disabled="(locatorType === 'role' ? role : locatorValue).trim() === '' || !expectedValid || ((locatorType === 'css' || locatorType === 'xpath') && innerText !== '' && !innerText.trim())"
+              :disabled="!expectedValid"
               @click="applyDefault"
             >{{ t('editor.apply') }}</button>
-          </section>
-          <section
+          </template>
+          <dl
             v-else
+            class="mb-0"
           >
-            <StepTimeoutOverride
-              :id-prefix="`assert-value-${props.index}`"
-              :inherited-timeout="props.inheritedTimeout"
-              :timeout="props.step.timeout"
-              @update:timeout="emit('update:timeout', $event)"
+            <dt>{{ t('editor.expectedValue') }}</dt>
+          <dd
+            class="mb-0 text-break"
+          >
+            <span
+              v-if="hiddenLocaleValue !== undefined"
+            >{{ hiddenLocaleValue }}<HiddenFeatureWarning
+              feature="locale"
+            /></span>
+            <HiddenVariableValue
+              v-else-if="!editorFeatures.variables && typeof view.expected !== 'string'"
+              :name="view.expected.var"
             />
-            <AssertionBehaviour
-              :editing="true"
-              :id-prefix="`assert-value-${props.index}`"
-              :soft="props.step.soft === true"
-              @update:soft="emit('update:soft', $event)"
-            />
-            <button
-              class="btn btn-primary mt-3 d-block"
-              type="button"
-              :disabled="typeof props.step.timeout === 'number' && (!Number.isInteger(props.step.timeout) || props.step.timeout < 1)"
-              @click="emit('save')"
-            >{{ t('editor.apply') }}</button>
-          </section>
-        </template>
-        <template v-else-if="props.editing && selectedTab === 'associatedLabel'">
+            <template
+              v-else
+            >{{ typeof view.expected === 'string' ? view.expected : `${t('editor.variable')}: ${view.expected.var}` }}</template>
+          </dd>
+          </dl>
+        </StepAccordionItem>
+      </template>
+      <template
+        #end
+      >
+        <StepAccordionItem
+          id="assert-value-associated-label"
+          :title="t('editor.associatedLabel')"
+        >
+          <template
+            v-if="props.editing"
+          >
           <div
             class="form-check"
           >
@@ -611,60 +416,20 @@ function applyAssociatedLabel(enabled: boolean): void {
             :disabled="!associatedLabelValid"
             @click="applyAssociatedLabel(associatedLabelEnabled)"
           >{{ t('editor.apply') }}</button>
-        </template>
-        <dl v-else-if="!props.editing && selectedTab === 'default'" class="mb-0">
-          <StepDescription
-            :editing="false"
-          />
-          <template
-            v-if="locatorType === 'role'"
-          >
-            <dt>{{ t('editor.role') }}</dt>
-            <dd>{{ view.role }}</dd>
-            <dt>{{ t('editor.accessibleName') }}</dt>
-            <dd><template v-if="view.name">{{ view.name }}</template><template v-else>&mdash;</template></dd>
           </template>
           <template
             v-else
           >
-            <dt>{{ t(locatorType === 'css' ? 'editor.cssSelector' : locatorType === 'xpath' ? 'editor.xpathSelector' : 'editor.label') }}</dt>
-            <dd>{{ locatorValue }}</dd>
-          </template>
+          <p
+            v-if="view.associatedLabel === undefined"
+            class="mb-0 text-body-secondary"
+          >{{ t('editor.associatedLabelNotChecked') }}</p>
           <template
-            v-if="(locatorType === 'css' || locatorType === 'xpath') && innerText"
+            v-else
           >
-            <dt>{{ t('editor.innerText') }}</dt>
-            <dd>{{ innerText }}</dd>
-          </template>
-          <dt>{{ t('editor.expectedValue') }}</dt>
-          <dd
-            class="mb-0 text-break"
-          >
-            <span
-              v-if="hiddenLocaleValue !== undefined"
-            >{{ hiddenLocaleValue }}<HiddenFeatureWarning
-              feature="locale"
-            /></span>
-            <HiddenVariableValue
-              v-else-if="!editorFeatures.variables && typeof view.expected !== 'string'"
-              :name="view.expected.var"
-            />
-            <template
-              v-else
-            >{{ typeof view.expected === 'string' ? view.expected : `${t('editor.variable')}: ${view.expected.var}` }}</template>
-          </dd>
-        </dl>
-        <template v-else-if="!props.editing && selectedTab === 'overrides'">
-          <dl class="mb-0">
-            <dt>{{ t('editor.stepTimeout') }}</dt>
-            <dd class="mb-0">{{ props.step.timeout ?? t('editor.inherited') }}</dd>
-          </dl>
-          <AssertionBehaviour :editing="false" :id-prefix="`assert-value-${props.index}`" :soft="props.step.soft === true" />
-        </template>
-        <template v-else-if="!props.editing && selectedTab === 'associatedLabel'">
-          <p v-if="view.associatedLabel === undefined" class="mb-0 text-body-secondary">{{ t('editor.associatedLabelNotChecked') }}</p>
-          <template v-else>
-            <dl class="mb-3">
+            <dl
+              class="mb-3"
+            >
               <dt>{{ t('editor.expectedLabel') }}</dt>
               <dd
                 class="mb-0 text-break"
@@ -683,12 +448,73 @@ function applyAssociatedLabel(enabled: boolean): void {
                 >{{ typeof view.associatedLabel.default === 'object' ? `${t('editor.variable')}: ${view.associatedLabel.default.var}` : view.associatedLabel.default }}</template>
               </dd>
             </dl>
-            <LocaleOverridesTab v-if="editorFeatures.locale && typeof view.associatedLabel.default !== 'object'" :editing="false" :overrides="view.associatedLabelOverrides" />
+            <LocaleOverridesTab
+              v-if="editorFeatures.locale && typeof view.associatedLabel.default !== 'object'"
+              :editing="false"
+              :overrides="view.associatedLabelOverrides"
+            />
           </template>
-        </template>
-        <LocaleOverridesTab v-else-if="selectedTab === 'locales'" :editing="props.editing" :overrides="view.overrides" @add="emit('add:override')" @edit="emit('edit:override', $event)" @remove="emit('remove:override', $event)" />
-        <WaitReferences v-else :after="(Array.isArray(props.step.after) ? props.step.after : [])" :before="(Array.isArray(props.step.before) ? props.step.before : [])" :editing="props.editing" @update:after="emit('update:after', $event)" @update:before="emit('update:before', $event)" />
-      </div>
-    </div>
+          </template>
+        </StepAccordionItem>
+        <StepAccordionItem
+          v-if="editorFeatures.locale && !useVariable"
+          id="assert-value-locales"
+          :title="t('editor.localeOverrides')"
+        >
+          <LocaleOverridesTab
+            :editing="props.editing"
+            :overrides="view.overrides"
+            @add="emit('add:override')"
+            @edit="emit('edit:override', $event)"
+            @remove="emit('remove:override', $event)"
+          />
+        </StepAccordionItem>
+        <StepAccordionItem
+          v-if="editorFeatures.overrides"
+          id="assert-value-overrides"
+          :title="t('editor.overridesTab')"
+        >
+          <template
+            v-if="props.editing"
+          >
+            <StepTimeoutOverride
+              :id-prefix="`assert-value-${props.index}`"
+              :inherited-timeout="props.inheritedTimeout"
+              :timeout="props.step.timeout"
+              @update:timeout="emit('update:timeout', $event)"
+            />
+            <AssertionBehaviour
+              :editing="true"
+              :id-prefix="`assert-value-${props.index}`"
+              :soft="props.step.soft === true"
+              @update:soft="emit('update:soft', $event)"
+            />
+            <button
+              class="btn btn-primary mt-3 d-block"
+              type="button"
+              :disabled="typeof props.step.timeout === 'number' && (!Number.isInteger(props.step.timeout) || props.step.timeout < 1)"
+              @click="emit('save')"
+            >{{ t('editor.apply') }}</button>
+          </template>
+          <template
+            v-else
+          >
+            <dl
+              class="mb-0"
+            >
+              <dt>{{ t('editor.stepTimeout') }}</dt>
+              <dd
+                class="mb-0"
+              >{{ props.step.timeout ?? t('editor.inherited') }}</dd>
+            </dl>
+            <AssertionBehaviour
+              :editing="false"
+              :id-prefix="`assert-value-${props.index}`"
+              :soft="props.step.soft === true"
+            />
+          </template>
+        </StepAccordionItem>
+      </template>
+    </WaitReferences>
   </section>
 </template>

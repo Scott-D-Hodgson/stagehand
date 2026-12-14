@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import StepDescription from '../../StepDescription.vue';
-import { inject } from 'vue';
+import StepAccordionItem from '../../action/controls/StepAccordionItem.vue';
+import AssertionLocatorCard from '../controls/AssertionLocatorCard.vue';
 import { editorFeatures } from '../../../../modules/preferences/featurePreferenceService';
 import { findActiveLocaleValue } from '../../../../modules/preferences/hiddenLocaleService';
 import HiddenFeatureWarning from '../../../controls/HiddenFeatureWarning.vue';
@@ -45,20 +45,6 @@ let currentStep = props.step;
 let pendingLiteralLocales: Record<string, string> | undefined;
 watch(() => props.step, (step) => { currentStep = step; }, { flush: 'sync' });
 
-/*
-Reads the Role locator fields without assuming recovered data is valid.
----
-Inputs: The selected Assert HTML draft.
----
-Output: Safe Role and Accessible name values for the form.
-*/
-const roleLocator = computed(
-  () => {
-    const locator = props.step.locator;
-    if (typeof locator !== 'object' || locator === null || !('role' in locator)) return { role: '', name: '' };
-    return { role: typeof locator.role === 'string' ? locator.role : '', name: 'name' in locator && typeof locator.name === 'string' ? locator.name : '' };
-  }
-);
 
 /*
 Reads the assertion default without assuming recovered data is valid.
@@ -92,27 +78,6 @@ const overrides = computed<LocaleOverride[]>(
     return Object.entries(expected.locales).flatMap(([locale, value]) => typeof value === 'string' ? [{ locale, value }] : []);
   }
 );
-const requestStepPanelChange = inject<(changePanel: () => void) => void>('stagehandRequestStepPanelChange', (changePanel) => changePanel());
-const selectedTab = ref<'default' | 'locales' | 'overrides' | 'waits'>('default');
-watch(editorFeatures, (features) => {
-  if ((selectedTab.value === 'overrides' && !features.overrides) || (selectedTab.value === 'locales' && !features.locale)) {
-    selectedTab.value = 'default';
-  }
-});
-const role = ref(roleLocator.value.role);
-const name = ref(roleLocator.value.name);
-const locatorType = ref<'role' | 'css' | 'xpath' | 'label'>('role');
-const locatorValue = ref('');
-const innerText = ref('');
-const innerTextWasBlurred = ref(false);
-
-watch(() => props.step.locator, (locator) => {
-  innerText.value = typeof locator === 'object' && locator !== null && 'innerText' in locator && typeof locator.innerText === 'string' ? locator.innerText : '';
-  if (typeof locator !== 'object' || locator === null || 'role' in locator) { locatorType.value = 'role'; locatorValue.value = ''; return; }
-  if ('css' in locator && typeof locator.css === 'string') { locatorType.value = 'css'; locatorValue.value = locator.css; return; }
-  if ('xpath' in locator && typeof locator.xpath === 'string') { locatorType.value = 'xpath'; locatorValue.value = locator.xpath; return; }
-  if ('label' in locator && typeof locator.label === 'string') { locatorType.value = 'label'; locatorValue.value = locator.label; }
-}, { immediate: true, deep: true });
 const expected = ref(typeof defaultExpected.value === 'string' ? defaultExpected.value : '');
 const variable = ref(typeof defaultExpected.value === 'string' ? '' : defaultExpected.value.var);
 const useVariable = ref(typeof defaultExpected.value !== 'string');
@@ -127,16 +92,8 @@ Output: The active hidden literal value, if any.
 const hiddenLocaleValue = computed(
   () => !editorFeatures.value.locale && !useVariable.value ? findActiveLocaleValue(overrides.value, props.planLocale) : undefined
 );
-const roleWasBlurred = ref(false);
 const expectedWasBlurred = ref(false);
 
-watch(useVariable, (value) => {
-  if (value && selectedTab.value === 'locales') {
-    selectedTab.value = 'default';
-  }
-});
-watch(() => roleLocator.value.role, (value) => { role.value = value; });
-watch(() => roleLocator.value.name, (value) => { name.value = value; });
 watch(defaultExpected, (value) => {
   if (typeof value === 'string') {
     expected.value = value;
@@ -177,48 +134,6 @@ function updateExpected(): void {
 }
 
 /*
-Emits the current locator fields from the dedicated Assert HTML page.
----
-Inputs: A changed Role or Accessible name field.
----
-Output: A replacement role/name locator.
-*/
-function updateLocator(): void {
-  const locator = locatorType.value === 'role' ? { role: role.value, ...(name.value ? { name: name.value } : {}) } : locatorType.value === 'css' ? { css: locatorValue.value, ...(innerText.value ? { innerText: innerText.value } : {}) } : locatorType.value === 'xpath' ? { xpath: locatorValue.value, ...(innerText.value ? { innerText: innerText.value } : {}) } : { label: locatorValue.value };
-  currentStep = { ...currentStep, locator };
-  emit('update:step', currentStep);
-}
-
-/*
-Changes the local assertion locator type before applying the form.
----
-Inputs: The selected locator type.
----
-Output: An empty local locator and reset validation feedback.
-*/
-function changeLocatorType(): void {
-  role.value = '';
-  name.value = '';
-  locatorValue.value = '';
-  innerText.value = '';
-  innerTextWasBlurred.value = false;
-  roleWasBlurred.value = false;
-  updateLocator();
-}
-
-/*
-Marks the Assert HTML Role field as ready to show validation feedback.
----
-Inputs: The Role field blur event.
----
-Output: Enables localized Role feedback and updates the local form.
-*/
-function validateRole(): void {
-  roleWasBlurred.value = true;
-  updateLocator();
-}
-
-/*
 Marks the Assert HTML expected-value field as ready to show validation feedback.
 ---
 Inputs: The Expected HTML field blur event.
@@ -238,10 +153,9 @@ Inputs: The current locator and Expected HTML field values.
 Output: A synchronized local step followed by an Apply request.
 */
 function applyDefault(): void {
-  updateLocator();
   updateExpected();
   pendingLiteralLocales = undefined;
-  emit('save', true);
+  emit('save');
 }
 
 </script>
@@ -250,163 +164,33 @@ function applyDefault(): void {
   <section
     aria-label="Assert HTML step details"
   >
-    <ul
-      class="nav nav-pills my-3"
-      role="tablist"
+    <WaitReferences
+      chronological
+      :after="Array.isArray(props.step.after) ? props.step.after : []"
+      :before="Array.isArray(props.step.before) ? props.step.before : []"
+      :editing="props.editing"
+      @update:after="emit('update:after', $event)"
+      @update:before="emit('update:before', $event)"
     >
-      <li
-        class="nav-item"
-        role="presentation"
+      <template
+        #between
       >
-        <button
-          :class="['nav-link', { active: selectedTab === 'default' }]"
-          type="button"
-          @click="requestStepPanelChange(() => { selectedTab = 'default'; })"
-        >{{ t('editor.defaultTab') }}</button>
-      </li>
-      <li
-        v-if="editorFeatures.overrides"
-        class="nav-item"
-        role="presentation"
-      >
-        <button
-          :class="['nav-link', { active: selectedTab === 'overrides' }]"
-          type="button"
-          @click="requestStepPanelChange(() => { selectedTab = 'overrides'; })"
-        >{{ t('editor.overridesTab') }}</button>
-      </li>
-      <li
-        v-if="editorFeatures.locale && (!useVariable)"
-        class="nav-item"
-        role="presentation"
-      >
-        <button
-          :class="['nav-link', { active: selectedTab === 'locales' }]"
-          type="button"
-          @click="requestStepPanelChange(() => { selectedTab = 'locales'; })"
-        >{{ t('editor.localeOverrides') }}</button>
-      </li>
-      <li
-        class="nav-item"
-        role="presentation"
-      >
-        <button
-          :class="['nav-link', { active: selectedTab === 'waits' }]"
-          type="button"
-          @click="requestStepPanelChange(() => { selectedTab = 'waits'; })"
-        >{{ t('editor.waits') }}</button>
-      </li>
-    </ul>
-    <div
-      class="card shadow-sm bg-body-tertiary"
-    >
-      <div
-        class="card-body"
-      >
-        <h2
-          v-if="selectedTab !== 'waits'"
-          class="h3"
-        >{{ selectedTab === 'default' ? t('editor.defaultTab') : selectedTab === 'overrides' ? t('editor.overridesTab') : t('editor.localeOverrides') }}</h2>
-        <template
-          v-if="props.editing && selectedTab !== 'locales' && selectedTab !== 'waits'"
+        <StepAccordionItem
+          id="assert-html-locator"
+          :title="t('editor.locator')"
         >
-          <section
-            v-if="selectedTab === 'default'"
+          <AssertionLocatorCard
+            :locator="props.step.locator"
+          />
+        </StepAccordionItem>
+        <StepAccordionItem
+          id="assert-html-expected"
+          initially-open
+          :title="t('editor.expectedHtml')"
+        >
+          <template
+            v-if="props.editing"
           >
-            <StepDescription
-              :editing="true"
-            />
-            <label
-              class="form-label"
-              :for="`assert-html-locator-type-${props.index}`"
-            >{{ t('editor.locatorType') }}</label>
-            <select
-              v-model="locatorType"
-              :id="`assert-html-locator-type-${props.index}`"
-              class="form-select mb-3"
-              @change="changeLocatorType"
-            >
-              <option
-                value="role"
-              >{{ t('editor.role') }}</option>
-              <option
-                value="css"
-              >{{ t('editor.cssSelector') }}</option>
-              <option
-                value="xpath"
-              >{{ t('editor.xpathSelector') }}</option>
-              <option
-                value="label"
-              >{{ t('editor.label') }}</option>
-            </select>
-            <template
-              v-if="locatorType === 'role'"
-            >
-            <label
-              class="form-label"
-              :for="`assert-html-role-${props.index}`"
-            >Role</label>
-            <input
-              :id="`assert-html-role-${props.index}`"
-              v-model="role"
-              :class="['form-control', { 'is-invalid': roleWasBlurred && role.trim() === '' }]"
-              required
-              @blur="validateRole"
-              @input="updateLocator"
-            />
-            <div
-              v-if="roleWasBlurred && role.trim() === ''"
-              class="invalid-feedback d-block"
-            >{{ t('editor.roleRequired') }}</div>
-            <label
-              class="form-label mt-3"
-              :for="`assert-html-name-${props.index}`"
-            >Accessible name</label>
-            <input
-              :id="`assert-html-name-${props.index}`"
-              v-model="name"
-              class="form-control"
-              @input="updateLocator"
-            />
-            </template>
-            <template
-              v-else
-            >
-              <label
-                class="form-label"
-                :for="`assert-html-locator-value-${props.index}`"
-              >{{ t(locatorType === 'css' ? 'editor.cssSelector' : locatorType === 'xpath' ? 'editor.xpathSelector' : 'editor.label') }}</label>
-              <input
-                v-model="locatorValue"
-                :id="`assert-html-locator-value-${props.index}`"
-                :class="['form-control', { 'is-invalid': roleWasBlurred && locatorValue.trim() === '' }]"
-                @blur="validateRole"
-                @input="updateLocator"
-              />
-              <div
-                v-if="roleWasBlurred && locatorValue.trim() === ''"
-                class="invalid-feedback d-block"
-              >{{ t(locatorType === 'css' ? 'editor.cssSelectorRequired' : locatorType === 'xpath' ? 'editor.xpathSelectorRequired' : 'editor.labelRequired') }}</div>
-            </template>
-            <template
-              v-if="locatorType === 'css' || locatorType === 'xpath'"
-            >
-              <label
-                class="form-label mt-3"
-                :for="`assert-html-inner-text-${props.index}`"
-              >{{ t('editor.innerTextOptional') }}</label>
-              <input
-                v-model="innerText"
-                :id="`assert-html-inner-text-${props.index}`"
-                :class="['form-control', { 'is-invalid': innerTextWasBlurred && innerText !== '' && !innerText.trim() }]"
-                @blur="innerTextWasBlurred = true"
-                @input="updateLocator"
-              />
-              <div
-                v-if="innerTextWasBlurred && innerText !== '' && !innerText.trim()"
-                class="invalid-feedback d-block"
-              >{{ t('editor.innerTextInvalid') }}</div>
-            </template>
             <div
               v-if="editorFeatures.variables"
               class="form-check form-switch mt-3"
@@ -463,12 +247,57 @@ function applyDefault(): void {
             <button
               class="btn btn-primary mt-3 d-block"
               type="button"
-              :disabled="(locatorType === 'role' ? role : locatorValue).trim() === '' || !expectedValid || ((locatorType === 'css' || locatorType === 'xpath') && innerText !== '' && !innerText.trim())"
+              :disabled="!expectedValid"
               @click="applyDefault"
             >{{ t('editor.apply') }}</button>
-          </section>
-          <section
+          </template>
+          <dl
             v-else
+            class="mb-0"
+          >
+            <dt>{{ t('editor.expectedHtml') }}</dt>
+          <dd
+            class="mb-0 text-break"
+          >
+            <span
+              v-if="hiddenLocaleValue !== undefined"
+            >{{ hiddenLocaleValue }}<HiddenFeatureWarning
+              feature="locale"
+            /></span>
+            <HiddenVariableValue
+              v-else-if="!editorFeatures.variables && typeof defaultExpected !== 'string'"
+              :name="defaultExpected.var"
+            />
+            <template
+              v-else
+            >{{ typeof defaultExpected === 'string' ? defaultExpected : `${t('editor.variable')}: ${defaultExpected.var}` }}</template>
+          </dd>
+          </dl>
+        </StepAccordionItem>
+      </template>
+      <template
+        #end
+      >
+        <StepAccordionItem
+          v-if="editorFeatures.locale && !useVariable"
+          id="assert-html-locales"
+          :title="t('editor.localeOverrides')"
+        >
+          <LocaleOverridesTab
+            :editing="props.editing"
+            :overrides="overrides"
+            @add="emit('add:override')"
+            @edit="emit('edit:override', $event)"
+            @remove="emit('remove:override', $event)"
+          />
+        </StepAccordionItem>
+        <StepAccordionItem
+          v-if="editorFeatures.overrides"
+          id="assert-html-overrides"
+          :title="t('editor.overridesTab')"
+        >
+          <template
+            v-if="props.editing"
           >
             <StepTimeoutOverride
               :id-prefix="`assert-html-${props.index}`"
@@ -488,60 +317,26 @@ function applyDefault(): void {
               :disabled="typeof props.step.timeout === 'number' && (!Number.isInteger(props.step.timeout) || props.step.timeout < 1)"
               @click="emit('save')"
             >{{ t('editor.apply') }}</button>
-          </section>
-        </template>
-        <dl v-else-if="!props.editing && selectedTab === 'default'" class="mb-0">
-          <StepDescription
-            :editing="false"
-          />
-          <template
-            v-if="locatorType === 'role'"
-          >
-            <dt>{{ t('editor.role') }}</dt>
-            <dd>{{ roleLocator.role }}</dd>
-            <dt>{{ t('editor.accessibleName') }}</dt>
-            <dd><template v-if="roleLocator.name">{{ roleLocator.name }}</template><template v-else>&mdash;</template></dd>
           </template>
           <template
             v-else
           >
-            <dt>{{ t(locatorType === 'css' ? 'editor.cssSelector' : locatorType === 'xpath' ? 'editor.xpathSelector' : 'editor.label') }}</dt>
-            <dd>{{ locatorValue }}</dd>
-          </template>
-          <template
-            v-if="(locatorType === 'css' || locatorType === 'xpath') && innerText"
-          >
-            <dt>{{ t('editor.innerText') }}</dt>
-            <dd>{{ innerText }}</dd>
-          </template>
-          <dt>{{ t('editor.expectedHtml') }}</dt>
-          <dd
-            class="mb-0 text-break"
-          >
-            <span
-              v-if="hiddenLocaleValue !== undefined"
-            >{{ hiddenLocaleValue }}<HiddenFeatureWarning
-              feature="locale"
-            /></span>
-            <HiddenVariableValue
-              v-else-if="!editorFeatures.variables && typeof defaultExpected !== 'string'"
-              :name="defaultExpected.var"
+            <dl
+              class="mb-0"
+            >
+              <dt>{{ t('editor.stepTimeout') }}</dt>
+              <dd
+                class="mb-0"
+              >{{ props.step.timeout ?? t('editor.inherited') }}</dd>
+            </dl>
+            <AssertionBehaviour
+              :editing="false"
+              :id-prefix="`assert-html-${props.index}`"
+              :soft="props.step.soft === true"
             />
-            <template
-              v-else
-            >{{ typeof defaultExpected === 'string' ? defaultExpected : `${t('editor.variable')}: ${defaultExpected.var}` }}</template>
-          </dd>
-        </dl>
-        <template v-else-if="!props.editing && selectedTab === 'overrides'">
-          <dl class="mb-0">
-            <dt>{{ t('editor.stepTimeout') }}</dt>
-            <dd class="mb-0">{{ props.step.timeout ?? t('editor.inherited') }}</dd>
-          </dl>
-          <AssertionBehaviour :editing="false" :id-prefix="`assert-html-${props.index}`" :soft="props.step.soft === true" />
-        </template>
-        <LocaleOverridesTab v-else-if="selectedTab === 'locales'" :editing="props.editing" :overrides="overrides" @add="emit('add:override')" @edit="emit('edit:override', $event)" @remove="emit('remove:override', $event)" />
-        <WaitReferences v-else :after="Array.isArray(props.step.after) ? props.step.after : []" :before="Array.isArray(props.step.before) ? props.step.before : []" :editing="props.editing" @update:after="emit('update:after', $event)" @update:before="emit('update:before', $event)" />
-      </div>
-    </div>
+          </template>
+        </StepAccordionItem>
+      </template>
+    </WaitReferences>
   </section>
 </template>

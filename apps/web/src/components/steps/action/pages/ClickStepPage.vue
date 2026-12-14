@@ -3,7 +3,6 @@ import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 import { useTranslation } from 'i18next-vue';
 import { editorFeatures } from '../../../../modules/preferences/featurePreferenceService';
-import StepDescription from '../../StepDescription.vue';
 import StepWatermark from '../../StepWatermark.vue';
 import StepAccordionItem from '../controls/StepAccordionItem.vue';
 import InteractionOverrides from '../controls/InteractionOverrides.vue';
@@ -80,34 +79,6 @@ const locatorIcon = computed(
       @update:after="emit('update:after', $event)"
       @update:before="emit('update:before', $event)"
     >
-      <template
-        #start
-      >
-        <StepAccordionItem
-          id="click-description"
-          :title="t('editor.description')"
-        >
-          <template
-            v-if="props.editing"
-          >
-            <StepDescription
-              :editing="true"
-            />
-            <button
-              class="btn btn-primary mt-3"
-              type="button"
-              @click="emit('save', true)"
-            >{{ t('editor.apply') }}</button>
-          </template>
-          <dl
-            v-else
-          >
-            <StepDescription
-              :editing="false"
-            />
-          </dl>
-        </StepAccordionItem>
-      </template>
       <template
         #between
       >

@@ -11,11 +11,13 @@
   "steps": [
     {
       "action": "navigate",
+      "description": "Open the sign-in page",
       "protocol": "http://",
       "url": "localhost:3000/sign-in"
     },
     {
       "action": "click",
+      "description": "Select sign in",
       "locator": { "role": "button", "name": "Sign in" },
       "before": [
         { "waitFor": { "label": "Email" }, "timeout": 5000 },
@@ -27,21 +29,25 @@
     },
     {
       "action": "type",
+      "description": "Type sample text",
       "locator": { "label": "Email" },
       "text": "sample text"
     },
     {
       "action": "fill",
+      "description": "Fill the email field",
       "locator": { "css": "#email" },
       "value": "tester@example.invalid"
     },
     {
       "action": "selectOption",
+      "description": "Select the region",
       "locator": { "label": "Region" },
       "value": "CA"
     },
     {
       "action": "assertText",
+      "description": "Check the welcome text",
       "locator": { "role": "heading", "name": "Welcome" },
       "expected": {
         "default": "Welcome",
@@ -50,12 +56,14 @@
     },
     {
       "action": "assertHtml",
+      "description": "Check the welcome markup",
       "locator": { "css": "#message" },
       "expected": { "default": "<strong>Ready</strong>" },
       "soft": true
     },
     {
       "action": "assertValue",
+      "description": "Check the email value",
       "locator": { "label": "Email" },
       "expected": { "default": "tester@example.invalid" },
       "associatedLabel": {

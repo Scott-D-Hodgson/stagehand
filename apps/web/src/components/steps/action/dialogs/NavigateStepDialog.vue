@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { useTranslation } from 'i18next-vue';
+import StepDescriptionInput from '../../controls/StepDescriptionInput.vue';
 import type { NavigateStep, ValidationIssue } from '@stagehand/plan-schema';
 import type { NavigateStepForm } from '../models/navigateStepDraft';
 
@@ -11,6 +12,7 @@ interface BootstrapModal {
 }
 
 const props = defineProps<{
+  initialDescription?: string;
   draft: NavigateStepForm;
   validationIssues: ValidationIssue[];
   validationVisible: boolean;
@@ -26,8 +28,9 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useTranslation();
+const description = ref(props.initialDescription ?? '');
+const descriptionField = ref<InstanceType<typeof StepDescriptionInput>>();
 const modalElement = ref<HTMLElement>();
-const urlInput = ref<HTMLInputElement>();
 let modal: BootstrapModal | undefined;
 let closing = false;
 
@@ -68,24 +71,40 @@ function reportUrlBlur(): void {
 }
 
 /*
-Saves a valid Navigate step before closing the Bootstrap modal.
+Resets the Step creation form.
 ---
-Inputs: A Navigate-step form submission.
+Inputs: A reset request.
 ---
-Output: Validation feedback or a saved step followed by a hidden dialog.
+Output: Default values and hidden validation feedback.
+*/
+function resetForm(): void {
+  description.value = '';
+  descriptionField.value?.resetValidation();
+  emit('reset');
+}
+
+/*
+Saves the current Step after validating its form.
+---
+Inputs: The local description and action-specific form values.
+---
+Output: A validated Step and a closed dialog.
 */
 function save(): void {
+  if (!description.value.trim()) {
+    return;
+  }
   if (props.validationIssues.length > 0) {
     emit('blur');
     return;
   }
-  emit('save', { action: 'navigate', protocol: props.draft.protocol, url: props.draft.urlReference === undefined ? props.draft.url : { var: props.draft.urlReference } });
+  emit('save', { action: 'navigate', description: description.value, protocol: props.draft.protocol, url: props.draft.urlReference === undefined ? props.draft.url : { var: props.draft.urlReference } });
   modal?.hide();
 }
 
 onMounted(() => {
   modal = new (window as unknown as Window & { bootstrap: { Modal: new (element: HTMLElement, options?: { backdrop?: 'static' }) => BootstrapModal } }).bootstrap.Modal(modalElement.value!, { backdrop: 'static' });
-  modalElement.value?.addEventListener('shown.bs.modal', () => urlInput.value?.focus(), { once: true });
+  modalElement.value?.addEventListener('shown.bs.modal', () => modalElement.value?.querySelector<HTMLTextAreaElement>('#navigate-description')?.focus(), { once: true });
   modalElement.value?.addEventListener('hide.bs.modal', () => { closing = true; }, { once: true });
   modalElement.value?.addEventListener('hidden.bs.modal', () => emit('close'), { once: true });
   modal.show();
@@ -126,6 +145,11 @@ onBeforeUnmount(() => modal?.dispose());
         <div
           class="modal-body"
         >
+          <StepDescriptionInput
+            v-model="description"
+            ref="descriptionField"
+            id="navigate-description"
+          />
           <label
             class="form-label"
             for="navigate-protocol"
@@ -145,7 +169,6 @@ onBeforeUnmount(() => modal?.dispose());
           >{{ t('editor.navigateUrl') }}</label>
           <input
             id="navigate-url"
-            ref="urlInput"
             :value="props.draft.url"
             :placeholder="props.draft.urlReference ? `${t('editor.variable')}: ${props.draft.urlReference}` : 'example.com'"
             class="form-control"
@@ -170,7 +193,7 @@ onBeforeUnmount(() => modal?.dispose());
           <button
             class="btn btn-outline-secondary"
             type="button"
-            @click="emit('reset')"
+            @click="resetForm"
           >{{ t('editor.reset') }}</button>
           <button
             class="btn btn-outline-secondary"
@@ -181,6 +204,7 @@ onBeforeUnmount(() => modal?.dispose());
           <button
             class="btn btn-primary"
             type="submit"
+            :disabled="!description.trim()"
           >{{ t('editor.save') }}</button>
         </div>
       </form>

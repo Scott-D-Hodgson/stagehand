@@ -4,6 +4,7 @@
   "steps": [
     {
       "action": "sharedSteps",
+      "description": "Run the sign-in steps",
       "id": "sign-in"
     }
   ]

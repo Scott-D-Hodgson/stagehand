@@ -66,9 +66,9 @@ test('runs passing and failing plans against a local page in Chromium', async (t
   await writeFile(planPath, JSON.stringify({ version: 1, id: 'synthetic', defaults: { locale: 'en-CA', browser: { headless: true, timeZone: 'UTC' } }, variables: { input: { default: { env: 'STAGEHAND_SYNTHETIC_VALUE' } } }, cases: [{ path: 'cases/example.json' }] }));
   const casePath = join(directory, 'cases', 'example.json');
   const steps = [
-    { action: 'navigate', protocol: 'http://', url: `127.0.0.1:${port}/`, before: [{ waitUntil: '00:00', timeZone: 'plan' }] },
-    { action: 'fill', locator: { role: 'textbox', name: 'Name' }, value: { var: 'input' } },
-    { action: 'assertValue', locator: { role: 'textbox', name: 'Name' }, expected: { default: { var: 'input' } } },
+    { action: 'navigate', description: 'Test Step', protocol: 'http://', url: `127.0.0.1:${port}/`, before: [{ waitUntil: '00:00', timeZone: 'plan' }] },
+    { action: 'fill', description: 'Test Step', locator: { role: 'textbox', name: 'Name' }, value: { var: 'input' } },
+    { action: 'assertValue', description: 'Test Step', locator: { role: 'textbox', name: 'Name' }, expected: { default: { var: 'input' } } },
   ];
   await writeFile(casePath, JSON.stringify({ version: 1, id: 'example', steps }));
   const outputPath = join(directory, 'result.json');
@@ -92,7 +92,7 @@ test('runs passing and failing plans against a local page in Chromium', async (t
   const zipPassed = await invoke(archivePath);
   assert.equal(zipPassed.code, 0, zipPassed.stderr);
   assert.match(zipPassed.stdout, /Run: passed/);
-  steps.push({ action: 'assertText', locator: { role: 'heading', name: 'Welcome' }, expected: { default: 'Incorrect' } });
+  steps.push({ action: 'assertText', description: 'Test Step', locator: { role: 'heading', name: 'Welcome' }, expected: { default: 'Incorrect' } });
   await writeFile(casePath, JSON.stringify({ version: 1, id: 'example', steps }));
   const failed = await invoke(planPath);
   assert.equal(failed.code, 1, failed.stderr);
@@ -122,9 +122,9 @@ test('resolves a localized Date variable in a Chromium run', async (t) => {
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const plan = { version: 1, id: 'date-plan', defaults: { locale: 'fr-CA' }, variables: { date: { type: 'date', base: '2026-12-05', offsetDays: 29, format: 'MM/dd/yyyy', locales: { 'fr-CA': 'yyyy-MM-dd' } } }, cases: [{ path: 'case.json' }] };
   const caseFile = { version: 1, id: 'date-case', steps: [
-    { action: 'navigate', protocol: 'http://', url: `127.0.0.1:${server.address().port}/` },
-    { action: 'fill', locator: { css: '#date' }, value: { var: 'date' } },
-    { action: 'assertValue', locator: { css: '#date' }, expected: { default: '2027-01-03' } },
+    { action: 'navigate', description: 'Test Step', protocol: 'http://', url: `127.0.0.1:${server.address().port}/` },
+    { action: 'fill', description: 'Test Step', locator: { css: '#date' }, value: { var: 'date' } },
+    { action: 'assertValue', description: 'Test Step', locator: { css: '#date' }, expected: { default: '2027-01-03' } },
   ] };
   await writeFile(join(directory, 'plan.json'), JSON.stringify(plan));
   await writeFile(join(directory, 'case.json'), JSON.stringify(caseFile));
@@ -163,17 +163,17 @@ test('retries a failed assertion after a shared checkpoint in Chromium', async (
     id: 'retry-example',
     defaults: { locale: 'en-CA' },
     cases: [{ path: 'cases/example.json' }],
-    sharedSteps: { checkpoint: [{ action: 'retryCheckpoint' }] },
+    sharedSteps: { checkpoint: [{ action: 'retryCheckpoint', description: 'Test Step' }] },
   };
   const caseFile = {
     version: 1,
     id: 'retry-case',
     settings: { retryCount: 1 },
     steps: [
-      { action: 'navigate', protocol: 'http://', url: `127.0.0.1:${port}/start` },
-      { action: 'sharedSteps', id: 'checkpoint' },
-      { action: 'navigate', protocol: 'http://', url: `127.0.0.1:${port}/work` },
-      { action: 'assertText', locator: { css: 'h1' }, expected: { default: 'Ready' } },
+      { action: 'navigate', description: 'Test Step', protocol: 'http://', url: `127.0.0.1:${port}/start` },
+      { action: 'sharedSteps', description: 'Test Step', id: 'checkpoint' },
+      { action: 'navigate', description: 'Test Step', protocol: 'http://', url: `127.0.0.1:${port}/work` },
+      { action: 'assertText', description: 'Test Step', locator: { css: 'h1' }, expected: { default: 'Ready' } },
     ],
   };
   const planPath = join(directory, 'plan.json');
@@ -259,9 +259,9 @@ test('restarts after a real Chromium page closes and cleans up both sessions', a
       id: 'session-case',
       settings: { retryCount: 1 },
       steps: [
-        { action: 'navigate', protocol: 'http://', url: `127.0.0.1:${port}/start` },
-        { action: 'retryCheckpoint' },
-        { action: 'navigate', protocol: 'http://', url: `127.0.0.1:${port}/work` },
+        { action: 'navigate', description: 'Test Step', protocol: 'http://', url: `127.0.0.1:${port}/start` },
+        { action: 'retryCheckpoint', description: 'Test Step' },
+        { action: 'navigate', description: 'Test Step', protocol: 'http://', url: `127.0.0.1:${port}/work` },
       ],
     } }],
   });

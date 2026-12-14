@@ -5,8 +5,9 @@ breadcrumbs, and Case cards display the name when present and fall back to the
 ID. The Plan Default form applies its name, optional plain-text description,
 and visible locale together; the Case Default form applies its name and
 description with the ID and retry count. Names and descriptions remain part
-of recovery and portable bundles. Step descriptions are edited in the Step
-Default panel, including shared Steps and retry checkpoints. Wait descriptions
+of recovery and portable bundles. Step descriptions are required at creation and
+edited above the Step accordion, including shared Steps and retry checkpoints.
+Older plans missing them must be updated before validation or export. Wait descriptions
 are edited on their respective Wait pages and applied with the other Wait fields.
 
 The Assert HTML, Assert text, Assert value, Click, Fill, Navigate, Select option, and Type Steps use shared authored Step types for
@@ -49,8 +50,8 @@ The Case Default form supports a validated count of additional retries, with
 zero as the default. Apply saves the Case ID, name, and retry count together; invalid
 counts show feedback on blur, and a dirty form asks before navigation or a
 panel change. Case steps can include retry checkpoint cards with promote,
-demote, clone, and confirmed removal actions. A checkpoint's Step page permits
-an optional description. The same checkpoint chooser and card controls are
+demote, clone, and confirmed removal actions. A checkpoint's creation dialog and
+Step page require a description. The same checkpoint chooser and card controls are
 available within shared-step groups.
 
 This workspace contains the local-first Stagehand Vue editor. [M8](../../Planning/Work%20Plan/M8-editor-foundation-and-document-state.md) established the Vite, Vue, TypeScript, localization, recovery, and conflict-handling foundation. [M9](../../Planning/Work%20Plan/M9-basic-plan-and-case-authoring.md) added controlled plan and case authoring: editable case references and documents, Navigate, Click, Type, Fill, Select option, Assert text, Assert HTML, and Assert value steps, initial expandable case-reference workspaces, and adjacent reordering. [M10](../../Planning/Work%20Plan/M10-local-import-and-export.md) completed the browser-safe portable ZIP codec, validated protected import, valid-only browser download, and the representative round-trip walkthrough. [M11](../../Planning/Work%20Plan/M11-configuration-and-localized-assertions.md) completed localized assertion values, supported plan/case browser configuration, plan/case/step timeout inheritance, generalized Before/After waits, local applied forms, and the route-oriented presentation. Shared-step and data-set authoring remain open in [M12](../../Planning/Work%20Plan/M12-variables-data-sets-and-shared-steps.md); the separate CLI can already execute supported plans.
@@ -183,9 +184,9 @@ this repository.
   Selecting a card navigates to the corresponding Case or Step route; Step
   fields are edited only on their dedicated Step route. Navigate, Click, Type,
   Fill, Select option, Assert text, Assert HTML, and Assert value Steps expose
-  a Waits pill with separate Before and After read-only Wait-card lists, except
-  for Click, Fill, and Type, which present both lists in their chronological accordion. Add
-  first selects a CSS, XPath, Role, or Label Locator, Page state, Delay, or Clock time
+  separate Before and After read-only Wait-card lists in their chronological
+  accordions. The Case page also provides icon-only quick-add controls that
+  open individual Step creation dialogs. Add for waits first selects a CSS, XPath, Role, or Label Locator, Page state, Delay, or Clock time
   wait, then opens a type-specific
   validated dialog; only Add adds its card. Clock time defaults to the machine's
   local time and immediate continuation if the time has passed. Authors can
@@ -280,7 +281,7 @@ this repository.
   retain contextual move, edit, clone, and remove controls. View presents plan,
   case, and Step settings through plain read-only summaries. Most pages use
   Bootstrap-style tabs and preserve the selected tab when changing modes;
-  Click, Fill, and Type Steps use accordion sections instead.
+  the action and assertion Step pages use accordion sections instead.
 - Navigate, Click, Type, Fill, Select option, Assert text, Assert HTML, and
   Assert value have dedicated Step routes whose fields switch between editable
   controls and read-only summaries. Case-route cards appear as
@@ -292,22 +293,24 @@ this repository.
   or Value respectively, or a Plan-variable reference. Select option has a
   Value-or-Label mode, with either a literal or Plan-variable reference, and
   saves exactly one of those fields. Click creation presents the four locator
-  choices and remembers the last selected type locally, defaulting to Role; Fill
-  and Type creation use the same preference. The Click page groups Description,
-  Before waits, Locator, After waits, and feature-controlled Overrides in an accordion. The
-  Fill page instead orders Description, Before waits, Locator, Value, After
+  choices and remembers the last selected type locally, defaulting to Role; Fill,
+  Type, Select option, and assertion creation use the same preference. The Click
+  page groups Before waits, Locator, After waits, and feature-controlled Overrides
+  in an accordion. The Fill page instead orders Before waits, Locator, Value, After
   waits, and feature-controlled Overrides as separate accordion sections. Type
   uses the same order as Fill, with Text in place of Value. Their locator
   summaries link to dedicated Locator pages; Fill's Value and Type's Text accept
-  a literal or variable reference. The Locator page switches type and applies validated changes; replacing the
+  a literal or variable reference. Select option has a Selection section, while
+  Navigate has a URL section and no Locator page. Assertion pages provide
+  expected-value, locale, and feature-controlled Override sections; Assert value
+  also provides an associated-label section. The Locator page switches type and applies validated changes; replacing the
   type clears the previous local locator fields. Wait cards use the same
-  responsive column breakpoints as Case and Step cards. The other Step types
-  retain their existing page layouts. The interaction Steps' Overrides author the default-enabled
+  responsive column breakpoints as Case and Step cards. The interaction Steps' Overrides author the default-enabled
   `scrollIntoView` setting: enabled stays omitted from portable data while an
   explicit disablement writes `false`. Assert text supports the same four
   locator types and a literal or Plan-variable default Expected text value.
   Assert text, Assert HTML, and Assert value have dedicated
-  Step-page Locales tabs using the catalogue. They preview the configured Plan Locale
+  Step-page Locales accordion sections using the catalogue. They preview the configured Plan Locale
   by emphasizing its matching override, or the default when no override
   matches. Assert HTML supports the same four locator types, a literal or
   Plan-variable default Expected HTML value, and multiline literal base and
@@ -329,8 +332,8 @@ this repository.
   recovery and confirmation behaviour. Reordered step and reference cards
   animate into their new positions; the first and last cards disable the
   unavailable direction. The shared case validator identifies invalid authored
-  steps through their issue paths. A Case card with an invalid step has a red
-  border, while the Step page provides the field-level editing context.
+  steps through their issue paths. The Cases section counts Cases with invalid Steps or missing shared groups;
+  their cards have red borders. The Step page provides field-level editing context.
   Feature dialogs live beside their owning component or module; shared dialogs
   live in `src/components/controls/dialogs/`. Bootstrap focuses
   their first control after opening, retains a static backdrop, and completes

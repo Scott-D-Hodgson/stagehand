@@ -4,7 +4,7 @@ import { CasePreparationError, getLocalRunDate, prepareRunForExecution } from "@
 
 test("uses one supplied run date across cases and shared steps", () => {
   const date = { type: "date", base: "today", offsetDays: 29, format: "MM/dd/yyyy", locales: { "fr-CA": "yyyy-MM-dd" } };
-  const step = { action: "fill", locator: { css: "#date" }, value: { var: "booking" } };
+  const step = { action: "fill", description: "Test step", locator: { css: "#date" }, value: { var: "booking" } };
   const prepared = prepareRunForExecution({
     locale: "fr-CA",
     today: "2026-12-05",
@@ -12,7 +12,7 @@ test("uses one supplied run date across cases and shared steps", () => {
     sharedSteps: { enterDate: [step] },
     cases: [
       { case: { version: 1, id: "first", settings: { retryCount: 1 }, steps: [step] } },
-      { case: { version: 1, id: "second", steps: [{ action: "sharedSteps", id: "enterDate" }] } },
+      { case: { version: 1, id: "second", steps: [{ action: "sharedSteps", description: "Test step", id: "enterDate" }] } },
     ],
   });
   assert.deepEqual(prepared.cases.map((item) => item.steps[0].value), ["2027-01-03", "2027-01-03"]);
@@ -27,7 +27,7 @@ test("captures local calendar fields without converting to UTC", () => {
 test("prepares retry policies and shared checkpoints without starting a browser", () => {
   const caseFile = { version: 1, id: "booking", steps: [] };
   assert.doesNotThrow(() => prepareRunForExecution({ locale: "en-CA", cases: [{ case: { ...caseFile, settings: { retryCount: 0 } } }] }));
-  const prepared = prepareRunForExecution({ locale: "en-CA", sharedSteps: { flow: [{ action: "retryCheckpoint" }] }, cases: [{ case: { ...caseFile, settings: { retryCount: 1 }, steps: [{ action: "sharedSteps", id: "flow" }] } }] });
+  const prepared = prepareRunForExecution({ locale: "en-CA", sharedSteps: { flow: [{ action: "retryCheckpoint" , description: "Test step"}] }, cases: [{ case: { ...caseFile, settings: { retryCount: 1 }, steps: [{ action: "sharedSteps", description: "Test step", id: "flow" }] } }] });
   assert.equal(prepared.cases[0].retryCount, 1);
   assert.equal(prepared.cases[0].steps[0].action, "retryCheckpoint");
   assert.equal(prepared.cases[0].stepIdentities[0].sharedStepId, "flow");
@@ -44,14 +44,14 @@ test("prepares all supplied cases without creating a browser session", () => {
           version: 1,
           id: "sign-in",
           variables: { password: { default: { env: "TEST_PASSWORD" } } },
-          steps: [{ action: "type", locator: { css: "#password" }, text: { var: "password" } }],
+          steps: [{ action: "type", description: "Test step", locator: { css: "#password" }, text: { var: "password" } }],
         },
       },
       {
         case: {
           version: 1,
           id: "enter-email",
-          steps: [{ action: "type", locator: { css: "#email" }, text: { var: "email" } }],
+          steps: [{ action: "type", description: "Test step", locator: { css: "#email" }, text: { var: "email" } }],
         },
       },
     ],
@@ -78,7 +78,7 @@ test("does not require an unused protected value from an unselected data set", (
       case: {
         version: 1,
         id: "sign-in",
-        steps: [{ action: "type", locator: { css: "#email" }, text: { var: "email" } }],
+        steps: [{ action: "type", description: "Test step", locator: { css: "#email" }, text: { var: "email" } }],
       },
     }],
   });
@@ -94,7 +94,7 @@ test("reports a missing effective protected value before returning prepared case
           version: 1,
           id: "sign-in",
           variables: { password: { default: { env: "TEST_PASSWORD" } } },
-          steps: [{ action: "type", locator: { css: "#password" }, text: { var: "password" } }],
+          steps: [{ action: "type", description: "Test step", locator: { css: "#password" }, text: { var: "password" } }],
         },
       }],
       environment: {},

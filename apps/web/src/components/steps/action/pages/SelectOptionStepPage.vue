@@ -1,151 +1,242 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue';
-import type { VariableDefinitionDraft } from '../../../../services/planDraftService';
-import InteractionTextPage from './InteractionTextPage.vue';
+import { computed, ref } from 'vue';
+import { useRoute } from 'vue-router';
+import { useTranslation } from 'i18next-vue';
+import { editorFeatures } from '../../../../modules/preferences/featurePreferenceService';
+import StepWatermark from '../../StepWatermark.vue';
+import StepAccordionItem from '../controls/StepAccordionItem.vue';
+import InteractionOverrides from '../controls/InteractionOverrides.vue';
+import WaitReferences from '../../../waits/WaitReferences.vue';
 import type { SelectOptionStepDraft } from '../models/selectOptionStepDraft';
-import type { Locator } from '@stagehand/plan-schema';
+import type { VariableDefinitionDraft } from '../../../../services/planDraftService';
+import TypeTextForm from '../controls/TypeTextForm.vue';
 
-type SelectionValue = string | { var: string };
-const props = defineProps<{ editing: boolean; index: number; inheritedTimeout: number; planLocale: string; step: SelectOptionStepDraft; variables: Record<string, VariableDefinitionDraft> }>();
-const emit = defineEmits<{ 'update:after': [items: unknown[]]; 'update:before': [items: unknown[]]; 'update:step': [step: SelectOptionStepDraft]; 'update:scroll-into-view': [enabled: boolean]; 'update:timeout': [timeout: number | string]; save: [defaultPanel?: boolean] }>();
-let currentStep = props.step;
-watch(() => props.step, (step) => { currentStep = step; }, { flush: 'sync' });
-
-/*
-Reads the supported Role locator fields without assuming recovered data is valid.
----
-Inputs: The selected Select option Step draft.
----
-Output: Safe Role and Accessible name values for the existing editor.
-*/
-const roleLocator = computed(
-  () => {
-    const locator = props.step.locator;
-    if (typeof locator !== 'object' || locator === null || !('role' in locator)) return { role: '', name: '' };
-    return { role: typeof locator.role === 'string' ? locator.role : '', name: 'name' in locator && typeof locator.name === 'string' ? locator.name : '' };
-  }
-);
+const props = defineProps<{ editing: boolean; index: number; inheritedTimeout: number; step: SelectOptionStepDraft; planLocale: string; variables: Record<string, VariableDefinitionDraft> }>();
+const emit = defineEmits<{ 'update:after': [items: unknown[]]; 'update:before': [items: unknown[]]; 'update:scroll-into-view': [enabled: boolean]; 'update:timeout': [timeout: number | string]; 'update:step': [step: SelectOptionStepDraft]; save: [defaultPanel?: boolean] }>();
+const route = useRoute();
+const { t } = useTranslation();
+const valueValid = ref(false);
 
 /*
-Reads a supported locator without changing the recovered Step draft.
+Determines the current Select option mode.
 ---
-Inputs: The selected Select option Step's locator.
+Inputs: The local Step's mutually exclusive selection fields.
 ---
-Output: An editable locator or an empty Role form.
-*/
-const targetLocator = computed(
-  (): Locator => {
-    const locator = props.step.locator;
-    if (typeof locator !== 'object' || locator === null) return { role: '' };
-    if ('role' in locator && typeof locator.role === 'string') return { role: locator.role, ...('name' in locator && typeof locator.name === 'string' ? { name: locator.name } : {}) };
-    if ('css' in locator && typeof locator.css === 'string') return { css: locator.css, ...('innerText' in locator && typeof locator.innerText === 'string' ? { innerText: locator.innerText } : {}) };
-    if ('xpath' in locator && typeof locator.xpath === 'string') return { xpath: locator.xpath, ...('innerText' in locator && typeof locator.innerText === 'string' ? { innerText: locator.innerText } : {}) };
-    if ('label' in locator && typeof locator.label === 'string') return { label: locator.label };
-    return { role: '' };
-  }
-);
-
-/*
-Determines which mutually exclusive option-selection field is active.
----
-Inputs: The current draft's Value and Label fields.
----
-Output: The selected mode.
+Output: The active Value or Label selection mode.
 */
 const selectionMode = computed(
   () => props.step.value === undefined ? 'label' : 'value'
 );
 
 /*
-Reads a selection while retaining incomplete data in the original draft.
+Reads the current literal or variable selection safely.
 ---
-Inputs: The selected Step's Value or Label.
+Inputs: The local Step's Value or Label field.
 ---
-Output: A literal or variable reference that can be displayed in the form.
+Output: A selection usable by the local form.
 */
-const formSelection = computed(
+const selection = computed<string | { var: string }>(
   () => {
-    const selection = props.step.value ?? props.step.label;
-    if (typeof selection === 'string') return selection;
-    if (typeof selection === 'object' && selection !== null && 'var' in selection && typeof selection.var === 'string') return { var: selection.var };
+    const value = props.step.value ?? props.step.label;
+    if (typeof value === 'string') return value;
+    if (typeof value === 'object' && value !== null && 'var' in value && typeof value.var === 'string') return { var: value.var };
     return '';
   }
 );
 
 /*
-Updates the selected Step locator without changing other draft fields.
----
-Inputs: A replacement Role locator.
----
-Output: A complete replacement draft for the parent.
-*/
-function updateLocator(locator: Locator): void {
-  currentStep = { ...currentStep, locator };
-  emit('update:step', currentStep);
-}
-
-/*
-Updates the selection while keeping exactly one selection field.
+Updates the selected option without retaining the opposite selection field.
 ---
 Inputs: A selection mode and its literal or variable value.
 ---
-Output: A complete replacement draft with the opposite field removed.
+Output: A replacement Step draft with exactly one selection field.
 */
-function updateSelection(mode: 'label' | 'value', selection: SelectionValue): void {
-  const next = { ...currentStep, [mode]: selection };
+function updateSelection(mode: 'value' | 'label', selection: string | { var: string }): void {
+  const next = { ...props.step, [mode]: selection };
   delete next[mode === 'value' ? 'label' : 'value'];
-  currentStep = next;
-  emit('update:step', currentStep);
+  emit('update:step', next);
 }
 
 /*
-Changes the selection mode while retaining the current literal or reference.
+Applies the validated overrides to the owning Select option Step.
 ---
-Inputs: A Value or Label mode.
+Inputs: Locally edited timeout and scrolling settings.
 ---
-Output: A local selection update containing exactly one field.
+Output: An explicit Step update followed by an Apply request.
 */
-function changeMode(mode: 'label' | 'value'): void {
-  updateSelection(mode, formSelection.value);
+function applyOverrides(settings: { timeout: number | string; scrollIntoView: boolean }): void {
+  emit('update:timeout', settings.timeout);
+  emit('update:scroll-into-view', settings.scrollIntoView);
+  emit('save');
 }
 
 /*
-Changes the literal or variable reference in the active selection field.
+Summarizes the selected Select option locator without editing it.
 ---
-Inputs: A text value or Plan-variable reference.
+Inputs: The current local Select option draft.
 ---
-Output: A local selection update for the active mode.
+Output: A labelled target and optional inner-text condition.
 */
-function changeSelection(selection: SelectionValue): void {
-  updateSelection(currentStep.value === undefined ? 'label' : 'value', selection);
-}
+const locatorSummary = computed(
+  () => {
+    const locator = props.step.locator;
+    if (typeof locator !== 'object' || locator === null) return { target: '', innerText: '' };
+    const innerText = 'innerText' in locator && typeof locator.innerText === 'string' ? locator.innerText : '';
+    if ('css' in locator && typeof locator.css === 'string') return { target: `${t('editor.cssSelector')}: ${locator.css}`, innerText };
+    if ('xpath' in locator && typeof locator.xpath === 'string') return { target: `${t('editor.xpathSelector')}: ${locator.xpath}`, innerText };
+    if ('label' in locator && typeof locator.label === 'string') return { target: `${t('editor.label')}: ${locator.label}`, innerText: '' };
+    if ('role' in locator && typeof locator.role === 'string') return { target: `${t('editor.role')}: ${locator.role}${'name' in locator && typeof locator.name === 'string' && locator.name ? `: ${locator.name}` : ''}`, innerText: '' };
+    return { target: '', innerText: '' };
+  }
+);
+
+/*
+Selects the watermark icon for the Select option locator type.
+---
+Inputs: The current local locator.
+---
+Output: The decorative icon class for the locator card.
+*/
+const locatorIcon = computed(
+  () => {
+    const locator = props.step.locator;
+    if (typeof locator !== 'object' || locator === null) return 'fa-solid fa-crosshairs';
+    if ('css' in locator) return 'fa-solid fa-brackets-curly';
+    if ('xpath' in locator) return 'fa-solid fa-diagram-project';
+    if ('role' in locator) return 'fa-solid fa-user-tag';
+    if ('label' in locator) return 'fa-solid fa-tag';
+    return 'fa-solid fa-crosshairs';
+  }
+);
 </script>
 
 <template>
-  <InteractionTextPage
-    :after="Array.isArray(props.step.after) ? props.step.after : []"
-    :before="Array.isArray(props.step.before) ? props.step.before : []"
-    :editing="props.editing"
-    :index="props.index"
-    :inherited-timeout="props.inheritedTimeout"
-    kind="selectOption"
-    :target-locator="targetLocator"
-    :name="roleLocator.name"
-    :plan-locale="props.planLocale"
-    :role="roleLocator.role"
-    :scroll-into-view="props.step.scrollIntoView !== false"
-    :selection-mode="selectionMode"
-    :text="formSelection"
-    :timeout="props.step.timeout"
-    :variables="props.variables"
-    @save="emit('save', $event)"
-    @update:after="emit('update:after', $event)"
-    @update:before="emit('update:before', $event)"
-    @update:locator="updateLocator"
-    @update:target-locator="updateLocator"
-    @update:scroll-into-view="emit('update:scroll-into-view', $event)"
-    @update:selection-mode="changeMode"
-    @update:text="changeSelection"
-    @update:timeout="emit('update:timeout', $event)"
-  />
+  <section
+    aria-label="Select option step details"
+  >
+    <WaitReferences
+      chronological
+      :after="Array.isArray(props.step.after) ? props.step.after : []"
+      :before="Array.isArray(props.step.before) ? props.step.before : []"
+      :editing="props.editing"
+      @update:after="emit('update:after', $event)"
+      @update:before="emit('update:before', $event)"
+    >
+      <template
+        #between
+      >
+        <StepAccordionItem
+          id="select-option-locator"
+          :title="t('editor.locator')"
+        >
+          <article
+            class="card shadow-sm overflow-hidden"
+          >
+            <div
+              class="card-body position-relative"
+            >
+              <StepWatermark
+                :icon="locatorIcon"
+              />
+              <h3
+                class="h4"
+              >
+                <RouterLink
+                  :to="route.params.sharedStepsId ? { name: 'shared-step-locator', params: { sharedStepsId: route.params.sharedStepsId, stepIndex: route.params.stepIndex } } : { name: 'step-locator', params: { cardIndex: route.params.cardIndex, stepIndex: route.params.stepIndex } }"
+                  class="stretched-link text-decoration-none"
+                >{{ t('editor.locator') }}</RouterLink>
+              </h3>
+              <p
+                class="mb-0 text-break"
+              >{{ locatorSummary.target }}</p>
+              <p
+                v-if="locatorSummary.innerText"
+                class="mb-0 text-body-secondary text-break"
+              >{{ t('editor.innerText') }}: {{ locatorSummary.innerText }}</p>
+            </div>
+          </article>
+        </StepAccordionItem>
+        <StepAccordionItem
+          id="select-option-value"
+          initially-open
+          :title="t('editor.selection')"
+        >
+          <template
+            v-if="props.editing"
+          >
+            <fieldset>
+              <legend
+                class="fs-6"
+              >{{ t('editor.selectOptionBy') }}</legend>
+              <div
+                v-for="mode in (['value', 'label'] as const)"
+                :key="mode"
+                class="form-check form-check-inline"
+              >
+                <input
+                  :id="`select-mode-${mode}-${props.index}`"
+                  class="form-check-input"
+                  type="radio"
+                  :name="`select-mode-${props.index}`"
+                  :checked="selectionMode === mode"
+                  @change="updateSelection(mode, selection)"
+                />
+                <label
+                  class="form-check-label"
+                  :for="`select-mode-${mode}-${props.index}`"
+                >{{ t(mode === 'value' ? 'editor.byValue' : 'editor.byLabel') }}</label>
+              </div>
+            </fieldset>
+            <TypeTextForm
+              :editing="true"
+              :index="props.index"
+              :label="t(selectionMode === 'value' ? 'editor.value' : 'editor.label')"
+              :plan-locale="props.planLocale"
+              :value="selection"
+              :variables="props.variables"
+              @update:value="updateSelection(selectionMode, $event)"
+              @valid="valueValid = $event"
+            />
+            <button
+              class="btn btn-primary mt-3"
+              type="button"
+              :disabled="!valueValid"
+              @click="emit('save')"
+            >{{ t('editor.apply') }}</button>
+          </template>
+          <template
+            v-else
+          >
+            <TypeTextForm
+              :editing="false"
+              :index="props.index"
+              :label="t(selectionMode === 'value' ? 'editor.value' : 'editor.label')"
+              :plan-locale="props.planLocale"
+              :value="selection"
+              :variables="props.variables"
+            />
+          </template>
+        </StepAccordionItem>
+      </template>
+      <template
+        #end
+      >
+        <StepAccordionItem
+          v-if="editorFeatures.overrides"
+          id="select-option-overrides"
+          :title="t('editor.overridesTab')"
+        >
+          <InteractionOverrides
+            :editing="props.editing"
+            :index="props.index"
+            :inherited-timeout="props.inheritedTimeout"
+            kind="selectOption"
+            :scroll-into-view="props.step.scrollIntoView !== false"
+            :timeout="props.step.timeout"
+            @apply="applyOverrides"
+          />
+        </StepAccordionItem>
+      </template>
+    </WaitReferences>
+  </section>
 </template>

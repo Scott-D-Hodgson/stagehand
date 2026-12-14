@@ -11,7 +11,7 @@ export interface NavigateStep {
   action: "navigate";
   protocol: "http://" | "https://";
   url: string | { var: string };
-  description?: string;
+  description: string;
   timeout?: number;
   variables?: Record<string, VariableDefinition>;
   before?: (ClockTimeWait | DelayWait | CssLocatorWait | XPathLocatorWait | RoleLocatorWait | LabelLocatorWait | PageStateWait)[];

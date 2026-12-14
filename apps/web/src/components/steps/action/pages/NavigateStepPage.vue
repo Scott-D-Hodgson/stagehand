@@ -1,64 +1,125 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue';
-import type { VariableDefinitionDraft } from '../../../../services/planDraftService';
-import InteractionTextPage from './InteractionTextPage.vue';
+import { ref } from 'vue';
+import { useTranslation } from 'i18next-vue';
+import { editorFeatures } from '../../../../modules/preferences/featurePreferenceService';
+import StepAccordionItem from '../controls/StepAccordionItem.vue';
+import InteractionOverrides from '../controls/InteractionOverrides.vue';
+import WaitReferences from '../../../waits/WaitReferences.vue';
 import type { NavigateStepDraft } from '../models/navigateStepDraft';
+import type { VariableDefinitionDraft } from '../../../../services/planDraftService';
+import TypeTextForm from '../controls/TypeTextForm.vue';
 
-const props = defineProps<{ editing: boolean; index: number; inheritedTimeout: number; planLocale: string; step: NavigateStepDraft; variables: Record<string, VariableDefinitionDraft> }>();
-const emit = defineEmits<{ 'update:after': [items: unknown[]]; 'update:before': [items: unknown[]]; 'update:step': [step: NavigateStepDraft]; 'update:timeout': [timeout: number | string]; save: [defaultPanel?: boolean] }>();
-let currentStep = props.step;
-watch(() => props.step, (step) => { currentStep = step; }, { flush: 'sync' });
+const props = defineProps<{ editing: boolean; index: number; inheritedTimeout: number; step: NavigateStepDraft; planLocale: string; variables: Record<string, VariableDefinitionDraft> }>();
+const emit = defineEmits<{ 'update:after': [items: unknown[]]; 'update:before': [items: unknown[]]; 'update:timeout': [timeout: number | string]; 'update:step': [step: NavigateStepDraft]; save: [defaultPanel?: boolean] }>();
+const { t } = useTranslation();
+const valueValid = ref(false);
 
 /*
-Updates the local Navigate draft while preserving fields outside the form.
+Applies the validated overrides to the owning Navigate Step.
 ---
-Inputs: The changed protocol or address.
+Inputs: Locally edited timeout and scrolling settings.
 ---
-Output: A complete replacement draft for the parent to apply later.
+Output: An explicit Step update followed by an Apply request.
 */
-function updateStep(fields: { protocol?: 'http://' | 'https://'; url?: string | { var: string } }): void {
-  currentStep = { ...currentStep, ...fields };
-  emit('update:step', currentStep);
+function applyOverrides(settings: { timeout: number | string; scrollIntoView: boolean }): void {
+  emit('update:timeout', settings.timeout);
+  emit('save');
 }
 
-/*
-Reads a Navigate address while retaining incomplete data in the original draft.
----
-Inputs: The selected Navigate Step draft.
----
-Output: A literal or variable reference that can be displayed in the form.
-*/
-const formUrl = computed(
-  () => {
-    const value = props.step.url;
-    if (typeof value === 'string') return value;
-    if (typeof value === 'object' && value !== null && 'var' in value && typeof value.var === 'string') return { var: value.var };
-    return '';
-  }
-);
 </script>
 
 <template>
-  <InteractionTextPage
-    :after="Array.isArray(props.step.after) ? props.step.after : []"
-    :before="Array.isArray(props.step.before) ? props.step.before : []"
-    :editing="props.editing"
-    :index="props.index"
-    :inherited-timeout="props.inheritedTimeout"
-    kind="navigate"
-    name=""
-    :plan-locale="props.planLocale"
-    :protocol="props.step.protocol === 'http://' ? 'http://' : 'https://'"
-    role=""
-    :scroll-into-view="true"
-    :text="formUrl"
-    :timeout="props.step.timeout"
-    :variables="props.variables"
-    @save="emit('save', $event)"
-    @update:after="emit('update:after', $event)"
-    @update:before="emit('update:before', $event)"
-    @update:text="updateStep({ url: $event })"
-    @update:protocol="updateStep({ protocol: $event })"
-    @update:timeout="emit('update:timeout', $event)"
-  />
+  <section
+    aria-label="Navigate step details"
+  >
+    <WaitReferences
+      chronological
+      :after="Array.isArray(props.step.after) ? props.step.after : []"
+      :before="Array.isArray(props.step.before) ? props.step.before : []"
+      :editing="props.editing"
+      @update:after="emit('update:after', $event)"
+      @update:before="emit('update:before', $event)"
+    >
+      <template
+        #between
+      >
+        <StepAccordionItem
+          id="navigate-address"
+          initially-open
+          :title="t('editor.navigateUrl')"
+        >
+          <template
+            v-if="props.editing"
+          >
+            <label
+              class="form-label"
+              :for="`navigate-protocol-${props.index}`"
+            >{{ t('editor.protocol') }}</label>
+            <select
+              :id="`navigate-protocol-${props.index}`"
+              class="form-select"
+              :value="props.step.protocol === 'http://' ? 'http://' : 'https://'"
+              @change="emit('update:step', { ...props.step, protocol: ($event.target as HTMLSelectElement).value })"
+            >
+              <option
+                value="https://"
+              >https://</option>
+              <option
+                value="http://"
+              >http://</option>
+            </select>
+            <TypeTextForm
+              :editing="true"
+              :index="props.index"
+              :plan-locale="props.planLocale"
+              :protocol="props.step.protocol === 'http://' ? 'http://' : 'https://'"
+              :label="t('editor.navigateUrl')"
+              :value="typeof props.step.url === 'string' ? props.step.url : (typeof props.step.url === 'object' && props.step.url !== null && 'var' in props.step.url && typeof props.step.url.var === 'string' ? { var: props.step.url.var } : '')"
+              :variables="props.variables"
+              @update:value="emit('update:step', { ...props.step, url: $event })"
+              @valid="valueValid = $event"
+            />
+            <button
+              class="btn btn-primary mt-3"
+              type="button"
+              :disabled="!valueValid"
+              @click="emit('save')"
+            >{{ t('editor.apply') }}</button>
+          </template>
+          <template
+            v-else
+          >
+            <TypeTextForm
+              :editing="false"
+              :index="props.index"
+              :plan-locale="props.planLocale"
+              :protocol="props.step.protocol === 'http://' ? 'http://' : 'https://'"
+              :label="t('editor.navigateUrl')"
+              :value="typeof props.step.url === 'string' ? props.step.url : (typeof props.step.url === 'object' && props.step.url !== null && 'var' in props.step.url && typeof props.step.url.var === 'string' ? { var: props.step.url.var } : '')"
+              :variables="props.variables"
+            />
+          </template>
+        </StepAccordionItem>
+      </template>
+      <template
+        #end
+      >
+        <StepAccordionItem
+          v-if="editorFeatures.overrides"
+          id="navigate-overrides"
+          :title="t('editor.overridesTab')"
+        >
+          <InteractionOverrides
+            :editing="props.editing"
+            :index="props.index"
+            :inherited-timeout="props.inheritedTimeout"
+            kind="navigate"
+            :scroll-into-view="true"
+            :timeout="props.step.timeout"
+            @apply="applyOverrides"
+          />
+        </StepAccordionItem>
+      </template>
+    </WaitReferences>
+  </section>
 </template>
