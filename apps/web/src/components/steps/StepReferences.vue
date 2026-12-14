@@ -589,7 +589,7 @@ Inputs: The selected case reference.
 Output: A visible Type-step dialog for a new step.
 */
 function addTypeStep(): void {
-  typeLocatorType.value = 'role';
+  typeLocatorType.value = readLocatorPreference();
   typeInnerText.value = '';
   editingTypeIndex.value = undefined;
   typeRole.value = '';
@@ -1756,6 +1756,7 @@ function openStep(index: number, event: MouseEvent): void {
       :draft="{ name: typeName, role: typeRole, text: typeText, textReference: typeTextReference?.var }"
       :initial-inner-text="typeInnerText"
       :initial-locator-type="typeLocatorType"
+      :remember-choice="editingTypeIndex === undefined"
       :role-validation-message="typeRoleValidationMessage"
       :role-validation-visible="typeRoleBlurred"
       :text-validation-message="typeTextValidationMessage"

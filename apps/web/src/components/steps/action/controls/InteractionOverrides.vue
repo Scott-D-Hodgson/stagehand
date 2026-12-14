@@ -4,7 +4,7 @@ import { useTranslation } from 'i18next-vue';
 import ScrollIntoViewOption from '../../ScrollIntoViewOption.vue';
 import StepTimeoutOverride from '../../StepTimeoutOverride.vue';
 
-const props = defineProps<{ editing: boolean; inheritedTimeout: number; timeout: unknown; scrollIntoView: boolean; index: number; kind: 'click' | 'fill' }>();
+const props = defineProps<{ editing: boolean; inheritedTimeout: number; timeout: unknown; scrollIntoView: boolean; index: number; kind: 'click' | 'fill' | 'type' }>();
 const emit = defineEmits<{ apply: [settings: { timeout: number | string; scrollIntoView: boolean }] }>();
 const { t } = useTranslation();
 const setNestedFormDirty = inject<(dirty: boolean) => void>('stagehandSetNestedFormDirty', () => undefined);
