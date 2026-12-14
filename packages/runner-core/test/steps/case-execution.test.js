@@ -11,7 +11,7 @@ test("cancels an active Wait before its Step action and records the cancelled St
   const controller = new AbortController();
   const steps = [];
   try {
-    const execution = session.executeSteps("example", [{ action: "navigate", protocol: "https://", url: "example.test", before: [{ delay: 30_000 }] }], undefined, [], (step) => steps.push(step), 0, controller.signal);
+    const execution = session.executeSteps("example", [{ action: "navigate", description: "Test step", protocol: "https://", url: "example.test", before: [{ delay: 30_000 }] }], undefined, [], (step) => steps.push(step), 0, controller.signal);
     controller.abort();
     await assert.rejects(execution, { name: "CancellationError" });
     assert.deepEqual(events, []);
@@ -68,8 +68,8 @@ test("prepares ordinary case variables before dispatching case steps", async () 
           attempts: { default: 3 },
         },
         steps: [
-          { action: "navigate", protocol: "https://", url: { var: "address" } },
-          { action: "type", locator: { css: "#attempts" }, text: { var: "attempts" } },
+          { action: "navigate", description: "Test step", protocol: "https://", url: { var: "address" } },
+          { action: "type", description: "Test step", locator: { css: "#attempts" }, text: { var: "attempts" } },
         ],
       },
     });
@@ -95,8 +95,8 @@ test("uses injected protected values for case execution and redacts soft failure
         id: "protected-case",
         variables: { password: { default: { env: "TEST_PASSWORD" } } },
         steps: [
-          { action: "type", locator: { css: "#password" }, text: { var: "password" } },
-          { action: "assertText", locator: { css: "#message" }, expected: { default: { var: "password" } }, soft: true },
+          { action: "type", description: "Test step", locator: { css: "#password" }, text: { var: "password" } },
+          { action: "assertText", description: "Test step", locator: { css: "#message" }, expected: { default: { var: "password" } }, soft: true },
         ],
       },
       environment: { TEST_PASSWORD: "not-a-real-password" },
@@ -124,7 +124,7 @@ test("uses plan variables when the case does not define the referenced name", as
       case: {
         version: 1,
         id: "sign-in",
-        steps: [{ action: "type", locator: { css: "#email" }, text: { var: "email" } }],
+        steps: [{ action: "type", description: "Test step", locator: { css: "#email" }, text: { var: "email" } }],
       },
       planVariables: { email: { default: "tester@example.test" } },
     });
@@ -149,7 +149,7 @@ test("prepares case steps with the selected data-set values", async () => {
         id: "sign-in",
         dataSets: { default: {} },
         variables: { email: { default: "case@example.test" } },
-        steps: [{ action: "type", locator: { css: "#email" }, text: { var: "email" } }],
+        steps: [{ action: "type", description: "Test step", locator: { css: "#email" }, text: { var: "email" } }],
       },
       dataSets: [
         { name: "canada", variables: { email: { default: "canada@example.test", locales: { "fr-CA": "canada-fr@example.test" } } } },
@@ -180,14 +180,14 @@ test("expands and dispatches shared steps using the calling case data set", asyn
         id: "checkout",
         dataSets: { default: {} },
         steps: [
-          { action: "navigate", protocol: "https://", url: "example.test/start" },
-          { action: "sharedSteps", id: "sign-in" },
-          { action: "navigate", protocol: "https://", url: "example.test/complete" },
+          { action: "navigate", description: "Test step", protocol: "https://", url: "example.test/start" },
+          { action: "sharedSteps", description: "Test step", id: "sign-in" },
+          { action: "navigate", description: "Test step", protocol: "https://", url: "example.test/complete" },
         ],
       },
       dataSets: [{ name: "canada", variables: { email: { default: "canada@example.test", locales: { "fr-CA": "canada-fr@example.test" } } } }],
       selectedDataSet: "canada",
-      sharedSteps: { "sign-in": [{ action: "type", locator: { css: "#email" }, text: { var: "email" } }] },
+      sharedSteps: { "sign-in": [{ action: "type", description: "Test step", locator: { css: "#email" }, text: { var: "email" } }] },
     });
     assert.deepEqual(events, [
       "navigate:https://example.test/start",
@@ -209,9 +209,9 @@ test("retains shared-step identity when an expanded step fails", async () => {
         case: {
           version: 1,
           id: "checkout",
-          steps: [{ action: "sharedSteps", id: "sign-in" }],
+          steps: [{ action: "sharedSteps", description: "Test step", id: "sign-in" }],
         },
-        sharedSteps: { "sign-in": [{ action: "navigate", protocol: "https://", url: "example.test/sign-in" }] },
+        sharedSteps: { "sign-in": [{ action: "navigate", description: "Test step", protocol: "https://", url: "example.test/sign-in" }] },
       }),
       (error) => error instanceof StepExecutionError
         && error.caseId === "checkout"
@@ -237,9 +237,9 @@ test("retains shared-step identity on a soft assertion failure", async () => {
       case: {
         version: 1,
         id: "checkout",
-        steps: [{ action: "sharedSteps", id: "sign-in" }],
+        steps: [{ action: "sharedSteps", description: "Test step", id: "sign-in" }],
       },
-      sharedSteps: { "sign-in": [{ action: "assertText", locator: { css: "h1" }, expected: { default: "Expected" }, soft: true }] },
+      sharedSteps: { "sign-in": [{ action: "assertText", description: "Test step", locator: { css: "h1" }, expected: { default: "Expected" }, soft: true }] },
     });
     assert.deepEqual(failures.map(({ caseId, stepIndex, caseStepIndex, sharedStepId, sharedStepIndex }) => ({
       caseId, stepIndex, caseStepIndex, sharedStepId, sharedStepIndex,
@@ -259,9 +259,9 @@ test("retains shared-step identity when preparation fails", async () => {
         case: {
           version: 1,
           id: "checkout",
-          steps: [{ action: "sharedSteps", id: "sign-in" }],
+          steps: [{ action: "sharedSteps", description: "Test step", id: "sign-in" }],
         },
-        sharedSteps: { "sign-in": [{ action: "type", locator: { css: "#email" }, text: { var: "missing" } }] },
+        sharedSteps: { "sign-in": [{ action: "type", description: "Test step", locator: { css: "#email" }, text: { var: "missing" } }] },
       }),
       (error) => error instanceof CasePreparationError
         && error.path === "/sharedSteps/sign-in/0/text"
@@ -285,7 +285,7 @@ test("keeps selected data sets isolated between executeCase calls", async () => 
   const caseFile = {
     version: 1,
     id: "sign-in",
-    steps: [{ action: "type", locator: { css: "#email" }, text: { var: "email" } }],
+    steps: [{ action: "type", description: "Test step", locator: { css: "#email" }, text: { var: "email" } }],
   };
   const dataSets = [
     { name: "first", variables: { email: { default: "first@example.test" } } },
@@ -314,7 +314,7 @@ test("stops before dispatch when the selected data set is unknown", async () => 
         case: {
           version: 1,
           id: "sign-in",
-          steps: [{ action: "type", locator: { css: "#email" }, text: { var: "email" } }],
+          steps: [{ action: "type", description: "Test step", locator: { css: "#email" }, text: { var: "email" } }],
         },
         dataSets: [],
         selectedDataSet: "missing",
@@ -343,8 +343,8 @@ test("stops before dispatch when ordinary case preparation fails", async () => {
           version: 1,
           id: "sign-in",
           steps: [
-            { action: "navigate", protocol: "https://", url: "example.test/start" },
-            { action: "type", locator: { css: "#email" }, text: { var: "missing" } },
+            { action: "navigate", description: "Test step", protocol: "https://", url: "example.test/start" },
+            { action: "type", description: "Test step", locator: { css: "#email" }, text: { var: "missing" } },
           ],
         },
       }),

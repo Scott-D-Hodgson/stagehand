@@ -21,7 +21,7 @@ test("reports cancellation while a Wait is active", async () => {
   const outcome = await executePlanRun({
     locale: "en-CA",
     signal: controller.signal,
-    cases: [{ case: { version: 1, id: "case-a", steps: [{ action: "navigate", protocol: "https://", url: "example.test", before: [{ waitFor: { css: "#ready" } }] }] } }],
+    cases: [{ case: { version: 1, id: "case-a", steps: [{ action: "navigate", description: "Test step", protocol: "https://", url: "example.test", before: [{ waitFor: { css: "#ready" } }] }] } }],
   });
   assert.equal(outcome.status, "cancelled");
   assert.equal(outcome.cases[0].outcome.status, "cancelled");
@@ -34,7 +34,7 @@ test("reports a missing Plan time zone as a configuration error", async () => {
   mock.method(chromium, "launch", async () => browser.launch());
   const outcome = await executePlanRun({
     locale: "en-CA",
-    cases: [{ case: { version: 1, id: "case-a", steps: [{ action: "navigate", protocol: "https://", url: "example.test", before: [{ waitUntil: "09:00", timeZone: "plan" }] }] } }],
+    cases: [{ case: { version: 1, id: "case-a", steps: [{ action: "navigate", description: "Test step", protocol: "https://", url: "example.test", before: [{ waitUntil: "09:00", timeZone: "plan" }] }] } }],
   });
   assert.equal(outcome.status, "error");
   assert.equal(outcome.cases[0].diagnostics[0].message, "A Plan time zone must be configured for this Wait.");
@@ -64,7 +64,7 @@ test("notifies each retry attempt through IFTTT without exposing its key", async
       assert.ok(init.signal instanceof AbortSignal);
       return await fetch(`http://127.0.0.1:${server.address().port}/`, init);
     },
-    cases: [{ case: { version: 1, id: "case-a", settings: { retryCount: 1, notifications: { ifttt: { event: "stagehand", keyEnv: "IFTTT_KEY" } } }, steps: [{ action: "navigate", protocol: "https://", url: "example.test" }] } }],
+    cases: [{ case: { version: 1, id: "case-a", settings: { retryCount: 1, notifications: { ifttt: { event: "stagehand", keyEnv: "IFTTT_KEY" } } }, steps: [{ action: "navigate", description: "Test step", protocol: "https://", url: "example.test" }] } }],
   });
   assert.equal(outcome.status, "passed");
   assert.deepEqual(requests, [{ value1: "case-a", value2: "1", value3: "error" }, { value1: "case-a", value2: "2", value3: "passed" }]);
@@ -78,7 +78,7 @@ test("notifies each retry attempt through IFTTT without exposing its key", async
 test("reports notification failure separately from a passing Case", async () => {
   const browser = createBrowser({ page: { isClosed() { return false; }, async goto() { return null; } } });
   mock.method(chromium, "launch", async () => browser.launch());
-  const outcome = await executePlanRun({ locale: "en-CA", environment: { IFTTT_KEY: "synthetic-secret" }, notificationTransport: async () => { throw new Error("synthetic-secret"); }, cases: [{ case: { version: 1, id: "case-a", settings: { notifications: { ifttt: { event: "stagehand", keyEnv: "IFTTT_KEY" } } }, steps: [{ action: "navigate", protocol: "https://", url: "example.test" }] } }] });
+  const outcome = await executePlanRun({ locale: "en-CA", environment: { IFTTT_KEY: "synthetic-secret" }, notificationTransport: async () => { throw new Error("synthetic-secret"); }, cases: [{ case: { version: 1, id: "case-a", settings: { notifications: { ifttt: { event: "stagehand", keyEnv: "IFTTT_KEY" } } }, steps: [{ action: "navigate", description: "Test step", protocol: "https://", url: "example.test" }] } }] });
   assert.equal(outcome.status, "passed");
   assert.equal(outcome.cases[0].outcome.status, "passed");
   assert.equal(outcome.cases[0].diagnostics[0].code, "notification.delivery");
@@ -89,7 +89,7 @@ test("reports notification failure separately from a passing Case", async () => 
 
 test("reports missing keys and unsuccessful responses without changing test outcomes", async () => {
   mock.method(chromium, "launch", async () => createBrowser({ page: { isClosed() { return false; }, async goto() { return null; } } }).launch());
-  const caseFile = { version: 1, id: "case-a", settings: { notifications: { ifttt: { event: "stagehand", keyEnv: "IFTTT_KEY" } } }, steps: [{ action: "navigate", protocol: "https://", url: "example.test" }] };
+  const caseFile = { version: 1, id: "case-a", settings: { notifications: { ifttt: { event: "stagehand", keyEnv: "IFTTT_KEY" } } }, steps: [{ action: "navigate", description: "Test step", protocol: "https://", url: "example.test" }] };
   let calls = 0;
   const transport = async () => { calls += 1; return new Response("synthetic-secret", { status: 503 }); };
   const missing = await executePlanRun({ locale: "en-CA", environment: {}, notificationTransport: transport, cases: [{ case: caseFile }] });
@@ -112,7 +112,7 @@ test("notification time does not turn a passing Case into a timeout", async () =
     clock: { now: () => now },
     environment: { IFTTT_KEY: "synthetic-secret" },
     notificationTransport: async () => { now += 5_000; throw new Error("delivery failed"); },
-    cases: [{ case: { version: 1, id: "case-a", settings: { notifications: { ifttt: { event: "stagehand", keyEnv: "IFTTT_KEY" } } }, steps: [{ action: "navigate", protocol: "https://", url: "example.test" }] } }],
+    cases: [{ case: { version: 1, id: "case-a", settings: { notifications: { ifttt: { event: "stagehand", keyEnv: "IFTTT_KEY" } } }, steps: [{ action: "navigate", description: "Test step", protocol: "https://", url: "example.test" }] } }],
   });
   assert.equal(outcome.status, "passed");
   assert.equal(outcome.cases[0].outcome.status, "passed");
@@ -123,7 +123,7 @@ test("failed assertions remain failed when notification delivery fails", async (
   const locator = { async waitFor() {}, async count() { return 1; }, async innerText() { return "wrong"; } };
   const browser = createBrowser({ page: { isClosed() { return false; }, locator() { return locator; } } });
   mock.method(chromium, "launch", async () => browser.launch());
-  const outcome = await executePlanRun({ locale: "en-CA", environment: { IFTTT_KEY: "synthetic-secret" }, notificationTransport: async () => new Response("", { status: 503 }), cases: [{ case: { version: 1, id: "case-a", settings: { notifications: { ifttt: { event: "stagehand", keyEnv: "IFTTT_KEY" } } }, steps: [{ action: "assertText", locator: { css: "h1" }, expected: { default: "expected" } }] } }] });
+  const outcome = await executePlanRun({ locale: "en-CA", environment: { IFTTT_KEY: "synthetic-secret" }, notificationTransport: async () => new Response("", { status: 503 }), cases: [{ case: { version: 1, id: "case-a", settings: { notifications: { ifttt: { event: "stagehand", keyEnv: "IFTTT_KEY" } } }, steps: [{ action: "assertText", description: "Test step", locator: { css: "h1" }, expected: { default: "expected" } }] } }] });
   assert.equal(outcome.status, "failed");
   assert.equal(outcome.cases[0].outcome.status, "failed");
   assert.ok(outcome.cases[0].diagnostics.some((diagnostic) => diagnostic.code === "notification.delivery"));
@@ -154,7 +154,7 @@ test("reports a failed Case when accessibility findings trigger its failure poli
     runSettings: { accessibility: { enabled: true, failOnViolation: true } },
     environment: { IFTTT_KEY: "synthetic-secret" },
     notificationTransport: async (_url, init) => { payloads.push(JSON.parse(init.body)); return new Response("ok"); },
-    cases: [{ case: { version: 1, id: "case-a", settings: { notifications: { ifttt: { event: "stagehand", keyEnv: "IFTTT_KEY" } } }, steps: [{ action: "navigate", protocol: "https://", url: "example.test" }] } }],
+    cases: [{ case: { version: 1, id: "case-a", settings: { notifications: { ifttt: { event: "stagehand", keyEnv: "IFTTT_KEY" } } }, steps: [{ action: "navigate", description: "Test step", protocol: "https://", url: "example.test" }] } }],
   });
   assert.equal(outcome.status, "failed");
   assert.deepEqual(payloads, [{ value1: "case-a", value2: "1", value3: "failed" }]);
@@ -174,8 +174,8 @@ test("retries from the latest shared checkpoint in the same session and records 
   mock.method(chromium, "launch", async () => browser.launch());
   const outcome = await executePlanRun({
     locale: "en-CA",
-    sharedSteps: { flow: [{ action: "retryCheckpoint" }, { action: "navigate", protocol: "https://", url: "example.test/work" }] },
-    cases: [{ case: { version: 1, id: "retry", settings: { retryCount: 1 }, steps: [{ action: "navigate", protocol: "https://", url: "example.test/login" }, { action: "sharedSteps", id: "flow" }] } }],
+    sharedSteps: { flow: [{ action: "retryCheckpoint" , description: "Test step"}, { action: "navigate", description: "Test step", protocol: "https://", url: "example.test/work" }] },
+    cases: [{ case: { version: 1, id: "retry", settings: { retryCount: 1 }, steps: [{ action: "navigate", description: "Test step", protocol: "https://", url: "example.test/login" }, { action: "sharedSteps", description: "Test step", id: "flow" }] } }],
   });
   assert.equal(outcome.status, "passed");
   assert.equal(browser.contexts.length, 1);
@@ -193,7 +193,7 @@ test("retries before a checkpoint from the beginning and respects the Case limit
   let calls = 0;
   const browser = createBrowser({ page: { isClosed() { return false; }, async goto() { calls += 1; throw new Error("failure"); } } });
   mock.method(chromium, "launch", async () => browser.launch());
-  const outcome = await executePlanRun({ locale: "en-CA", cases: [{ case: { version: 1, id: "retry", settings: { retryCount: 2 }, steps: [{ action: "navigate", protocol: "https://", url: "example.test" }, { action: "retryCheckpoint" }] } }] });
+  const outcome = await executePlanRun({ locale: "en-CA", cases: [{ case: { version: 1, id: "retry", settings: { retryCount: 2 }, steps: [{ action: "navigate", description: "Test step", protocol: "https://", url: "example.test" }, { action: "retryCheckpoint" , description: "Test step"}] } }] });
   assert.equal(calls, 3);
   assert.equal(outcome.status, "error");
   assert.deepEqual(outcome.cases[0].attempts.map((attempt) => attempt.startIndex), [0, 0, 0]);
@@ -203,7 +203,7 @@ test("stops if replacing a closed session fails", async () => {
   let calls = 0;
   const browser = createBrowser({ onNewPage(index) { if (index > 0) throw new Error("setup failed"); }, page: { isClosed() { return true; }, async goto() { calls += 1; throw new Error("session closed"); } } });
   mock.method(chromium, "launch", async () => browser.launch());
-  const outcome = await executePlanRun({ locale: "en-CA", cases: [{ case: { version: 1, id: "retry", settings: { retryCount: 2 }, steps: [{ action: "navigate", protocol: "https://", url: "example.test" }] } }] });
+  const outcome = await executePlanRun({ locale: "en-CA", cases: [{ case: { version: 1, id: "retry", settings: { retryCount: 2 }, steps: [{ action: "navigate", description: "Test step", protocol: "https://", url: "example.test" }] } }] });
   assert.equal(calls, 1);
   assert.equal(outcome.status, "error");
   assert.equal(outcome.cases[0].attempts.length, 1);
@@ -218,9 +218,9 @@ test("restarts from the Case beginning in a replacement session after page loss"
   const browser = createBrowser({ pages: [firstPage, secondPage], onContextClose(index) { closed.push(index); } });
   mock.method(chromium, "launch", async () => browser.launch());
   const outcome = await executePlanRun({ locale: "en-CA", cases: [{ case: { version: 1, id: "retry", settings: { retryCount: 1 }, steps: [
-    { action: "navigate", protocol: "https://", url: "example.test/login" },
-    { action: "retryCheckpoint" },
-    { action: "navigate", protocol: "https://", url: "example.test/work" },
+    { action: "navigate", description: "Test step", protocol: "https://", url: "example.test/login" },
+    { action: "retryCheckpoint" , description: "Test step"},
+    { action: "navigate", description: "Test step", protocol: "https://", url: "example.test/work" },
   ] } }] });
   assert.equal(outcome.status, "passed");
   assert.equal(browser.contexts.length, 2);
@@ -235,7 +235,7 @@ test("relaunches Chromium when the browser process disconnected", async () => {
   const second = createBrowser({ page: { isClosed() { return false; }, async goto() { return null; } } });
   let launches = 0;
   mock.method(chromium, "launch", async () => launches++ === 0 ? first.launch() : second.launch());
-  const outcome = await executePlanRun({ locale: "en-CA", cases: [{ case: { version: 1, id: "retry", settings: { retryCount: 1 }, steps: [{ action: "navigate", protocol: "https://", url: "example.test" }] } }] });
+  const outcome = await executePlanRun({ locale: "en-CA", cases: [{ case: { version: 1, id: "retry", settings: { retryCount: 1 }, steps: [{ action: "navigate", description: "Test step", protocol: "https://", url: "example.test" }] } }] });
   assert.equal(outcome.status, "passed");
   assert.equal(launches, 2);
   assert.equal(first.getCloseCount(), 1);
@@ -258,7 +258,7 @@ test("replaces the session if the page closes during accessibility scanning", as
     }
     return accessibilityResults();
   });
-  const outcome = await executePlanRun({ locale: "en-CA", runSettings: { accessibility: { enabled: true } }, cases: [{ case: { version: 1, id: "retry", settings: { retryCount: 1 }, steps: [{ action: "navigate", protocol: "https://", url: "example.test" }] } }] });
+  const outcome = await executePlanRun({ locale: "en-CA", runSettings: { accessibility: { enabled: true } }, cases: [{ case: { version: 1, id: "retry", settings: { retryCount: 1 }, steps: [{ action: "navigate", description: "Test step", protocol: "https://", url: "example.test" }] } }] });
   assert.equal(outcome.status, "passed");
   assert.equal(browser.contexts.length, 2);
   assert.deepEqual(outcome.cases[0].attempts.map((attempt) => attempt.startIndex), [0, 0]);
@@ -268,7 +268,7 @@ test("counts repeated session losses against one Case-wide limit", async () => {
   const page = { isClosed() { return true; }, async goto() { throw new Error("page closed"); } };
   const browser = createBrowser({ page });
   mock.method(chromium, "launch", async () => browser.launch());
-  const outcome = await executePlanRun({ locale: "en-CA", cases: [{ case: { version: 1, id: "retry", settings: { retryCount: 2 }, steps: [{ action: "navigate", protocol: "https://", url: "example.test" }] } }] });
+  const outcome = await executePlanRun({ locale: "en-CA", cases: [{ case: { version: 1, id: "retry", settings: { retryCount: 2 }, steps: [{ action: "navigate", description: "Test step", protocol: "https://", url: "example.test" }] } }] });
   assert.equal(outcome.status, "error");
   assert.equal(browser.contexts.length, 3);
   assert.deepEqual(outcome.cases[0].attempts.map((attempt) => attempt.startIndex), [0, 0, 0]);
@@ -277,7 +277,7 @@ test("counts repeated session losses against one Case-wide limit", async () => {
 test("reports a cleanup failure without creating a replacement session", async () => {
   const browser = createBrowser({ onContextClose() { throw new Error("cleanup failed"); }, page: { isClosed() { return true; }, async goto() { throw new Error("page closed"); } } });
   mock.method(chromium, "launch", async () => browser.launch());
-  const outcome = await executePlanRun({ locale: "en-CA", cases: [{ case: { version: 1, id: "retry", settings: { retryCount: 1 }, steps: [{ action: "navigate", protocol: "https://", url: "example.test" }] } }] });
+  const outcome = await executePlanRun({ locale: "en-CA", cases: [{ case: { version: 1, id: "retry", settings: { retryCount: 1 }, steps: [{ action: "navigate", description: "Test step", protocol: "https://", url: "example.test" }] } }] });
   assert.equal(outcome.status, "error");
   assert.equal(browser.contexts.length, 1);
   assert.deepEqual(outcome.cases[0].diagnostics.map((entry) => entry.code), ["browser.action", "cleanup.failure"]);
@@ -288,7 +288,7 @@ test("does not create a replacement if cancellation arrives during session clean
   const controller = new AbortController();
   const browser = createBrowser({ onContextClose() { controller.abort(); }, page: { isClosed() { return true; }, async goto() { throw new Error("page closed"); } } });
   mock.method(chromium, "launch", async () => browser.launch());
-  const outcome = await executePlanRun({ locale: "en-CA", signal: controller.signal, cases: [{ case: { version: 1, id: "retry", settings: { retryCount: 1 }, steps: [{ action: "navigate", protocol: "https://", url: "example.test" }] } }] });
+  const outcome = await executePlanRun({ locale: "en-CA", signal: controller.signal, cases: [{ case: { version: 1, id: "retry", settings: { retryCount: 1 }, steps: [{ action: "navigate", description: "Test step", protocol: "https://", url: "example.test" }] } }] });
   assert.equal(outcome.status, "cancelled");
   assert.equal(browser.contexts.length, 1);
   assert.equal(browser.getCloseCount(), 1);
@@ -309,10 +309,10 @@ test("advances to the latest checkpoint without resetting the Case-wide limit", 
   } });
   mock.method(chromium, "launch", async () => browser.launch());
   const outcome = await executePlanRun({ locale: "en-CA", cases: [{ case: { version: 1, id: "retry", settings: { retryCount: 2 }, steps: [
-    { action: "retryCheckpoint" },
-    { action: "navigate", protocol: "https://", url: "example.test/one" },
-    { action: "retryCheckpoint" },
-    { action: "navigate", protocol: "https://", url: "example.test/two" },
+    { action: "retryCheckpoint" , description: "Test step"},
+    { action: "navigate", description: "Test step", protocol: "https://", url: "example.test/one" },
+    { action: "retryCheckpoint" , description: "Test step"},
+    { action: "navigate", description: "Test step", protocol: "https://", url: "example.test/two" },
   ] } }] });
   assert.deepEqual(outcome.cases[0].attempts.map((attempt) => attempt.startIndex), [0, 1, 3]);
   assert.deepEqual(calls, ["https://example.test/one", "https://example.test/one", "https://example.test/two", "https://example.test/two"]);
@@ -324,7 +324,7 @@ test("retries a hard assertion failure and records the earlier failed attempt", 
   const locator = { async waitFor() {}, async count() { return 1; }, async innerText() { return reads++ === 0 ? "wrong" : "expected"; } };
   const browser = createBrowser({ page: { isClosed() { return false; }, locator() { return locator; }, async waitForTimeout() {} } });
   mock.method(chromium, "launch", async () => browser.launch());
-  const outcome = await executePlanRun({ locale: "en-CA", cases: [{ case: { version: 1, id: "retry", settings: { retryCount: 1 }, steps: [{ action: "assertText", locator: { css: "h1" }, expected: { default: "expected" } }] } }] });
+  const outcome = await executePlanRun({ locale: "en-CA", cases: [{ case: { version: 1, id: "retry", settings: { retryCount: 1 }, steps: [{ action: "assertText", description: "Test step", locator: { css: "h1" }, expected: { default: "expected" } }] } }] });
   assert.equal(outcome.status, "passed");
   assert.deepEqual(outcome.cases[0].attempts.map((attempt) => attempt.outcome), ["failed", "passed"]);
 });
@@ -334,9 +334,9 @@ test("retains an unresolved soft failure before a checkpoint across retries", as
   const browser = createBrowser({ page: { isClosed() { return false; }, locator() { return locator; }, async waitForTimeout() {}, async goto() { return null; } } });
   mock.method(chromium, "launch", async () => browser.launch());
   const outcome = await executePlanRun({ locale: "en-CA", cases: [{ case: { version: 1, id: "retry", settings: { retryCount: 1 }, steps: [
-    { action: "assertText", locator: { css: "h1" }, expected: { default: "expected" }, soft: true },
-    { action: "retryCheckpoint" },
-    { action: "navigate", protocol: "https://", url: "example.test" },
+    { action: "assertText", description: "Test step", locator: { css: "h1" }, expected: { default: "expected" }, soft: true },
+    { action: "retryCheckpoint" , description: "Test step"},
+    { action: "navigate", description: "Test step", protocol: "https://", url: "example.test" },
   ] } }] });
   assert.equal(outcome.status, "failed");
   assert.deepEqual(outcome.cases[0].attempts.map((attempt) => attempt.outcome), ["failed", "failed"]);
@@ -349,9 +349,9 @@ test("retains a soft failure preceding a checkpoint when a later action throws",
   const browser = createBrowser({ page: { isClosed() { return false; }, locator() { return locator; }, async waitForTimeout() {}, async goto() { if (calls++ === 0) throw new Error("temporary"); return null; } } });
   mock.method(chromium, "launch", async () => browser.launch());
   const outcome = await executePlanRun({ locale: "en-CA", cases: [{ case: { version: 1, id: "retry", settings: { retryCount: 1 }, steps: [
-    { action: "assertText", locator: { css: "h1" }, expected: { default: "expected" }, soft: true },
-    { action: "retryCheckpoint" },
-    { action: "navigate", protocol: "https://", url: "example.test" },
+    { action: "assertText", description: "Test step", locator: { css: "h1" }, expected: { default: "expected" }, soft: true },
+    { action: "retryCheckpoint" , description: "Test step"},
+    { action: "navigate", description: "Test step", protocol: "https://", url: "example.test" },
   ] } }] });
   assert.equal(outcome.status, "failed");
   assert.deepEqual(outcome.cases[0].attempts.map((attempt) => attempt.outcome), ["error", "failed"]);
@@ -429,7 +429,7 @@ test("returns a preflight error without starting Chromium", async () => {
       case: {
         version: 1,
         id: "invalid",
-        steps: [{ action: "type", locator: { css: "#email" }, text: { var: "missing" } }],
+        steps: [{ action: "type", description: "Test step", locator: { css: "#email" }, text: { var: "missing" } }],
       },
     }],
   });
@@ -488,7 +488,7 @@ test("records a hard assertion failure and continues to an independent case", as
   const outcome = await executePlanRun({
     locale: "en-CA",
     cases: [
-      { case: { version: 1, id: "fails", steps: [{ action: "assertText", locator: { css: "h1" }, expected: { default: "Expected" } }] } },
+      { case: { version: 1, id: "fails", steps: [{ action: "assertText", description: "Test step", locator: { css: "h1" }, expected: { default: "Expected" } }] } },
       { case: caseFile("later") },
     ],
   });
@@ -500,7 +500,7 @@ test("retains earlier soft failures and the stopping hard failure as timed step 
   const locator = { async waitFor() {}, async count() { return 1; }, async innerText() { return "Actual"; } };
   const browser = createBrowser({ page: { locator() { return locator; }, isClosed() { return false; } } });
   mock.method(chromium, "launch", async () => browser.launch());
-  const assertion = { action: "assertText", locator: { css: "h1" }, expected: { default: { var: "expected" } }, timeout: 1 };
+  const assertion = { action: "assertText", description: "Test step", locator: { css: "h1" }, expected: { default: { var: "expected" } }, timeout: 1 };
   const outcome = await executePlanRun({ locale: "en-CA", planVariables: { expected: { default: { env: "TEST_SECRET" } } }, environment: { TEST_SECRET: "private-synthetic-value" }, cases: [{ case: { version: 1, id: "example", steps: [{ ...assertion, soft: true }, assertion, assertion] } }] });
   const result = createResultDocument({ outcome, sourcePlan: { id: "plan", version: 1, fingerprint: { algorithm: "sha256-v1", digest: "a".repeat(64) } }, startedAt: "2026-11-04T12:00:00Z", endedAt: "2026-11-04T12:00:01Z" });
   assert.deepEqual(validateResult(result), { valid: true });
@@ -521,7 +521,7 @@ test("classifies a protected-value assertion mismatch as a failure without expos
     locale: "en-CA",
     planVariables: { expected: { default: { env: "SYNTHETIC_SECRET" } } },
     environment: { SYNTHETIC_SECRET: "private-synthetic-value" },
-    cases: [{ case: { version: 1, id: "protected", steps: [{ action: "assertText", locator: { css: "h1" }, expected: { default: { var: "expected" } } }] } }],
+    cases: [{ case: { version: 1, id: "protected", steps: [{ action: "assertText", description: "Test step", locator: { css: "h1" }, expected: { default: { var: "expected" } } }] } }],
   });
   assert.equal(outcome.status, "failed");
   assert.equal(outcome.cases[0].outcome.status, "failed");
@@ -541,7 +541,7 @@ test("keeps unexpected assertion errors operational when protected values are pr
     locale: "en-CA",
     planVariables: { expected: { default: { env: "SYNTHETIC_SECRET" } } },
     environment: { SYNTHETIC_SECRET: "private-synthetic-value" },
-    cases: [{ case: { version: 1, id: "protected", steps: [{ action: "assertText", locator: { css: "h1" }, expected: { default: { var: "expected" } } }] } }],
+    cases: [{ case: { version: 1, id: "protected", steps: [{ action: "assertText", description: "Test step", locator: { css: "h1" }, expected: { default: { var: "expected" } } }] } }],
   });
   assert.equal(outcome.status, "error");
   assert.equal(outcome.cases[0].diagnostics[0].code, "browser.action");
@@ -567,7 +567,7 @@ test("retains a hard assertion as primary when case cleanup also fails", async (
   mock.method(chromium, "launch", async () => browser.launch());
   const outcome = await executePlanRun({
     locale: "en-CA",
-    cases: [{ case: { version: 1, id: "cleanup-after-assertion", steps: [{ action: "assertText", locator: { css: "h1" }, expected: { default: "Expected" } }] } }],
+    cases: [{ case: { version: 1, id: "cleanup-after-assertion", steps: [{ action: "assertText", description: "Test step", locator: { css: "h1" }, expected: { default: "Expected" } }] } }],
   });
   assert.equal(outcome.cases[0].outcome.status, "error");
   assert.deepEqual(outcome.cases[0].diagnostics, [
@@ -606,7 +606,7 @@ test("records a browser action failure and continues to an independent case", as
   const outcome = await executePlanRun({
     locale: "en-CA",
     cases: [
-      { case: { version: 1, id: "cleanup-after-operation", steps: [{ action: "navigate", protocol: "https://", url: "example.test" }] } },
+      { case: { version: 1, id: "cleanup-after-operation", steps: [{ action: "navigate", description: "Test step", protocol: "https://", url: "example.test" }] } },
       { case: caseFile("later") },
     ],
   });
@@ -649,7 +649,7 @@ test("marks an expired active case as an error after cleanup and continues later
     locale: "en-CA",
     clock,
     cases: [
-      { case: { version: 1, id: "expired", steps: [{ action: "navigate", protocol: "https://", url: "example.test/slow" }] } },
+      { case: { version: 1, id: "expired", steps: [{ action: "navigate", description: "Test step", protocol: "https://", url: "example.test/slow" }] } },
       { case: caseFile("later") },
     ],
   });
@@ -683,8 +683,8 @@ test("configured accessibility findings fail a case without stopping later steps
         version: 1,
         id: "accessibility",
         steps: [
-          { action: "navigate", protocol: "https://", url: "example.test/first" },
-          { action: "navigate", protocol: "https://", url: "example.test/second" },
+          { action: "navigate", description: "Test step", protocol: "https://", url: "example.test/first" },
+          { action: "navigate", description: "Test step", protocol: "https://", url: "example.test/second" },
         ],
       },
     }],
@@ -701,7 +701,7 @@ test("records an axe scan execution error with the accessibility diagnostic code
   const outcome = await executePlanRun({
     locale: "en-CA",
     runSettings: { accessibility: { enabled: true } },
-    cases: [{ case: { version: 1, id: "accessibility", steps: [{ action: "navigate", protocol: "https://", url: "example.test/form" }] } }],
+    cases: [{ case: { version: 1, id: "accessibility", steps: [{ action: "navigate", description: "Test step", protocol: "https://", url: "example.test/form" }] } }],
   });
   assert.equal(outcome.cases[0].outcome.status, "error");
   assert.deepEqual(outcome.cases[0].diagnostics, [{

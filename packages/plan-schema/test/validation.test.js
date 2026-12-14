@@ -154,10 +154,10 @@ test("preserves retry checkpoints and their identity inside shared groups", () =
   if (!result.prepared) {
     return;
   }
-  assert.deepEqual(result.steps.map(({ step, caseStepIndex, sharedStepId, sharedStepIndex }) => ({ action: step.action, caseStepIndex, sharedStepId, sharedStepIndex })), [
-    { action: "retryCheckpoint", description: 'Test Step', caseStepIndex: 0, sharedStepId: undefined, sharedStepIndex: undefined },
-    { action: "retryCheckpoint", description: 'Test Step', caseStepIndex: 1, sharedStepId: "booking-flow", sharedStepIndex: 0 },
-    { action: "retryCheckpoint", description: 'Test Step', caseStepIndex: 1, sharedStepId: "booking-flow", sharedStepIndex: 1 },
+  assert.deepEqual(result.steps.map(({ step, caseStepIndex, sharedStepId, sharedStepIndex }) => ({ action: step.action, description: step.description, caseStepIndex, sharedStepId, sharedStepIndex })), [
+    { action: "retryCheckpoint", description: "Case checkpoint", caseStepIndex: 0, sharedStepId: undefined, sharedStepIndex: undefined },
+    { action: "retryCheckpoint", description: "First shared checkpoint", caseStepIndex: 1, sharedStepId: "booking-flow", sharedStepIndex: 0 },
+    { action: "retryCheckpoint", description: "Second shared checkpoint", caseStepIndex: 1, sharedStepId: "booking-flow", sharedStepIndex: 1 },
   ]);
 });
 
@@ -597,6 +597,7 @@ test("expands shared-step calls in authored order with caller and inner-step ide
   }
   assert.deepEqual(result.steps.map((step) => ({
     action: step.step.action,
+    description: step.step.description,
     caseStepIndex: step.caseStepIndex,
     sharedStepId: step.sharedStepId,
     sharedStepIndex: step.sharedStepIndex,
