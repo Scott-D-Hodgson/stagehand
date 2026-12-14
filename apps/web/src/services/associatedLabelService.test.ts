@@ -17,7 +17,7 @@ describe('associated-label draft', () => {
 
   it('uses the variable locale instead of the former literal override during preparation', () => {
     const associatedLabel = createAssociatedLabelDraft({ enabled: true, literal: 'Name', locales: { 'fr-CA': 'Ancien' }, useVariable: true, variable: 'label' });
-    const result = prepareCase({ case: { version: 1, id: 'case', steps: [{ action: 'assertValue', locator: { role: 'textbox' }, expected: { default: 'value' }, associatedLabel }] }, locale: 'fr-CA', planVariables: { label: { default: 'Name', locales: { 'fr-CA': 'Nom' } } } });
+    const result = prepareCase({ case: { version: 1, id: 'case', steps: [{ action: 'assertValue', description: 'Check the value', locator: { role: 'textbox' }, expected: { default: 'value' }, associatedLabel }] }, locale: 'fr-CA', planVariables: { label: { default: 'Name', locales: { 'fr-CA': 'Nom' } } } });
     expect(result.prepared).toBe(true);
     if (result.prepared) {
       expect((result.case.steps as Array<{ associatedLabel: unknown }>)[0]?.associatedLabel).toEqual({ default: 'Nom' });

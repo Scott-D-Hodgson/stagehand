@@ -9,7 +9,7 @@ is literal. Applying a variable removes those entries.
 
 ## The shared override pattern
 
-The Step-page Locales tab uses the same maintained JSON catalogue,
+The Step-page Locales section uses the same maintained JSON catalogue,
 Add/Edit dialog, confirmed removal, and recovery behaviour
 as Assert text and Assert HTML. It is separate from the base-step dialog, so
 the normal assertion form remains focused on its Role, Accessible name, and
@@ -25,7 +25,7 @@ variable supplying the active default is identified by name.
 
 ## The associated-label check
 
-The optional always-soft `associatedLabel` check has its own Step-page tab,
+The optional always-soft `associatedLabel` check has its own Step-page section,
 default value, and literal locale overrides. Its default can reference a Plan
 variable; applying that choice removes the label's literal locale overrides so
 the variable's own localized value applies. Individual override variable

@@ -23,7 +23,7 @@ function createM11ConfigurationBundle(): EditorBundleDraft {
         },
         steps: [
           {
-            action: 'navigate',
+            action: 'navigate', description: 'Exercise the navigate step',
             after: [{ timeout: 5_000, waitForState: 'networkidle' }],
             before: [{ delay: 250 }],
             protocol: 'https://',
@@ -31,7 +31,7 @@ function createM11ConfigurationBundle(): EditorBundleDraft {
             url: 'example.test/account',
           },
           {
-            action: 'click',
+            action: 'click', description: 'Exercise the click step',
             after: [{ delay: 100 }],
             before: [{ timeout: 2_000, waitFor: { name: 'Sign in', role: 'button' } }],
             locator: { name: 'Continue', role: 'button' },
@@ -39,40 +39,40 @@ function createM11ConfigurationBundle(): EditorBundleDraft {
             timeout: 10_000,
           },
           {
-            action: 'type',
+            action: 'type', description: 'Exercise the type step',
             locator: { name: 'Email', role: 'textbox' },
             text: 'author@example.test',
           },
           {
-            action: 'fill',
+            action: 'fill', description: 'Exercise the fill step',
             locator: { name: 'Name', role: 'textbox' },
             value: 'Stagehand Author',
           },
           {
-            action: 'selectOption',
+            action: 'selectOption', description: 'Exercise the selectOption step',
             label: 'Canada',
             locator: { name: 'Country', role: 'combobox' },
           },
           {
-            action: 'assertText',
+            action: 'assertText', description: 'Exercise the assertText step',
             expected: { default: 'Welcome', locales: { 'fr-CA': 'Bienvenue' } },
             locator: { name: 'Welcome', role: 'heading' },
             soft: true,
           },
           {
-            action: 'assertHtml',
+            action: 'assertHtml', description: 'Exercise the assertHtml step',
             expected: { default: '<strong>Welcome</strong>', locales: { 'fr-CA': '<strong>Bienvenue</strong>' } },
             locator: { name: 'Welcome', role: 'heading' },
           },
           {
-            action: 'assertValue',
+            action: 'assertValue', description: 'Exercise the assertValue step',
             associatedLabel: { default: 'Email address', locales: { 'fr-CA': 'Adresse courriel' } },
             before: [{ timeout: 2_000, waitFor: { name: 'Email', role: 'textbox' } }],
             expected: { default: 'author@example.test', locales: { 'fr-CA': 'auteur@example.test' } },
             locator: { name: 'Email', role: 'textbox' },
             soft: true,
           },
-          { action: 'retryCheckpoint' },
+          { action: 'retryCheckpoint', description: 'Exercise the retryCheckpoint step' },
         ],
         version: 1,
       },
@@ -110,14 +110,14 @@ describe('M11 configuration portable-bundle preservation', () => {
     const draft = createM11ConfigurationBundle();
     const date = { type: 'date' as const, base: 'today', offsetDays: 29, format: 'MM/dd/yyyy', locales: { 'fr-CA': 'yyyy-MM-dd' } };
     draft.plan.variables = { booking: date };
-    draft.plan.sharedSteps = { fillDate: [{ action: 'fill', locator: { css: '#date' }, value: { var: 'booking' } }] };
+    draft.plan.sharedSteps = { fillDate: [{ action: 'fill', description: 'Exercise the fill step', locator: { css: '#date' }, value: { var: 'booking' } }] };
     draft.cases['cases/account.json'] = {
       ...draft.cases['cases/account.json']!,
       variables: { caseDate: { ...date, base: '2024-03-01', offsetDays: -1 } },
       dataSets: { default: { dataDate: date }, alternate: { dataDate: { ...date, format: 'dd/MM/yyyy' } } },
       steps: [
-        { action: 'fill', locator: { css: '#date' }, value: { var: 'booking' }, variables: { stepDate: date } },
-        { action: 'sharedSteps', id: 'fillDate' },
+        { action: 'fill', description: 'Exercise the fill step', locator: { css: '#date' }, value: { var: 'booking' }, variables: { stepDate: date } },
+        { action: 'sharedSteps', description: 'Exercise the sharedSteps step', id: 'fillDate' },
       ],
     };
     const { copyEditorBundleDraft } = await import('../../services/planDraftService');
@@ -133,8 +133,8 @@ describe('M11 configuration portable-bundle preservation', () => {
   });
   it('preserves a shared checkpoint and its calling Case through recovery copying and ZIP round trips', async () => {
     const draft = createM11ConfigurationBundle();
-    draft.plan.sharedSteps = { login: [{ action: 'retryCheckpoint' }, { action: 'navigate', protocol: 'https://', url: 'example.test' }] };
-    draft.cases['cases/account.json']!.steps.push({ action: 'sharedSteps', id: 'login' });
+    draft.plan.sharedSteps = { login: [{ action: 'retryCheckpoint', description: 'Exercise the retryCheckpoint step' }, { action: 'navigate', description: 'Exercise the navigate step', protocol: 'https://', url: 'example.test' }] };
+    draft.cases['cases/account.json']!.steps.push({ action: 'sharedSteps', description: 'Exercise the sharedSteps step', id: 'login' });
     const { copyEditorBundleDraft } = await import('../../services/planDraftService');
     const snapshot = copyEditorBundleDraft(draft);
     const exported = preparePortableBundleExport(snapshot);
@@ -148,14 +148,14 @@ describe('M11 configuration portable-bundle preservation', () => {
   it('retains action and assertion variable references through recovery copying and ZIP export and import', async () => {
     const draft = createM11ConfigurationBundle();
     draft.plan.variables = { email: { default: { env: 'STAGEHAND_EMAIL' } } };
-    draft.cases['cases/account.json']!.steps[0] = { action: 'navigate', protocol: 'https://', url: { var: 'email' }, before: [{ delay: 250 }], after: [{ waitForState: 'networkidle' }] };
-    draft.cases['cases/account.json']!.steps[2] = { action: 'type', locator: { role: 'textbox', name: 'Email' }, text: { var: 'email' } };
-    draft.cases['cases/account.json']!.steps[3] = { action: 'fill', locator: { role: 'textbox', name: 'Name' }, value: { var: 'email' } };
-    draft.cases['cases/account.json']!.steps[4] = { action: 'selectOption', locator: { role: 'combobox', name: 'Country' }, value: { var: 'email' } };
-    draft.cases['cases/account.json']!.steps.push({ action: 'selectOption', locator: { role: 'combobox', name: 'Region' }, label: { var: 'email' } });
-    draft.cases['cases/account.json']!.steps.push({ action: 'assertText', locator: { role: 'heading' }, expected: { default: { var: 'email' }, locales: { 'fr-CA': 'Bienvenue' } } });
-    draft.cases['cases/account.json']!.steps.push({ action: 'assertHtml', locator: { role: 'main' }, expected: { default: { var: 'email' }, locales: { 'fr-CA': '<p>Bienvenue</p>' } }, before: [{ delay: 100 }] });
-    draft.cases['cases/account.json']!.steps.push({ action: 'assertValue', locator: { role: 'textbox' }, expected: { default: { var: 'email' }, locales: { 'fr-CA': 'valeur' } }, associatedLabel: { default: { var: 'email' }, locales: { 'fr-CA': 'Courriel' } }, after: [{ delay: 100 }] });
+    draft.cases['cases/account.json']!.steps[0] = { action: 'navigate', description: 'Exercise the navigate step', protocol: 'https://', url: { var: 'email' }, before: [{ delay: 250 }], after: [{ waitForState: 'networkidle' }] };
+    draft.cases['cases/account.json']!.steps[2] = { action: 'type', description: 'Exercise the type step', locator: { role: 'textbox', name: 'Email' }, text: { var: 'email' } };
+    draft.cases['cases/account.json']!.steps[3] = { action: 'fill', description: 'Exercise the fill step', locator: { role: 'textbox', name: 'Name' }, value: { var: 'email' } };
+    draft.cases['cases/account.json']!.steps[4] = { action: 'selectOption', description: 'Exercise the selectOption step', locator: { role: 'combobox', name: 'Country' }, value: { var: 'email' } };
+    draft.cases['cases/account.json']!.steps.push({ action: 'selectOption', description: 'Exercise the selectOption step', locator: { role: 'combobox', name: 'Region' }, label: { var: 'email' } });
+    draft.cases['cases/account.json']!.steps.push({ action: 'assertText', description: 'Exercise the assertText step', locator: { role: 'heading' }, expected: { default: { var: 'email' }, locales: { 'fr-CA': 'Bienvenue' } } });
+    draft.cases['cases/account.json']!.steps.push({ action: 'assertHtml', description: 'Exercise the assertHtml step', locator: { role: 'main' }, expected: { default: { var: 'email' }, locales: { 'fr-CA': '<p>Bienvenue</p>' } }, before: [{ delay: 100 }] });
+    draft.cases['cases/account.json']!.steps.push({ action: 'assertValue', description: 'Exercise the assertValue step', locator: { role: 'textbox' }, expected: { default: { var: 'email' }, locales: { 'fr-CA': 'valeur' } }, associatedLabel: { default: { var: 'email' }, locales: { 'fr-CA': 'Courriel' } }, after: [{ delay: 100 }] });
     const { copyEditorBundleDraft } = await import('../../services/planDraftService');
     const snapshot = copyEditorBundleDraft(draft);
     const exported = preparePortableBundleExport(snapshot);

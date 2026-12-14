@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { useTranslation } from 'i18next-vue';
+import StepDescriptionInput from '../../controls/StepDescriptionInput.vue';
 import LocatorFields from '../../../controls/LocatorFields.vue';
+import LocatorTypeChoices from '../../../controls/LocatorTypeChoices.vue';
+import { saveLocatorPreference, type LocatorPreference } from '../../../../modules/preferences/locatorPreferenceService';
 import type { AssertHtmlStep } from '@stagehand/plan-schema';
 import type { AssertHtmlStepForm } from '../models/assertHtmlStepDraft';
 
@@ -12,9 +15,11 @@ interface BootstrapModal {
 }
 
 const props = defineProps<{
+  initialDescription?: string;
   draft: AssertHtmlStepForm;
   initialLocatorType: 'role' | 'css' | 'xpath' | 'label';
   initialInnerText: string;
+  rememberChoice: boolean;
   expectedValidationMessage?: string;
   expectedValidationVisible: boolean;
   roleValidationMessage?: string;
@@ -34,13 +39,35 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useTranslation();
+const description = ref(props.initialDescription ?? '');
+const descriptionField = ref<InstanceType<typeof StepDescriptionInput>>();
 const modalElement = ref<HTMLElement>();
-const locatorFields = ref<InstanceType<typeof LocatorFields>>();
 const locatorType = ref<'role' | 'css' | 'xpath' | 'label'>(props.initialLocatorType);
 const innerText = ref(props.initialInnerText);
 const innerTextBlurred = ref(false);
 let modal: BootstrapModal | undefined;
 let closing = false;
+
+/*
+Selects a locator type for the local assertion form.
+---
+Inputs: The selected locator type.
+---
+Output: Cleared locator fields and a remembered choice for new Steps.
+*/
+function chooseLocatorType(type: LocatorPreference): void {
+  if (locatorType.value === type) {
+    return;
+  }
+  locatorType.value = type;
+  innerText.value = '';
+  innerTextBlurred.value = false;
+  emit('update:role', '');
+  emit('update:name', '');
+  if (props.rememberChoice) {
+    saveLocatorPreference(type);
+  }
+}
 
 /*
 Closes the Assert HTML dialog without saving its fields.
@@ -92,13 +119,32 @@ function reportExpectedBlur(): void {
 }
 
 /*
-Saves a valid Assert HTML step before closing the Bootstrap modal.
+Resets the Step creation form.
 ---
-Inputs: An Assert HTML form submission.
+Inputs: A reset request.
 ---
-Output: Validation feedback or a saved step followed by a hidden dialog.
+Output: Default values and hidden validation feedback.
+*/
+function resetForm(): void {
+  description.value = '';
+  descriptionField.value?.resetValidation();
+  locatorType.value = 'role';
+  innerText.value = '';
+  innerTextBlurred.value = false;
+  emit('reset');
+}
+
+/*
+Saves the current Step after validating its form.
+---
+Inputs: The local description and action-specific form values.
+---
+Output: A validated Step and a closed dialog.
 */
 function save(): void {
+  if (!description.value.trim()) {
+    return;
+  }
   if (props.roleValidationMessage !== undefined || props.expectedValidationMessage !== undefined || ((locatorType.value === 'css' || locatorType.value === 'xpath') && innerText.value !== '' && innerText.value.trim() === '')) {
     emit('validate');
     innerTextBlurred.value = true;
@@ -106,19 +152,13 @@ function save(): void {
   }
   const locator = locatorType.value === 'css' ? { css: props.draft.role, ...(innerText.value ? { innerText: innerText.value } : {}) } : locatorType.value === 'xpath' ? { xpath: props.draft.role, ...(innerText.value ? { innerText: innerText.value } : {}) } : locatorType.value === 'label' ? { label: props.draft.role } : props.draft.name.trim() ? { role: props.draft.role.trim(), name: props.draft.name.trim() } : { role: props.draft.role.trim() };
   const value = props.draft.expectedReference === undefined ? props.draft.expected : { var: props.draft.expectedReference };
-  emit('save', { action: 'assertHtml', locator, expected: { default: value } });
+  emit('save', { action: 'assertHtml', description: description.value, locator, expected: { default: value } });
   modal?.hide();
 }
 
 onMounted(() => {
   modal = new (window as unknown as Window & { bootstrap: { Modal: new (element: HTMLElement, options?: { backdrop?: 'static' }) => BootstrapModal } }).bootstrap.Modal(modalElement.value!, { backdrop: 'static' });
-  modalElement.value?.addEventListener('shown.bs.modal', () => {
-    if (locatorFields.value) {
-      locatorFields.value.focusRoleInput();
-    } else {
-      modalElement.value?.querySelector<HTMLElement>('#assert-html-locator-value')?.focus();
-    }
-  }, { once: true });
+  modalElement.value?.addEventListener('shown.bs.modal', () => modalElement.value?.querySelector<HTMLTextAreaElement>('#assert-html-description')?.focus(), { once: true });
   modalElement.value?.addEventListener('hide.bs.modal', () => { closing = true; }, { once: true });
   modalElement.value?.addEventListener('hidden.bs.modal', () => emit('close'), { once: true });
   modal.show();
@@ -159,32 +199,18 @@ onBeforeUnmount(() => modal?.dispose());
         <div
           class="modal-body"
         >
-          <label
-            class="form-label"
-            for="assert-html-locator-type"
-          >{{ t('editor.locatorType') }}</label>
-          <select
-            v-model="locatorType"
-            id="assert-html-locator-type"
-            class="form-select mb-3"
-            @change="emit('update:role', ''); emit('update:name', '')"
-          >
-            <option
-              value="role"
-            >{{ t('editor.role') }}</option>
-            <option
-              value="css"
-            >{{ t('editor.cssSelector') }}</option>
-            <option
-              value="xpath"
-            >{{ t('editor.xpathSelector') }}</option>
-            <option
-              value="label"
-            >{{ t('editor.label') }}</option>
-          </select>
+          <StepDescriptionInput
+            v-model="description"
+            ref="descriptionField"
+            id="assert-html-description"
+          />
+          <LocatorTypeChoices
+            id-prefix="assert-html"
+            :selected="locatorType"
+            @select="chooseLocatorType"
+          />
           <LocatorFields
             v-if="locatorType === 'role'"
-            ref="locatorFields"
             :name="props.draft.name"
             prefix="assert-html"
             :role="props.draft.role"
@@ -258,7 +284,7 @@ onBeforeUnmount(() => modal?.dispose());
           <button
             class="btn btn-outline-secondary"
             type="button"
-            @click="locatorType = 'role'; innerText = ''; innerTextBlurred = false; emit('reset')"
+            @click="resetForm"
           >{{ t('editor.reset') }}</button>
           <button
             class="btn btn-outline-secondary"
@@ -269,7 +295,7 @@ onBeforeUnmount(() => modal?.dispose());
           <button
             class="btn btn-primary"
             type="submit"
-            :disabled="props.roleValidationMessage !== undefined || props.expectedValidationMessage !== undefined || ((locatorType === 'css' || locatorType === 'xpath') && innerText !== '' && !innerText.trim())"
+            :disabled="!description.trim() || props.roleValidationMessage !== undefined || props.expectedValidationMessage !== undefined || ((locatorType === 'css' || locatorType === 'xpath') && innerText !== '' && !innerText.trim())"
           >{{ t('editor.save') }}</button>
         </div>
       </form>

@@ -16,7 +16,7 @@ HTML value.
 
 ## Multiline HTML values
 
-The Assert HTML Step page's Locales tab is separate from its Default settings.
+The Assert HTML Step page's Locales section is separate from its expected-value section.
 The list supports Add, Edit, and confirmed removal. Literal base and override
 values use multiline fields, because HTML commonly contains markup across
 several lines. Required Locale and Expected HTML feedback appears after blur or

@@ -1,4 +1,4 @@
-﻿import assert from 'node:assert/strict';
+import assert from 'node:assert/strict';
 import test from 'node:test';
 import { zipSync, strFromU8, strToU8, unzipSync } from 'fflate';
 import { chromium } from 'playwright';
@@ -31,7 +31,7 @@ test('applies Plan and Case metadata and retains it in recovery and ZIP export',
   });
   await page.goto(server.resolvedUrls.local[0], { waitUntil: 'domcontentloaded' });
   const plan = { version: 1, id: 'plan-id', defaults: { locale: 'en-CA' }, cases: [{ path: 'case.json' }] };
-  const caseFile = { version: 1, id: 'case-id', steps: [{ action: 'navigate', protocol: 'https://', url: 'example.test' }] };
+  const caseFile = { version: 1, id: 'case-id', steps: [{ action: 'navigate', description: 'Test Step', protocol: 'https://', url: 'example.test' }] };
   const archive = zipSync({ 'plan.json': strToU8(JSON.stringify(plan)), 'case.json': strToU8(JSON.stringify(caseFile)) });
   await page.locator('input[type="file"]').first().setInputFiles({ name: 'names.zip', mimeType: 'application/zip', buffer: Buffer.from(archive) });
   await page.waitForURL('**/plan');
@@ -154,7 +154,7 @@ test('authors Case notifications with validation and preserves them in export an
   });
   await page.goto(server.resolvedUrls.local[0], { waitUntil: 'domcontentloaded' });
   const plan = { version: 1, id: 'synthetic', defaults: { locale: 'en-CA' }, cases: [{ path: 'cases/example.json' }] };
-  const testCase = { version: 1, id: 'example', settings: { retryCount: 2 }, steps: [{ action: 'navigate', protocol: 'https://', url: 'example.test' }] };
+  const testCase = { version: 1, id: 'example', settings: { retryCount: 2 }, steps: [{ action: 'navigate', description: 'Test Step', protocol: 'https://', url: 'example.test' }] };
   const archive = zipSync({ 'plan.json': strToU8(JSON.stringify(plan)), 'cases/example.json': strToU8(JSON.stringify(testCase)) });
   await page.locator('input[type="file"]').first().setInputFiles({ name: 'synthetic.zip', mimeType: 'application/zip', buffer: Buffer.from(archive) });
   await page.waitForURL('**/plan');
@@ -331,7 +331,7 @@ test('imports, recovers, exports and reimports Date variables and references', a
   await page.goto(server.resolvedUrls.local[0], { waitUntil: 'domcontentloaded' });
   const date = { type: 'date', base: '2024-03-01', offsetDays: -1, format: 'MM/dd/yyyy', locales: { 'fr-CA': 'yyyy-MM-dd' } };
   const plan = { version: 1, id: 'date-roundtrip', defaults: { locale: 'fr-CA' }, variables: { booking: date }, cases: [{ path: 'case.json' }] };
-  const testCase = { version: 1, id: 'example', variables: { caseDate: date }, dataSets: { default: { dataDate: date } }, steps: [{ action: 'fill', locator: { css: '#date' }, value: { var: 'booking' }, variables: { stepDate: date } }] };
+  const testCase = { version: 1, id: 'example', variables: { caseDate: date }, dataSets: { default: { dataDate: date } }, steps: [{ action: 'fill', description: 'Test Step', locator: { css: '#date' }, value: { var: 'booking' }, variables: { stepDate: date } }] };
   const archive = zipSync({ 'plan.json': strToU8(JSON.stringify(plan)), 'case.json': strToU8(JSON.stringify(testCase)) });
   await page.locator('input[type="file"]').first().setInputFiles({ name: 'date.zip', mimeType: 'application/zip', buffer: Buffer.from(archive) });
   await page.waitForURL('**/plan');
@@ -384,7 +384,7 @@ test('authors Case retries and checkpoint cards without losing them', async (t) 
   });
   await page.goto(server.resolvedUrls.local[0], { waitUntil: 'domcontentloaded' });
   const plan = { version: 1, id: 'synthetic', defaults: { locale: 'en-CA' }, cases: [{ path: 'cases/example.json' }] };
-  const testCase = { version: 1, id: 'example', settings: { timeout: 5000 }, steps: [{ action: 'navigate', protocol: 'https://', url: 'example.test' }] };
+  const testCase = { version: 1, id: 'example', settings: { timeout: 5000 }, steps: [{ action: 'navigate', description: 'Test Step', protocol: 'https://', url: 'example.test' }] };
   const archive = zipSync({ 'plan.json': strToU8(JSON.stringify(plan)), 'cases/example.json': strToU8(JSON.stringify(testCase)) });
   await page.locator('input[type="file"]').first().setInputFiles({ name: 'synthetic.zip', mimeType: 'application/zip', buffer: Buffer.from(archive) });
   await page.waitForURL('**/plan');
@@ -413,18 +413,17 @@ test('authors Case retries and checkpoint cards without losing them', async (t) 
   const steps = page.locator('section[aria-label="Case details"]');
   await steps.getByRole('link', { name: '1. Navigate', exact: true }).click();
   await page.locator('#step-description').fill('Navigate description\nSecond line');
-  await page.getByRole('button', { name: 'Waits', exact: true }).click();
-  await page.getByText('Leave this page without applying your changes?').waitFor();
-  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   assert.equal(await page.locator('#step-description').inputValue(), 'Navigate description\nSecond line');
   await page.getByRole('link', { name: 'Return', exact: true }).click();
   await page.getByText('Leave this page without applying your changes?').waitFor();
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
-  await page.getByRole('button', { name: 'Apply', exact: true }).click();
+  await page.getByRole('button', { name: 'Apply description', exact: true }).click();
   await page.getByRole('link', { name: 'Return', exact: true }).click();
   await page.waitForURL('**/plan/card/0');
   await steps.getByRole('button', { name: 'Add', exact: true }).click();
   await page.getByRole('button', { name: 'Retry checkpoint', exact: true }).click();
+  await page.locator('#checkpoint-description').fill('Initial checkpoint');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   const checkpoint = steps.locator('article').filter({ hasText: '2. Retry checkpoint' });
   await checkpoint.waitFor();
   assert.equal(await checkpoint.getByRole('button', { name: 'Edit', exact: true }).count(), 0);
@@ -435,7 +434,7 @@ test('authors Case retries and checkpoint cards without losing them', async (t) 
   await page.getByText('Leave this page without applying your changes?').waitFor();
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   assert.equal(await page.locator('#step-description').inputValue(), 'Checkpoint description\nSecond line');
-  await page.getByRole('button', { name: 'Apply', exact: true }).click();
+  await page.getByRole('button', { name: 'Apply description', exact: true }).click();
   await page.getByRole('link', { name: 'Return', exact: true }).click();
   await page.waitForURL('**/plan/card/0');
   await checkpoint.getByRole('button', { name: 'Clone', exact: true }).click();
@@ -511,12 +510,13 @@ test('creates and edits a Fill Step through its dialog, card, and page', async (
   });
   await page.goto(server.resolvedUrls.local[0], { waitUntil: 'domcontentloaded' });
   const plan = { version: 1, id: 'synthetic', defaults: { locale: 'en-CA' }, variables: { greeting: { default: 'hello' } }, cases: [{ path: 'cases/example.json' }] };
-  const testCase = { version: 1, id: 'example', steps: [{ action: 'navigate', protocol: 'https://', url: 'example.test' }] };
+  const testCase = { version: 1, id: 'example', steps: [{ action: 'navigate', description: 'Test Step', protocol: 'https://', url: 'example.test' }] };
   const archive = zipSync({ 'plan.json': strToU8(JSON.stringify(plan)), 'cases/example.json': strToU8(JSON.stringify(testCase)) });
   await page.locator('input[type="file"]').first().setInputFiles({ name: 'synthetic.zip', mimeType: 'application/zip', buffer: Buffer.from(archive) });
   await page.getByRole('link', { name: '1. example', exact: true }).click();
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await page.getByRole('button', { name: 'Fill', exact: true }).click();
+  await page.locator('#fill-description').fill('Test Step');
   await page.locator('#fill-role').fill('textbox');
   await page.locator('#fill-name').fill('Name');
   await page.locator('#fill-value').fill('before');
@@ -525,7 +525,7 @@ test('creates and edits a Fill Step through its dialog, card, and page', async (
   await card.getByText('before', { exact: true }).waitFor();
   await card.getByRole('link', { name: '2. Fill', exact: true }).click();
   const fillDetails = page.locator('section[aria-label="Fill step details"]');
-  assert.deepEqual(await fillDetails.locator('h2').allTextContents(), ['Description', 'Waits Before', 'Locator', 'Value', 'Waits After']);
+  assert.deepEqual(await fillDetails.locator('h2').allTextContents(), ['Waits Before', 'Locator', 'Value', 'Waits After']);
   assert.equal(await page.locator('#type-text-1').inputValue(), 'before');
   await page.locator('#type-source-1').check();
   await page.locator('input[name="type-variable-1"][value="greeting"]').check();
@@ -565,6 +565,7 @@ test('creates and edits a Fill Step through its dialog, card, and page', async (
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await page.getByRole('button', { name: 'Fill', exact: true }).click();
+  await page.locator('#fill-description').fill('Test Step');
   await page.locator('#fill-locator-choice-css').check({ force: true });
   await page.locator('#fill-locator-value').fill('#other');
   await page.locator('#fill-locator-inner-text').fill('   ');
@@ -625,12 +626,13 @@ test('creates and edits a Type Step through its dialog, card, and page', async (
   });
   await page.goto(server.resolvedUrls.local[0], { waitUntil: 'domcontentloaded' });
   const plan = { version: 1, id: 'synthetic', defaults: { locale: 'en-CA' }, variables: { greeting: { default: 'hello' } }, cases: [{ path: 'cases/example.json' }] };
-  const testCase = { version: 1, id: 'example', steps: [{ action: 'navigate', protocol: 'https://', url: 'example.test' }] };
+  const testCase = { version: 1, id: 'example', steps: [{ action: 'navigate', description: 'Test Step', protocol: 'https://', url: 'example.test' }] };
   const archive = zipSync({ 'plan.json': strToU8(JSON.stringify(plan)), 'cases/example.json': strToU8(JSON.stringify(testCase)) });
   await page.locator('input[type="file"]').first().setInputFiles({ name: 'synthetic.zip', mimeType: 'application/zip', buffer: Buffer.from(archive) });
   await page.getByRole('link', { name: '1. example', exact: true }).click();
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await page.getByRole('button', { name: 'Type', exact: true }).click();
+  await page.locator('#type-description').fill('Test Step');
   await page.locator('#type-role').fill('textbox');
   await page.locator('#type-name').fill('Name');
   await page.locator('#type-text').fill('before');
@@ -639,7 +641,7 @@ test('creates and edits a Type Step through its dialog, card, and page', async (
   await card.getByText('before', { exact: true }).waitFor();
   await card.getByRole('link', { name: '2. Type', exact: true }).click();
   const typeDetails = page.locator('section[aria-label="Type step details"]');
-  assert.deepEqual(await typeDetails.locator('h2').allTextContents(), ['Description', 'Waits Before', 'Locator', 'Text', 'Waits After']);
+  assert.deepEqual(await typeDetails.locator('h2').allTextContents(), ['Waits Before', 'Locator', 'Text', 'Waits After']);
   assert.equal(await page.locator('#type-text-1').inputValue(), 'before');
   await page.locator('#type-source-1').check();
   await page.locator('input[name="type-variable-1"][value="greeting"]').check();
@@ -681,6 +683,7 @@ test('creates and edits a Type Step through its dialog, card, and page', async (
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await page.getByRole('button', { name: 'Type', exact: true }).click();
+  await page.locator('#type-description').fill('Test Step');
   await page.locator('#type-locator-choice-css').check({ force: true });
   await page.locator('#type-locator-value').fill('#other');
   await page.locator('#type-locator-inner-text').fill('   ');
@@ -714,8 +717,8 @@ test('creates and edits a Type Step through its dialog, card, and page', async (
   for await (const chunk of stream) { chunks.push(chunk); }
   const exported = unzipSync(Buffer.concat(chunks));
   const exportedCase = JSON.parse(strFromU8(exported['cases/example.json']));
-  assert.deepEqual(exportedCase.steps[1], { action: 'type', locator: { label: 'Name' }, text: { var: 'greeting' } });
-  assert.deepEqual(exportedCase.steps[2], { action: 'type', locator: { css: '#updated', innerText: 'Updated target' }, text: 'new text' });
+  assert.deepEqual(exportedCase.steps[1], { action: 'type', description: 'Test Step', locator: { label: 'Name' }, text: { var: 'greeting' } });
+  assert.deepEqual(exportedCase.steps[2], { action: 'type', description: 'Test Step', locator: { css: '#updated', innerText: 'Updated target' }, text: 'new text' });
 });
 
 test('creates and edits Click Steps without losing their settings', async (t) => {
@@ -745,10 +748,24 @@ test('creates and edits Click Steps without losing their settings', async (t) =>
   const archive = zipSync({ 'plan.json': strToU8(JSON.stringify(plan)), 'cases/example.json': strToU8(JSON.stringify(testCase)) });
   await page.locator('input[type="file"]').first().setInputFiles({ name: 'synthetic.zip', mimeType: 'application/zip', buffer: Buffer.from(archive) });
   await page.getByRole('link', { name: '1. example', exact: true }).click();
+  const quickAdd = page.getByRole('group', { name: 'Quick add steps' });
+  for (const label of ['Navigate', 'Click', 'Type', 'Fill', 'Select option', 'Assert text', 'Assert HTML', 'Assert value']) {
+    const quickButton = quickAdd.getByRole('button', { name: `Add ${label}`, exact: true });
+    assert.equal(await quickButton.getAttribute('title'), `Add ${label}`);
+    await quickButton.click();
+    await page.getByRole('heading', { name: label, exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  }
+  await quickAdd.getByRole('button', { name: 'Add Retry checkpoint', exact: true }).click();
+  const checkpointDialog = page.locator('#checkpoint-heading').locator('..').locator('..');
+  await checkpointDialog.getByRole('heading', { name: 'Retry checkpoint', exact: true }).waitFor();
+  assert.equal(await checkpointDialog.getByRole('button', { name: 'Save', exact: true }).isDisabled(), true);
+  await checkpointDialog.getByRole('button', { name: 'Close', exact: true }).click();
+  assert.equal(await page.getByRole('link', { name: '2. Retry checkpoint', exact: true }).count(), 0);
   await page.getByRole('link', { name: '1. Click', exact: true }).click();
   const clickDetails = page.locator('section[aria-label="Click step details"]');
   await clickDetails.getByRole('heading', { name: 'Waits Before', exact: true }).waitFor();
-  assert.deepEqual(await clickDetails.locator('h2').allTextContents(), ['Description', 'Waits Before', 'Locator', 'Waits After', 'Overrides']);
+  assert.deepEqual(await clickDetails.locator('h2').allTextContents(), ['Waits Before', 'Locator', 'Waits After', 'Overrides']);
   assert.equal(await clickDetails.getByRole('button', { name: 'Locator', exact: true }).getAttribute('aria-expanded'), 'true');
   await clickDetails.getByRole('button', { name: 'Waits Before', exact: true }).click();
   await clickDetails.getByRole('link', { name: '1. Wait for delay', exact: true }).waitFor();
@@ -762,12 +779,11 @@ test('creates and edits Click Steps without losing their settings', async (t) =>
   assert.equal(await overrides.locator('#click-0-timeout').inputValue(), '7000');
   await overrides.getByRole('button', { name: 'Apply', exact: true }).click();
   await page.getByRole('button', { name: 'Overrides', exact: true }).click();
-  await clickDetails.getByRole('button', { name: 'Description', exact: true }).click();
   await page.locator('#step-description').fill('Updated context');
   await page.getByRole('link', { name: 'Locator', exact: true }).click();
   await page.getByText('Leave this page without applying your changes?').waitFor();
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
-  await page.getByRole('button', { name: 'Apply', exact: true }).click();
+  await page.getByRole('button', { name: 'Apply description', exact: true }).click();
   await page.getByRole('link', { name: 'Locator', exact: true }).click();
   assert.equal(await page.locator('#click-role-0').inputValue(), 'button');
   await page.locator('#click-name-0').fill('After');
@@ -792,6 +808,7 @@ test('creates and edits Click Steps without losing their settings', async (t) =>
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await page.getByRole('button', { name: 'Click', exact: true }).click();
+  await page.locator('#click-description').fill('Test Step');
   assert.equal(await page.locator('#click-locator-choice-role').isChecked(), true);
   await page.locator('#click-locator-choice-css').check({ force: true });
   await page.locator('#click-locator-value').fill('#new');
@@ -820,6 +837,7 @@ test('creates and edits Click Steps without losing their settings', async (t) =>
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await page.getByRole('button', { name: 'Click', exact: true }).click();
+  await page.locator('#click-description').fill('Test Step');
   assert.equal(await page.locator('#click-locator-choice-css').isChecked(), true);
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await page.getByRole('button', { name: 'Export', exact: true }).click();
@@ -831,7 +849,7 @@ test('creates and edits Click Steps without losing their settings', async (t) =>
   const exported = unzipSync(Buffer.concat(chunks));
   const exportedCase = JSON.parse(strFromU8(exported['cases/example.json']));
   assert.deepEqual(exportedCase.steps[0], { ...original, description: 'Updated context', timeout: 7000, locator: { label: 'Submit' } });
-  assert.deepEqual(exportedCase.steps[1], { action: 'click', locator: { css: '#updated', innerText: 'Updated target' } });
+  assert.deepEqual(exportedCase.steps[1], { action: 'click', description: 'Test Step', locator: { css: '#updated', innerText: 'Updated target' } });
 });
 
 test('creates and edits Navigate Steps without losing their settings', async (t) => {
@@ -864,6 +882,7 @@ test('creates and edits Navigate Steps without losing their settings', async (t)
   await page.locator('input[type="file"]').first().setInputFiles({ name: 'synthetic.zip', mimeType: 'application/zip', buffer: Buffer.from(archive) });
   await page.getByRole('link', { name: '1. example', exact: true }).click();
   await page.getByRole('link', { name: '1. Navigate', exact: true }).click();
+  assert.deepEqual(await page.locator('section[aria-label="Navigate step details"] h2').allTextContents(), ['Waits Before', 'Navigate URL', 'Waits After']);
   assert.equal(await page.locator('#navigate-protocol-0').inputValue(), 'https://');
   assert.equal(await page.locator('#type-text-0').inputValue(), 'old.test');
   await page.locator('#navigate-protocol-0').selectOption('http://');
@@ -874,6 +893,7 @@ test('creates and edits Navigate Steps without losing their settings', async (t)
   await page.locator('article').filter({ hasText: '1. Navigate' }).getByText(/example\.test/).waitFor();
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await page.getByRole('button', { name: 'Navigate', exact: true }).click();
+  await page.locator('#navigate-description').fill('Test Step');
   await page.locator('#navigate-protocol').selectOption('http://');
   await page.locator('#navigate-url').fill('new.test');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
@@ -900,7 +920,7 @@ test('creates and edits Navigate Steps without losing their settings', async (t)
       database.close();
       return record?.draft?.cases?.['cases/example.json'];
     });
-    const validation = savedCase === undefined ? undefined : validateCase({ ...savedCase, steps: [...savedCase.steps, { action: 'navigate', protocol: 'http://', url: inputState?.value }] });
+    const validation = savedCase === undefined ? undefined : validateCase({ ...savedCase, steps: [...savedCase.steps, { action: 'navigate', description: 'Test Step', protocol: 'http://', url: inputState?.value }] });
     throw new Error(`Navigate card was not displayed. Dialog: ${dialogText}; input: ${JSON.stringify(inputState)}; cards: ${JSON.stringify(cards)}; page errors: ${JSON.stringify(errors)}; candidate validation: ${JSON.stringify(validation)}`, { cause: error });
   }
   await page.getByRole('button', { name: 'Export', exact: true }).click();
@@ -912,7 +932,7 @@ test('creates and edits Navigate Steps without losing their settings', async (t)
   const exported = unzipSync(Buffer.concat(chunks));
   const exportedCase = JSON.parse(strFromU8(exported['cases/example.json']));
   assert.deepEqual(exportedCase.steps[0], { ...original, protocol: 'http://', url: { var: 'site' } });
-  assert.deepEqual(exportedCase.steps[1], { action: 'navigate', protocol: 'http://', url: 'new.test' });
+  assert.deepEqual(exportedCase.steps[1], { action: 'navigate', description: 'Test Step', protocol: 'http://', url: 'new.test' });
 });
 
 test('creates and edits Select option Steps without losing settings or mixing selection modes', async (t) => {
@@ -943,7 +963,7 @@ test('creates and edits Select option Steps without losing settings or mixing se
   await page.locator('input[type="file"]').first().setInputFiles({ name: 'synthetic.zip', mimeType: 'application/zip', buffer: Buffer.from(archive) });
   await page.getByRole('link', { name: '1. example', exact: true }).click();
   await page.getByRole('link', { name: '1. Select option', exact: true }).click();
-  assert.equal(await page.locator('#type-role-0').inputValue(), 'combobox');
+  assert.deepEqual(await page.locator('section[aria-label="Select option step details"] h2').allTextContents(), ['Waits Before', 'Locator', 'Selection', 'Waits After']);
   await page.locator('#select-mode-label-0').check();
   await page.locator('#type-source-0').check();
   await page.locator('input[name="type-variable-0"][value="choice"]').check();
@@ -952,10 +972,12 @@ test('creates and edits Select option Steps without losing settings or mixing se
   await page.locator('article').filter({ hasText: '1. Select option' }).getByText(/Example/).waitFor();
   for (const [kind, target] of [['css', '#choice'], ['xpath', '//select[@id="choice"]'], ['label', 'Choose one']]) {
     await page.locator('article').filter({ hasText: '1. Select option' }).getByRole('link', { name: '1. Select option', exact: true }).click();
-    await page.locator('#selectOption-locator-type-0').selectOption(kind);
-    await page.locator('#selectOption-locator-value-0').fill(target);
+    await page.locator('section[aria-label="Select option step details"]').getByRole('button', { name: 'Locator', exact: true }).click();
+    await page.getByRole('link', { name: 'Locator', exact: true }).click();
+    await page.locator(`#select-option-locator-type-${kind}`).click();
+    await page.locator('#select-option-locator-value-0').fill(target);
     if (kind === 'xpath') {
-      await page.locator('#selectOption-inner-text-0').fill('Available');
+      await page.locator('#select-option-inner-text-0').fill('Available');
     }
     await page.getByRole('button', { name: 'Apply', exact: true }).click();
     await page.getByRole('link', { name: 'Return', exact: true }).click();
@@ -966,12 +988,13 @@ test('creates and edits Select option Steps without losing settings or mixing se
     }
   }
   await page.locator('article').filter({ hasText: '1. Select option' }).getByRole('button', { name: 'Edit', exact: true }).click();
-  assert.equal(await page.locator('#select-option-locator-type').inputValue(), 'label');
+  assert.equal(await page.locator('#select-option-locator-choice-label').isChecked(), true);
   assert.equal(await page.locator('#select-option-locator-value').inputValue(), 'Choose one');
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await page.getByRole('button', { name: 'Select option', exact: true }).click();
-  await page.locator('#select-option-locator-type').selectOption('css');
+  await page.locator('#select-option-description').fill('Test Step');
+  await page.locator('#select-option-locator-choice-css').check({ force: true });
   await page.locator('#select-option-locator-value').fill('#new-choice');
   await page.locator('#select-option-locator-inner-text').fill('   ');
   await page.locator('#select-option-locator-inner-text').blur();
@@ -983,12 +1006,14 @@ test('creates and edits Select option Steps without losing settings or mixing se
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await page.locator('article').filter({ hasText: '2. Select option' }).getByText(/New/).waitFor();
   await page.getByRole('link', { name: '2. Select option', exact: true }).click();
-  assert.equal(await page.locator('#selectOption-inner-text-1').inputValue(), 'Initial target');
-  await page.locator('#selectOption-inner-text-1').fill('   ');
-  await page.locator('#selectOption-inner-text-1').blur();
+  await page.locator('section[aria-label="Select option step details"]').getByRole('button', { name: 'Locator', exact: true }).click();
+  await page.getByRole('link', { name: 'Locator', exact: true }).click();
+  assert.equal(await page.locator('#select-option-inner-text-1').inputValue(), 'Initial target');
+  await page.locator('#select-option-inner-text-1').fill('   ');
+  await page.locator('#select-option-inner-text-1').blur();
   assert.equal(await page.getByRole('button', { name: 'Apply', exact: true }).isDisabled(), true);
-  await page.locator('#selectOption-inner-text-1').fill('Updated target');
-  await page.locator('#selectOption-locator-value-1').fill('#updated-choice');
+  await page.locator('#select-option-inner-text-1').fill('Updated target');
+  await page.locator('#select-option-locator-value-1').fill('#updated-choice');
   await page.getByRole('button', { name: 'Apply', exact: true }).click();
   await page.getByRole('link', { name: 'Return', exact: true }).click();
   await page.locator('article').filter({ hasText: '2. Select option' }).getByText(/Updated target/).waitFor();
@@ -1005,7 +1030,7 @@ test('creates and edits Select option Steps without losing settings or mixing se
   const exportedCase = JSON.parse(strFromU8(exported['cases/example.json']));
   const { value: _value, ...withoutValue } = original;
   assert.deepEqual(exportedCase.steps[0], { ...withoutValue, locator: { label: 'Choose one' }, label: { var: 'choice' } });
-  assert.deepEqual(exportedCase.steps[1], { action: 'selectOption', locator: { css: '#updated-choice', innerText: 'Updated target' }, label: 'New' });
+  assert.deepEqual(exportedCase.steps[1], { action: 'selectOption', description: 'Test Step', locator: { css: '#updated-choice', innerText: 'Updated target' }, label: 'New' });
 });
 
 test('creates and edits Assert text Steps while preserving settings and handling locales', async (t) => {
@@ -1036,19 +1061,20 @@ test('creates and edits Assert text Steps while preserving settings and handling
   await page.locator('input[type="file"]').first().setInputFiles({ name: 'synthetic.zip', mimeType: 'application/zip', buffer: Buffer.from(archive) });
   await page.getByRole('link', { name: '1. example', exact: true }).click();
   await page.getByRole('link', { name: '1. Assert text', exact: true }).click();
+  assert.deepEqual(await page.locator('section[aria-label="Assert text step details"] h2').allTextContents(), ['Waits Before', 'Locator', 'Expected text', 'Waits After', 'Locales']);
   await page.locator('#assert-text-variable-0').check();
   await page.locator('#assert-text-variable-0').uncheck();
   await page.getByRole('button', { name: 'Locales', exact: true }).click();
   await page.locator('section[aria-label="Locale overrides"]').getByText(/fr-CA:\s*Avant/).waitFor();
-  await page.getByRole('button', { name: 'Default', exact: true }).click();
-  await page.locator('#assert-text-name-0').fill('Updated title');
   await page.locator('#assert-text-variable-0').check();
   await page.locator('input[name="assert-text-variable-picker-0"][value="greeting"]').check();
   await page.getByRole('button', { name: 'Apply', exact: true }).click();
   await page.getByRole('link', { name: 'Return', exact: true }).click();
   for (const [kind, target] of [['css', '#title'], ['xpath', '//h1[@id="title"]'], ['label', 'Title']]) {
     await page.locator('article').filter({ hasText: '1. Assert text' }).getByRole('link', { name: '1. Assert text', exact: true }).click();
-    await page.locator('#assert-text-locator-type-0').selectOption(kind);
+    await page.locator('section[aria-label="Assert text step details"]').getByRole('button', { name: 'Locator', exact: true }).click();
+    await page.getByRole('link', { name: 'Locator', exact: true }).click();
+    await page.locator(`#assert-text-locator-type-${kind}`).click();
     await page.locator('#assert-text-locator-value-0').fill(target);
     if (kind === 'xpath') {
       await page.locator('#assert-text-inner-text-0').fill('Target text');
@@ -1062,12 +1088,13 @@ test('creates and edits Assert text Steps while preserving settings and handling
     }
   }
   await page.locator('article').filter({ hasText: '1. Assert text' }).getByRole('button', { name: 'Edit', exact: true }).click();
-  assert.equal(await page.locator('#assert-text-locator-type').inputValue(), 'label');
+  assert.equal(await page.locator('#assert-text-locator-choice-label').isChecked(), true);
   assert.equal(await page.locator('#assert-text-locator-value').inputValue(), 'Title');
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await page.getByRole('button', { name: 'Assert text', exact: true }).click();
-  await page.locator('#assert-text-locator-type').selectOption('css');
+  await page.locator('#assert-text-description').fill('Test Step');
+  await page.locator('#assert-text-locator-choice-css').check({ force: true });
   await page.locator('#assert-text-locator-value').fill('#new-title');
   await page.locator('#assert-text-locator-inner-text').fill('   ');
   await page.locator('#assert-text-locator-inner-text').blur();
@@ -1078,6 +1105,8 @@ test('creates and edits Assert text Steps while preserving settings and handling
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await page.getByRole('link', { name: '2. Assert text', exact: true }).waitFor();
   await page.getByRole('link', { name: '2. Assert text', exact: true }).click();
+  await page.locator('section[aria-label="Assert text step details"]').getByRole('button', { name: 'Locator', exact: true }).click();
+  await page.getByRole('link', { name: 'Locator', exact: true }).click();
   assert.equal(await page.locator('#assert-text-inner-text-1').inputValue(), 'Initial target');
   await page.locator('#assert-text-inner-text-1').fill('   ');
   await page.locator('#assert-text-inner-text-1').blur();
@@ -1099,7 +1128,7 @@ test('creates and edits Assert text Steps while preserving settings and handling
   const exported = unzipSync(Buffer.concat(chunks));
   const exportedCase = JSON.parse(strFromU8(exported['cases/example.json']));
   assert.deepEqual(exportedCase.steps[0], { ...original, locator: { label: 'Title' }, expected: { default: { var: 'greeting' } } });
-  assert.deepEqual(exportedCase.steps[1], { action: 'assertText', locator: { css: '#updated-title', innerText: 'Updated target' }, expected: { default: 'New' } });
+  assert.deepEqual(exportedCase.steps[1], { action: 'assertText', description: 'Test Step', locator: { css: '#updated-title', innerText: 'Updated target' }, expected: { default: 'New' } });
 });
 
 test('creates and edits Assert value Steps while preserving settings and handling locales', async (t) => {
@@ -1130,26 +1159,27 @@ test('creates and edits Assert value Steps while preserving settings and handlin
   await page.locator('input[type="file"]').first().setInputFiles({ name: 'synthetic.zip', mimeType: 'application/zip', buffer: Buffer.from(archive) });
   await page.getByRole('link', { name: '1. example', exact: true }).click();
   await page.getByRole('link', { name: '1. Assert value', exact: true }).click();
+  assert.deepEqual(await page.locator('section[aria-label="Assert value step details"] h2').allTextContents(), ['Waits Before', 'Locator', 'Expected value', 'Waits After', 'Associated label', 'Locales']);
   await page.locator('#assert-value-variable-0').check();
   await page.locator('#assert-value-variable-0').uncheck();
   await page.getByRole('button', { name: 'Locales', exact: true }).click();
   await page.locator('section[aria-label="Locale overrides"]').getByText(/fr-CA:\s*Avant/).waitFor();
-  await page.getByRole('button', { name: 'Default', exact: true }).click();
-  await page.locator('#assert-value-name-0').fill('Updated title');
   await page.locator('#assert-value-variable-0').check();
   await page.locator('input[name="assert-value-variable-picker-0"][value="greeting"]').check();
-  await page.getByRole('button', { name: 'Apply', exact: true }).click();
+  await page.locator('#assert-value-expected').getByRole('button', { name: 'Apply', exact: true }).click();
   await page.getByRole('button', { name: 'Associated label', exact: true }).click();
   await page.locator('#assert-value-label-variable-0').check();
   await page.locator('#assert-value-label-variable-0').uncheck();
   await page.locator('section[aria-label="Locale overrides"]').getByText(/fr-CA:\s*Nom/).waitFor();
   await page.locator('#assert-value-label-variable-0').check();
   await page.locator('input[name="assert-value-label-picker-0"][value="greeting"]').check();
-  await page.getByRole('button', { name: 'Apply', exact: true }).click();
+  await page.locator('#assert-value-associated-label').getByRole('button', { name: 'Apply', exact: true }).click();
   await page.getByRole('link', { name: 'Return', exact: true }).click();
   for (const [kind, target] of [['css', '#title'], ['xpath', '//input[@id="title"]'], ['label', 'Title']]) {
     await page.locator('article').filter({ hasText: '1. Assert value' }).getByRole('link', { name: '1. Assert value', exact: true }).click();
-    await page.locator('#assert-value-locator-type-0').selectOption(kind);
+    await page.locator('section[aria-label="Assert value step details"]').getByRole('button', { name: 'Locator', exact: true }).click();
+    await page.getByRole('link', { name: 'Locator', exact: true }).click();
+    await page.locator(`#assert-value-locator-type-${kind}`).click();
     await page.locator('#assert-value-locator-value-0').fill(target);
     if (kind === 'xpath') {
       await page.locator('#assert-value-inner-text-0').fill('Target text');
@@ -1163,15 +1193,16 @@ test('creates and edits Assert value Steps while preserving settings and handlin
     }
   }
   await page.locator('article').filter({ hasText: '1. Assert value' }).getByRole('button', { name: 'Edit', exact: true }).click();
-  assert.equal(await page.locator('#assert-value-locator-type').inputValue(), 'label');
+  assert.equal(await page.locator('#assert-value-locator-choice-label').isChecked(), true);
   assert.equal(await page.locator('#assert-value-locator-value').inputValue(), 'Title');
-  await page.locator('#assert-value-locator-type').selectOption('css');
+  await page.locator('#assert-value-locator-choice-css').check({ force: true });
   await page.locator('#assert-value-locator-value').fill('#existing');
   await page.locator('#assert-value-locator-inner-text').fill('Existing target');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await page.getByRole('button', { name: 'Assert value', exact: true }).click();
-  await page.locator('#assert-value-locator-type').selectOption('css');
+  await page.locator('#assert-value-description').fill('Test Step');
+  await page.locator('#assert-value-locator-choice-css').check({ force: true });
   await page.locator('#assert-value-locator-value').fill('#new-title');
   await page.locator('#assert-value-locator-inner-text').fill('   ');
   await page.locator('#assert-value-locator-inner-text').blur();
@@ -1182,6 +1213,8 @@ test('creates and edits Assert value Steps while preserving settings and handlin
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await page.getByRole('link', { name: '2. Assert value', exact: true }).waitFor();
   await page.getByRole('link', { name: '2. Assert value', exact: true }).click();
+  await page.locator('section[aria-label="Assert value step details"]').getByRole('button', { name: 'Locator', exact: true }).click();
+  await page.getByRole('link', { name: 'Locator', exact: true }).click();
   assert.equal(await page.locator('#assert-value-inner-text-1').inputValue(), 'Initial target');
   await page.locator('#assert-value-inner-text-1').fill('   ');
   await page.locator('#assert-value-inner-text-1').blur();
@@ -1203,7 +1236,7 @@ test('creates and edits Assert value Steps while preserving settings and handlin
   const exported = unzipSync(Buffer.concat(chunks));
   const exportedCase = JSON.parse(strFromU8(exported['cases/example.json']));
   assert.deepEqual(exportedCase.steps[0], { ...original, locator: { css: '#existing', innerText: 'Existing target' }, expected: { default: { var: 'greeting' } }, associatedLabel: { default: { var: 'greeting' } } });
-  assert.deepEqual(exportedCase.steps[1], { action: 'assertValue', locator: { css: '#updated-title', innerText: 'Updated target' }, expected: { default: 'New' } });
+  assert.deepEqual(exportedCase.steps[1], { action: 'assertValue', description: 'Test Step', locator: { css: '#updated-title', innerText: 'Updated target' }, expected: { default: 'New' } });
 });
 
 test('creates and edits Assert HTML Steps while preserving settings and handling locales', async (t) => {
@@ -1234,19 +1267,20 @@ test('creates and edits Assert HTML Steps while preserving settings and handling
   await page.locator('input[type="file"]').first().setInputFiles({ name: 'synthetic.zip', mimeType: 'application/zip', buffer: Buffer.from(archive) });
   await page.getByRole('link', { name: '1. example', exact: true }).click();
   await page.getByRole('link', { name: '1. Assert HTML', exact: true }).click();
+  assert.deepEqual(await page.locator('section[aria-label="Assert HTML step details"] h2').allTextContents(), ['Waits Before', 'Locator', 'Expected HTML', 'Waits After', 'Locales']);
   await page.locator('#assert-html-variable-0').check();
   await page.locator('#assert-html-variable-0').uncheck();
   await page.getByRole('button', { name: 'Locales', exact: true }).click();
   await page.locator('section[aria-label="Locale overrides"]').getByText(/fr-CA:\s*<b>Avant<\/b>/).waitFor();
-  await page.getByRole('button', { name: 'Default', exact: true }).click();
-  await page.locator('#assert-html-name-0').fill('Updated title');
   await page.locator('#assert-html-variable-0').check();
   await page.locator('input[name="assert-html-variable-picker-0"][value="greeting"]').check();
   await page.getByRole('button', { name: 'Apply', exact: true }).click();
   await page.getByRole('link', { name: 'Return', exact: true }).click();
   for (const [kind, target] of [['css', '#title'], ['xpath', '//h1[@id="title"]'], ['label', 'Title']]) {
     await page.locator('article').filter({ hasText: '1. Assert HTML' }).getByRole('link', { name: '1. Assert HTML', exact: true }).click();
-    await page.locator('#assert-html-locator-type-0').selectOption(kind);
+    await page.locator('section[aria-label="Assert HTML step details"]').getByRole('button', { name: 'Locator', exact: true }).click();
+    await page.getByRole('link', { name: 'Locator', exact: true }).click();
+    await page.locator(`#assert-html-locator-type-${kind}`).click();
     await page.locator('#assert-html-locator-value-0').fill(target);
     if (kind === 'xpath') {
       await page.locator('#assert-html-inner-text-0').fill('Target text');
@@ -1260,12 +1294,13 @@ test('creates and edits Assert HTML Steps while preserving settings and handling
     }
   }
   await page.locator('article').filter({ hasText: '1. Assert HTML' }).getByRole('button', { name: 'Edit', exact: true }).click();
-  assert.equal(await page.locator('#assert-html-locator-type').inputValue(), 'label');
+  assert.equal(await page.locator('#assert-html-locator-choice-label').isChecked(), true);
   assert.equal(await page.locator('#assert-html-locator-value').inputValue(), 'Title');
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await page.getByRole('button', { name: 'Assert HTML', exact: true }).click();
-  await page.locator('#assert-html-locator-type').selectOption('css');
+  await page.locator('#assert-html-description').fill('Test Step');
+  await page.locator('#assert-html-locator-choice-css').check({ force: true });
   await page.locator('#assert-html-locator-value').fill('#new-title');
   await page.locator('#assert-html-locator-inner-text').fill('   ');
   await page.locator('#assert-html-locator-inner-text').blur();
@@ -1276,6 +1311,8 @@ test('creates and edits Assert HTML Steps while preserving settings and handling
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await page.getByRole('link', { name: '2. Assert HTML', exact: true }).waitFor();
   await page.getByRole('link', { name: '2. Assert HTML', exact: true }).click();
+  await page.locator('section[aria-label="Assert HTML step details"]').getByRole('button', { name: 'Locator', exact: true }).click();
+  await page.getByRole('link', { name: 'Locator', exact: true }).click();
   assert.equal(await page.locator('#assert-html-inner-text-1').inputValue(), 'Initial target');
   await page.locator('#assert-html-inner-text-1').fill('   ');
   await page.locator('#assert-html-inner-text-1').blur();
@@ -1297,7 +1334,7 @@ test('creates and edits Assert HTML Steps while preserving settings and handling
   const exported = unzipSync(Buffer.concat(chunks));
   const exportedCase = JSON.parse(strFromU8(exported['cases/example.json']));
   assert.deepEqual(exportedCase.steps[0], { ...original, locator: { label: 'Title' }, expected: { default: { var: 'greeting' } } });
-  assert.deepEqual(exportedCase.steps[1], { action: 'assertHtml', locator: { css: '#updated-title', innerText: 'Updated target' }, expected: { default: '<b>New</b>' } });
+  assert.deepEqual(exportedCase.steps[1], { action: 'assertHtml', description: 'Test Step', locator: { css: '#updated-title', innerText: 'Updated target' }, expected: { default: '<b>New</b>' } });
 });
 
 test('hidden settings preserve imported values and can be enabled from a warning', async (t) => {
@@ -1325,9 +1362,9 @@ test('hidden settings preserve imported values and can be enabled from a warning
   await page.goto(server.resolvedUrls.local[0], { waitUntil: 'domcontentloaded' });
   const plan = { version: 1, id: 'synthetic', defaults: { locale: 'fr-CA', timeout: 1234, browser: { headless: false, timeZone: 'UTC', viewport: { width: 900, height: 700 } }, accessibility: { enabled: true } }, variables: { message: { default: 'hello', locales: { 'fr-CA': 'bonjour' } } }, cases: [{ path: 'cases/example.json' }] };
   const testCase = { version: 1, id: 'example', steps: [
-    { action: 'type', locator: { role: 'textbox' }, text: { var: 'message' } },
-    { action: 'assertText', locator: { role: 'heading' }, expected: { default: 'hello', locales: { 'fr-CA': 'salut' } } },
-    { action: 'assertValue', locator: { role: 'textbox' }, expected: { default: 'hello' }, associatedLabel: { default: { var: 'message' } } },
+    { action: 'type', description: 'Test Step', locator: { role: 'textbox' }, text: { var: 'message' } },
+    { action: 'assertText', description: 'Test Step', locator: { role: 'heading' }, expected: { default: 'hello', locales: { 'fr-CA': 'salut' } } },
+    { action: 'assertValue', description: 'Test Step', locator: { role: 'textbox' }, expected: { default: 'hello' }, associatedLabel: { default: { var: 'message' } } },
   ] };
   const archive = zipSync({ 'plan.json': strToU8(JSON.stringify(plan)), 'cases/example.json': strToU8(JSON.stringify(testCase)) });
   await page.locator('input[type="file"]').first().setInputFiles({ name: 'synthetic.zip', mimeType: 'application/zip', buffer: Buffer.from(archive) });
@@ -1529,7 +1566,7 @@ test('authors and opens an empty shared-step group without replacing existing gr
     } };
   });
   await page.goto(server.resolvedUrls.local[0], { waitUntil: 'domcontentloaded' });
-  const plan = { version: 1, id: 'synthetic', defaults: { locale: 'en-CA' }, sharedSteps: { existing: [{ action: 'navigate', protocol: 'https://', url: 'example.com' }] }, cases: [] };
+  const plan = { version: 1, id: 'synthetic', defaults: { locale: 'en-CA' }, sharedSteps: { existing: [{ action: 'navigate', description: 'Test Step', protocol: 'https://', url: 'example.com' }] }, cases: [] };
   const archive = zipSync({ 'plan.json': strToU8(JSON.stringify(plan)) });
   await page.locator('input[type="file"]').first().setInputFiles({ name: 'synthetic.zip', mimeType: 'application/zip', buffer: Buffer.from(archive) });
   await page.waitForURL('**/plan');
@@ -1547,8 +1584,9 @@ test('authors and opens an empty shared-step group without replacing existing gr
   await page.getByRole('link', { name: 'sign-in', exact: true }).evaluate((element) => element.click());
   await page.waitForURL('**/plan/shared-steps/sign-in');
   assert.equal(await page.getByRole('heading', { name: 'sign-in', exact: true }).count(), 1);
-  await page.locator('#case-references-heading').locator('..').getByRole('button', { name: 'Add' }).evaluate((element) => element.click());
+  await page.locator('#case-references-heading').locator('..').getByRole('button', { name: 'Add', exact: true }).evaluate((element) => element.click());
   await page.getByRole('button', { name: 'Navigate', exact: true }).evaluate((element) => element.click());
+  await page.locator('#navigate-description').fill('Test Step');
   await page.locator('#navigate-url').fill('example.com');
   await page.getByRole('button', { name: 'Save', exact: true }).evaluate((element) => element.click());
   await page.getByRole('link', { name: '1. Navigate', exact: true }).evaluate((element) => element.click());
@@ -1557,7 +1595,7 @@ test('authors and opens an empty shared-step group without replacing existing gr
   await page.locator('#type-text-0').fill('example.org');
   await page.getByRole('button', { name: 'Apply', exact: true }).evaluate((element) => element.click());
   await page.waitForFunction(() => document.body.textContent?.includes('Changes applied'));
-  await page.getByRole('button', { name: 'Waits', exact: true }).evaluate((element) => element.click());
+  await page.getByRole('button', { name: 'Waits Before', exact: true }).evaluate((element) => element.click());
   await page.locator('section[aria-labelledby="before-waits-heading"]').getByRole('button', { name: 'Add' }).evaluate((element) => element.click());
   await page.getByRole('button', { name: 'Wait for delay', exact: true }).evaluate((element) => element.click());
   await page.locator('#wait-delay').locator('xpath=ancestor::form').getByRole('button', { name: 'Add', exact: true }).evaluate((element) => element.click());
@@ -1568,7 +1606,7 @@ test('authors and opens an empty shared-step group without replacing existing gr
   await page.getByRole('link', { name: 'Return', exact: true }).evaluate((element) => element.click());
   await page.waitForURL('**/plan/shared-steps/sign-in/step/0');
   await page.getByRole('heading', { name: '1. Navigate', exact: true }).waitFor();
-  await page.getByRole('button', { name: 'Waits', exact: true }).evaluate((element) => element.click());
+  await page.getByRole('button', { name: 'Waits Before', exact: true }).evaluate((element) => element.click());
   await page.locator('section[aria-labelledby="before-waits-heading"]').getByRole('button', { name: 'Add' }).evaluate((element) => element.click());
   await page.getByRole('button', { name: 'Wait for Role Locator', exact: true }).evaluate((element) => element.click());
   await page.locator('#wait-locator-role').fill('button');
@@ -1580,7 +1618,7 @@ test('authors and opens an empty shared-step group without replacing existing gr
   await page.locator('#before-wait-1-description').fill('Locator context');
   await page.getByRole('button', { name: 'Apply', exact: true }).click();
   await page.getByRole('link', { name: 'Return', exact: true }).evaluate((element) => element.click());
-  await page.getByRole('button', { name: 'Waits', exact: true }).evaluate((element) => element.click());
+  await page.getByRole('button', { name: 'Waits Before', exact: true }).evaluate((element) => element.click());
   await page.locator('section[aria-labelledby="before-waits-heading"]').getByRole('button', { name: 'Add' }).evaluate((element) => element.click());
   await page.getByRole('button', { name: 'Wait for page state', exact: true }).evaluate((element) => element.click());
   await page.locator('#wait-state').selectOption('networkidle');
@@ -1614,7 +1652,7 @@ test('authors and opens an empty shared-step group without replacing existing gr
   const chunks = [];
   for await (const chunk of stream) { chunks.push(chunk); }
   const exported = unzipSync(Buffer.concat(chunks));
-  assert.deepEqual(JSON.parse(strFromU8(exported['plan.json'])).sharedSteps, { ...plan.sharedSteps, 'sign-in': [{ action: 'navigate', protocol: 'https://', url: 'example.org', before: [{ delay: 1, description: 'Delay context' }, { waitFor: { role: 'button', name: 'Continue' }, timeout: 1000, description: 'Locator context' }, { waitForState: 'networkidle', timeout: 1000, description: 'Page context' }] }] });
+  assert.deepEqual(JSON.parse(strFromU8(exported['plan.json'])).sharedSteps, { ...plan.sharedSteps, 'sign-in': [{ action: 'navigate', description: 'Test Step', protocol: 'https://', url: 'example.org', before: [{ delay: 1, description: 'Delay context' }, { waitFor: { role: 'button', name: 'Continue' }, timeout: 1000, description: 'Locator context' }, { waitForState: 'networkidle', timeout: 1000, description: 'Page context' }] }] });
 });
 
 test('preserves and edits mixed wait types and their original positions', async (t) => {
@@ -1639,14 +1677,14 @@ test('preserves and edits mixed wait types and their original positions', async 
     }, Toast: class { show() {} hide() {} dispose() {} } };
   });
   const plan = { version: 1, id: 'synthetic', defaults: { locale: 'en-CA' }, cases: [{ path: 'case.json' }] };
-  const step = { action: 'navigate', protocol: 'https://', url: 'example.test', before: [{ waitFor: { label: 'Ready' } }, { delay: 100 }, { waitFor: { label: 'Continue' } }], after: [{ waitFor: { label: 'Done' } }] };
+  const step = { action: 'navigate', description: 'Test Step', protocol: 'https://', url: 'example.test', before: [{ waitFor: { label: 'Ready' } }, { delay: 100 }, { waitFor: { label: 'Continue' } }], after: [{ waitFor: { label: 'Done' } }] };
   const caseFile = { version: 1, id: 'example', steps: [step] };
   await page.goto(server.resolvedUrls.local[0], { waitUntil: 'domcontentloaded' });
   const archive = zipSync({ 'plan.json': strToU8(JSON.stringify(plan)), 'case.json': strToU8(JSON.stringify(caseFile)) });
   await page.locator('input[type="file"]').first().setInputFiles({ name: 'waits.zip', mimeType: 'application/zip', buffer: Buffer.from(archive) });
   await page.getByRole('link', { name: '1. example', exact: true }).click();
   await page.getByRole('link', { name: '1. Navigate', exact: true }).click();
-  await page.getByRole('button', { name: 'Waits', exact: true }).click();
+  await page.getByRole('button', { name: 'Waits Before', exact: true }).click();
   const before = page.locator('section[aria-labelledby="before-waits-heading"]');
   await before.getByRole('link', { name: '1. Wait for Label Locator', exact: true }).waitFor();
   await before.getByRole('link', { name: '3. Wait for Label Locator', exact: true }).waitFor();
@@ -1655,7 +1693,7 @@ test('preserves and edits mixed wait types and their original positions', async 
   await page.locator('#before-wait-1-delay').fill('250');
   await page.getByRole('button', { name: 'Apply', exact: true }).click();
   await page.getByRole('link', { name: 'Return', exact: true }).click();
-  await page.getByRole('button', { name: 'Waits', exact: true }).click();
+  await page.getByRole('button', { name: 'Waits Before', exact: true }).click();
   const delayCard = before.getByRole('article').filter({ has: page.getByRole('link', { name: '2. Wait for delay', exact: true }) });
   await delayCard.getByRole('button', { name: 'Promote', exact: true }).click();
   await before.getByRole('link', { name: '1. Wait for delay', exact: true }).waitFor();
@@ -1667,7 +1705,7 @@ test('preserves and edits mixed wait types and their original positions', async 
   await page.getByText('Saved locally.', { exact: true }).waitFor();
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: 'Yes', exact: true }).click();
-  await page.getByRole('button', { name: 'Waits', exact: true }).click();
+  await page.getByRole('button', { name: 'Waits Before', exact: true }).click();
   await before.getByRole('link', { name: '4. Wait for page state', exact: true }).waitFor();
   const stateCard = before.getByRole('article').filter({ has: page.getByRole('link', { name: '4. Wait for page state', exact: true }) });
   await stateCard.getByRole('button', { name: 'Remove', exact: true }).click();
@@ -1690,7 +1728,7 @@ test('preserves and edits mixed wait types and their original positions', async 
   await page.locator('#before-wait-3-inner-text').fill('Finished');
   await page.getByRole('button', { name: 'Apply', exact: true }).click();
   await page.getByRole('link', { name: 'Return', exact: true }).click();
-  await page.getByRole('button', { name: 'Waits', exact: true }).click();
+  await page.getByRole('button', { name: 'Waits Before', exact: true }).click();
   await before.getByText('#finished', { exact: true }).waitFor();
   await before.getByText('Finished', { exact: true }).waitFor();
   await before.getByRole('button', { name: 'Add', exact: true }).click();
@@ -1708,7 +1746,7 @@ test('preserves and edits mixed wait types and their original positions', async 
   assert.equal(await page.locator('#before-wait-4-inner-text').inputValue(), 'Continue');
   await page.getByRole('button', { name: 'Apply', exact: true }).click();
   await page.getByRole('link', { name: 'Return', exact: true }).click();
-  await page.getByRole('button', { name: 'Waits', exact: true }).click();
+  await page.getByRole('button', { name: 'Waits Before', exact: true }).click();
   await before.getByText('//button[@id="done"]', { exact: true }).waitFor();
   await before.getByRole('button', { name: 'Add', exact: true }).click();
   await page.getByRole('button', { name: 'Wait for Label Locator', exact: true }).click();
@@ -1723,7 +1761,7 @@ test('preserves and edits mixed wait types and their original positions', async 
   await page.locator('#before-wait-5-label').fill('Start date');
   await page.getByRole('button', { name: 'Apply', exact: true }).click();
   await page.getByRole('link', { name: 'Return', exact: true }).click();
-  await page.getByRole('button', { name: 'Waits', exact: true }).click();
+  await page.getByRole('button', { name: 'Waits Before', exact: true }).click();
   await before.getByText('Start date', { exact: true }).waitFor();
   await page.getByRole('button', { name: 'Export', exact: true }).click();
   const downloadPromise = page.waitForEvent('download');
@@ -1757,7 +1795,7 @@ test('preserves conditioned step locators and displays conditioned waits', async
     }, Toast: class { show() {} hide() {} dispose() {} } };
   });
   const plan = { version: 1, id: 'synthetic', defaults: { locale: 'en-CA' }, cases: [{ path: 'case.json' }] };
-  const steps = [{ action: 'click', locator: { css: '.item', innerText: 'Ready' } }, { action: 'navigate', protocol: 'https://', url: 'example.test', before: [{ waitFor: { xpath: '//button', innerText: 'Continue' } }] }];
+  const steps = [{ action: 'click', description: 'Test Step', locator: { css: '.item', innerText: 'Ready' } }, { action: 'navigate', description: 'Test Step', protocol: 'https://', url: 'example.test', before: [{ waitFor: { xpath: '//button', innerText: 'Continue' } }] }];
   const archive = zipSync({ 'plan.json': strToU8(JSON.stringify(plan)), 'case.json': strToU8(JSON.stringify({ version: 1, id: 'example', steps })) });
   await page.goto(server.resolvedUrls.local[0], { waitUntil: 'domcontentloaded' });
   await page.locator('input[type="file"]').first().setInputFiles({ name: 'condition.zip', mimeType: 'application/zip', buffer: Buffer.from(archive) });
@@ -1770,7 +1808,7 @@ test('preserves conditioned step locators and displays conditioned waits', async
   await page.getByRole('link', { name: 'Return', exact: true }).click();
   await page.waitForURL('**/plan/card/0');
   await page.getByRole('link', { name: '2. Navigate', exact: true }).click();
-  await page.getByRole('button', { name: 'Waits', exact: true }).click();
+  await page.getByRole('button', { name: 'Waits Before', exact: true }).click();
   await page.getByRole('link', { name: '1. Wait for XPath Locator', exact: true }).waitFor();
   await page.getByText('Continue', { exact: true }).waitFor();
   await page.getByRole('button', { name: 'Export', exact: true }).click();
@@ -1805,13 +1843,13 @@ test('authors and recovers a clock-time wait with its settings', async (t) => {
     }, Toast: class { show() {} hide() {} dispose() {} } };
   });
   const plan = { version: 1, id: 'synthetic', defaults: { locale: 'en-CA' }, cases: [{ path: 'case.json' }] };
-  const caseFile = { version: 1, id: 'example', steps: [{ action: 'navigate', protocol: 'https://', url: 'example.test' }] };
+  const caseFile = { version: 1, id: 'example', steps: [{ action: 'navigate', description: 'Test Step', protocol: 'https://', url: 'example.test' }] };
   await page.goto(server.resolvedUrls.local[0], { waitUntil: 'domcontentloaded' });
   const archive = zipSync({ 'plan.json': strToU8(JSON.stringify(plan)), 'case.json': strToU8(JSON.stringify(caseFile)) });
   await page.locator('input[type="file"]').first().setInputFiles({ name: 'clock.zip', mimeType: 'application/zip', buffer: Buffer.from(archive) });
   await page.getByRole('link', { name: '1. example', exact: true }).click();
   await page.getByRole('link', { name: '1. Navigate', exact: true }).click();
-  await page.getByRole('button', { name: 'Waits', exact: true }).click();
+  await page.getByRole('button', { name: 'Waits Before', exact: true }).click();
   const before = page.locator('section[aria-labelledby="before-waits-heading"]');
   await before.getByRole('button', { name: 'Add', exact: true }).click();
   await page.getByRole('button', { name: 'Wait for clock time', exact: true }).click();
@@ -1871,7 +1909,7 @@ test('adds and manages Case references to shared groups without modifying the de
     }, Toast: class { show() {} hide() {} dispose() {} } };
   });
   await page.goto(server.resolvedUrls.local[0], { waitUntil: 'domcontentloaded' });
-  const plan = { version: 1, id: 'synthetic', defaults: { locale: 'en-CA' }, variables: { message: { default: 'plan value' } }, sharedSteps: { empty: [], login: [{ action: 'navigate', protocol: 'https://', url: 'example.com' }, { action: 'type', locator: { role: 'textbox' }, text: { var: 'message' } }], logout: [{ action: 'click', locator: { role: 'button', name: 'Sign out' } }] }, cases: [{ path: 'cases/example.json' }] };
+  const plan = { version: 1, id: 'synthetic', defaults: { locale: 'en-CA' }, variables: { message: { default: 'plan value' } }, sharedSteps: { empty: [], login: [{ action: 'navigate', description: 'Test Step', protocol: 'https://', url: 'example.com' }, { action: 'type', description: 'Test Step', locator: { role: 'textbox' }, text: { var: 'message' } }], logout: [{ action: 'click', description: 'Test Step', locator: { role: 'button', name: 'Sign out' } }] }, cases: [{ path: 'cases/example.json' }] };
   const caseDraft = { version: 1, id: 'example', variables: { message: { default: 'case value' } }, steps: [] };
   const archive = zipSync({ 'plan.json': strToU8(JSON.stringify(plan)), 'cases/example.json': strToU8(JSON.stringify(caseDraft)) });
   await page.locator('input[type="file"]').first().setInputFiles({ name: 'synthetic.zip', mimeType: 'application/zip', buffer: Buffer.from(archive) });
@@ -1888,10 +1926,11 @@ test('adds and manages Case references to shared groups without modifying the de
   assert.equal(await logoutCard.locator('.step-pattern i.fa-arrow-pointer').count(), 12);
   await page.getByRole('link', { name: '1. example' }).first().evaluate((element) => element.click());
   await page.waitForURL('**/plan/card/0');
-  await page.locator('#case-references-heading').locator('..').getByRole('button', { name: 'Add' }).evaluate((element) => element.click());
+  await page.locator('#case-references-heading').locator('..').getByRole('button', { name: 'Add', exact: true }).evaluate((element) => element.click());
   await page.getByRole('button', { name: 'Shared Steps', exact: true }).evaluate((element) => element.click());
   assert.equal(await page.getByRole('button', { name: 'Save', exact: true }).isDisabled(), true);
   await page.locator('#shared-reference-id').selectOption('login');
+  await page.locator('#shared-reference-description').fill('Test Step');
   await page.getByRole('button', { name: 'Save', exact: true }).evaluate((element) => element.click());
   await page.getByRole('link', { name: '1. Shared Steps', exact: true }).waitFor();
   const referenceCard = page.getByRole('article').filter({ has: page.getByRole('link', { name: '1. Shared Steps', exact: true }) });
@@ -1908,8 +1947,9 @@ test('adds and manages Case references to shared groups without modifying the de
   await page.locator('#shared-reference-page-id').selectOption('login');
   assert.equal(await preview.getByText('1. Navigate', { exact: true }).count(), 1);
   assert.equal(await preview.getByText('case value', { exact: true }).count(), 1);
-  await page.locator('#step-description').fill('Reference description');
   await page.getByRole('button', { name: 'Apply', exact: true }).evaluate((element) => element.click());
+  await page.locator('#step-description').fill('Reference description');
+  await page.getByRole('button', { name: 'Apply description', exact: true }).evaluate((element) => element.click());
   await page.waitForFunction(() => document.body.textContent?.includes('Changes applied'));
   await page.getByRole('link', { name: 'Return', exact: true }).evaluate((element) => element.click());
   await page.waitForURL('**/plan/card/0');
@@ -1920,6 +1960,7 @@ test('adds and manages Case references to shared groups without modifying the de
   await referenceCard.getByText('logout', { exact: true }).waitFor();
   await referenceCard.getByRole('button', { name: 'Edit', exact: true }).evaluate((element) => element.click());
   await page.locator('#shared-reference-id').selectOption('login');
+  assert.equal(await page.locator('#shared-reference-description').inputValue(), 'Reference description');
   await page.getByRole('button', { name: 'Save', exact: true }).evaluate((element) => element.click());
   await referenceCard.getByText('login', { exact: true }).waitFor();
   await referenceCard.getByRole('button', { name: 'Clone', exact: true }).evaluate((element) => element.click());
@@ -1947,7 +1988,7 @@ test('adds and manages Case references to shared groups without modifying the de
   await page.waitForURL('**/plan');
   await page.getByRole('link', { name: 'login', exact: true }).evaluate((element) => element.click());
   await page.waitForURL('**/plan/shared-steps/login');
-  await page.locator('#case-references-heading').locator('..').getByRole('button', { name: 'Add' }).evaluate((element) => element.click());
+  await page.locator('#case-references-heading').locator('..').getByRole('button', { name: 'Add', exact: true }).evaluate((element) => element.click());
   assert.equal(await page.getByRole('button', { name: 'Shared Steps', exact: true }).count(), 0);
   assert.deepEqual(errors, []);
 });
@@ -1989,7 +2030,7 @@ test('identifies and repairs a missing shared group in a recovered draft', async
         key: 'active-plan', formatVersion: 1, revision: 1, savedAt: '2026-01-01T00:00:00.000Z',
         draft: {
           plan: { version: 1, id: 'synthetic', defaults: { locale: 'en-CA' }, sharedSteps: { login: [] }, cases: [{ path: 'cases/example.json' }] },
-          cases: { 'cases/example.json': { version: 1, id: 'example', steps: [{ action: 'sharedSteps', id: 'missing' }] } },
+          cases: { 'cases/example.json': { version: 1, id: 'example', steps: [{ action: 'sharedSteps', description: 'Test Step', id: 'missing' }] } },
         },
       });
       transaction.oncomplete = () => resolve();
@@ -2001,14 +2042,20 @@ test('identifies and repairs a missing shared group in a recovered draft', async
   await page.getByRole('button', { name: 'Yes', exact: true }).evaluate((element) => element.click());
   await page.waitForURL('**/plan');
   const caseCard = page.locator('article').filter({ has: page.getByRole('link', { name: '1. example' }) });
+  await page.getByRole('alert').getByText('1 case needs attention.', { exact: true }).waitFor();
   assert.equal(await caseCard.evaluate((element) => element.classList.contains('border-danger')), true);
   await page.getByRole('link', { name: '1. example' }).evaluate((element) => element.click());
   await page.waitForURL('**/plan/card/0');
   await page.getByText('Shared group "missing" is unavailable. Choose an existing group.').waitFor();
   await page.getByRole('button', { name: 'Edit', exact: true }).last().evaluate((element) => element.click());
   await page.locator('#shared-reference-id').selectOption('login');
+  await page.locator('#shared-reference-description').fill('Test Step');
   await page.getByRole('button', { name: 'Save', exact: true }).evaluate((element) => element.click());
   await page.getByText('Shared group "missing" is unavailable. Choose an existing group.').waitFor({ state: 'detached' });
+  await page.getByRole('link', { name: 'Return', exact: true }).click();
+  await page.waitForURL('**/plan');
+  assert.equal(await page.getByText('1 case needs attention.', { exact: true }).count(), 0);
+  assert.equal(await caseCard.evaluate((element) => element.classList.contains('border-danger')), false);
 });
 
 test('authors shared checkpoints, preserves Case references, and protects group rename and removal', async (t) => {
@@ -2037,9 +2084,9 @@ test('authors shared checkpoints, preserves Case references, and protects group 
     }, Toast: class { show() {} hide() {} dispose() {} } };
   });
   await page.goto(server.resolvedUrls.local[0], { waitUntil: 'domcontentloaded' });
-  const plan = { version: 1, id: 'synthetic', defaults: { locale: 'en-CA' }, sharedSteps: { login: [{ action: 'navigate', protocol: 'https://', url: 'example.com' }], unused: [] }, cases: [{ path: 'cases/one.json' }, { path: 'cases/two.json' }] };
-  const first = { version: 1, id: 'one', steps: [{ action: 'sharedSteps', id: 'login' }] };
-  const second = { version: 1, id: 'two', steps: [{ action: 'sharedSteps', id: 'login' }, { action: 'sharedSteps', id: 'login' }] };
+  const plan = { version: 1, id: 'synthetic', defaults: { locale: 'en-CA' }, sharedSteps: { login: [{ action: 'navigate', description: 'Test Step', protocol: 'https://', url: 'example.com' }], unused: [] }, cases: [{ path: 'cases/one.json' }, { path: 'cases/two.json' }] };
+  const first = { version: 1, id: 'one', steps: [{ action: 'sharedSteps', description: 'Test Step', id: 'login' }] };
+  const second = { version: 1, id: 'two', steps: [{ action: 'sharedSteps', description: 'Test Step', id: 'login' }, { action: 'sharedSteps', description: 'Test Step', id: 'login' }] };
   const archive = zipSync({ 'plan.json': strToU8(JSON.stringify(plan)), 'cases/one.json': strToU8(JSON.stringify(first)), 'cases/two.json': strToU8(JSON.stringify(second)) });
   await page.locator('input[type="file"]').first().setInputFiles({ name: 'synthetic.zip', mimeType: 'application/zip', buffer: Buffer.from(archive) });
   await page.waitForURL('**/plan');
@@ -2050,13 +2097,15 @@ test('authors shared checkpoints, preserves Case references, and protects group 
   await steps.getByRole('button', { name: 'Add', exact: true }).click();
   assert.equal(await page.getByRole('button', { name: 'Shared Steps', exact: true }).count(), 0);
   await page.getByRole('button', { name: 'Retry checkpoint', exact: true }).click();
+  await page.locator('#checkpoint-description').fill('Shared checkpoint');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   const checkpoint = steps.locator('article').filter({ hasText: '2. Retry checkpoint' });
   await checkpoint.waitFor();
   assert.equal(await checkpoint.getByRole('button', { name: 'Edit', exact: true }).count(), 0);
   await checkpoint.getByRole('link', { name: '2. Retry checkpoint', exact: true }).click();
   await page.waitForURL('**/plan/shared-steps/login/step/1');
   await page.locator('#step-description').fill('Shared checkpoint description');
-  await page.getByRole('button', { name: 'Apply', exact: true }).click();
+  await page.getByRole('button', { name: 'Apply description', exact: true }).click();
   await page.getByRole('link', { name: 'Return', exact: true }).click();
   await page.waitForURL('**/plan/shared-steps/login');
   await steps.locator('article').nth(1).waitFor();
@@ -2136,8 +2185,8 @@ test('authors shared checkpoints, preserves Case references, and protects group 
   for await (const chunk of stream) { chunks.push(chunk); }
   const exported = unzipSync(Buffer.concat(chunks));
   assert.deepEqual(JSON.parse(strFromU8(exported['plan.json'])).sharedSteps, { 'sign-in': plan.sharedSteps.login });
-  assert.deepEqual(JSON.parse(strFromU8(exported['cases/one.json'])).steps, [{ action: 'sharedSteps', id: 'sign-in' }]);
-  assert.deepEqual(JSON.parse(strFromU8(exported['cases/two.json'])).steps, [{ action: 'sharedSteps', id: 'sign-in' }, { action: 'sharedSteps', id: 'sign-in' }]);
+  assert.deepEqual(JSON.parse(strFromU8(exported['cases/one.json'])).steps, [{ action: 'sharedSteps', description: 'Test Step', id: 'sign-in' }]);
+  assert.deepEqual(JSON.parse(strFromU8(exported['cases/two.json'])).steps, [{ action: 'sharedSteps', description: 'Test Step', id: 'sign-in' }, { action: 'sharedSteps', description: 'Test Step', id: 'sign-in' }]);
 });
 
 

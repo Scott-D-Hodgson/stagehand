@@ -16,13 +16,13 @@ describe('authored Wait types', () => {
     const label = { waitFor: { label: 'Name' } } satisfies LabelLocatorWait;
     const state = { waitForState: 'domcontentloaded', description: 'Wait for the page' } satisfies PageStateWait;
     const before: (DelayWait | CssLocatorWait | XPathLocatorWait | RoleLocatorWait | LabelLocatorWait | PageStateWait)[] = [delay, locator, xpath, role, label, state];
-    expect(validateCase({ version: 1, id: 'example', steps: [{ action: 'navigate', protocol: 'https://', url: 'example.com', before }] }).valid).toBe(true);
+    expect(validateCase({ version: 1, id: 'example', steps: [{ action: 'navigate', description: 'Navigate to the page', protocol: 'https://', url: 'example.com', before }] }).valid).toBe(true);
   });
 
   it('distinguishes identifying a Delay draft from validating its value', () => {
     const draft = { delay: -1 };
     expect(isDelayWaitDraft(draft)).toBe(true);
-    expect(validateCase({ version: 1, id: 'example', steps: [{ action: 'navigate', protocol: 'https://', url: 'example.com', before: [draft] }] }).valid).toBe(false);
+    expect(validateCase({ version: 1, id: 'example', steps: [{ action: 'navigate', description: 'Navigate to the page', protocol: 'https://', url: 'example.com', before: [draft] }] }).valid).toBe(false);
     expect(draft).toEqual({ delay: -1 });
   });
 
@@ -46,7 +46,7 @@ describe('authored Wait types', () => {
   it('rejects empty or non-string descriptions for each wait type', () => {
     for (const wait of [{ delay: 5 }, { waitFor: { role: 'button' } }, { waitForState: 'networkidle' }]) {
       for (const description of ['', 42]) {
-        expect(validateCase({ version: 1, id: 'example', steps: [{ action: 'navigate', protocol: 'https://', url: 'example.com', before: [{ ...wait, description }] }] }).valid).toBe(false);
+        expect(validateCase({ version: 1, id: 'example', steps: [{ action: 'navigate', description: 'Navigate to the page', protocol: 'https://', url: 'example.com', before: [{ ...wait, description }] }] }).valid).toBe(false);
       }
     }
   });

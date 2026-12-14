@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { useTranslation } from 'i18next-vue';
+import StepDescriptionInput from '../../controls/StepDescriptionInput.vue';
 import LocatorFields from '../../../controls/LocatorFields.vue';
 import type { TypeStep } from '@stagehand/plan-schema';
 import type { TypeStepForm } from '../models/typeStepDraft';
@@ -13,6 +14,7 @@ interface BootstrapModal {
 }
 
 const props = defineProps<{
+  initialDescription?: string;
   draft: TypeStepForm;
   initialLocatorType: 'role' | 'css' | 'xpath' | 'label';
   initialInnerText: string;
@@ -36,8 +38,9 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useTranslation();
+const description = ref(props.initialDescription ?? '');
+const descriptionField = ref<InstanceType<typeof StepDescriptionInput>>();
 const modalElement = ref<HTMLElement>();
-const locatorFields = ref<InstanceType<typeof LocatorFields>>();
 const locatorType = ref<'role' | 'css' | 'xpath' | 'label'>(props.initialLocatorType);
 const innerText = ref(props.initialInnerText);
 const innerTextBlurred = ref(false);
@@ -115,26 +118,45 @@ function reportTextBlur(): void {
 }
 
 /*
-Saves a valid Type step before closing the Bootstrap modal.
+Resets the Step creation form.
 ---
-Inputs: A Type-step form submission.
+Inputs: A reset request.
 ---
-Output: Validation feedback or a saved step followed by a hidden dialog.
+Output: Default values and hidden validation feedback.
+*/
+function resetForm(): void {
+  description.value = '';
+  descriptionField.value?.resetValidation();
+  locatorType.value = 'role';
+  innerText.value = '';
+  innerTextBlurred.value = false;
+  emit('reset');
+}
+
+/*
+Saves the current Step after validating its form.
+---
+Inputs: The local description and action-specific form values.
+---
+Output: A validated Step and a closed dialog.
 */
 function save(): void {
+  if (!description.value.trim()) {
+    return;
+  }
   if (props.roleValidationMessage !== undefined || props.textValidationMessage !== undefined || ((locatorType.value === 'css' || locatorType.value === 'xpath') && innerText.value !== '' && innerText.value.trim() === '')) {
     emit('validate');
     innerTextBlurred.value = true;
     return;
   }
   const locator = locatorType.value === 'css' ? { css: props.draft.role, ...(innerText.value ? { innerText: innerText.value } : {}) } : locatorType.value === 'xpath' ? { xpath: props.draft.role, ...(innerText.value ? { innerText: innerText.value } : {}) } : locatorType.value === 'label' ? { label: props.draft.role } : props.draft.name.trim() ? { role: props.draft.role.trim(), name: props.draft.name.trim() } : { role: props.draft.role.trim() };
-  emit('save', { action: 'type', locator, text: props.draft.textReference === undefined ? props.draft.text : { var: props.draft.textReference } });
+  emit('save', { action: 'type', description: description.value, locator, text: props.draft.textReference === undefined ? props.draft.text : { var: props.draft.textReference } });
   modal?.hide();
 }
 
 onMounted(() => {
   modal = new (window as unknown as Window & { bootstrap: { Modal: new (element: HTMLElement, options?: { backdrop?: 'static' }) => BootstrapModal } }).bootstrap.Modal(modalElement.value!, { backdrop: 'static' });
-  modalElement.value?.addEventListener('shown.bs.modal', () => locatorFields.value?.focusRoleInput(), { once: true });
+  modalElement.value?.addEventListener('shown.bs.modal', () => modalElement.value?.querySelector<HTMLTextAreaElement>('#type-description')?.focus(), { once: true });
   modalElement.value?.addEventListener('hide.bs.modal', () => { closing = true; }, { once: true });
   modalElement.value?.addEventListener('hidden.bs.modal', () => emit('close'), { once: true });
   modal.show();
@@ -175,6 +197,11 @@ onBeforeUnmount(() => modal?.dispose());
         <div
           class="modal-body"
         >
+          <StepDescriptionInput
+            v-model="description"
+            ref="descriptionField"
+            id="type-description"
+          />
           <fieldset>
             <legend
               class="form-label fs-6"
@@ -203,7 +230,6 @@ onBeforeUnmount(() => modal?.dispose());
           </fieldset>
           <LocatorFields
             v-if="locatorType === 'role'"
-            ref="locatorFields"
             :name="props.draft.name"
             prefix="type"
             :role="props.draft.role"
@@ -276,7 +302,7 @@ onBeforeUnmount(() => modal?.dispose());
           <button
             class="btn btn-outline-secondary"
             type="button"
-            @click="locatorType = 'role'; innerText = ''; innerTextBlurred = false; emit('reset')"
+            @click="resetForm"
           >{{ t('editor.reset') }}</button>
           <button
             class="btn btn-outline-secondary"
@@ -287,7 +313,7 @@ onBeforeUnmount(() => modal?.dispose());
           <button
             class="btn btn-primary"
             type="submit"
-            :disabled="props.roleValidationMessage !== undefined || props.textValidationMessage !== undefined || ((locatorType === 'css' || locatorType === 'xpath') && innerText !== '' && !innerText.trim())"
+            :disabled="!description.trim() || props.roleValidationMessage !== undefined || props.textValidationMessage !== undefined || ((locatorType === 'css' || locatorType === 'xpath') && innerText !== '' && !innerText.trim())"
           >{{ t('editor.save') }}</button>
         </div>
       </form>

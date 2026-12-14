@@ -35,10 +35,10 @@ surface rather than several levels of shrinking cards.
 Plan and Case pages own their settings. Their cards are summaries: they expose
 contextual Promote, Demote, Edit, Clone, and Remove controls in Edit mode, but
 they do not expose nested step forms. A selected step opens a dedicated Step
-page, where its Default and Overrides settings are editable. Localized
-assertions also expose a Locales tab that reuses the common locale-override
-dialog. Supported Step pages also expose a Waits pill: its Before and After
-lists are read-only cards that open dedicated Wait pages for editing.
+page, where its settings are organised into accordion sections. Localized
+assertions also expose a Locales section using the common locale-override
+dialog. Before and After wait lists contain read-only cards that open
+dedicated Wait pages for editing.
 
 View/Edit remains temporary interface state. It changes the settings controls
 for the route being viewed but does not enter the plan, case, or recovery
@@ -64,8 +64,7 @@ confirmation actions retain their primary semantic emphasis.
 4. Confirm a Step page edits only its selected step, including all three
    localized assertion Locales panels and its read-only Wait lists.
 5. Switch View/Edit and confirm only the current route's settings controls
-   change, while the selected tab remains open with a read-only summary in
-   View mode.
+   change and the Step sections present read-only summaries in View mode.
 6. Run the editor test, type-check, and production-build commands in the
    development container before claiming the slice is verified.
 

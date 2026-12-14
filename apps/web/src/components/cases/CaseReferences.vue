@@ -1,5 +1,5 @@
 ﻿<script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useTranslation } from 'i18next-vue';
 import type { AccessibilitySettingsDraft, CaseBrowserSettingsDraft, CaseDefaultsUpdate, CaseDraft, PlanBrowserSettingsDraft, PlanDraft, VariableDefinitionDraft } from '../../services/planDraftService';
 import { hiddenCaseFeatures } from '../../modules/preferences/hiddenFeatureUsageService';
@@ -8,6 +8,7 @@ import IconOnlyButton from '../controls/IconOnlyButton.vue';
 import CaseDetails from './details/CaseDetails.vue';
 import StepPattern from '../steps/StepPattern.vue';
 import { isMissingSharedReference } from '../../services/sharedReferenceService';
+import { getInvalidCaseStepIndexes } from '../../services/validationService';
 
 interface BootstrapModal { dispose(): void; hide(): void; show(): void }
 
@@ -47,6 +48,22 @@ const pathError = ref('');
 const modalElement = ref<HTMLElement>();
 const caseNameInput = ref<HTMLInputElement>();
 let modal: BootstrapModal | undefined;
+
+/*
+Identifies referenced Cases with Steps that need attention.
+---
+Inputs: Case drafts, their references, and available shared groups.
+---
+Output: A set of affected Case reference paths.
+*/
+const invalidCasePaths = computed(
+  () => new Set(props.cases.flatMap((reference) => {
+    const draft = props.caseDrafts[reference.path];
+    return draft !== undefined && (getInvalidCaseStepIndexes(draft).length > 0 || draft.steps.some((step) => isMissingSharedReference(step, props.sharedGroups)))
+      ? [reference.path]
+      : [];
+  }))
+);
 
 /*
 Creates a filename-safe suggested path from a case name.
@@ -198,6 +215,11 @@ onBeforeUnmount(() => { modal?.dispose(); });
 <template>
   <section aria-labelledby="case-references-heading">
     <h2 id="case-references-heading" class="h3 my-3">{{ t('editor.caseReferences') }}</h2>
+    <div
+      v-if="invalidCasePaths.size > 0"
+      class="alert alert-danger"
+      role="alert"
+    >{{ t('editor.invalidCaseSummary', { count: invalidCasePaths.size }) }}</div>
     <IconOnlyButton
       v-if="editing"
       class="btn btn-outline-secondary mb-3"
@@ -236,7 +258,7 @@ onBeforeUnmount(() => { modal?.dispose(); });
       <div v-for="(caseReference, index) in cases" :key="caseReference.path" class="col">
         <article
           class="card shadow-sm h-100 bg-body-tertiary overflow-hidden"
-          :class="{ 'border-danger': caseDrafts[caseReference.path]?.steps.some((step) => isMissingSharedReference(step, sharedGroups)) }"
+          :class="{ 'border-danger': invalidCasePaths.has(caseReference.path) }"
         >
           <div class="card-body position-relative pb-5">
             <StepPattern

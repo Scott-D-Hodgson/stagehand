@@ -15,7 +15,7 @@ export interface FillStep {
   action: "fill";
   locator: RoleLocator | LabelLocator | CssLocator | XPathLocator;
   value: string | { var: string };
-  description?: string;
+  description: string;
   timeout?: number;
   variables?: Record<string, VariableDefinition>;
   before?: (ClockTimeWait | DelayWait | CssLocatorWait | XPathLocatorWait | RoleLocatorWait | LabelLocatorWait | PageStateWait)[];

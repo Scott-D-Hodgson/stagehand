@@ -12,7 +12,11 @@ import TypeLocatorPage from '../action/pages/TypeLocatorPage.vue';
 import FillStepPage from '../action/pages/FillStepPage.vue';
 import FillLocatorPage from '../action/pages/FillLocatorPage.vue';
 import SelectOptionStepPage from '../action/pages/SelectOptionStepPage.vue';
+import SelectOptionLocatorPage from '../action/pages/SelectOptionLocatorPage.vue';
 import AssertTextStepPage from '../assert/pages/AssertTextStepPage.vue';
+import AssertTextLocatorPage from '../assert/pages/AssertTextLocatorPage.vue';
+import AssertHtmlLocatorPage from '../assert/pages/AssertHtmlLocatorPage.vue';
+import AssertValueLocatorPage from '../assert/pages/AssertValueLocatorPage.vue';
 import AssertHtmlStepPage from '../assert/pages/AssertHtmlStepPage.vue';
 import AssertValueStepPage from '../assert/pages/AssertValueStepPage.vue';
 import LocaleOverrideDialog from '../assert/dialogs/LocaleOverrideDialog.vue';
@@ -20,7 +24,7 @@ import ConfirmationModal from '../../controls/dialogs/ConfirmationModal.vue';
 import WaitPage from '../../waits/pages/WaitPage.vue';
 import { showAppliedChanges } from '../../../modules/feedback/applyFeedback';
 import { hasUnsupportedInnerTextCondition } from '../../../services/locatorConditionService';
-import RetryCheckpointPage from './RetryCheckpointPage.vue';
+import StepDescriptionInput from '../controls/StepDescriptionInput.vue';
 import SharedStepsReferencePage from '../../sharedSteps/pages/SharedStepsReferencePage.vue';
 import { isSharedStepsReferenceDraft, type SharedStepsReferenceDraft } from '../../sharedSteps/models/sharedStepsReferenceDraft';
 import { isRetryCheckpointStepDraft } from '../models/retryCheckpointStepDraft';
@@ -115,7 +119,6 @@ const stepDescription = computed({
     formDescription.value = description;
   },
 });
-provide('stagehandStepDescription', stepDescription);
 
 /*
 Reads the Plan's configured time zone for clock-time Wait forms.
@@ -547,19 +550,32 @@ Inputs: The locally edited full step list.
 ---
 Output: One persisted case-step update.
 */
-async function applyStepForm(applyDescription = false): Promise<void> {
+async function applyStepForm(): Promise<void> {
   await nextTick();
-  if (applyDescription && typeof selectedStep.value === 'object' && selectedStep.value !== null) {
-    const step = { ...selectedStep.value } as Record<string, unknown>;
-    if (formDescription.value.trim() === '') {
-      delete step.description;
-      formDescription.value = '';
-    } else {
-      step.description = formDescription.value;
-    }
-    formSteps.value[stepIndex.value] = step;
-  }
   emit('update:steps', props.casePath, copyStepValues(formSteps.value) as unknown[]);
+  showAppliedChanges();
+}
+
+/*
+Applies only the Step description while preserving other local form edits.
+---
+Inputs: The local description and the saved and edited Step lists.
+---
+Output: A saved description and any other edits kept local.
+*/
+async function applyStepDescription(): Promise<void> {
+  const savedSteps = copyStepValues(props.caseDrafts[props.casePath]?.steps ?? []) as unknown[];
+  const localSteps = copyStepValues(formSteps.value) as unknown[];
+  const saved = savedSteps[stepIndex.value];
+  const local = localSteps[stepIndex.value];
+  if (!formDescription.value.trim() || typeof saved !== 'object' || saved === null || typeof local !== 'object' || local === null) {
+    return;
+  }
+  savedSteps[stepIndex.value] = { ...saved, description: formDescription.value };
+  localSteps[stepIndex.value] = { ...local, description: formDescription.value };
+  emit('update:steps', props.casePath, savedSteps);
+  await nextTick();
+  formSteps.value = localSteps;
   showAppliedChanges();
 }
 
@@ -661,6 +677,34 @@ function formatActionName(action: string | undefined): string {
     class="h2"
   >{{ stepIndex + 1 }}. {{ formatActionName((selectedStep as { action?: string } | undefined)?.action) }}</h1>
   <section
+    v-if="routeName === 'step' && selectedStep !== undefined"
+    class="mb-4"
+  >
+    <template
+      v-if="props.editing"
+    >
+      <StepDescriptionInput
+        v-model="stepDescription"
+        id="step-description"
+      />
+      <button
+        class="btn btn-primary"
+        type="button"
+        :aria-label="t('editor.applyDescription')"
+        :disabled="!formDescription.trim()"
+        @click="applyStepDescription"
+      >{{ t('editor.apply') }}</button>
+    </template>
+    <dl
+      v-else
+    >
+      <dt>{{ t('editor.description') }}</dt>
+      <dd
+        style="white-space: pre-wrap"
+      >{{ formDescription }}</dd>
+    </dl>
+  </section>
+  <section
     v-if="routeName === 'step' && hasUnsupportedInnerTextCondition(selectedStep)"
     class="alert alert-info"
     role="status"
@@ -689,22 +733,17 @@ function formatActionName(action: string | undefined): string {
     :step="selectedStep"
     :editing="props.editing"
     :has-unapplied-changes="hasUnappliedChanges"
-    :description="stepDescription"
     :shared-groups="props.sharedGroups"
     :preview-drafts="sharedPreviewDrafts"
     :case-index="props.caseIndex"
     :plan-locale="props.planLocale"
     :plan-variables="props.planVariables"
-    @apply="applyStepForm(true)"
+    @apply="applyStepForm()"
     @update:step="updateSharedReference"
   />
-  <RetryCheckpointPage
+  <template
     v-else-if="routeName === 'step' && isRetryCheckpointStepDraft(selectedStep)"
-    :editing="props.editing"
-    :has-unapplied-changes="hasUnappliedChanges"
-    :step="selectedStep"
-    @apply="applyStepForm(true)"
-  />
+  ></template>
   <ClickStepPage
     v-else-if="routeName === 'step' && isClickStepDraft(selectedStep)"
     :editing="props.editing"
@@ -788,6 +827,42 @@ function formatActionName(action: string | undefined): string {
     @update:step="updateSelectOptionStep"
     @update:scroll-into-view="updateScrollIntoView"
     @update:timeout="updateTimeout"
+  />
+  <SelectOptionLocatorPage
+    v-else-if="routeName === 'step-locator' && isSelectOptionStepDraft(selectedStep)"
+    :editing="props.editing"
+    :index="stepIndex"
+    :inherited-timeout="effectiveCaseTimeout"
+    :step="selectedStep"
+    @save="applyStepForm"
+    @update:step="updateSelectOptionStep"
+  />
+  <AssertTextLocatorPage
+    v-else-if="routeName === 'step-locator' && isAssertTextStepDraft(selectedStep)"
+    :editing="props.editing"
+    :index="stepIndex"
+    :inherited-timeout="effectiveCaseTimeout"
+    :step="selectedStep"
+    @save="applyStepForm"
+    @update:step="updateAssertTextStep"
+  />
+  <AssertHtmlLocatorPage
+    v-else-if="routeName === 'step-locator' && isAssertHtmlStepDraft(selectedStep)"
+    :editing="props.editing"
+    :index="stepIndex"
+    :inherited-timeout="effectiveCaseTimeout"
+    :step="selectedStep"
+    @save="applyStepForm"
+    @update:step="updateAssertHtmlStep"
+  />
+  <AssertValueLocatorPage
+    v-else-if="routeName === 'step-locator' && isAssertValueStepDraft(selectedStep)"
+    :editing="props.editing"
+    :index="stepIndex"
+    :inherited-timeout="effectiveCaseTimeout"
+    :step="selectedStep"
+    @save="applyStepForm"
+    @update:step="updateAssertValueStep"
   />
   <AssertTextStepPage
     v-else-if="routeName === 'step' && isAssertTextStepDraft(selectedStep)"

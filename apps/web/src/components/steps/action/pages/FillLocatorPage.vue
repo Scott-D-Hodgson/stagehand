@@ -99,7 +99,7 @@ Output: A synchronized local step followed by an Apply request.
 */
 function applyDefault(): void {
   updateLocator();
-  emit('save', true);
+  emit('save');
 }
 
 </script>

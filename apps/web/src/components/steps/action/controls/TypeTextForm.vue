@@ -7,7 +7,7 @@ import VariableDetails from '../../../variables/details/VariableDetails.vue';
 import VariableWatermark from '../../../variables/controls/VariableWatermark.vue';
 import HiddenVariableValue from '../../../variables/controls/HiddenVariableValue.vue';
 
-const props = defineProps<{ editing: boolean; index: number; planLocale: string; value: string | { var: string }; variables: Record<string, VariableDefinitionDraft> }>();
+const props = defineProps<{ editing: boolean; index: number; planLocale: string; value: string | { var: string }; variables: Record<string, VariableDefinitionDraft>; label?: string; protocol?: 'http://' | 'https://' }>();
 const emit = defineEmits<{ 'update:value': [value: string | { var: string }]; valid: [valid: boolean] }>();
 const { t } = useTranslation();
 const text = ref(typeof props.value === 'string' ? props.value : '');
@@ -24,7 +24,34 @@ Inputs: The local value or selected variable and available variables.
 Output: Whether the Type text is valid.
 */
 const valid = computed(
-  () => useVariable.value ? Object.hasOwn(props.variables, variable.value) : text.value.trim().length > 0
+  () => useVariable.value ? Object.hasOwn(props.variables, variable.value) && (!props.protocol || compatibleVariables.value.some(([name]) => name === variable.value)) : props.protocol ? isValidAddress(text.value) : text.value.trim().length > 0
+);
+
+/*
+Checks a Navigate address without its separately selected protocol.
+---
+Inputs: A local address and the selected protocol.
+---
+Output: Whether the address is valid for a Navigate Step.
+*/
+function isValidAddress(value: string): boolean {
+  try {
+    const parsed = new URL(`${props.protocol}${value}`);
+    return !/^(?:\/|\.{1,2}(?:\/|$))/.test(value) && !/\s/.test(value) && !/^[a-z][a-z0-9+.-]*:\/\//i.test(value) && parsed.hostname !== '';
+  } catch {
+    return false;
+  }
+}
+
+/*
+Lists variables compatible with the current field.
+---
+Inputs: Plan variables and the optional Navigate protocol.
+---
+Output: Available variables in name order.
+*/
+const compatibleVariables = computed(
+  () => Object.entries(props.variables).filter(([, definition]) => !props.protocol || (definition.type !== 'date' && typeof definition.default !== 'boolean' && typeof definition.default !== 'number')).sort(([left], [right]) => left.localeCompare(right))
 );
 
 /*
@@ -35,7 +62,7 @@ Inputs: The variable definitions, current selection, and visibility toggle.
 Output: Variable cards to display.
 */
 const visibleVariables = computed(
-  () => Object.entries(props.variables).sort(([left], [right]) => left.localeCompare(right)).filter(([name]) => showOtherVariables.value || !Object.hasOwn(props.variables, variable.value) || name === variable.value)
+  () => compatibleVariables.value.filter(([name]) => showOtherVariables.value || !Object.hasOwn(props.variables, variable.value) || name === variable.value)
 );
 watch(valid, (value) => emit('valid', value), { immediate: true });
 watch([() => typeof props.value, () => typeof props.value === 'string' ? props.value : props.value.var], ([kind, value]) => {
@@ -98,7 +125,7 @@ function changeSource(event: Event): void {
         v-if="!useVariable"
         class="form-label mt-3"
         :for="`type-text-${props.index}`"
-      >{{ t('editor.text') }}</label>
+      >{{ props.label ?? t('editor.text') }}</label>
       <input
         v-if="!useVariable"
         v-model="text"
@@ -119,11 +146,11 @@ function changeSource(event: Event): void {
           class="text-danger"
         >{{ t('editor.variableUnavailable', { name: variable }) }}</p>
         <p
-          v-if="Object.keys(props.variables).length === 0"
+        v-if="compatibleVariables.length === 0"
           class="text-body-secondary"
         >{{ t('editor.noVariables') }}</p>
         <div
-          v-if="Object.hasOwn(props.variables, variable) && Object.keys(props.variables).length > 1"
+          v-if="Object.hasOwn(props.variables, variable) && compatibleVariables.length > 1"
           class="form-check form-switch mb-3"
         >
           <input
@@ -180,13 +207,16 @@ function changeSource(event: Event): void {
       <div
         v-if="blurred && !valid"
         class="invalid-feedback d-block"
-      >{{ t(useVariable ? 'editor.variableRequired' : 'editor.textRequired') }}</div>
+      >{{ t(useVariable ? 'editor.variableRequired' : props.protocol ? 'editor.navigateUrlInvalid' : props.label === t('editor.label') ? 'editor.labelRequired' : props.label === t('editor.value') ? 'editor.valueRequired' : 'editor.textRequired') }}</div>
     </template>
     <dl
       v-else
     >
-      <dt>{{ t('editor.text') }}</dt>
+      <dt>{{ props.label ?? t('editor.text') }}</dt>
       <dd>
+        <template
+          v-if="props.protocol"
+        >{{ props.protocol }}</template>
         <HiddenVariableValue
           v-if="!editorFeatures.variables && typeof props.value !== 'string'"
           :name="props.value.var"

@@ -12,9 +12,10 @@ describe('retry checkpoint models', () => {
     expect(isRetryCheckpointStepDraft(null)).toBe(false);
   });
 
-  it('accepts authored checkpoints with and without a description', () => {
-    const empty = { action: 'retryCheckpoint' } satisfies RetryCheckpointStep;
+  it('requires a description for authored checkpoints', () => {
+    const empty = { action: 'retryCheckpoint' };
     const described = { action: 'retryCheckpoint', description: 'After sign-in' } satisfies RetryCheckpointStep;
-    expect(validateCase({ version: 1, id: 'example', steps: [empty, described] }).valid).toBe(true);
+    expect(validateCase({ version: 1, id: 'example', steps: [empty] }).valid).toBe(false);
+    expect(validateCase({ version: 1, id: 'example', steps: [described] }).valid).toBe(true);
   });
 });

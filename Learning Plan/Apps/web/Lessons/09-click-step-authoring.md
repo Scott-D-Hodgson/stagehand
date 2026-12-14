@@ -35,8 +35,8 @@ existing Step settings. Manual recovery and bilingual visual checks remain open.
 
 The Click creation dialog offers Role, Label, CSS, and XPath as visible choices
 and remembers the last choice locally; Role is the initial default. The Click
-page arranges Description, Before waits, Locator, After waits, and optional
-Overrides in an accordion. Description has its own Apply action. Opening the
+page places the required Description and its Apply action above an accordion
+for Before waits, Locator, After waits, and optional Overrides. Opening the
 locator card leads to a dedicated page where
 the author can change type or fields. Changing type clears the former local
 fields; the stored locator changes only on Apply, and navigation protects

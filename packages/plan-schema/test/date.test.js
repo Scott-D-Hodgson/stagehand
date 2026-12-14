@@ -22,7 +22,7 @@ test("rejects invalid dates, offsets and custom formats", () => {
 test("validates Date definitions in plan, case, data-set and step scopes", () => {
   const date = { type: "date", base: "today", offsetDays: 29, format: "MM/dd/yyyy", locales: { "fr-CA": "yyyy-MM-dd" } };
   assert.equal(validatePlan({ version: 1, id: "plan", cases: [], variables: { booking: date } }).valid, true);
-  assert.equal(validateCase({ version: 1, id: "case", variables: { booking: { ...date, base: "2024-02-29", offsetDays: -1 } }, dataSets: { default: { booking: date } }, steps: [{ action: "navigate", protocol: "https://", url: "example.invalid", variables: { booking: date } }] }).valid, true);
+  assert.equal(validateCase({ version: 1, id: "case", variables: { booking: { ...date, base: "2024-02-29", offsetDays: -1 } }, dataSets: { default: { booking: date } }, steps: [{ action: "navigate", description: 'Test Step', protocol: "https://", url: "example.invalid", variables: { booking: date } }] }).valid, true);
 });
 
 test("rejects invalid Date definitions and canonical duplicate locales", () => {
@@ -42,25 +42,25 @@ test("rejects invalid Date definitions and canonical duplicate locales", () => {
 });
 
 test("prepares a localized Date variable using the supplied run date", () => {
-  const result = prepareCaseStep({ step: { action: "fill", locator: { css: "#date" }, value: { var: "booking" } }, stepIndex: 0, locale: "fr-CA", today: "2026-12-05", planVariables: { booking: { type: "date", base: "today", offsetDays: 29, format: "MM/dd/yyyy", locales: { "fr-CA": "yyyy-MM-dd" } } } });
+  const result = prepareCaseStep({ step: { action: "fill", description: 'Test Step', locator: { css: "#date" }, value: { var: "booking" } }, stepIndex: 0, locale: "fr-CA", today: "2026-12-05", planVariables: { booking: { type: "date", base: "today", offsetDays: 29, format: "MM/dd/yyyy", locales: { "fr-CA": "yyyy-MM-dd" } } } });
   assert.equal(result.prepared, true);
   assert.equal(result.step.value, "2027-01-03");
 });
 
 test("requires a supplied run date for Today variables", () => {
-  const result = prepareCaseStep({ step: { action: "fill", locator: { css: "#date" }, value: { var: "booking" } }, stepIndex: 0, locale: "en-CA", planVariables: { booking: { type: "date", base: "today", format: "MM/dd/yyyy" } } });
+  const result = prepareCaseStep({ step: { action: "fill", description: 'Test Step', locator: { css: "#date" }, value: { var: "booking" } }, stepIndex: 0, locale: "en-CA", planVariables: { booking: { type: "date", base: "today", format: "MM/dd/yyyy" } } });
   assert.equal(result.prepared, false);
   assert.equal(result.reason, "missingRunDate");
 });
 
 test("prepares a static date with a negative offset without a run date", () => {
-  const result = prepareCaseStep({ step: { action: "fill", locator: { css: "#date" }, value: { var: "booking" } }, stepIndex: 0, locale: "en-CA", planVariables: { booking: { type: "date", base: "2024-03-01", offsetDays: -1, format: "MM/dd/yyyy" } } });
+  const result = prepareCaseStep({ step: { action: "fill", description: 'Test Step', locator: { css: "#date" }, value: { var: "booking" } }, stepIndex: 0, locale: "en-CA", planVariables: { booking: { type: "date", base: "2024-03-01", offsetDays: -1, format: "MM/dd/yyyy" } } });
   assert.equal(result.prepared, true);
   assert.equal(result.step.value, "02/29/2024");
 });
 
 test("reports an out-of-range calculated date before execution", () => {
-  const result = prepareCaseStep({ step: { action: "fill", locator: { css: "#date" }, value: { var: "booking" } }, stepIndex: 0, locale: "en-CA", planVariables: { booking: { type: "date", base: "9999-12-31", offsetDays: 1, format: "MM/dd/yyyy" } } });
+  const result = prepareCaseStep({ step: { action: "fill", description: 'Test Step', locator: { css: "#date" }, value: { var: "booking" } }, stepIndex: 0, locale: "en-CA", planVariables: { booking: { type: "date", base: "9999-12-31", offsetDays: 1, format: "MM/dd/yyyy" } } });
   assert.equal(result.prepared, false);
   assert.equal(result.reason, "invalidDateVariable");
 });
@@ -68,7 +68,7 @@ test("reports an out-of-range calculated date before execution", () => {
 test("rejects Date variables as navigation addresses", () => {
   const date = { type: "date", base: "today", format: "MM/dd/yyyy" };
   const plan = { version: 1, id: "plan", cases: [{ path: "case.json" }], variables: { target: date } };
-  const caseFile = { version: 1, id: "case", steps: [{ action: "navigate", protocol: "https://", url: { var: "target" } }] };
+  const caseFile = { version: 1, id: "case", steps: [{ action: "navigate", description: 'Test Step', protocol: "https://", url: { var: "target" } }] };
   assert.equal(validatePlanBundle(plan, [caseFile]).valid, false);
   assert.equal(validateCase({ ...caseFile, steps: [{ ...caseFile.steps[0], variables: { target: date } }] }).valid, false);
 });

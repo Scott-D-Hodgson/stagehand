@@ -252,6 +252,13 @@ verification except where an implemented slice is identified below.
   development-container checks passed 94 schema tests, 123 web unit tests,
   11 browser tests with modal doubles, and the web production build, which
   reported Vite's bundle-size warning. Manual review remains outstanding.
+  The current editor requires a non-blank description when creating every Step,
+  including shared references and checkpoints, and places its independently
+  applied form above the Step accordion. Existing v1 documents without Step
+  descriptions require updates before validation or execution. The Case page
+  offers icon-only quick-add controls; the Plan page counts affected Cases and
+  marks their cards when their Steps need attention. The owner reports the
+  requested tests passed for this slice.
   Before adding Wait descriptions, the owner requested shared Wait types and
   editor boundaries be refactored. The schema now exports
   named Wait types; the editor has separate drafts, creation dialogs, and

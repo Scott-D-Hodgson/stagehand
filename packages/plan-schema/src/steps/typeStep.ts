@@ -15,7 +15,7 @@ export interface TypeStep {
   action: "type";
   locator: RoleLocator | LabelLocator | CssLocator | XPathLocator;
   text: string | { var: string };
-  description?: string;
+  description: string;
   timeout?: number;
   variables?: Record<string, VariableDefinition>;
   before?: (ClockTimeWait | DelayWait | CssLocatorWait | XPathLocatorWait | RoleLocatorWait | LabelLocatorWait | PageStateWait)[];

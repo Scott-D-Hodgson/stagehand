@@ -18,7 +18,7 @@ changes a plan's execution locale or its expected values.
 
 ## Step-page override authoring
 
-The Assert-text Step page's Locales tab lists literal overrides.
+The Assert-text Step page's Locales section lists literal overrides.
 Add and Edit open a small Bootstrap dialog for one Locale and Expected text
 value. The dialog validates required fields on blur and Save; removal uses a
 confirmation dialog. Base-step editing and cloning preserve overrides, and the
