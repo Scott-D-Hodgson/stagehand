@@ -8,6 +8,7 @@ import NavigateStepPage from '../action/pages/NavigateStepPage.vue';
 import ClickStepPage from '../action/pages/ClickStepPage.vue';
 import ClickLocatorPage from '../action/pages/ClickLocatorPage.vue';
 import TypeStepPage from '../action/pages/TypeStepPage.vue';
+import TypeLocatorPage from '../action/pages/TypeLocatorPage.vue';
 import FillStepPage from '../action/pages/FillStepPage.vue';
 import FillLocatorPage from '../action/pages/FillLocatorPage.vue';
 import SelectOptionStepPage from '../action/pages/SelectOptionStepPage.vue';
@@ -739,6 +740,15 @@ function formatActionName(action: string | undefined): string {
     @update:step="updateTypeStep"
     @update:scroll-into-view="updateScrollIntoView"
     @update:timeout="updateTimeout"
+  />
+  <TypeLocatorPage
+    v-else-if="routeName === 'step-locator' && isTypeStepDraft(selectedStep)"
+    :editing="props.editing"
+    :index="stepIndex"
+    :inherited-timeout="effectiveCaseTimeout"
+    :step="selectedStep"
+    @save="applyStepForm"
+    @update:step="updateTypeStep"
   />
   <FillStepPage
     v-else-if="routeName === 'step' && isFillStepDraft(selectedStep)"

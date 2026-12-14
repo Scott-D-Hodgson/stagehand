@@ -638,11 +638,20 @@ test('creates and edits a Type Step through its dialog, card, and page', async (
   const card = page.locator('article').filter({ hasText: '2. Type' });
   await card.getByText('before', { exact: true }).waitFor();
   await card.getByRole('link', { name: '2. Type', exact: true }).click();
-  assert.equal(await page.locator('#type-role-1').inputValue(), 'textbox');
+  const typeDetails = page.locator('section[aria-label="Type step details"]');
+  assert.deepEqual(await typeDetails.locator('h2').allTextContents(), ['Description', 'Waits Before', 'Locator', 'Text', 'Waits After']);
   assert.equal(await page.locator('#type-text-1').inputValue(), 'before');
-  await page.locator('#type-name-1').fill('Updated name');
   await page.locator('#type-source-1').check();
   await page.locator('input[name="type-variable-1"][value="greeting"]').check();
+  await page.locator('#type-source-1').uncheck();
+  assert.equal(await page.locator('#type-text-1').inputValue(), 'before');
+  await page.locator('#type-source-1').check();
+  await page.locator('input[name="type-variable-1"][value="greeting"]').check();
+  await page.getByRole('button', { name: 'Apply', exact: true }).click();
+  await typeDetails.getByRole('button', { name: 'Locator', exact: true }).click();
+  await page.getByRole('link', { name: 'Locator', exact: true }).click();
+  assert.equal(await page.locator('#type-role-1').inputValue(), 'textbox');
+  await page.locator('#type-name-1').fill('Updated name');
   await page.getByRole('button', { name: 'Apply', exact: true }).click();
   await page.getByRole('link', { name: 'Return', exact: true }).click();
   const updated = page.locator('article').filter({ hasText: '2. Type' });
@@ -651,7 +660,9 @@ test('creates and edits a Type Step through its dialog, card, and page', async (
   await updated.getByText(/Variable: greeting/).waitFor();
   for (const [kind, value] of [['css', '#name'], ['xpath', '//input[@id="name"]'], ['label', 'Name']]) {
     await page.locator('article').filter({ hasText: '2. Type' }).getByRole('link', { name: '2. Type', exact: true }).click();
-    await page.locator('#type-locator-type-1').selectOption(kind);
+    await typeDetails.getByRole('button', { name: 'Locator', exact: true }).click();
+    await page.getByRole('link', { name: 'Locator', exact: true }).click();
+    await page.locator(`#type-locator-type-${kind}`).click();
     await page.locator('#type-locator-value-1').fill(value);
     if (kind === 'xpath') {
       await page.locator('#type-inner-text-1').fill('Variable target');
@@ -665,12 +676,12 @@ test('creates and edits a Type Step through its dialog, card, and page', async (
     }
   }
   await page.locator('article').filter({ hasText: '2. Type' }).getByRole('button', { name: 'Edit', exact: true }).click();
-  assert.equal(await page.locator('#type-locator-type').inputValue(), 'label');
+  assert.equal(await page.locator('#type-locator-choice-label').isChecked(), true);
   assert.equal(await page.locator('#type-locator-value').inputValue(), 'Name');
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await page.getByRole('button', { name: 'Type', exact: true }).click();
-  await page.locator('#type-locator-type').selectOption('css');
+  await page.locator('#type-locator-choice-css').check({ force: true });
   await page.locator('#type-locator-value').fill('#other');
   await page.locator('#type-locator-inner-text').fill('   ');
   await page.locator('#type-locator-inner-text').blur();
@@ -681,6 +692,8 @@ test('creates and edits a Type Step through its dialog, card, and page', async (
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await page.locator('article').filter({ hasText: '3. Type' }).getByText('#other', { exact: false }).waitFor();
   await page.getByRole('link', { name: '3. Type', exact: true }).click();
+  await typeDetails.getByRole('button', { name: 'Locator', exact: true }).click();
+  await page.getByRole('link', { name: 'Locator', exact: true }).click();
   assert.equal(await page.locator('#type-inner-text-2').inputValue(), 'Initial target');
   await page.locator('#type-inner-text-2').fill('   ');
   await page.locator('#type-inner-text-2').blur();

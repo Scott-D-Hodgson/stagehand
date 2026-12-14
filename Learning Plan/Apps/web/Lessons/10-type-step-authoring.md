@@ -20,10 +20,14 @@ authors this shared-contract shape:
 
 The target can use Role with an optional Accessible name, CSS, XPath, or Label.
 Type accepts a literal Text value or a Plan-variable reference. The selected
-locator and Text have separate blur-gated messages. Locator changes on the Step
-page stay local until Apply, and the Case card summarizes the selected target.
-CSS and XPath targets can include optional inner text in the dialog or Step
-page. An empty value removes it; whitespace-only text is invalid. The card
+locator and Text have separate blur-gated messages. The creation dialog offers
+visible locator choices and remembers the last selected type locally, with
+Role as the initial default. The Type page orders Description, Before waits,
+Locator, Text, After waits, and feature-controlled Overrides in an accordion.
+Its Locator card opens a dedicated Locator page. Changes stay local until Apply,
+and the Case card summarizes the selected target. CSS and XPath targets can
+include optional inner text in the dialog or Locator page. An empty value
+removes it; whitespace-only text is invalid. The card
 shows the condition, and changing the selector preserves it. Changing the
 locator type replaces the locator.
 
@@ -41,11 +45,11 @@ and validation state: Text for Type and Value for Fill. This is a useful middle
 ground: common target behaviour has one owner, without hiding the meaningful
 differences between actions.
 
-The owner reported all requested tests passed for Type locator authoring. The
-browser test covers locator changes, inner-text validation, card editing,
-dialog creation, and ZIP export; it also exercises a variable-backed value with
-a conditioned target. The owner reported all tests passed for this slice.
-Manual recovery and bilingual visual checks remain outstanding.
+The owner reported that tests passed after this Type refactor. The updated
+browser scenario covers locator changes, the variable switch in both
+directions, inner-text validation, card editing, creation, and ZIP export.
+Recovery-route tests cover Case and shared-Step locators. Manual recovery and
+bilingual visual checks remain outstanding.
 
 ## Data and recovery
 
@@ -69,8 +73,10 @@ Add a Type step for a textbox named `Email`, with literal text
 message. Save the valid step, then choose a Plan variable on the Type page and
 apply it. Inspect the Case card, change the Plan locale, refresh the page, and
 restore the local recovery copy. Add a CSS or XPath Type target with inner
-text, verify whitespace-only input blocks Apply, and check the saved condition
-on the Case card with both literal and variable-backed text.
+text, open its Locator page, verify whitespace-only input blocks Apply, and
+check the saved condition on the Case card with both literal and variable-backed
+text. Switch the Text source in both directions and check that Description,
+Locator, Text, and Overrides apply independently.
 
 ## You are ready when
 

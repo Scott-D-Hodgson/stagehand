@@ -311,8 +311,11 @@ feature-controlled Overrides into accordion sections; Value supports literal
 and variable-backed input. Its dedicated Locator page supports Case and
 shared-Step routes. Wait cards share the Case and Step responsive grid. The
 owner approved the layout and reported tests passed; the specific checks were
-not listed. Verify recovery, shared-Step routes, both interface languages, and
-dirty forms, then consider extending the pattern to the other Step types.
+not listed. Type now uses the same pattern, with Text in place of Value and a
+dedicated Locator page for Case and shared-Step routes. The owner reported that
+tests passed after the Type slice; individual counts were not supplied. Verify
+recovery, shared-Step routes, both interface languages, and dirty forms, then
+consider extending the pattern to other Step types.
 
 Break remaining work into focused PR slices after the behaviour decisions are made.
 The full M16 integration workflow should also exercise the agreed capabilities.

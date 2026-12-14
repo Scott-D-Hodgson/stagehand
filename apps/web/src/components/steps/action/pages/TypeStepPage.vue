@@ -1,101 +1,206 @@
 <script setup lang="ts">
-import type { VariableDefinitionDraft } from '../../../../services/planDraftService';
-import InteractionTextPage from './InteractionTextPage.vue';
+import { computed, ref } from 'vue';
+import { useRoute } from 'vue-router';
+import { useTranslation } from 'i18next-vue';
+import { editorFeatures } from '../../../../modules/preferences/featurePreferenceService';
+import StepDescription from '../../StepDescription.vue';
+import StepWatermark from '../../StepWatermark.vue';
+import StepAccordionItem from '../controls/StepAccordionItem.vue';
+import InteractionOverrides from '../controls/InteractionOverrides.vue';
+import WaitReferences from '../../../waits/WaitReferences.vue';
 import type { TypeStepDraft } from '../models/typeStepDraft';
-import { computed, watch } from 'vue';
-import type { Locator } from '@stagehand/plan-schema';
+import type { VariableDefinitionDraft } from '../../../../services/planDraftService';
+import TypeTextForm from '../controls/TypeTextForm.vue';
 
-const props = defineProps<{ editing: boolean; index: number; inheritedTimeout: number; planLocale: string; step: TypeStepDraft; variables: Record<string, VariableDefinitionDraft> }>();
-const emit = defineEmits<{ 'update:after': [items: unknown[]]; 'update:before': [items: unknown[]]; 'update:step': [step: TypeStepDraft]; 'update:scroll-into-view': [enabled: boolean]; 'update:timeout': [timeout: number | string]; save: [defaultPanel?: boolean] }>();
-let currentStep = props.step;
-watch(() => props.step, (step) => { currentStep = step; }, { flush: 'sync' });
+const props = defineProps<{ editing: boolean; index: number; inheritedTimeout: number; step: TypeStepDraft; planLocale: string; variables: Record<string, VariableDefinitionDraft> }>();
+const emit = defineEmits<{ 'update:after': [items: unknown[]]; 'update:before': [items: unknown[]]; 'update:scroll-into-view': [enabled: boolean]; 'update:timeout': [timeout: number | string]; 'update:step': [step: TypeStepDraft]; save: [defaultPanel?: boolean] }>();
+const route = useRoute();
+const { t } = useTranslation();
+const valueValid = ref(false);
 
 /*
-Updates the local Type draft while preserving all fields outside the form.
+Applies the validated overrides to the owning Type Step.
 ---
-Inputs: The changed locator or value.
+Inputs: Locally edited timeout and scrolling settings.
 ---
-Output: A complete replacement draft for the parent to apply later.
+Output: An explicit Step update followed by an Apply request.
 */
-function updateStep(fields: { locator?: Locator; text?: string | { var: string } }): void {
-  currentStep = { ...currentStep, ...fields };
-  emit('update:step', currentStep);
+function applyOverrides(settings: { timeout: number | string; scrollIntoView: boolean }): void {
+  emit('update:timeout', settings.timeout);
+  emit('update:scroll-into-view', settings.scrollIntoView);
+  emit('save');
 }
 
 /*
-Reads the supported Role locator fields without assuming recovered data is valid.
+Summarizes the selected Type locator without editing it.
 ---
-Inputs: The selected Type Step draft.
+Inputs: The current local Type draft.
 ---
-Output: Safe Role and Accessible name values for the existing editor.
+Output: A labelled target and optional inner-text condition.
 */
-const roleLocator = computed(
+const locatorSummary = computed(
   () => {
     const locator = props.step.locator;
-    if (typeof locator !== 'object' || locator === null || !('role' in locator)) return { role: '', name: '' };
-    return { role: typeof locator.role === 'string' ? locator.role : '', name: 'name' in locator && typeof locator.name === 'string' ? locator.name : '' };
+    if (typeof locator !== 'object' || locator === null) return { target: '', innerText: '' };
+    const innerText = 'innerText' in locator && typeof locator.innerText === 'string' ? locator.innerText : '';
+    if ('css' in locator && typeof locator.css === 'string') return { target: `${t('editor.cssSelector')}: ${locator.css}`, innerText };
+    if ('xpath' in locator && typeof locator.xpath === 'string') return { target: `${t('editor.xpathSelector')}: ${locator.xpath}`, innerText };
+    if ('label' in locator && typeof locator.label === 'string') return { target: `${t('editor.label')}: ${locator.label}`, innerText: '' };
+    if ('role' in locator && typeof locator.role === 'string') return { target: `${t('editor.role')}: ${locator.role}${'name' in locator && typeof locator.name === 'string' && locator.name ? `: ${locator.name}` : ''}`, innerText: '' };
+    return { target: '', innerText: '' };
   }
 );
 
 /*
-Reads a supported locator without changing the recovered Type draft.
+Selects the watermark icon for the Type locator type.
 ---
-Inputs: The selected Type Step's locator.
+Inputs: The current local locator.
 ---
-Output: A supported editable locator or an empty Role form.
+Output: The decorative icon class for the locator card.
 */
-const targetLocator = computed(
-  (): Locator => {
-    const locator = props.step.locator;
-    if (typeof locator !== 'object' || locator === null) return { role: '' };
-    if ('role' in locator && typeof locator.role === 'string') return { role: locator.role, ...('name' in locator && typeof locator.name === 'string' ? { name: locator.name } : {}) };
-    if ('css' in locator && typeof locator.css === 'string') return { css: locator.css, ...('innerText' in locator && typeof locator.innerText === 'string' ? { innerText: locator.innerText } : {}) };
-    if ('xpath' in locator && typeof locator.xpath === 'string') return { xpath: locator.xpath, ...('innerText' in locator && typeof locator.innerText === 'string' ? { innerText: locator.innerText } : {}) };
-    if ('label' in locator && typeof locator.label === 'string') return { label: locator.label };
-    return { role: '' };
-  }
-);
-
-/*
-Reads a Type text while retaining incomplete data in the original draft.
----
-Inputs: The selected Type Step draft.
----
-Output: A literal or variable reference that can be displayed in the form.
-*/
-const formText = computed(
+const locatorIcon = computed(
   () => {
-    const value = props.step.text;
-    if (typeof value === 'string') return value;
-    if (typeof value === 'object' && value !== null && 'var' in value && typeof value.var === 'string') return { var: value.var };
-    return '';
+    const locator = props.step.locator;
+    if (typeof locator !== 'object' || locator === null) return 'fa-solid fa-crosshairs';
+    if ('css' in locator) return 'fa-solid fa-brackets-curly';
+    if ('xpath' in locator) return 'fa-solid fa-diagram-project';
+    if ('role' in locator) return 'fa-solid fa-user-tag';
+    if ('label' in locator) return 'fa-solid fa-tag';
+    return 'fa-solid fa-crosshairs';
   }
 );
 </script>
 
 <template>
-  <InteractionTextPage
-    :after="Array.isArray(props.step.after) ? props.step.after : []"
-    :before="Array.isArray(props.step.before) ? props.step.before : []"
-    :editing="props.editing"
-    :index="props.index"
-    :inherited-timeout="props.inheritedTimeout"
-    kind="type"
-    :target-locator="targetLocator"
-    :name="roleLocator.name"
-    :plan-locale="props.planLocale"
-    :role="roleLocator.role"
-    :scroll-into-view="props.step.scrollIntoView !== false"
-    :text="formText"
-    :timeout="props.step.timeout"
-    :variables="props.variables"
-    @save="emit('save', $event)"
-    @update:after="emit('update:after', $event)"
-    @update:before="emit('update:before', $event)"
-    @update:locator="updateStep({ locator: $event })"
-    @update:target-locator="updateStep({ locator: $event })"
-    @update:scroll-into-view="emit('update:scroll-into-view', $event)"
-    @update:text="updateStep({ text: $event })"
-    @update:timeout="emit('update:timeout', $event)"
-  />
+  <section
+    aria-label="Type step details"
+  >
+    <WaitReferences
+      chronological
+      :after="Array.isArray(props.step.after) ? props.step.after : []"
+      :before="Array.isArray(props.step.before) ? props.step.before : []"
+      :editing="props.editing"
+      @update:after="emit('update:after', $event)"
+      @update:before="emit('update:before', $event)"
+    >
+      <template
+        #start
+      >
+        <StepAccordionItem
+          id="type-description"
+          :title="t('editor.description')"
+        >
+          <template
+            v-if="props.editing"
+          >
+            <StepDescription
+              :editing="true"
+            />
+            <button
+              class="btn btn-primary mt-3"
+              type="button"
+              @click="emit('save', true)"
+            >{{ t('editor.apply') }}</button>
+          </template>
+          <dl
+            v-else
+          >
+            <StepDescription
+              :editing="false"
+            />
+          </dl>
+        </StepAccordionItem>
+      </template>
+      <template
+        #between
+      >
+        <StepAccordionItem
+          id="type-locator"
+          :title="t('editor.locator')"
+        >
+          <article
+            class="card shadow-sm overflow-hidden"
+          >
+            <div
+              class="card-body position-relative"
+            >
+              <StepWatermark
+                :icon="locatorIcon"
+              />
+              <h3
+                class="h4"
+              >
+                <RouterLink
+                  :to="route.params.sharedStepsId ? { name: 'shared-step-locator', params: { sharedStepsId: route.params.sharedStepsId, stepIndex: route.params.stepIndex } } : { name: 'step-locator', params: { cardIndex: route.params.cardIndex, stepIndex: route.params.stepIndex } }"
+                  class="stretched-link text-decoration-none"
+                >{{ t('editor.locator') }}</RouterLink>
+              </h3>
+              <p
+                class="mb-0 text-break"
+              >{{ locatorSummary.target }}</p>
+              <p
+                v-if="locatorSummary.innerText"
+                class="mb-0 text-body-secondary text-break"
+              >{{ t('editor.innerText') }}: {{ locatorSummary.innerText }}</p>
+            </div>
+          </article>
+        </StepAccordionItem>
+        <StepAccordionItem
+          id="type-value"
+          initially-open
+          :title="t('editor.text')"
+        >
+          <template
+            v-if="props.editing"
+          >
+            <TypeTextForm
+              :editing="true"
+              :index="props.index"
+              :plan-locale="props.planLocale"
+              :value="typeof props.step.text === 'string' ? props.step.text : (typeof props.step.text === 'object' && props.step.text !== null && 'var' in props.step.text && typeof props.step.text.var === 'string' ? { var: props.step.text.var } : '')"
+              :variables="props.variables"
+              @update:value="emit('update:step', { ...props.step, text: $event })"
+              @valid="valueValid = $event"
+            />
+            <button
+              class="btn btn-primary mt-3"
+              type="button"
+              :disabled="!valueValid"
+              @click="emit('save')"
+            >{{ t('editor.apply') }}</button>
+          </template>
+          <template
+            v-else
+          >
+            <TypeTextForm
+              :editing="false"
+              :index="props.index"
+              :plan-locale="props.planLocale"
+              :value="typeof props.step.text === 'string' ? props.step.text : (typeof props.step.text === 'object' && props.step.text !== null && 'var' in props.step.text && typeof props.step.text.var === 'string' ? { var: props.step.text.var } : '')"
+              :variables="props.variables"
+            />
+          </template>
+        </StepAccordionItem>
+      </template>
+      <template
+        #end
+      >
+        <StepAccordionItem
+          v-if="editorFeatures.overrides"
+          id="type-overrides"
+          :title="t('editor.overridesTab')"
+        >
+          <InteractionOverrides
+            :editing="props.editing"
+            :index="props.index"
+            :inherited-timeout="props.inheritedTimeout"
+            kind="type"
+            :scroll-into-view="props.step.scrollIntoView !== false"
+            :timeout="props.step.timeout"
+            @apply="applyOverrides"
+          />
+        </StepAccordionItem>
+      </template>
+    </WaitReferences>
+  </section>
 </template>
