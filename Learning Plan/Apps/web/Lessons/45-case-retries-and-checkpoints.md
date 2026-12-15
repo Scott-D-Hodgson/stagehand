@@ -6,14 +6,15 @@
 
 ## Case defaults
 
-The Case Default panel shows **Additional retries**. An omitted count displays
+The Case form above the accordion shows **Additional retries**. An omitted count displays
 as zero, meaning no additional attempts. Enter a non-negative safe integer;
 blank, negative, fractional, and oversized values are invalid. Feedback appears
 on blur and Apply is disabled until the form is valid and changed.
 
-The Case ID and retry count are local form values until Apply saves them
-together. If the author tries to leave the route or change panels with an
-unapplied change, a confirmation offers to discard it. The editor retains the
+The Case ID, name, description, and retry count are local form values until
+Apply saves them together. ID, name, and description must be non-blank. If the
+author tries to leave the route with an unapplied change, a confirmation offers
+to discard it. The editor retains the
 other Case settings during this update. The count is a literal value, not a
 variable reference.
 
@@ -51,7 +52,7 @@ for remaining verification and scheduled-execution work.
 ## Try it
 
 In a synthetic Case, enter an invalid retry count and blur the field. Correct it,
-change the Case ID, and apply both. Add two checkpoints, promote one, clone it,
+enter a Case ID, name, and description, then apply the form. Add two checkpoints, promote one, clone it,
 then remove one after confirmation. Export the plan and inspect its Case JSON;
 restore the browser-local draft and confirm the count and steps remain.
 Add a checkpoint to a shared-step group and reference that group from a Case.

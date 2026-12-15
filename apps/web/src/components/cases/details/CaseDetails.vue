@@ -65,7 +65,7 @@ Output: The selected case draft, when present.
 const selectedCase = computed(
   () => props.caseDrafts[props.casePath]
 );
-const selectedDetailsCard = ref<'accessibility' | 'browser' | 'default' | 'notifications' | 'overrides'>('default');
+const openPanels = ref({ steps: true, accessibility: false, notifications: false, browser: false, overrides: false });
 const browserSettingsWereBlurred = ref(false);
 const timeoutWasBlurred = ref(false);
 const formCaseId = ref('');
@@ -74,8 +74,11 @@ const formCaseDescription = ref('');
 const formTimeout = ref<unknown>();
 const formRetryCount = ref<number | string>(0);
 const retryCountWasBlurred = ref(false);
+const caseIdWasBlurred = ref(false);
+const caseNameWasBlurred = ref(false);
+const caseDescriptionWasBlurred = ref(false);
 const pendingNavigation = ref<string>();
-const pendingPanel = ref<'accessibility' | 'browser' | 'default' | 'notifications' | 'overrides'>();
+const pendingPanel = ref<'notifications'>();
 const notificationEnabled = ref(false);
 const notificationEvent = ref('');
 const notificationKeyEnv = ref('');
@@ -129,8 +132,17 @@ const notificationsValid = computed(
   () => !notificationEnabled.value || (notificationEventValid.value && notificationKeyValid.value)
 );
 watch([editorFeatures, hasUnappliedNotifications], ([features, dirty]) => {
-  if ((selectedDetailsCard.value === 'overrides' && !features.overrides) || (selectedDetailsCard.value === 'browser' && !features.browser) || (selectedDetailsCard.value === 'accessibility' && !features.accessibility) || (selectedDetailsCard.value === 'notifications' && !features.notifications && !dirty)) {
-    selectedDetailsCard.value = 'default';
+  if (!features.overrides) {
+    openPanels.value.overrides = false;
+  }
+  if (!features.browser) {
+    openPanels.value.browser = false;
+  }
+  if (!features.accessibility) {
+    openPanels.value.accessibility = false;
+  }
+  if (!features.notifications && !dirty) {
+    openPanels.value.notifications = false;
   }
 });
 
@@ -463,7 +475,7 @@ Inputs: The local identifier, metadata, and retry count.
 Output: One persisted case-ID update.
 */
 function applyCaseId(): void {
-  if (!props.casePath || !isFormCaseIdValid.value || !isFormRetryCountValid.value || typeof formRetryCount.value !== 'number' || !hasUnappliedDefaults.value) {
+  if (!props.casePath || !isFormCaseIdValid.value || !formCaseName.value.trim() || !formCaseDescription.value.trim() || !isFormRetryCountValid.value || typeof formRetryCount.value !== 'number' || !hasUnappliedDefaults.value) {
     return;
   }
   const name = formCaseName.value.trim() === '' ? undefined : formCaseName.value;
@@ -475,18 +487,18 @@ function applyCaseId(): void {
 }
 
 /*
-Requests a Case settings panel without discarding an unapplied default form.
+Toggles a Case section while protecting unapplied notification changes.
 ---
 Inputs: The requested panel.
 ---
-Output: A panel selection or a discard confirmation.
+Output: An independently toggled section or a discard confirmation.
 */
-function selectDetailsPanel(panel: 'accessibility' | 'browser' | 'default' | 'notifications' | 'overrides'): void {
-  if (panel !== selectedDetailsCard.value && ((selectedDetailsCard.value === 'default' && hasUnappliedDefaults.value) || (selectedDetailsCard.value === 'notifications' && hasUnappliedNotifications.value))) {
+function selectDetailsPanel(panel: keyof typeof openPanels.value): void {
+  if (panel === 'notifications' && openPanels.value.notifications && hasUnappliedNotifications.value) {
     pendingPanel.value = panel;
     return;
   }
-  selectedDetailsCard.value = panel;
+  openPanels.value[panel] = !openPanels.value[panel];
 }
 
 /*
@@ -498,17 +510,17 @@ Output: Restored form values and the requested transition.
 */
 function discardUnappliedDefaults(): void {
   resetNotificationForm();
+  if (pendingPanel.value !== undefined) {
+    openPanels.value[pendingPanel.value] = false;
+    pendingPanel.value = undefined;
+    return;
+  }
   formCaseId.value = selectedCase.value?.id ?? '';
   formCaseName.value = selectedCase.value?.name ?? '';
   formCaseDescription.value = selectedCase.value?.description ?? '';
   const retryCount = selectedCase.value?.settings?.retryCount;
   formRetryCount.value = retryCount === undefined ? 0 : typeof retryCount === 'number' || typeof retryCount === 'string' ? retryCount : '';
   retryCountWasBlurred.value = false;
-  if (pendingPanel.value !== undefined) {
-    selectedDetailsCard.value = pendingPanel.value;
-    pendingPanel.value = undefined;
-    return;
-  }
   const destination = pendingNavigation.value;
   pendingNavigation.value = undefined;
   if (destination !== undefined) {
@@ -757,86 +769,12 @@ function formatBrowserSettingIssue(issue: ValidationIssue | undefined): string {
     v-if="!editorFeatures.notifications && selectedCase?.settings?.notifications"
     feature="notifications"
   /></h1>
-  <ul
-    class="nav nav-pills my-3"
-  >
-    <li
-      class="nav-item"
-      role="presentation"
-    >
-      <button
-        :id="`case-default-card-${caseIndex}`"
-        :class="['nav-link', { active: selectedDetailsCard === 'default' }]"
-        type="button"
-        :aria-controls="`case-default-panel-${caseIndex}`"
-        :aria-selected="selectedDetailsCard === 'default'"
-        @click="selectDetailsPanel('default')"
-      >{{ t('editor.defaultTab') }}</button>
-    </li>
-    <li
-        v-if="editorFeatures.overrides"
-      class="nav-item"
-      role="presentation"
-    >
-      <button
-        :id="`case-overrides-card-${caseIndex}`"
-        :class="['nav-link', { active: selectedDetailsCard === 'overrides' }]"
-        type="button"
-        :aria-controls="`case-overrides-panel-${caseIndex}`"
-        :aria-selected="selectedDetailsCard === 'overrides'"
-        @click="selectDetailsPanel('overrides')"
-      >{{ t('editor.overridesTab') }}</button>
-    </li>
-    <li
-        v-if="editorFeatures.browser"
-      class="nav-item"
-      role="presentation"
-    >
-      <button
-        :id="`case-browser-card-${caseIndex}`"
-        :class="['nav-link', { active: selectedDetailsCard === 'browser' }]"
-        type="button"
-        :aria-controls="`case-browser-panel-${caseIndex}`"
-        :aria-selected="selectedDetailsCard === 'browser'"
-        @click="selectDetailsPanel('browser')"
-      >{{ t('editor.browserTab') }}</button>
-    </li>
-    <li
-        v-if="editorFeatures.accessibility"
-      class="nav-item"
-      role="presentation"
-    >
-      <button
-        :id="`case-accessibility-card-${caseIndex}`"
-        :class="['nav-link', { active: selectedDetailsCard === 'accessibility' }]"
-        type="button"
-        :aria-controls="`case-accessibility-panel-${caseIndex}`"
-        :aria-selected="selectedDetailsCard === 'accessibility'"
-        @click="selectDetailsPanel('accessibility')"
-      >{{ t('editor.accessibilityTab') }}</button>
-    </li>
-    <li
-      v-if="editorFeatures.notifications || hasUnappliedNotifications"
-      class="nav-item"
-      role="presentation"
-    >
-      <button
-        :id="`case-notifications-card-${caseIndex}`"
-        :class="['nav-link', { active: selectedDetailsCard === 'notifications' }]"
-        type="button"
-        :aria-controls="`case-notifications-panel-${caseIndex}`"
-        :aria-selected="selectedDetailsCard === 'notifications'"
-        @click="selectDetailsPanel('notifications')"
-      >{{ t('editor.notifications') }}</button>
-    </li>
-  </ul>
   <section
     aria-labelledby="case-details-heading"
   >
     <div
-      v-if="selectedCase && selectedDetailsCard === 'default'"
+      v-if="selectedCase"
       id="case-default-panel"
-      aria-labelledby="case-default-card"
       class="card shadow-sm bg-body-tertiary"
     >
       <div
@@ -856,29 +794,56 @@ function formatBrowserSettingIssue(issue: ValidationIssue | undefined): string {
           </label>
           <input
             :id="`case-id-${caseIndex}`"
+            :class="['form-control', { 'is-invalid': caseIdWasBlurred && !isFormCaseIdValid }]"
+            :aria-invalid="caseIdWasBlurred && !isFormCaseIdValid"
+            :aria-describedby="caseIdWasBlurred && !isFormCaseIdValid ? `case-id-error-${caseIndex}` : undefined"
             :value="formCaseId"
-            class="form-control"
+            required
+            @blur="caseIdWasBlurred = true"
             @input="changeCaseId(($event.target as HTMLInputElement).value)"
           />
+          <div
+            v-if="caseIdWasBlurred && !isFormCaseIdValid"
+            :id="`case-id-error-${caseIndex}`"
+            class="invalid-feedback d-block"
+          >{{ t('editor.caseIdRequired') }}</div>
           <label
             class="form-label mt-3"
             :for="`case-name-${caseIndex}`"
-          >{{ t('editor.displayName') }}</label>
+          >{{ t('editor.name') }}</label>
           <input
             v-model="formCaseName"
             :id="`case-name-${caseIndex}`"
-            class="form-control"
+            :class="['form-control', { 'is-invalid': caseNameWasBlurred && !formCaseName.trim() }]"
+            :aria-invalid="caseNameWasBlurred && !formCaseName.trim()"
+            :aria-describedby="caseNameWasBlurred && !formCaseName.trim() ? `case-name-error-${caseIndex}` : undefined"
+            required
+            @blur="caseNameWasBlurred = true"
           />
+          <div
+            v-if="caseNameWasBlurred && !formCaseName.trim()"
+            :id="`case-name-error-${caseIndex}`"
+            class="invalid-feedback d-block"
+          >{{ t('editor.caseNameRequired') }}</div>
           <label
             class="form-label mt-3"
             :for="`case-description-${caseIndex}`"
-          >{{ t('editor.descriptionOptional') }}</label>
+          >{{ t('editor.description') }}</label>
           <textarea
             v-model="formCaseDescription"
             :id="`case-description-${caseIndex}`"
-            class="form-control"
+            :class="['form-control', { 'is-invalid': caseDescriptionWasBlurred && !formCaseDescription.trim() }]"
+            :aria-invalid="caseDescriptionWasBlurred && !formCaseDescription.trim()"
+            :aria-describedby="caseDescriptionWasBlurred && !formCaseDescription.trim() ? `case-description-error-${caseIndex}` : undefined"
             rows="3"
+            required
+            @blur="caseDescriptionWasBlurred = true"
           ></textarea>
+          <div
+            v-if="caseDescriptionWasBlurred && !formCaseDescription.trim()"
+            :id="`case-description-error-${caseIndex}`"
+            class="invalid-feedback d-block"
+          >{{ t('editor.descriptionRequired') }}</div>
           <label
             class="form-label mt-3"
             :for="`case-retry-count-${caseIndex}`"
@@ -890,6 +855,7 @@ function formatBrowserSettingIssue(issue: ValidationIssue | undefined): string {
             min="0"
             step="1"
             type="number"
+            required
             :value="formRetryCount"
             @blur="retryCountWasBlurred = true"
             @input="formRetryCount = ($event.target as HTMLInputElement).value === '' ? '' : Number(($event.target as HTMLInputElement).value)"
@@ -902,16 +868,18 @@ function formatBrowserSettingIssue(issue: ValidationIssue | undefined): string {
           <button
             class="btn btn-primary mt-3"
             type="button"
-            :disabled="!isFormCaseIdValid || !isFormRetryCountValid || !hasUnappliedDefaults"
+            :disabled="!isFormCaseIdValid || !formCaseName.trim() || !formCaseDescription.trim() || !isFormRetryCountValid || !hasUnappliedDefaults"
             @click="applyCaseId"
           >{{ t('editor.apply') }}</button>
         </template>
         <template v-else>
-          <div :id="`case-view-default-panel-${caseIndex}`" role="tabpanel" :aria-labelledby="`case-default-card-${caseIndex}`">
+          <div :id="`case-view-default-panel-${caseIndex}`">
             <div>
               <dl class="mb-0">
                 <dt><span>{{ t('editor.caseIdPrefix') }}</span><abbr :title="t('editor.identifierExpansion')">{{ t('editor.identifierAbbreviation') }}</abbr><span>{{ t('editor.caseIdSuffix') }}</span></dt>
                 <dd>{{ selectedCase.id }}</dd>
+                <dt>{{ t('editor.name') }}</dt>
+                <dd>{{ selectedCase.name ?? '—' }}</dd>
                 <template
                   v-if="selectedCase.description"
                 >
@@ -929,81 +897,68 @@ function formatBrowserSettingIssue(issue: ValidationIssue | undefined): string {
         </template>
       </div>
     </div>
-    <div v-if="selectedCase && selectedDetailsCard === 'overrides'" :id="`case-overrides-panel-${caseIndex}`" :aria-labelledby="`case-overrides-card-${caseIndex}`" class="card shadow-sm bg-body-tertiary">
-      <div class="card-body">
-        <h2 class="h3">{{ t('editor.overridesTab') }}</h2>
-        <template v-if="editing">
-          <div class="form-check">
-            <input :id="`case-timeout-override-${caseIndex}`" class="form-check-input" type="checkbox" :checked="formTimeout !== undefined" @change="changeTimeoutOverride(($event.target as HTMLInputElement).checked)" />
-            <label class="form-check-label" :for="`case-timeout-override-${caseIndex}`">{{ t('editor.overridePlanStepTimeout') }}</label>
-          </div>
-          <template v-if="formTimeout !== undefined">
-            <label class="form-label mt-3" :for="`case-timeout-${caseIndex}`">{{ t('editor.stepTimeout') }}</label>
-            <input :id="`case-timeout-${caseIndex}`" :class="['form-control', { 'is-invalid': shouldShowCaseTimeoutIssues }]" min="1" type="number" :value="formTimeout" @blur="validateCaseTimeout" @input="changeCaseTimeout" />
-            <div v-if="shouldShowCaseTimeoutIssues" class="invalid-feedback d-block">{{ caseTimeoutIssues[0]?.message }}</div>
-          </template>
-          <p v-else class="mt-3 mb-0 text-body-secondary">{{ t('editor.inheritingPlanStepTimeout', { timeout: effectivePlanTimeout }) }}</p>
-          <button class="btn btn-primary mt-3" type="button" :disabled="!isFormTimeoutValid" @click="applyCaseTimeout">{{ t('editor.apply') }}</button>
-        </template>
-        <dl v-else class="mb-0">
-          <dt>{{ t('editor.stepTimeout') }}</dt>
-          <dd>{{ caseTimeout ?? effectivePlanTimeout }}</dd>
-          <dt>{{ t('editor.stepTimeoutSource') }}</dt>
-          <dd class="mb-0">{{ hasTimeoutOverride ? t('editor.caseOverride') : t('editor.inherited') }}</dd>
-        </dl>
+    <div
+      class="accordion mt-4"
+    >
+    <div
+      class="accordion-item"
+    >
+      <h2
+        id="case-references-heading"
+        class="accordion-header"
+      >
+        <button
+          :id="`case-steps-card-${caseIndex}`"
+          :class="['accordion-button', { collapsed: !openPanels.steps }]"
+          type="button"
+          :aria-expanded="openPanels.steps"
+          :aria-controls="`case-steps-accordion-${caseIndex}`"
+          @click="selectDetailsPanel('steps')"
+        >{{ t('editor.steps') }}</button>
+      </h2>
+      <div
+        v-show="openPanels.steps"
+        :id="`case-steps-accordion-${caseIndex}`"
+        class="accordion-collapse collapse show"
+        :aria-labelledby="`case-steps-card-${caseIndex}`"
+      >
+        <div
+          class="accordion-body"
+        >
+          <slot />
+        </div>
       </div>
     </div>
-    <div v-if="selectedCase && selectedDetailsCard === 'browser'"
-      id="case-browser-panel"
-      aria-labelledby="case-browser-card"
-      class="card shadow-sm bg-body-tertiary">
-      <div class="card-body">
-        <template v-if="editing">
-          <div class="form-check mb-3">
-            <input :id="`case-browser-override-${caseIndex}`" class="form-check-input" type="checkbox" :checked="formBrowserSettings !== undefined" @change="changeBrowserOverride(($event.target as HTMLInputElement).checked)" />
-            <label class="form-check-label" :for="`case-browser-override-${caseIndex}`">{{ t('editor.overridePlanBrowserSettings') }}</label>
-          </div>
-          <div v-if="formBrowserSettings" class="row g-3">
-            <div class="col-sm-6">
-              <label class="form-label" :for="`case-viewport-width-${caseIndex}`">{{ t('editor.viewportWidth') }}</label>
-              <input :id="`case-viewport-width-${caseIndex}`" :aria-describedby="hasInvalidFormViewportWidth && shouldShowFormBrowserSettingsIssues ? `case-viewport-width-error-${caseIndex}` : undefined" :class="['form-control', { 'is-invalid': hasInvalidFormViewportWidth && shouldShowFormBrowserSettingsIssues }]" min="1" type="number" :value="formBrowserSettings.viewport?.width" @blur="validateBrowserSettings" @input="changeCaseBrowserSettings({ viewport: { width: readViewportValue($event) } })" />
-              <div v-if="hasInvalidFormViewportWidth && shouldShowFormBrowserSettingsIssues" :id="`case-viewport-width-error-${caseIndex}`" class="invalid-feedback d-block">{{ t('editor.viewportMinimum') }}</div>
-            </div>
-            <div class="col-sm-6">
-              <label class="form-label" :for="`case-viewport-height-${caseIndex}`">{{ t('editor.viewportHeight') }}</label>
-              <input :id="`case-viewport-height-${caseIndex}`" :aria-describedby="hasInvalidFormViewportHeight && shouldShowFormBrowserSettingsIssues ? `case-viewport-height-error-${caseIndex}` : undefined" :class="['form-control', { 'is-invalid': hasInvalidFormViewportHeight && shouldShowFormBrowserSettingsIssues }]" min="1" type="number" :value="formBrowserSettings.viewport?.height" @blur="validateBrowserSettings" @input="changeCaseBrowserSettings({ viewport: { height: readViewportValue($event) } })" />
-              <div v-if="hasInvalidFormViewportHeight && shouldShowFormBrowserSettingsIssues" :id="`case-viewport-height-error-${caseIndex}`" class="invalid-feedback d-block">{{ t('editor.viewportMinimum') }}</div>
-            </div>
-            <div class="col-12">
-              <label class="form-label" :for="`case-time-zone-${caseIndex}`">{{ t('editor.timeZone') }}</label>
-              <input :id="`case-time-zone-${caseIndex}`" :aria-describedby="caseTimeZoneIssues.length && shouldShowCaseBrowserIssues ? `case-time-zone-error-${caseIndex}` : undefined" :class="['form-control', { 'is-invalid': caseTimeZoneIssues.length && shouldShowCaseBrowserIssues }]" :value="formBrowserSettings.timeZone" @blur="validateBrowserSettings" @input="changeCaseBrowserSettings({ timeZone: ($event.target as HTMLInputElement).value })" />
-              <div v-if="caseTimeZoneIssues.length && shouldShowCaseBrowserIssues" :id="`case-time-zone-error-${caseIndex}`" class="invalid-feedback d-block">{{ formatBrowserSettingIssue(caseTimeZoneIssues[0]) }}</div>
-            </div>
-          </div>
-          <p v-else class="mb-0 text-body-secondary">{{ t('editor.inheritingPlanBrowserSettings') }}</p>
-          <button class="btn btn-primary mt-3" type="button" :disabled="!isFormBrowserSettingsValid" @click="applyCaseBrowserSettings">{{ t('editor.apply') }}</button>
-        </template>
-        <template v-else>
-          <div :id="`case-view-browser-panel-${caseIndex}`" role="tabpanel" :aria-labelledby="`case-browser-card-${caseIndex}`">
-            <div>
-              <dl class="mb-0">
-                <dt>{{ t('editor.browserSettingsSource') }}</dt>
-                <dd>{{ hasBrowserOverride ? t('editor.caseOverride') : t('editor.inherited') }}</dd>
-                <dt>{{ t('editor.viewport') }}</dt>
-                <dd>{{ (caseBrowserSettings ?? effectivePlanBrowser).viewport?.width }} Ã— {{ (caseBrowserSettings ?? effectivePlanBrowser).viewport?.height }}</dd>
-                <dt>{{ t('editor.timeZone') }}</dt>
-                <dd class="mb-0">{{ (caseBrowserSettings ?? effectivePlanBrowser).timeZone }}</dd>
-              </dl>
-            </div>
-          </div>
-        </template>
-      </div>
-    </div>
-    <div v-if="selectedCase && selectedDetailsCard === 'accessibility'"
-      id="case-accessibility-panel"
-      aria-labelledby="case-accessibility-card"
-      class="card shadow-sm bg-body-tertiary">
-      <div class="card-body">
+    <div
+      v-if="editorFeatures.accessibility"
+      class="accordion-item"
+    >
+      <h2
+        class="accordion-header"
+      >
+        <button
+          :id="`case-accessibility-card-${caseIndex}`"
+          :class="['accordion-button', { collapsed: !openPanels.accessibility }]"
+          type="button"
+          :aria-expanded="openPanels.accessibility"
+          :aria-controls="`case-accessibility-accordion-${caseIndex}`"
+          @click="selectDetailsPanel('accessibility')"
+        >{{ t('editor.accessibilityTab') }}</button>
+      </h2>
+      <div
+        v-show="openPanels.accessibility"
+        :id="`case-accessibility-accordion-${caseIndex}`"
+        class="accordion-collapse collapse show"
+        :aria-labelledby="`case-accessibility-card-${caseIndex}`"
+      >
+        <div
+          class="accordion-body"
+        >
+          <div
+            v-if="selectedCase && openPanels.accessibility"
+            id="case-accessibility-panel"
+            :aria-labelledby="`case-accessibility-card-${caseIndex}`"
+          >
         <template v-if="editing">
           <div class="form-check mb-3">
             <input :id="`case-accessibility-override-${caseIndex}`" class="form-check-input" type="checkbox" :checked="formAccessibilitySettings !== undefined" @change="changeAccessibilityOverride(($event.target as HTMLInputElement).checked)" />
@@ -1039,16 +994,40 @@ function formatBrowserSettingIssue(issue: ValidationIssue | undefined): string {
             </div>
           </div>
         </template>
+    </div>
+        </div>
       </div>
     </div>
     <div
-      v-if="selectedCase && selectedDetailsCard === 'notifications'"
+      v-if="editorFeatures.notifications || hasUnappliedNotifications"
+      class="accordion-item"
+    >
+      <h2
+        class="accordion-header"
+      >
+        <button
+          :id="`case-notifications-card-${caseIndex}`"
+          :class="['accordion-button', { collapsed: !openPanels.notifications }]"
+          type="button"
+          :aria-expanded="openPanels.notifications"
+          :aria-controls="`case-notifications-accordion-${caseIndex}`"
+          @click="selectDetailsPanel('notifications')"
+        >{{ t('editor.notifications') }}</button>
+      </h2>
+      <div
+        v-show="openPanels.notifications"
+        :id="`case-notifications-accordion-${caseIndex}`"
+        class="accordion-collapse collapse show"
+        :aria-labelledby="`case-notifications-card-${caseIndex}`"
+      >
+        <div
+          class="accordion-body"
+        >
+    <div
+      v-if="selectedCase && openPanels.notifications"
       :id="`case-notifications-panel-${caseIndex}`"
-      class="card shadow-sm bg-body-tertiary"
       :aria-labelledby="`case-notifications-card-${caseIndex}`"
     >
-      <div class="card-body">
-        <h2 class="h3">{{ t('editor.notifications') }}</h2>
         <template v-if="editing">
           <div class="form-check form-switch">
             <input
@@ -1116,9 +1095,137 @@ function formatBrowserSettingIssue(issue: ValidationIssue | undefined): string {
           </dl>
           <p v-else class="mb-0">{{ t('editor.iftttNotEnabled') }}</p>
         </template>
+    </div>
+        </div>
       </div>
     </div>
-    <slot />
+    <div
+      v-if="editorFeatures.browser"
+      class="accordion-item"
+    >
+      <h2
+        class="accordion-header"
+      >
+        <button
+          :id="`case-browser-card-${caseIndex}`"
+          :class="['accordion-button', { collapsed: !openPanels.browser }]"
+          type="button"
+          :aria-expanded="openPanels.browser"
+          :aria-controls="`case-browser-accordion-${caseIndex}`"
+          @click="selectDetailsPanel('browser')"
+        >{{ t('editor.browserTab') }}</button>
+      </h2>
+      <div
+        v-show="openPanels.browser"
+        :id="`case-browser-accordion-${caseIndex}`"
+        class="accordion-collapse collapse show"
+        :aria-labelledby="`case-browser-card-${caseIndex}`"
+      >
+        <div
+          class="accordion-body"
+        >
+          <div
+            v-if="selectedCase && openPanels.browser"
+            id="case-browser-panel"
+            :aria-labelledby="`case-browser-card-${caseIndex}`"
+          >
+        <template v-if="editing">
+          <div class="form-check mb-3">
+            <input :id="`case-browser-override-${caseIndex}`" class="form-check-input" type="checkbox" :checked="formBrowserSettings !== undefined" @change="changeBrowserOverride(($event.target as HTMLInputElement).checked)" />
+            <label class="form-check-label" :for="`case-browser-override-${caseIndex}`">{{ t('editor.overridePlanBrowserSettings') }}</label>
+          </div>
+          <div v-if="formBrowserSettings" class="row g-3">
+            <div class="col-sm-6">
+              <label class="form-label" :for="`case-viewport-width-${caseIndex}`">{{ t('editor.viewportWidth') }}</label>
+              <input :id="`case-viewport-width-${caseIndex}`" :aria-describedby="hasInvalidFormViewportWidth && shouldShowFormBrowserSettingsIssues ? `case-viewport-width-error-${caseIndex}` : undefined" :class="['form-control', { 'is-invalid': hasInvalidFormViewportWidth && shouldShowFormBrowserSettingsIssues }]" min="1" type="number" :value="formBrowserSettings.viewport?.width" @blur="validateBrowserSettings" @input="changeCaseBrowserSettings({ viewport: { width: readViewportValue($event) } })" />
+              <div v-if="hasInvalidFormViewportWidth && shouldShowFormBrowserSettingsIssues" :id="`case-viewport-width-error-${caseIndex}`" class="invalid-feedback d-block">{{ t('editor.viewportMinimum') }}</div>
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label" :for="`case-viewport-height-${caseIndex}`">{{ t('editor.viewportHeight') }}</label>
+              <input :id="`case-viewport-height-${caseIndex}`" :aria-describedby="hasInvalidFormViewportHeight && shouldShowFormBrowserSettingsIssues ? `case-viewport-height-error-${caseIndex}` : undefined" :class="['form-control', { 'is-invalid': hasInvalidFormViewportHeight && shouldShowFormBrowserSettingsIssues }]" min="1" type="number" :value="formBrowserSettings.viewport?.height" @blur="validateBrowserSettings" @input="changeCaseBrowserSettings({ viewport: { height: readViewportValue($event) } })" />
+              <div v-if="hasInvalidFormViewportHeight && shouldShowFormBrowserSettingsIssues" :id="`case-viewport-height-error-${caseIndex}`" class="invalid-feedback d-block">{{ t('editor.viewportMinimum') }}</div>
+            </div>
+            <div class="col-12">
+              <label class="form-label" :for="`case-time-zone-${caseIndex}`">{{ t('editor.timeZone') }}</label>
+              <input :id="`case-time-zone-${caseIndex}`" :aria-describedby="caseTimeZoneIssues.length && shouldShowCaseBrowserIssues ? `case-time-zone-error-${caseIndex}` : undefined" :class="['form-control', { 'is-invalid': caseTimeZoneIssues.length && shouldShowCaseBrowserIssues }]" :value="formBrowserSettings.timeZone" @blur="validateBrowserSettings" @input="changeCaseBrowserSettings({ timeZone: ($event.target as HTMLInputElement).value })" />
+              <div v-if="caseTimeZoneIssues.length && shouldShowCaseBrowserIssues" :id="`case-time-zone-error-${caseIndex}`" class="invalid-feedback d-block">{{ formatBrowserSettingIssue(caseTimeZoneIssues[0]) }}</div>
+            </div>
+          </div>
+          <p v-else class="mb-0 text-body-secondary">{{ t('editor.inheritingPlanBrowserSettings') }}</p>
+          <button class="btn btn-primary mt-3" type="button" :disabled="!isFormBrowserSettingsValid" @click="applyCaseBrowserSettings">{{ t('editor.apply') }}</button>
+        </template>
+        <template v-else>
+          <div :id="`case-view-browser-panel-${caseIndex}`" role="tabpanel" :aria-labelledby="`case-browser-card-${caseIndex}`">
+            <div>
+              <dl class="mb-0">
+                <dt>{{ t('editor.browserSettingsSource') }}</dt>
+                <dd>{{ hasBrowserOverride ? t('editor.caseOverride') : t('editor.inherited') }}</dd>
+                <dt>{{ t('editor.viewport') }}</dt>
+                <dd>{{ (caseBrowserSettings ?? effectivePlanBrowser).viewport?.width }} Ã— {{ (caseBrowserSettings ?? effectivePlanBrowser).viewport?.height }}</dd>
+                <dt>{{ t('editor.timeZone') }}</dt>
+                <dd class="mb-0">{{ (caseBrowserSettings ?? effectivePlanBrowser).timeZone }}</dd>
+              </dl>
+            </div>
+          </div>
+        </template>
+    </div>
+        </div>
+      </div>
+    </div>
+    <div
+      v-if="editorFeatures.overrides"
+      class="accordion-item"
+    >
+      <h2
+        class="accordion-header"
+      >
+        <button
+          :id="`case-overrides-card-${caseIndex}`"
+          :class="['accordion-button', { collapsed: !openPanels.overrides }]"
+          type="button"
+          :aria-expanded="openPanels.overrides"
+          :aria-controls="`case-overrides-accordion-${caseIndex}`"
+          @click="selectDetailsPanel('overrides')"
+        >{{ t('editor.overridesTab') }}</button>
+      </h2>
+      <div
+        v-show="openPanels.overrides"
+        :id="`case-overrides-accordion-${caseIndex}`"
+        class="accordion-collapse collapse show"
+        :aria-labelledby="`case-overrides-card-${caseIndex}`"
+      >
+        <div
+          class="accordion-body"
+        >
+          <div
+            v-if="selectedCase && openPanels.overrides"
+            :id="`case-overrides-panel-${caseIndex}`"
+            :aria-labelledby="`case-overrides-card-${caseIndex}`"
+          >
+        <template v-if="editing">
+          <div class="form-check">
+            <input :id="`case-timeout-override-${caseIndex}`" class="form-check-input" type="checkbox" :checked="formTimeout !== undefined" @change="changeTimeoutOverride(($event.target as HTMLInputElement).checked)" />
+            <label class="form-check-label" :for="`case-timeout-override-${caseIndex}`">{{ t('editor.overridePlanStepTimeout') }}</label>
+          </div>
+          <template v-if="formTimeout !== undefined">
+            <label class="form-label mt-3" :for="`case-timeout-${caseIndex}`">{{ t('editor.stepTimeout') }}</label>
+            <input :id="`case-timeout-${caseIndex}`" :class="['form-control', { 'is-invalid': shouldShowCaseTimeoutIssues }]" min="1" type="number" :value="formTimeout" @blur="validateCaseTimeout" @input="changeCaseTimeout" />
+            <div v-if="shouldShowCaseTimeoutIssues" class="invalid-feedback d-block">{{ caseTimeoutIssues[0]?.message }}</div>
+          </template>
+          <p v-else class="mt-3 mb-0 text-body-secondary">{{ t('editor.inheritingPlanStepTimeout', { timeout: effectivePlanTimeout }) }}</p>
+          <button class="btn btn-primary mt-3" type="button" :disabled="!isFormTimeoutValid" @click="applyCaseTimeout">{{ t('editor.apply') }}</button>
+        </template>
+        <dl v-else class="mb-0">
+          <dt>{{ t('editor.stepTimeout') }}</dt>
+          <dd>{{ caseTimeout ?? effectivePlanTimeout }}</dd>
+          <dt>{{ t('editor.stepTimeoutSource') }}</dt>
+          <dd class="mb-0">{{ hasTimeoutOverride ? t('editor.caseOverride') : t('editor.inherited') }}</dd>
+        </dl>
+    </div>
+        </div>
+      </div>
+    </div>
+    </div>
   </section>
   <ConfirmationModal
     v-if="pendingNavigation || pendingPanel"

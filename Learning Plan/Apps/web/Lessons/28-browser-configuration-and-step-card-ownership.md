@@ -30,9 +30,12 @@ coordinator.
 
 ## Edit and inspect deliberately
 
-The Case page shows settings tabs and Step summary cards. In Edit mode the
+The Case page shows independently expandable accordion sections and Step summary
+cards. Steps starts open, followed by feature-controlled Accessibility,
+Notifications, Browser, and Overrides. In Edit mode the
 cards provide management controls; in View mode they provide read-only summaries.
-A Step page uses accordion sections for its settings. Neither mode is plan data or a
+A Step page uses independently expandable accordion sections for its settings;
+they start collapsed. Neither mode is plan data or a
 recovery preference.
 
 ## Try it

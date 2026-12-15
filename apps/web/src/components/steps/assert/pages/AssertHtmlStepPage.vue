@@ -185,7 +185,6 @@ function applyDefault(): void {
         </StepAccordionItem>
         <StepAccordionItem
           id="assert-html-expected"
-          initially-open
           :title="t('editor.expectedHtml')"
         >
           <template

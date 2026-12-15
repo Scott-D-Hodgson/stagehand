@@ -51,6 +51,7 @@ const props = defineProps<{
   sharedStepsId?: string;
   sharedGroups?: Record<string, unknown[]>;
   preview?: boolean;
+  hideHeading?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -1700,6 +1701,7 @@ function openStep(index: number, event: MouseEvent): void {
     :aria-label="t('editor.caseDetails')"
   >
     <h2
+      v-if="!hideHeading"
       id="case-references-heading"
       class="h3 my-3"
     >{{ t('editor.steps') }}</h2>

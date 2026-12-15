@@ -45,7 +45,6 @@ function applyOverrides(settings: { timeout: number | string; scrollIntoView: bo
       >
         <StepAccordionItem
           id="navigate-address"
-          initially-open
           :title="t('editor.navigateUrl')"
         >
           <template

@@ -84,7 +84,6 @@ const locatorIcon = computed(
       >
         <StepAccordionItem
           id="click-locator"
-          initially-open
           :title="t('editor.locator')"
         >
           <article

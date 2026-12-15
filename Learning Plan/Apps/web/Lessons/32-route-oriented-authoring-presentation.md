@@ -32,10 +32,15 @@ surface rather than several levels of shrinking cards.
 
 ## What belongs where
 
-Plan and Case pages own their settings. Their cards are summaries: they expose
+Plan and Case pages own their settings. The Case form sits above independently
+expandable Steps, Accessibility, Notifications, Browser, and Overrides sections.
+Its ID, name, description, and retry count are applied together; non-blank name
+and description are required by the editor, while the schema permits omission.
+Their cards are summaries: they expose
 contextual Promote, Demote, Edit, Clone, and Remove controls in Edit mode, but
 they do not expose nested step forms. A selected step opens a dedicated Step
-page, where its settings are organised into accordion sections. Localized
+page, where its settings are organised into independently expandable accordion
+sections that start collapsed. Localized
 assertions also expose a Locales section using the common locale-override
 dialog. Before and After wait lists contain read-only cards that open
 dedicated Wait pages for editing.

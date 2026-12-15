@@ -233,7 +233,6 @@ function applyAssociatedLabel(enabled: boolean): void {
         </StepAccordionItem>
         <StepAccordionItem
           id="assert-value-expected"
-          initially-open
           :title="t('editor.expectedValue')"
         >
           <template

@@ -299,6 +299,8 @@
     "noCaseSelected": "Sélectionnez une référence de cas pour modifier ses détails.",
     "caseReference": "Référence de cas",
     "caseName": "Nom du cas",
+    "caseNameRequired": "Entrez un nom de cas.",
+    "caseIdRequired": "Entrez un identifiant de cas.",
     "name": "Nom",
     "referencePath": "Chemin de référence",
     "add": "Ajouter",
