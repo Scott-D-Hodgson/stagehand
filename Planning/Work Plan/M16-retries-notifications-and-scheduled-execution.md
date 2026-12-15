@@ -259,6 +259,11 @@ verification except where an implemented slice is identified below.
   offers icon-only quick-add controls; the Plan page counts affected Cases and
   marks their cards when their Steps need attention. The owner reports the
   requested tests passed for this slice.
+  A later editor slice places Case ID, name, description, and retry count
+  above independently expandable Steps, Accessibility, Notifications, Browser,
+  and Overrides sections. The editor requires a non-blank name and description
+  when applying that form; the Case schema still permits their omission. Step
+  accordion sections now start collapsed. The owner reports the tests passed.
   Before adding Wait descriptions, the owner requested shared Wait types and
   editor boundaries be refactored. The schema now exports
   named Wait types; the editor has separate drafts, creation dialogs, and

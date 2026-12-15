@@ -113,17 +113,13 @@ test('applies Plan and Case metadata and retains it in recovery and ZIP export',
   assert.equal(await page.locator('#plan-description').inputValue(), '');
   await page.getByRole('link', { name: '1. Readable case', exact: true }).click();
   await page.locator('#case-description-0').fill('   ');
-  await page.getByRole('link', { name: 'Return', exact: true }).click();
-  await page.getByText('Leave this page without applying your changes?').waitFor();
-  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
-  await page.getByRole('button', { name: 'Apply', exact: true }).click();
-  await page.getByRole('heading', { name: '1. Readable case', exact: true }).waitFor();
-  assert.equal(await page.locator('#case-description-0').inputValue(), '');
+  await page.locator('#case-description-0').blur();
+  await page.getByText('Enter a description.', { exact: true }).waitFor();
+  assert.equal(await page.getByRole('button', { name: 'Apply', exact: true }).isDisabled(), true);
   await page.locator('#case-name-0').fill('   ');
-  await page.getByRole('button', { name: 'Apply', exact: true }).click();
-  await page.getByRole('heading', { name: '1. case-id', exact: true }).waitFor();
-  assert.equal(await page.locator('#case-name-0').inputValue(), '');
-  assert.equal(await page.locator('#case-description-0').inputValue(), '');
+  await page.locator('#case-name-0').blur();
+  await page.getByText('Enter a case name.', { exact: true }).waitFor();
+  assert.equal(await page.getByRole('button', { name: 'Apply', exact: true }).isDisabled(), true);
   assert.deepEqual(errors, []);
 });
 
@@ -160,6 +156,8 @@ test('authors Case notifications with validation and preserves them in export an
   await page.waitForURL('**/plan');
   await page.getByRole('link', { name: '1. example', exact: true }).click();
   await page.getByRole('button', { name: 'Notifications', exact: true }).click();
+  assert.equal(await page.getByRole('button', { name: 'Steps', exact: true }).getAttribute('aria-expanded'), 'true');
+  assert.equal(await page.getByRole('button', { name: 'Notifications', exact: true }).getAttribute('aria-expanded'), 'true');
   await page.getByLabel('Enable IFTTT notifications').check();
   const event = page.getByLabel('Event name');
   const keyEnv = page.getByLabel('Webhook key environment variable name');
@@ -168,7 +166,7 @@ test('authors Case notifications with validation and preserves them in export an
   await keyEnv.fill('BAD-NAME');
   await keyEnv.blur();
   assert.equal(await page.getByText('Use letters, numbers, underscores, or hyphens.').isVisible(), true);
-  assert.equal(await page.getByRole('button', { name: 'Apply', exact: true }).isDisabled(), true);
+  assert.equal(await page.locator('#case-notifications-panel-0').getByRole('button', { name: 'Apply', exact: true }).isDisabled(), true);
   await event.fill('case_attempt');
   await keyEnv.fill('IFTTT_KEY');
   await page.getByRole('button', { name: 'Features', exact: true }).click();
@@ -181,7 +179,7 @@ test('authors Case notifications with validation and preserves them in export an
   await page.getByRole('link', { name: 'Return', exact: true }).click();
   await page.getByText('Leave this page without applying your changes?').waitFor();
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
-  await page.getByRole('button', { name: 'Apply', exact: true }).click();
+  await page.locator('#case-notifications-panel-0').getByRole('button', { name: 'Apply', exact: true }).click();
   await page.getByRole('button', { name: 'Export', exact: true }).click();
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download', exact: true }).click();
@@ -217,7 +215,9 @@ test('authors Case notifications with validation and preserves them in export an
   await page.locator('input[type="file"]').first().setInputFiles({ name: 'notifications-export.zip', mimeType: 'application/zip', buffer: Buffer.concat(chunks) });
   await page.getByText('Discard the current plan and import the selected bundle?').waitFor();
   await page.getByRole('button', { name: 'Import', exact: true }).last().click();
-  await page.getByRole('button', { name: 'Notifications', exact: true }).click();
+  if (await page.getByRole('button', { name: 'Notifications', exact: true }).getAttribute('aria-expanded') === 'false') {
+    await page.getByRole('button', { name: 'Notifications', exact: true }).click();
+  }
   assert.equal(await page.getByText('case_attempt', { exact: true }).isVisible(), true);
   assert.equal(await page.getByText('IFTTT_KEY', { exact: true }).isVisible(), true);
   await page.getByRole('button', { name: 'Features', exact: true }).click();
@@ -408,6 +408,8 @@ test('authors Case retries and checkpoint cards without losing them', async (t) 
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   assert.equal(await count.inputValue(), '2');
   await page.locator('#case-id-0').fill('updated-case');
+  await page.locator('#case-name-0').fill('updated-case');
+  await page.locator('#case-description-0').fill('A case with retries');
   await page.getByRole('button', { name: 'Apply', exact: true }).click();
   await page.getByRole('heading', { name: '1. updated-case', exact: true }).waitFor();
   const steps = page.locator('section[aria-label="Case details"]');
@@ -526,6 +528,7 @@ test('creates and edits a Fill Step through its dialog, card, and page', async (
   await card.getByRole('link', { name: '2. Fill', exact: true }).click();
   const fillDetails = page.locator('section[aria-label="Fill step details"]');
   assert.deepEqual(await fillDetails.locator('h2').allTextContents(), ['Waits Before', 'Locator', 'Value', 'Waits After']);
+  await fillDetails.getByRole('button', { name: 'Value', exact: true }).click();
   assert.equal(await page.locator('#type-text-1').inputValue(), 'before');
   await page.locator('#type-source-1').check();
   await page.locator('input[name="type-variable-1"][value="greeting"]').check();
@@ -642,6 +645,7 @@ test('creates and edits a Type Step through its dialog, card, and page', async (
   await card.getByRole('link', { name: '2. Type', exact: true }).click();
   const typeDetails = page.locator('section[aria-label="Type step details"]');
   assert.deepEqual(await typeDetails.locator('h2').allTextContents(), ['Waits Before', 'Locator', 'Text', 'Waits After']);
+  await typeDetails.getByRole('button', { name: 'Text', exact: true }).click();
   assert.equal(await page.locator('#type-text-1').inputValue(), 'before');
   await page.locator('#type-source-1').check();
   await page.locator('input[name="type-variable-1"][value="greeting"]').check();
@@ -766,7 +770,8 @@ test('creates and edits Click Steps without losing their settings', async (t) =>
   const clickDetails = page.locator('section[aria-label="Click step details"]');
   await clickDetails.getByRole('heading', { name: 'Waits Before', exact: true }).waitFor();
   assert.deepEqual(await clickDetails.locator('h2').allTextContents(), ['Waits Before', 'Locator', 'Waits After', 'Overrides']);
-  assert.equal(await clickDetails.getByRole('button', { name: 'Locator', exact: true }).getAttribute('aria-expanded'), 'true');
+  assert.equal(await clickDetails.getByRole('button', { name: 'Locator', exact: true }).getAttribute('aria-expanded'), 'false');
+  await clickDetails.getByRole('button', { name: 'Locator', exact: true }).click();
   await clickDetails.getByRole('button', { name: 'Waits Before', exact: true }).click();
   await clickDetails.getByRole('link', { name: '1. Wait for delay', exact: true }).waitFor();
   await clickDetails.getByRole('button', { name: 'Waits After', exact: true }).click();
@@ -793,6 +798,7 @@ test('creates and edits Click Steps without losing their settings', async (t) =>
   await page.locator('article').filter({ hasText: '1. Click' }).getByText(/After/).waitFor();
   for (const [kind, target] of [['css', '#submit'], ['xpath', '//button[@id="submit"]'], ['label', 'Submit']]) {
     await page.locator('article').filter({ hasText: '1. Click' }).getByRole('link', { name: '1. Click', exact: true }).click();
+    await page.getByRole('button', { name: 'Locator', exact: true }).click();
     await page.getByRole('link', { name: 'Locator', exact: true }).click();
     await page.locator(`#click-locator-type-${kind}`).click();
     assert.equal(await page.locator(`#click-locator-type-${kind}`).getAttribute('aria-pressed'), 'true');
@@ -817,6 +823,7 @@ test('creates and edits Click Steps without losing their settings', async (t) =>
   await page.locator('article').filter({ hasText: '2. Click' }).getByText(/#new/).waitFor();
   await page.locator('article').filter({ hasText: '2. Click' }).getByText(/New target/).waitFor();
   await page.getByRole('link', { name: '2. Click', exact: true }).click();
+  await page.getByRole('button', { name: 'Locator', exact: true }).click();
   await page.getByRole('link', { name: 'Locator', exact: true }).click();
   assert.equal(await page.locator('#click-inner-text-1').inputValue(), 'New target');
   await page.locator('#click-inner-text-1').fill('   ');
@@ -883,6 +890,7 @@ test('creates and edits Navigate Steps without losing their settings', async (t)
   await page.getByRole('link', { name: '1. example', exact: true }).click();
   await page.getByRole('link', { name: '1. Navigate', exact: true }).click();
   assert.deepEqual(await page.locator('section[aria-label="Navigate step details"] h2').allTextContents(), ['Waits Before', 'Navigate URL', 'Waits After']);
+  await page.locator('section[aria-label="Navigate step details"]').getByRole('button', { name: 'Navigate URL', exact: true }).click();
   assert.equal(await page.locator('#navigate-protocol-0').inputValue(), 'https://');
   assert.equal(await page.locator('#type-text-0').inputValue(), 'old.test');
   await page.locator('#navigate-protocol-0').selectOption('http://');
@@ -964,6 +972,7 @@ test('creates and edits Select option Steps without losing settings or mixing se
   await page.getByRole('link', { name: '1. example', exact: true }).click();
   await page.getByRole('link', { name: '1. Select option', exact: true }).click();
   assert.deepEqual(await page.locator('section[aria-label="Select option step details"] h2').allTextContents(), ['Waits Before', 'Locator', 'Selection', 'Waits After']);
+  await page.locator('section[aria-label="Select option step details"]').getByRole('button', { name: 'Selection', exact: true }).click();
   await page.locator('#select-mode-label-0').check();
   await page.locator('#type-source-0').check();
   await page.locator('input[name="type-variable-0"][value="choice"]').check();
@@ -1062,6 +1071,7 @@ test('creates and edits Assert text Steps while preserving settings and handling
   await page.getByRole('link', { name: '1. example', exact: true }).click();
   await page.getByRole('link', { name: '1. Assert text', exact: true }).click();
   assert.deepEqual(await page.locator('section[aria-label="Assert text step details"] h2').allTextContents(), ['Waits Before', 'Locator', 'Expected text', 'Waits After', 'Locales']);
+  await page.locator('section[aria-label="Assert text step details"]').getByRole('button', { name: 'Expected text', exact: true }).click();
   await page.locator('#assert-text-variable-0').check();
   await page.locator('#assert-text-variable-0').uncheck();
   await page.getByRole('button', { name: 'Locales', exact: true }).click();
@@ -1160,6 +1170,7 @@ test('creates and edits Assert value Steps while preserving settings and handlin
   await page.getByRole('link', { name: '1. example', exact: true }).click();
   await page.getByRole('link', { name: '1. Assert value', exact: true }).click();
   assert.deepEqual(await page.locator('section[aria-label="Assert value step details"] h2').allTextContents(), ['Waits Before', 'Locator', 'Expected value', 'Waits After', 'Associated label', 'Locales']);
+  await page.locator('section[aria-label="Assert value step details"]').getByRole('button', { name: 'Expected value', exact: true }).click();
   await page.locator('#assert-value-variable-0').check();
   await page.locator('#assert-value-variable-0').uncheck();
   await page.getByRole('button', { name: 'Locales', exact: true }).click();
@@ -1268,6 +1279,7 @@ test('creates and edits Assert HTML Steps while preserving settings and handling
   await page.getByRole('link', { name: '1. example', exact: true }).click();
   await page.getByRole('link', { name: '1. Assert HTML', exact: true }).click();
   assert.deepEqual(await page.locator('section[aria-label="Assert HTML step details"] h2').allTextContents(), ['Waits Before', 'Locator', 'Expected HTML', 'Waits After', 'Locales']);
+  await page.locator('section[aria-label="Assert HTML step details"]').getByRole('button', { name: 'Expected HTML', exact: true }).click();
   await page.locator('#assert-html-variable-0').check();
   await page.locator('#assert-html-variable-0').uncheck();
   await page.getByRole('button', { name: 'Locales', exact: true }).click();
@@ -1416,6 +1428,7 @@ test('hidden settings preserve imported values and can be enabled from a warning
   await page.waitForURL('**/plan/card/0');
   await page.getByRole('link', { name: '1. Type' }).first().evaluate((element) => element.click());
   await page.waitForURL('**/plan/card/0/step/0');
+  await page.getByRole('button', { name: 'Text', exact: true }).click();
   assert.equal(await page.getByText('bonjour', { exact: true }).count() > 0, true);
   assert.equal(await page.locator('[id^="type-source-"]').count(), 0);
   const warning = page.getByRole('button', { name: 'Feature: Variables' }).last();
@@ -1592,6 +1605,7 @@ test('authors and opens an empty shared-step group without replacing existing gr
   await page.getByRole('link', { name: '1. Navigate', exact: true }).evaluate((element) => element.click());
   await page.waitForURL('**/plan/shared-steps/sign-in/step/0');
   assert.equal(await page.getByRole('heading', { name: '1. Navigate', exact: true }).count(), 1);
+  await page.getByRole('button', { name: 'Navigate URL', exact: true }).click();
   await page.locator('#type-text-0').fill('example.org');
   await page.getByRole('button', { name: 'Apply', exact: true }).evaluate((element) => element.click());
   await page.waitForFunction(() => document.body.textContent?.includes('Changes applied'));
@@ -1803,6 +1817,7 @@ test('preserves conditioned step locators and displays conditioned waits', async
   const card = page.locator('article').filter({ has: page.getByRole('link', { name: '1. Click', exact: true }) });
   assert.equal(await card.getByRole('button', { name: 'Edit', exact: true }).count(), 1);
   await card.getByRole('link', { name: '1. Click', exact: true }).click();
+  await page.getByRole('button', { name: 'Locator', exact: true }).click();
   await page.getByRole('link', { name: 'Locator', exact: true }).click();
   assert.equal(await page.locator('#click-inner-text-0').inputValue(), 'Ready');
   await page.getByRole('link', { name: 'Return', exact: true }).click();

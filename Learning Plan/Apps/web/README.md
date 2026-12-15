@@ -59,12 +59,13 @@ This course explains the foundation of the local-first Stagehand web editor. The
   while a Font Awesome kit provides compact visual affordances.
 - How local mini-forms, explicit Apply actions, validation feedback, and
   navigation gates prevent partial editor changes from being autosaved.
-- How the Case Default form and checkpoint cards author retry behaviour while
+- How the Case form and checkpoint cards author retry behaviour while
   preserving the distinction between Case and shared-group authoring.
-- How optional Plan and Case names stay separate from IDs through Apply,
+- How schema-optional Plan and Case names stay separate from IDs through Apply,
   recovery, and portable bundles.
-- How optional Plan and Case descriptions use the same Default forms and
-  survive recovery and portable bundles without changing document identity.
+- How Plan and Case descriptions survive recovery and portable bundles; the
+  Case form requires a name and description on Apply even though the schema
+  accepts existing Cases without them.
 - How required Step descriptions use dedicated local forms, discard prompts, cloning,
   recovery, and portable bundles, including shared-group checkpoints.
 - How authored Click, Fill, Navigate, Select option, and Type Steps, incomplete editor drafts, dialog forms,
@@ -90,7 +91,7 @@ This course explains the foundation of the local-first Stagehand web editor. The
 
 ## Current boundary
 
-The M16 authoring slices add the retry count to the Case Default form and
+The M16 authoring slices add the retry count to the Case form and
 checkpoint cards to both the Case and shared-group step choosers. The cards
 open a creation dialog requiring a description and link to a Step page for editing.
 

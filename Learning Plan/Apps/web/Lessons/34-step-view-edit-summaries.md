@@ -9,7 +9,8 @@ than showing disabled form controls.
 
 ## One page, two presentations
 
-Each dedicated Step route owns one action's fields and accordion sections. Edit mode presents
+Each dedicated Step route owns one action's fields and accordion sections.
+The sections start collapsed and can be opened independently. Edit mode presents
 the relevant controls so an author can change the selected step. View mode
 replaces those controls with a definition list
 that summarizes the saved values. For example, a Navigate step shows its URL
@@ -33,7 +34,8 @@ open a dedicated Wait page rather than editing a wait inside the Step page.
 
 ## Try it
 
-1. Open a Step page in Edit mode and select its Overrides section.
+1. Open a Step page in Edit mode and confirm its sections start collapsed.
+   Open Overrides and another section and confirm both remain open.
 2. Switch to View and confirm the Overrides section shows a
    labelled timeout summary rather than a disabled number input.
 3. Return to Edit and confirm the editable timeout control is restored.

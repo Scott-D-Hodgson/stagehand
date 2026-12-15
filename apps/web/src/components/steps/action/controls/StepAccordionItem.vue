@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { inject, ref } from 'vue';
 
-const props = defineProps<{ id: string; title: string; initiallyOpen?: boolean }>();
+const props = defineProps<{ id: string; title: string }>();
 const requestChange = inject<(change: () => void) => void>('stagehandRequestStepPanelChange', (change) => change());
-const open = ref(props.initiallyOpen === true);
+const open = ref(false);
 
 /*
 Changes the accordion section after checking for unapplied edits.

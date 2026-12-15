@@ -3,8 +3,10 @@
 Plans and Cases can have optional human-readable names. Their headings,
 breadcrumbs, and Case cards display the name when present and fall back to the
 ID. The Plan Default form applies its name, optional plain-text description,
-and visible locale together; the Case Default form applies its name and
-description with the ID and retry count. Names and descriptions remain part
+and visible locale together. On the Case page, ID, name, description, and retry
+count appear below the heading and are applied together. The editor requires
+non-blank ID, name, and description when applying this form; the Case schema
+still permits older documents without a name or description. Names and descriptions remain part
 of recovery and portable bundles. Step descriptions are required at creation and
 edited above the Step accordion, including shared Steps and retry checkpoints.
 Older plans missing them must be updated before validation or export. Wait descriptions
@@ -46,10 +48,10 @@ Type, Select option, Assert text, Assert HTML, and Assert value Steps also suppo
 this condition in their creation and edit dialogs and Step pages, with validation
 and Case-card summaries. Page edits remain local until Apply. Unsupported conditioned targets retain their read-only safeguard.
 
-The Case Default form supports a validated count of additional retries, with
-zero as the default. Apply saves the Case ID, name, and retry count together; invalid
-counts show feedback on blur, and a dirty form asks before navigation or a
-panel change. Case steps can include retry checkpoint cards with promote,
+The Case form supports a validated count of additional retries, with zero as
+the default. Apply saves the Case ID, name, description, and retry count together;
+invalid fields show feedback on blur and disable Apply. A dirty form asks before
+navigation. Case steps can include retry checkpoint cards with promote,
 demote, clone, and confirmed removal actions. A checkpoint's creation dialog and
 Step page require a description. The same checkpoint chooser and card controls are
 available within shared-step groups.
@@ -279,9 +281,10 @@ this repository.
   record. It affects the settings shown in the current route. Case and Step
   cards remain read-only navigational summaries, while their parent routes
   retain contextual move, edit, clone, and remove controls. View presents plan,
-  case, and Step settings through plain read-only summaries. Most pages use
-  Bootstrap-style tabs and preserve the selected tab when changing modes;
-  the action and assertion Step pages use accordion sections instead.
+  case, and Step settings through plain read-only summaries. The Case page uses
+  independently expandable Steps, Accessibility, Notifications, Browser, and
+  Overrides sections, subject to feature visibility. Steps starts open. Step
+  pages use independent accordion sections that start collapsed.
 - Navigate, Click, Type, Fill, Select option, Assert text, Assert HTML, and
   Assert value have dedicated Step routes whose fields switch between editable
   controls and read-only summaries. Case-route cards appear as

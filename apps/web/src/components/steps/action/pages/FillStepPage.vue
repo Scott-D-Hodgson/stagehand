@@ -118,7 +118,6 @@ const locatorIcon = computed(
         </StepAccordionItem>
         <StepAccordionItem
           id="fill-value"
-          initially-open
           :title="t('editor.value')"
         >
           <template

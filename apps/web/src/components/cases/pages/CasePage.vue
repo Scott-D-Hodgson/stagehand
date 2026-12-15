@@ -56,18 +56,20 @@ const { t } = useTranslation();
     @update:notifications="(path, notifications) => emit('update:notifications', path, notifications)"
     @update:defaults="(path, values) => emit('update:defaults', path, values)"
     @update:timeout="(path, timeout) => emit('update:timeout', path, timeout)"
-  />
-  <StepReferences
-    :case-drafts="props.caseDrafts"
-    :case-index="props.caseIndex"
-    :editing="props.editing"
-    :plan-locale="props.planLocale"
-    :plan-variables="props.planVariables"
-    :shared-groups="props.sharedGroups"
-    :selected-path="props.casePath"
-    @remove:step="(path, index) => emit('remove:step', path, index)"
-    @update:steps="(path, steps) => emit('update:steps', path, steps)"
-  />
+  >
+    <StepReferences
+      :case-drafts="props.caseDrafts"
+      :case-index="props.caseIndex"
+      :editing="props.editing"
+      :plan-locale="props.planLocale"
+      :plan-variables="props.planVariables"
+      :shared-groups="props.sharedGroups"
+      :selected-path="props.casePath"
+      :hide-heading="true"
+      @remove:step="(path, index) => emit('remove:step', path, index)"
+      @update:steps="(path, steps) => emit('update:steps', path, steps)"
+    />
+  </CaseDetails>
   <div
     class="mt-4"
   >

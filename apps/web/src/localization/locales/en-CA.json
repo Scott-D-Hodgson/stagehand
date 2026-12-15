@@ -300,6 +300,8 @@
     "caseReferencePath": "Case reference {{index}} path",
     "caseReference": "Case Reference",
     "caseName": "Case name",
+    "caseNameRequired": "Enter a case name.",
+    "caseIdRequired": "Enter a case ID.",
     "name": "Name",
     "referencePath": "Reference path",
     "add": "Add",

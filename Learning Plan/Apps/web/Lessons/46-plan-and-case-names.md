@@ -11,44 +11,38 @@ headings, breadcrumbs, and Case cards when present, and falls back to the ID
 when it is absent.
 
 The Plan Default panel holds the name and, when enabled, the plan locale. One
-Apply action saves them together. The Case Default panel applies its name with
-the Case ID and retry count. Changing panels or navigating away from an
-unapplied Default form asks before discarding the edits. Empty or whitespace-only
-name input clears the optional name when applied. Applied names are copied into
-local recovery and portable ZIP bundles; they do not change reference paths or
-the Case ID.
+Apply action saves them together. On the Case page, the ID, name, description,
+and retry count appear beneath the heading and are applied together. The Case
+form requires a non-blank name and description, even though the shared schema
+accepts Cases without them. The fields show validation on blur and Apply is
+disabled until the form is valid. A dirty Case form asks before navigation.
+Applied names do not change reference paths or document IDs.
 
-Plans and Cases can also have an optional plain-text `description`, edited in
-the same Default form as the name. It can span multiple lines and is displayed
-as text in View mode. Applying an empty or whitespace-only description removes
-it; cancelling a dirty form leaves the saved description unchanged. Applied
-descriptions survive recovery and ZIP export/import. Step and Wait descriptions
-are covered in the next lesson.
+Plans and Cases can also contain a plain-text description. The Plan form can
+clear its optional description; the Case form requires one when applied. Both
+support multiline text and View mode presents it as text. Applied values survive
+recovery and portable ZIP export/import. Step and Wait descriptions are covered
+in the next lesson.
 
-The schema and editor tests cover optional names and independent copies. The
-browser check exercises applying both Plan defaults, navigation and panel
-gates, Case naming, recovery, ZIP export/import, and clearing names. It uses
-Bootstrap modal doubles, so a real-dialog visual review remains useful.
-The browser check also covers multiline descriptions, dirty-form confirmation,
-clearing a description without clearing its name, and recovery and ZIP round
-trips. Its modal doubles do not establish the real-dialog presentation.
+The schema tests cover optional names and descriptions. Browser checks exercise
+applying values, dirty-form confirmation, Case validation, recovery, and ZIP
+export/import. They use Bootstrap modal doubles and do not replace a real-dialog
+visual review.
 
 ## Try it
 
-Open a plan without names and note the ID headings. Enter a Plan name and a
-Case name, apply each, then navigate between them. Refresh and restore the
-draft; export and import a ZIP and check both names. Clear one name and apply:
-the heading should return to its ID. Try changing a name and switching panels
-without applying, then cancel the discard confirmation.
-Add multiline descriptions to the Plan and Case, apply and inspect them in
-View mode, and check that recovery and a ZIP round trip retain them. Clear one
-description and confirm the name remains.
+Open a plan and Case without names and note the ID headings. Enter and apply a
+Plan name. On the Case page, enter an ID, name, description, and retry count,
+then apply them. Check that a blank Case name or description shows feedback on
+blur and disables Apply. Refresh and restore the draft; export and import a ZIP
+and check the applied values. On the Plan page, clear its optional name and
+description and confirm the heading falls back to the ID.
 
 ## You are ready when
 
 - You can explain why adding or clearing a name does not rename an ID.
 - You can identify which fields are applied together on the Plan and Case.
-- You can explain how descriptions differ from names and how clearing one works.
+- You can explain the Case form requirements and the schema's compatibility with older documents.
 - You can describe what the automated recovery and ZIP check verifies, and
   what still needs a real-dialog review.
 
