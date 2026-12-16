@@ -264,6 +264,11 @@ verification except where an implemented slice is identified below.
   and Overrides sections. The editor requires a non-blank name and description
   when applying that form; the Case schema still permits their omission. Step
   accordion sections now start collapsed. The owner reports the tests passed.
+  The Plan page now places its name, description, and visible locale above
+  independently expandable Cases, Shared Steps, Variables, Accessibility,
+  Browser, and Overrides sections. Applying the Plan form requires a non-blank
+  name and description; the Plan schema still permits their omission. The owner
+  reports the tests passed; the reported web build produced a chunk-size warning.
   Before adding Wait descriptions, the owner requested shared Wait types and
   editor boundaries be refactored. The schema now exports
   named Wait types; the editor has separate drafts, creation dialogs, and

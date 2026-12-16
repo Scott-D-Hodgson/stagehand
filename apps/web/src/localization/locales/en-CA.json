@@ -352,6 +352,7 @@
     "quickAdd": "Quick add steps",
     "quickAddStep": "Add {{step}}",
     "descriptionRequired": "Enter a description.",
+    "planNameRequired": "Enter a plan name.",
     "applyDescription": "Apply description",
     "notifications": "Notifications",
     "iftttEnable": "Enable IFTTT notifications",

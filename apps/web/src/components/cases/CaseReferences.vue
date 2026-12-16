@@ -24,6 +24,7 @@ const props = defineProps<{
   sharedGroups?: Record<string, unknown[]>;
   selectedPath: string;
   overview?: boolean;
+  hideHeading?: boolean;
 }>();
 const emit = defineEmits<{
   add: [path: string];
@@ -213,8 +214,14 @@ onBeforeUnmount(() => { modal?.dispose(); });
 </script>
 
 <template>
-  <section aria-labelledby="case-references-heading">
-    <h2 id="case-references-heading" class="h3 my-3">{{ t('editor.caseReferences') }}</h2>
+  <section
+    aria-labelledby="case-references-heading"
+  >
+    <h2
+      v-if="!hideHeading"
+      id="case-references-heading"
+      class="h3 my-3"
+    >{{ t('editor.caseReferences') }}</h2>
     <div
       v-if="invalidCasePaths.size > 0"
       class="alert alert-danger"

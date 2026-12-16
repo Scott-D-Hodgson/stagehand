@@ -13,8 +13,9 @@ Vue Router separates the editor into five contexts:
 
 - `/` is the recovery-aware Home route. It offers New and Import, and adds
   Recover only when startup finds a readable local draft.
-- `/plan` presents the plan ID and plan Default, Browser, and Accessibility
-  settings, followed by responsive Case summary cards.
+- `/plan` presents the Plan identity and core fields above independently
+  expandable Case, Shared Step, Variable, Accessibility, Browser, and Override
+  sections, subject to feature visibility.
 - `/plan/card/:cardIndex` presents the indexed Case ID, its settings, and
   responsive Step summary cards.
 - `/plan/card/:cardIndex/step/:stepIndex` presents the indexed step action and
@@ -32,7 +33,10 @@ surface rather than several levels of shrinking cards.
 
 ## What belongs where
 
-Plan and Case pages own their settings. The Case form sits above independently
+Plan and Case pages own their settings. The Plan form applies a required name,
+description, and visible locale; its ID remains displayed. Cases starts open;
+Shared Steps, Variables, Accessibility, Browser, and Overrides start collapsed.
+The Case form sits above independently
 expandable Steps, Accessibility, Notifications, Browser, and Overrides sections.
 Its ID, name, description, and retry count are applied together; non-blank name
 and description are required by the editor, while the schema permits omission.

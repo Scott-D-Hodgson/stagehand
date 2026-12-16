@@ -16,6 +16,7 @@ const props = defineProps<{
   editing: boolean;
   plan: PlanDraft;
   caseDrafts: Record<string, CaseDraft>;
+  hideHeading?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -170,6 +171,7 @@ function removeVariable(): void {
     aria-labelledby="plan-variables-heading"
   >
     <h2
+      v-if="!props.hideHeading"
       id="plan-variables-heading"
       class="h3"
     >{{ t('editor.variables') }}</h2>

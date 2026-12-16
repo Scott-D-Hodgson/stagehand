@@ -43,8 +43,8 @@ test('applies Plan and Case metadata and retains it in recovery and ZIP export',
   await page.locator('#plan-description').fill('Plan context\n<script>plain text</script>');
   await page.locator('#plan-locale').selectOption('fr-CA');
   await page.getByRole('button', { name: 'Browser', exact: true }).click();
-  await page.getByText('Leave this page without applying your changes?').waitFor();
-  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  assert.equal(await page.getByRole('button', { name: 'Cases', exact: true }).getAttribute('aria-expanded'), 'true');
+  assert.equal(await page.getByRole('button', { name: 'Browser', exact: true }).getAttribute('aria-expanded'), 'true');
   assert.equal(await page.locator('#plan-name').inputValue(), 'Readable plan');
   assert.equal(await page.locator('#plan-description').inputValue(), 'Plan context\n<script>plain text</script>');
   assert.equal(await page.locator('#plan-locale').inputValue(), 'fr-CA');
@@ -100,17 +100,15 @@ test('applies Plan and Case metadata and retains it in recovery and ZIP export',
   await page.getByRole('heading', { name: 'Readable plan', exact: true }).waitFor();
   await page.getByRole('link', { name: '1. Readable case', exact: true }).waitFor();
   await page.locator('#plan-description').fill('   ');
-  await page.getByRole('button', { name: 'Browser', exact: true }).click();
-  await page.getByText('Leave this page without applying your changes?').waitFor();
-  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
-  await page.locator('#plan-name').locator('..').getByRole('button', { name: 'Apply', exact: true }).click();
-  await page.getByRole('heading', { name: 'Readable plan', exact: true }).waitFor();
-  assert.equal(await page.locator('#plan-description').inputValue(), '');
+  await page.locator('#plan-description').blur();
+  await page.getByText('Enter a description.', { exact: true }).waitFor();
+  assert.equal(await page.locator('#plan-name').locator('..').getByRole('button', { name: 'Apply', exact: true }).isDisabled(), true);
   await page.locator('#plan-name').fill('   ');
-  await page.locator('#plan-name').locator('..').getByRole('button', { name: 'Apply', exact: true }).click();
-  await page.getByRole('heading', { name: 'plan-id', exact: true }).waitFor();
-  assert.equal(await page.locator('#plan-name').inputValue(), '');
-  assert.equal(await page.locator('#plan-description').inputValue(), '');
+  await page.locator('#plan-name').blur();
+  await page.getByText('Enter a plan name.', { exact: true }).waitFor();
+  assert.equal(await page.locator('#plan-name').locator('..').getByRole('button', { name: 'Apply', exact: true }).isDisabled(), true);
+  await page.locator('#plan-name').fill('Readable plan');
+  await page.locator('#plan-description').fill('Plan context\n<script>plain text</script>');
   await page.getByRole('link', { name: '1. Readable case', exact: true }).click();
   await page.locator('#case-description-0').fill('   ');
   await page.locator('#case-description-0').blur();
@@ -265,6 +263,7 @@ test('authors and edits Date variables with validated locale formats', async (t)
   const archive = zipSync({ 'plan.json': strToU8(JSON.stringify(plan)) });
   await page.locator('input[type="file"]').first().setInputFiles({ name: 'synthetic.zip', mimeType: 'application/zip', buffer: Buffer.from(archive) });
   await page.waitForURL('**/plan');
+  await page.getByRole('button', { name: 'Variables', exact: true }).click();
   await page.locator('section[aria-labelledby="plan-variables-heading"]').getByRole('button', { name: 'Add' }).click();
   await page.getByRole('button', { name: 'Date', exact: true }).click();
   await page.locator('#variable-name').fill('booking');
@@ -299,6 +298,7 @@ test('authors and edits Date variables with validated locale formats', async (t)
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await page.getByText('fr-CA: yyyy-MM-dd', { exact: true }).waitFor();
   await page.getByRole('link', { name: 'Return', exact: true }).click();
+  await page.getByRole('button', { name: 'Variables', exact: true }).click();
   assert.match(await page.locator('article').filter({ hasText: 'booking' }).innerText(), /2024-02-29/);
   assert.deepEqual(errors, []);
 });
@@ -1386,7 +1386,7 @@ test('hidden settings preserve imported values and can be enabled from a warning
   assert.equal(await page.locator('#plan-overrides-card').count(), 0);
   assert.equal(await page.locator('#plan-accessibility-card').count(), 0);
   assert.equal(await page.getByRole('heading', { name: 'Variables', exact: true }).count(), 0);
-  assert.equal(await page.locator('#plan-default-card').count(), 1);
+  assert.equal(await page.locator('#plan-default-panel').count(), 1);
   const planWarning = page.locator('#plan-details-heading button');
   const warningTitle = await planWarning.getAttribute('title');
   for (const feature of ['Locales', 'Variables', 'Browser settings', 'Overrides', 'Accessibility']) {
@@ -1587,6 +1587,7 @@ test('authors and opens an empty shared-step group without replacing existing gr
   await page.getByRole('button', { name: 'Feature: Shared Steps' }).evaluate((element) => element.click());
   await page.getByRole('button', { name: 'Enabled', exact: true }).evaluate((element) => element.click());
   assert.equal(await page.locator('#shared-steps-heading').count(), 1);
+  await page.getByRole('button', { name: 'Shared Steps', exact: true }).click();
   await page.locator('section[aria-labelledby="shared-steps-heading"]').getByRole('button', { name: 'Add' }).evaluate((element) => element.click());
   await page.locator('#shared-steps-id').fill('existing');
   await page.locator('#shared-steps-id').blur();
@@ -1657,6 +1658,7 @@ test('authors and opens an empty shared-step group without replacing existing gr
   await page.getByRole('link', { name: '2. Navigate', exact: true }).waitFor({ state: 'detached' });
   await page.getByRole('link', { name: 'Return', exact: true }).evaluate((element) => element.click());
   await page.waitForURL('**/plan');
+  await page.getByRole('button', { name: 'Shared Steps', exact: true }).click();
   assert.equal(await page.getByRole('link', { name: 'existing', exact: true }).count(), 1);
   await page.getByRole('button', { name: 'Export', exact: true }).evaluate((element) => element.click());
   const downloadPromise = page.waitForEvent('download');
@@ -1929,6 +1931,7 @@ test('adds and manages Case references to shared groups without modifying the de
   const archive = zipSync({ 'plan.json': strToU8(JSON.stringify(plan)), 'cases/example.json': strToU8(JSON.stringify(caseDraft)) });
   await page.locator('input[type="file"]').first().setInputFiles({ name: 'synthetic.zip', mimeType: 'application/zip', buffer: Buffer.from(archive) });
   await page.waitForURL('**/plan');
+  await page.getByRole('button', { name: 'Shared Steps', exact: true }).click();
   const loginCard = page.locator('article').filter({ has: page.getByRole('link', { name: 'login', exact: true }) });
   const logoutCard = page.locator('article').filter({ has: page.getByRole('link', { name: 'logout', exact: true }) });
   const emptyCard = page.locator('article').filter({ has: page.getByRole('link', { name: 'empty', exact: true }) });
@@ -2001,6 +2004,7 @@ test('adds and manages Case references to shared groups without modifying the de
   assert.deepEqual(JSON.parse(strFromU8(exported['cases/example.json'])).steps, [{ action: 'sharedSteps', id: 'login', description: 'Reference description' }]);
   await page.getByRole('link', { name: 'synthetic', exact: true }).first().evaluate((element) => element.click());
   await page.waitForURL('**/plan');
+  await page.getByRole('button', { name: 'Shared Steps', exact: true }).click();
   await page.getByRole('link', { name: 'login', exact: true }).evaluate((element) => element.click());
   await page.waitForURL('**/plan/shared-steps/login');
   await page.locator('#case-references-heading').locator('..').getByRole('button', { name: 'Add', exact: true }).evaluate((element) => element.click());
@@ -2106,6 +2110,7 @@ test('authors shared checkpoints, preserves Case references, and protects group 
   await page.locator('input[type="file"]').first().setInputFiles({ name: 'synthetic.zip', mimeType: 'application/zip', buffer: Buffer.from(archive) });
   await page.waitForURL('**/plan');
   const card = (name) => page.locator('article').filter({ has: page.getByRole('link', { name, exact: true }) });
+  await page.getByRole('button', { name: 'Shared Steps', exact: true }).click();
   await page.getByRole('link', { name: 'login', exact: true }).click();
   await page.waitForURL('**/plan/shared-steps/login');
   const steps = page.locator('section[aria-label="Case details"]');
@@ -2145,6 +2150,7 @@ test('authors shared checkpoints, preserves Case references, and protects group 
   await page.waitForURL('**/plan/card/0');
   await page.getByRole('link', { name: 'Return', exact: true }).click();
   await page.waitForURL('**/plan');
+  await page.getByRole('button', { name: 'Shared Steps', exact: true }).click();
   await card('login').getByRole('button', { name: 'Remove', exact: true }).evaluate((element) => element.click());
   await page.getByText('cases/one.json: /steps/0/id', { exact: true }).waitFor();
   await page.getByText('cases/two.json: /steps/1/id', { exact: true }).waitFor();
@@ -2191,6 +2197,7 @@ test('authors shared checkpoints, preserves Case references, and protects group 
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: 'Yes', exact: true }).evaluate((element) => element.click());
   await page.waitForURL('**/plan');
+  await page.getByRole('button', { name: 'Shared Steps', exact: true }).click();
   await card('sign-in').waitFor();
   await page.getByRole('button', { name: 'Export', exact: true }).evaluate((element) => element.click());
   const downloadPromise = page.waitForEvent('download');

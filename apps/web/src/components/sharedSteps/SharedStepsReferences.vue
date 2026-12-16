@@ -9,7 +9,7 @@ import ConfirmationModal from '../controls/dialogs/ConfirmationModal.vue';
 import BundleIssuesModal from '../plans/dialogs/BundleIssuesModal.vue';
 import { findSharedStepsReferences } from '../../services/sharedStepsService';
 
-const props = defineProps<{ caseDrafts: Record<string, CaseDraft>; editing: boolean; plan: PlanDraft }>();
+const props = defineProps<{ caseDrafts: Record<string, CaseDraft>; editing: boolean; plan: PlanDraft; hideHeading?: boolean }>();
 const emit = defineEmits<{ create: [id: string]; rename: [previousId: string, id: string]; remove: [id: string] }>();
 const { t } = useTranslation();
 const showDialog = ref(false);
@@ -91,6 +91,7 @@ function confirmRemoval(): void {
 <template>
   <section aria-labelledby="shared-steps-heading">
     <h2
+      v-if="!props.hideHeading"
       id="shared-steps-heading"
       class="h3"
     >{{ t('editor.sharedSteps') }}</h2>

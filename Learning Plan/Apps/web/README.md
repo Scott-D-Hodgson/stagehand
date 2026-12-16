@@ -63,9 +63,11 @@ This course explains the foundation of the local-first Stagehand web editor. The
   preserving the distinction between Case and shared-group authoring.
 - How schema-optional Plan and Case names stay separate from IDs through Apply,
   recovery, and portable bundles.
-- How Plan and Case descriptions survive recovery and portable bundles; the
-  Case form requires a name and description on Apply even though the schema
-  accepts existing Cases without them.
+- How Plan and Case descriptions survive recovery and portable bundles; both
+  editor forms require a name and description on Apply even though the schemas
+  accept existing documents without them.
+- How Plan and Case accordions separate settings and summary cards, and how
+  their independently expandable sections retain local editing context.
 - How required Step descriptions use dedicated local forms, discard prompts, cloning,
   recovery, and portable bundles, including shared-group checkpoints.
 - How authored Click, Fill, Navigate, Select option, and Type Steps, incomplete editor drafts, dialog forms,

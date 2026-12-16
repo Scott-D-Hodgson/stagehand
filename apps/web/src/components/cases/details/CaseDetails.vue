@@ -775,127 +775,122 @@ function formatBrowserSettingIssue(issue: ValidationIssue | undefined): string {
     <div
       v-if="selectedCase"
       id="case-default-panel"
-      class="card shadow-sm bg-body-tertiary"
     >
-      <div
-        class="card-body"
+      <template
+        v-if="editing"
       >
-        <template
-          v-if="editing"
+        <label
+          class="form-label"
+          :for="`case-id-${caseIndex}`"
         >
-          <label
-            class="form-label"
-            :for="`case-id-${caseIndex}`"
-          >
-            <span>{{ t('editor.caseIdPrefix') }}</span>
-            <abbr
-              :title="t('editor.identifierExpansion')"
-            >{{ t('editor.identifierAbbreviation') }}</abbr><span>{{ t('editor.caseIdSuffix') }}</span>
-          </label>
-          <input
-            :id="`case-id-${caseIndex}`"
-            :class="['form-control', { 'is-invalid': caseIdWasBlurred && !isFormCaseIdValid }]"
-            :aria-invalid="caseIdWasBlurred && !isFormCaseIdValid"
-            :aria-describedby="caseIdWasBlurred && !isFormCaseIdValid ? `case-id-error-${caseIndex}` : undefined"
-            :value="formCaseId"
-            required
-            @blur="caseIdWasBlurred = true"
-            @input="changeCaseId(($event.target as HTMLInputElement).value)"
-          />
-          <div
-            v-if="caseIdWasBlurred && !isFormCaseIdValid"
-            :id="`case-id-error-${caseIndex}`"
-            class="invalid-feedback d-block"
-          >{{ t('editor.caseIdRequired') }}</div>
-          <label
-            class="form-label mt-3"
-            :for="`case-name-${caseIndex}`"
-          >{{ t('editor.name') }}</label>
-          <input
-            v-model="formCaseName"
-            :id="`case-name-${caseIndex}`"
-            :class="['form-control', { 'is-invalid': caseNameWasBlurred && !formCaseName.trim() }]"
-            :aria-invalid="caseNameWasBlurred && !formCaseName.trim()"
-            :aria-describedby="caseNameWasBlurred && !formCaseName.trim() ? `case-name-error-${caseIndex}` : undefined"
-            required
-            @blur="caseNameWasBlurred = true"
-          />
-          <div
-            v-if="caseNameWasBlurred && !formCaseName.trim()"
-            :id="`case-name-error-${caseIndex}`"
-            class="invalid-feedback d-block"
-          >{{ t('editor.caseNameRequired') }}</div>
-          <label
-            class="form-label mt-3"
-            :for="`case-description-${caseIndex}`"
-          >{{ t('editor.description') }}</label>
-          <textarea
-            v-model="formCaseDescription"
-            :id="`case-description-${caseIndex}`"
-            :class="['form-control', { 'is-invalid': caseDescriptionWasBlurred && !formCaseDescription.trim() }]"
-            :aria-invalid="caseDescriptionWasBlurred && !formCaseDescription.trim()"
-            :aria-describedby="caseDescriptionWasBlurred && !formCaseDescription.trim() ? `case-description-error-${caseIndex}` : undefined"
-            rows="3"
-            required
-            @blur="caseDescriptionWasBlurred = true"
-          ></textarea>
-          <div
-            v-if="caseDescriptionWasBlurred && !formCaseDescription.trim()"
-            :id="`case-description-error-${caseIndex}`"
-            class="invalid-feedback d-block"
-          >{{ t('editor.descriptionRequired') }}</div>
-          <label
-            class="form-label mt-3"
-            :for="`case-retry-count-${caseIndex}`"
-          >{{ t('editor.retryCount') }}</label>
-          <input
-            :id="`case-retry-count-${caseIndex}`"
-            :class="['form-control', { 'is-invalid': retryCountWasBlurred && !isFormRetryCountValid }]"
-            :aria-describedby="retryCountWasBlurred && !isFormRetryCountValid ? `case-retry-error-${caseIndex}` : undefined"
-            min="0"
-            step="1"
-            type="number"
-            required
-            :value="formRetryCount"
-            @blur="retryCountWasBlurred = true"
-            @input="formRetryCount = ($event.target as HTMLInputElement).value === '' ? '' : Number(($event.target as HTMLInputElement).value)"
-          />
-          <div
-            v-if="retryCountWasBlurred && !isFormRetryCountValid"
-            :id="`case-retry-error-${caseIndex}`"
-            class="invalid-feedback d-block"
-          >{{ t('editor.retryCountInvalid') }}</div>
-          <button
-            class="btn btn-primary mt-3"
-            type="button"
-            :disabled="!isFormCaseIdValid || !formCaseName.trim() || !formCaseDescription.trim() || !isFormRetryCountValid || !hasUnappliedDefaults"
-            @click="applyCaseId"
-          >{{ t('editor.apply') }}</button>
-        </template>
-        <template v-else>
-          <div :id="`case-view-default-panel-${caseIndex}`">
-            <div>
-              <dl class="mb-0">
-                <dt><span>{{ t('editor.caseIdPrefix') }}</span><abbr :title="t('editor.identifierExpansion')">{{ t('editor.identifierAbbreviation') }}</abbr><span>{{ t('editor.caseIdSuffix') }}</span></dt>
-                <dd>{{ selectedCase.id }}</dd>
-                <dt>{{ t('editor.name') }}</dt>
-                <dd>{{ selectedCase.name ?? '—' }}</dd>
-                <template
-                  v-if="selectedCase.description"
-                >
-                  <dt>{{ t('editor.description') }}</dt>
-                  <dd
-                    class="text-break"
-                    style="white-space: pre-wrap;"
-                  >{{ selectedCase.description }}</dd>
-                </template>
-                <dt>{{ t('editor.retryCount') }}</dt>
-                <dd>{{ selectedCase.settings?.retryCount ?? 0 }}</dd>
-              </dl>
-            </div>
+          <span>{{ t('editor.caseIdPrefix') }}</span>
+          <abbr
+            :title="t('editor.identifierExpansion')"
+          >{{ t('editor.identifierAbbreviation') }}</abbr><span>{{ t('editor.caseIdSuffix') }}</span>
+        </label>
+        <input
+          :id="`case-id-${caseIndex}`"
+          :class="['form-control', { 'is-invalid': caseIdWasBlurred && !isFormCaseIdValid }]"
+          :aria-invalid="caseIdWasBlurred && !isFormCaseIdValid"
+          :aria-describedby="caseIdWasBlurred && !isFormCaseIdValid ? `case-id-error-${caseIndex}` : undefined"
+          :value="formCaseId"
+          required
+          @blur="caseIdWasBlurred = true"
+          @input="changeCaseId(($event.target as HTMLInputElement).value)"
+        />
+        <div
+          v-if="caseIdWasBlurred && !isFormCaseIdValid"
+          :id="`case-id-error-${caseIndex}`"
+          class="invalid-feedback d-block"
+        >{{ t('editor.caseIdRequired') }}</div>
+        <label
+          class="form-label mt-3"
+          :for="`case-name-${caseIndex}`"
+        >{{ t('editor.name') }}</label>
+        <input
+          v-model="formCaseName"
+          :id="`case-name-${caseIndex}`"
+          :class="['form-control', { 'is-invalid': caseNameWasBlurred && !formCaseName.trim() }]"
+          :aria-invalid="caseNameWasBlurred && !formCaseName.trim()"
+          :aria-describedby="caseNameWasBlurred && !formCaseName.trim() ? `case-name-error-${caseIndex}` : undefined"
+          required
+          @blur="caseNameWasBlurred = true"
+        />
+        <div
+          v-if="caseNameWasBlurred && !formCaseName.trim()"
+          :id="`case-name-error-${caseIndex}`"
+          class="invalid-feedback d-block"
+        >{{ t('editor.caseNameRequired') }}</div>
+        <label
+          class="form-label mt-3"
+          :for="`case-description-${caseIndex}`"
+        >{{ t('editor.description') }}</label>
+        <textarea
+          v-model="formCaseDescription"
+          :id="`case-description-${caseIndex}`"
+          :class="['form-control', { 'is-invalid': caseDescriptionWasBlurred && !formCaseDescription.trim() }]"
+          :aria-invalid="caseDescriptionWasBlurred && !formCaseDescription.trim()"
+          :aria-describedby="caseDescriptionWasBlurred && !formCaseDescription.trim() ? `case-description-error-${caseIndex}` : undefined"
+          rows="3"
+          required
+          @blur="caseDescriptionWasBlurred = true"
+        ></textarea>
+        <div
+          v-if="caseDescriptionWasBlurred && !formCaseDescription.trim()"
+          :id="`case-description-error-${caseIndex}`"
+          class="invalid-feedback d-block"
+        >{{ t('editor.descriptionRequired') }}</div>
+        <label
+          class="form-label mt-3"
+          :for="`case-retry-count-${caseIndex}`"
+        >{{ t('editor.retryCount') }}</label>
+        <input
+          :id="`case-retry-count-${caseIndex}`"
+          :class="['form-control', { 'is-invalid': retryCountWasBlurred && !isFormRetryCountValid }]"
+          :aria-describedby="retryCountWasBlurred && !isFormRetryCountValid ? `case-retry-error-${caseIndex}` : undefined"
+          min="0"
+          step="1"
+          type="number"
+          required
+          :value="formRetryCount"
+          @blur="retryCountWasBlurred = true"
+          @input="formRetryCount = ($event.target as HTMLInputElement).value === '' ? '' : Number(($event.target as HTMLInputElement).value)"
+        />
+        <div
+          v-if="retryCountWasBlurred && !isFormRetryCountValid"
+          :id="`case-retry-error-${caseIndex}`"
+          class="invalid-feedback d-block"
+        >{{ t('editor.retryCountInvalid') }}</div>
+        <button
+          class="btn btn-primary mt-3"
+          type="button"
+          :disabled="!isFormCaseIdValid || !formCaseName.trim() || !formCaseDescription.trim() || !isFormRetryCountValid || !hasUnappliedDefaults"
+          @click="applyCaseId"
+        >{{ t('editor.apply') }}</button>
+      </template>
+      <template v-else>
+        <div :id="`case-view-default-panel-${caseIndex}`">
+          <div>
+            <dl class="mb-0">
+              <dt><span>{{ t('editor.caseIdPrefix') }}</span><abbr :title="t('editor.identifierExpansion')">{{ t('editor.identifierAbbreviation') }}</abbr><span>{{ t('editor.caseIdSuffix') }}</span></dt>
+              <dd>{{ selectedCase.id }}</dd>
+              <dt>{{ t('editor.name') }}</dt>
+              <dd>{{ selectedCase.name ?? '—' }}</dd>
+              <template
+                v-if="selectedCase.description"
+              >
+                <dt>{{ t('editor.description') }}</dt>
+                <dd
+                  class="text-break"
+                  style="white-space: pre-wrap;"
+                >{{ selectedCase.description }}</dd>
+              </template>
+              <dt>{{ t('editor.retryCount') }}</dt>
+              <dd>{{ selectedCase.settings?.retryCount ?? 0 }}</dd>
+            </dl>
           </div>
-        </template>
-      </div>
+        </div>
+      </template>
     </div>
     <div
       class="accordion mt-4"
