@@ -351,6 +351,7 @@
     "quickAdd": "Ajout rapide d’étapes",
     "quickAddStep": "Ajouter : {{step}}",
     "descriptionRequired": "Entrez une description.",
+    "planNameRequired": "Entrez un nom de plan.",
     "applyDescription": "Appliquer la description",
     "notifications": "Notifications",
     "iftttEnable": "Activer les notifications IFTTT",

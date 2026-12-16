@@ -10,16 +10,16 @@ Existing documents without a name remain valid. The editor uses the name in
 headings, breadcrumbs, and Case cards when present, and falls back to the ID
 when it is absent.
 
-The Plan Default panel holds the name and, when enabled, the plan locale. One
-Apply action saves them together. On the Case page, the ID, name, description,
+The Plan form above the accordion holds the name, description, and, when
+enabled, the plan locale. Apply saves them together and requires a non-blank
+name and description. On the Case page, the ID, name, description,
 and retry count appear beneath the heading and are applied together. The Case
 form requires a non-blank name and description, even though the shared schema
 accepts Cases without them. The fields show validation on blur and Apply is
 disabled until the form is valid. A dirty Case form asks before navigation.
 Applied names do not change reference paths or document IDs.
 
-Plans and Cases can also contain a plain-text description. The Plan form can
-clear its optional description; the Case form requires one when applied. Both
+Plans and Cases can also contain a plain-text description. The Plan and Case forms require a non-blank description when applied. Both
 support multiline text and View mode presents it as text. Applied values survive
 recovery and portable ZIP export/import. Step and Wait descriptions are covered
 in the next lesson.
@@ -32,11 +32,11 @@ visual review.
 ## Try it
 
 Open a plan and Case without names and note the ID headings. Enter and apply a
-Plan name. On the Case page, enter an ID, name, description, and retry count,
+Plan name and description. On the Case page, enter an ID, name, description, and retry count,
 then apply them. Check that a blank Case name or description shows feedback on
 blur and disables Apply. Refresh and restore the draft; export and import a ZIP
-and check the applied values. On the Plan page, clear its optional name and
-description and confirm the heading falls back to the ID.
+and check the applied values. On the Plan page, enter a blank name or description
+and confirm feedback appears on blur and Apply is disabled.
 
 ## You are ready when
 

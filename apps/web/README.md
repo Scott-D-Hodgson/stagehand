@@ -2,8 +2,10 @@
 
 Plans and Cases can have optional human-readable names. Their headings,
 breadcrumbs, and Case cards display the name when present and fall back to the
-ID. The Plan Default form applies its name, optional plain-text description,
-and visible locale together. On the Case page, ID, name, description, and retry
+ID. The Plan page places its name, description, and visible locale below the
+heading and applies them together. The editor requires a non-blank name and
+description when applying this form; the Plan schema still permits older
+documents without them. On the Case page, ID, name, description, and retry
 count appear below the heading and are applied together. The editor requires
 non-blank ID, name, and description when applying this form; the Case schema
 still permits older documents without a name or description. Names and descriptions remain part
@@ -283,8 +285,10 @@ this repository.
   retain contextual move, edit, clone, and remove controls. View presents plan,
   case, and Step settings through plain read-only summaries. The Case page uses
   independently expandable Steps, Accessibility, Notifications, Browser, and
-  Overrides sections, subject to feature visibility. Steps starts open. Step
-  pages use independent accordion sections that start collapsed.
+  Overrides sections, subject to feature visibility. Steps starts open. The Plan
+  page likewise offers Cases, Shared Steps, Variables, Accessibility, Browser,
+  and Overrides; Cases starts open, while feature switches control the optional
+  sections. Step pages use independent accordion sections that start collapsed.
 - Navigate, Click, Type, Fill, Select option, Assert text, Assert HTML, and
   Assert value have dedicated Step routes whose fields switch between editable
   controls and read-only summaries. Case-route cards appear as

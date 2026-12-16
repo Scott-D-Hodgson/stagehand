@@ -50,7 +50,8 @@ const router = useRouter();
 const formPlanName = ref(props.plan.name ?? '');
 const formPlanDescription = ref(props.plan.description ?? '');
 const pendingNameNavigation = ref<string>();
-const pendingPlanPanel = ref<'accessibility' | 'browser' | 'default' | 'overrides'>();
+const planNameWasBlurred = ref(false);
+const planDescriptionWasBlurred = ref(false);
 let nameNavigationConfirmed = false;
 
 /*
@@ -77,7 +78,7 @@ Inputs: The local Plan name, description, and optional locale.
 Output: One Plan update and confirmation feedback.
 */
 function applyPlanDefaults(): void {
-  if (!hasUnappliedPlanDefaults.value || (editorFeatures.value.locale && !isFormLocaleValid.value)) {
+  if (!hasUnappliedPlanDefaults.value || !formPlanName.value.trim() || !formPlanDescription.value.trim() || (editorFeatures.value.locale && !isFormLocaleValid.value)) {
     return;
   }
   const name = formPlanName.value.trim() === '' ? undefined : formPlanName.value;
@@ -101,11 +102,6 @@ function discardPlanDefaults(): void {
   formPlanDescription.value = props.plan.description ?? '';
   formLocale.value = props.plan.defaults.locale;
   localeWasBlurred.value = false;
-  if (pendingPlanPanel.value !== undefined) {
-    selectedDetailsCard.value = pendingPlanPanel.value;
-    pendingPlanPanel.value = undefined;
-    return;
-  }
   const destination = pendingNameNavigation.value;
   pendingNameNavigation.value = undefined;
   if (destination !== undefined) {
@@ -123,7 +119,7 @@ const removePlanNameGuard = router.beforeEach((to) => {
   return false;
 });
 onBeforeUnmount(removePlanNameGuard);
-const selectedDetailsCard = ref<'accessibility' | 'browser' | 'default' | 'overrides'>('default');
+const openPanels = ref({ cases: true, sharedSteps: false, variables: false, accessibility: false, browser: false, overrides: false });
 
 /*
 Finds non-default plan settings hidden by feature preferences.
@@ -136,8 +132,20 @@ const hiddenFeatures = computed(
   () => hiddenPlanFeatures(props.plan)
 );
 watch(editorFeatures, (features) => {
-  if (selectedDetailsCard.value !== 'default' && !features[selectedDetailsCard.value]) {
-    selectedDetailsCard.value = 'default';
+  if (!features.sharedSteps) {
+    openPanels.value.sharedSteps = false;
+  }
+  if (!features.variables) {
+    openPanels.value.variables = false;
+  }
+  if (!features.accessibility) {
+    openPanels.value.accessibility = false;
+  }
+  if (!features.browser) {
+    openPanels.value.browser = false;
+  }
+  if (!features.overrides) {
+    openPanels.value.overrides = false;
   }
 });
 const localeWasBlurred = ref(false);
@@ -155,18 +163,14 @@ const hasUnappliedPlanDefaults = computed(
 );
 
 /*
-Requests a Plan settings panel without discarding the Default form.
+Toggles one Plan accordion section independently.
 ---
-Inputs: The requested panel.
+Inputs: The section selected by the author.
 ---
-Output: The panel selection or a discard confirmation.
+Output: The section's updated open state.
 */
-function selectPlanPanel(panel: 'accessibility' | 'browser' | 'default' | 'overrides'): void {
-  if (panel !== selectedDetailsCard.value && selectedDetailsCard.value === 'default' && hasUnappliedPlanDefaults.value) {
-    pendingPlanPanel.value = panel;
-    return;
-  }
-  selectedDetailsCard.value = panel;
+function togglePlanPanel(panel: keyof typeof openPanels.value): void {
+  openPanels.value[panel] = !openPanels.value[panel];
 }
 const timeoutWasBlurred = ref(false);
 const browserSettingsWereBlurred = ref(false);
@@ -626,180 +630,242 @@ function formatBrowserSettingIssue(issue: { message: string } | undefined): stri
     v-if="plan.name"
     class="text-body-secondary"
   >{{ plan.id }}</p>
-  <ul
-    class="nav nav-pills my-3"
-  >
-    <li
-      class="nav-item"
-      role="presentation"
-    >
-      <button
-        id="plan-default-card"
-        :class="['nav-link', { active: selectedDetailsCard === 'default' }]"
-        type="button"
-        :aria-controls="'plan-default-panel'"
-        :aria-selected="selectedDetailsCard === 'default'"
-        @click="selectPlanPanel('default')"
-      >{{ t('editor.defaultTab') }}</button>
-    </li>
-    <li
-        v-if="editorFeatures.overrides"
-      class="nav-item"
-      role="presentation"
-    >
-      <button
-        id="plan-overrides-card"
-        :class="['nav-link', { active: selectedDetailsCard === 'overrides' }]"
-        type="button"
-        :aria-controls="'plan-overrides-panel'"
-        :aria-selected="selectedDetailsCard === 'overrides'"
-        @click="selectPlanPanel('overrides')"
-      >{{ t('editor.overridesTab') }}</button>
-    </li>
-    <li
-        v-if="editorFeatures.browser"
-      class="nav-item"
-      role="presentation"
-    >
-      <button
-        id="plan-browser-card"
-        :class="['nav-link', { active: selectedDetailsCard === 'browser' }]"
-        type="button"
-        :aria-controls="'plan-browser-panel'"
-        :aria-selected="selectedDetailsCard === 'browser'"
-        @click="selectPlanPanel('browser')"
-      >{{ t('editor.browserTab') }}</button>
-    </li>
-    <li
-        v-if="editorFeatures.accessibility"
-      class="nav-item"
-      role="presentation"
-    >
-      <button
-        id="plan-accessibility-card"
-        :class="['nav-link', { active: selectedDetailsCard === 'accessibility' }]"
-        type="button"
-        :aria-controls="'plan-accessibility-panel'"
-        :aria-selected="selectedDetailsCard === 'accessibility'"
-        @click="selectPlanPanel('accessibility')"
-      >{{ t('editor.accessibilityTab') }}</button>
-    </li>
-  </ul>
   <section
     class="mb-3"
     aria-labelledby="plan-details-heading"
   >
     <div
-      v-if="selectedDetailsCard === 'default'"
       id="plan-default-panel"
-      aria-labelledby="plan-default-card"
-      class="card shadow-sm bg-body-tertiary"
     >
-      <div
-        class="card-body"
+      <template
+        v-if="editing"
       >
+        <label
+          class="form-label"
+          for="plan-name"
+        >{{ t('editor.name') }}</label>
+        <input
+          v-model="formPlanName"
+          id="plan-name"
+          :class="['form-control', { 'is-invalid': planNameWasBlurred && !formPlanName.trim() }]"
+          :aria-invalid="planNameWasBlurred && !formPlanName.trim()"
+          :aria-describedby="planNameWasBlurred && !formPlanName.trim() ? 'plan-name-error' : undefined"
+          required
+          @blur="planNameWasBlurred = true"
+        />
+        <div
+          v-if="planNameWasBlurred && !formPlanName.trim()"
+          id="plan-name-error"
+          class="invalid-feedback d-block"
+        >{{ t('editor.planNameRequired') }}</div>
+        <label
+          class="form-label mt-3"
+          for="plan-description"
+        >{{ t('editor.description') }}</label>
+        <textarea
+          v-model="formPlanDescription"
+          id="plan-description"
+          :class="['form-control', { 'is-invalid': planDescriptionWasBlurred && !formPlanDescription.trim() }]"
+          :aria-invalid="planDescriptionWasBlurred && !formPlanDescription.trim()"
+          :aria-describedby="planDescriptionWasBlurred && !formPlanDescription.trim() ? 'plan-description-error' : undefined"
+          rows="3"
+          required
+          @blur="planDescriptionWasBlurred = true"
+        ></textarea>
+        <div
+          v-if="planDescriptionWasBlurred && !formPlanDescription.trim()"
+          id="plan-description-error"
+          class="invalid-feedback d-block"
+        >{{ t('editor.descriptionRequired') }}</div>
         <template
-          v-if="editing"
+          v-if="editorFeatures.locale"
         >
           <label
-            class="form-label"
-            for="plan-name"
-          >{{ t('editor.displayName') }}</label>
-          <input
-            v-model="formPlanName"
-            id="plan-name"
-            class="form-control"
-          />
-          <label
             class="form-label mt-3"
-            for="plan-description"
-          >{{ t('editor.descriptionOptional') }}</label>
-          <textarea
-            v-model="formPlanDescription"
-            id="plan-description"
-            class="form-control"
-            rows="3"
-          ></textarea>
+            for="plan-locale"
+          >{{ t('editor.planLocale') }}</label>
+          <select
+            id="plan-locale"
+            :class="['form-select', { 'is-invalid': shouldShowPlanLocaleIssues }]"
+            :aria-describedby="shouldShowPlanLocaleIssues ? 'plan-locale-error' : undefined"
+            :value="formLocale"
+            required
+            @blur="validatePlanLocale"
+            @change="changePlanLocale"
+          >
+            <option
+              v-if="hasUnknownPlanLocale"
+              :value="plan.defaults.locale"
+              disabled
+            >{{ plan.defaults.locale }}</option>
+            <option
+              v-for="locale in localeCatalogue"
+              :key="locale"
+              :value="locale"
+            >{{ locale }}</option>
+          </select>
+          <div
+            v-if="shouldShowPlanLocaleIssues"
+            id="plan-locale-error"
+            class="invalid-feedback d-block"
+          >{{ planLocaleIssues[0]?.message }}</div>
+        </template>
+        <button
+          class="btn btn-primary mt-3"
+          type="button"
+          :disabled="!hasUnappliedPlanDefaults || !formPlanName.trim() || !formPlanDescription.trim() || (editorFeatures.locale && !isFormLocaleValid)"
+          @click="applyPlanDefaults"
+        >{{ t('editor.apply') }}</button>
+      </template>
+      <template v-else>
+        <dl
+          class="mb-0"
+        >
+          <dt>{{ t('editor.displayName') }}</dt>
+          <dd>{{ plan.name ?? plan.id }}</dd>
           <template
-            v-if="editorFeatures.locale"
+            v-if="plan.description"
           >
-            <label
-              class="form-label mt-3"
-              for="plan-locale"
-            >{{ t('editor.planLocale') }}</label>
-            <select
-              id="plan-locale"
-              :class="['form-select', { 'is-invalid': shouldShowPlanLocaleIssues }]"
-              :aria-describedby="shouldShowPlanLocaleIssues ? 'plan-locale-error' : undefined"
-              :value="formLocale"
-              @blur="validatePlanLocale"
-              @change="changePlanLocale"
-            >
-              <option
-                v-if="hasUnknownPlanLocale"
-                :value="plan.defaults.locale"
-                disabled
-              >{{ plan.defaults.locale }}</option>
-              <option
-                v-for="locale in localeCatalogue"
-                :key="locale"
-                :value="locale"
-              >{{ locale }}</option>
-            </select>
-            <div
-              v-if="shouldShowPlanLocaleIssues"
-              id="plan-locale-error"
-              class="invalid-feedback d-block"
-            >{{ planLocaleIssues[0]?.message }}</div>
+            <dt>{{ t('editor.description') }}</dt>
+            <dd
+              class="text-break"
+              style="white-space: pre-wrap;"
+            >{{ plan.description }}</dd>
           </template>
-          <button
-            class="btn btn-primary mt-3"
-            type="button"
-            :disabled="!hasUnappliedPlanDefaults || (editorFeatures.locale && !isFormLocaleValid)"
-            @click="applyPlanDefaults"
-          >{{ t('editor.apply') }}</button>
-        </template>
-        <template v-else>
-          <dl
-            class="mb-0"
+          <template
+            v-if="editorFeatures.locale || plan.defaults.locale !== 'en-CA'"
           >
-            <dt>{{ t('editor.displayName') }}</dt>
-            <dd>{{ plan.name ?? plan.id }}</dd>
-            <template
-              v-if="plan.description"
-            >
-              <dt>{{ t('editor.description') }}</dt>
-              <dd
-                class="text-break"
-                style="white-space: pre-wrap;"
-              >{{ plan.description }}</dd>
-            </template>
-            <template
-              v-if="editorFeatures.locale || plan.defaults.locale !== 'en-CA'"
-            >
-              <dt
-                class="form-label"
-              >{{ t('editor.planLocale') }}</dt>
-              <dd
-                class="mb-0"
-              >{{ plan.defaults.locale }}</dd>
-            </template>
-          </dl>
-        </template>
-      </div>
+            <dt
+              class="form-label"
+            >{{ t('editor.planLocale') }}</dt>
+            <dd
+              class="mb-0"
+            >{{ plan.defaults.locale }}</dd>
+          </template>
+        </dl>
+      </template>
     </div>
     <div
-      v-if="selectedDetailsCard === 'overrides'"
-      id="plan-overrides-panel"
-      class="card shadow-sm bg-body-tertiary"
-      aria-labelledby="plan-overrides-card"
+      class="accordion mt-4"
     >
       <div
-        class="card-body"
+        class="accordion-item"
       >
         <h2
-          class="h3"
-        >{{ t('editor.overridesTab') }}</h2>
+          id="case-references-heading"
+          class="accordion-header"
+        >
+          <button
+            id="plan-cases-card"
+            :class="['accordion-button', { collapsed: !openPanels.cases }]"
+            type="button"
+            :aria-controls="'plan-cases-accordion'"
+            :aria-expanded="openPanels.cases"
+            @click="togglePlanPanel('cases')"
+          >{{ t('editor.caseReferences') }}</button>
+        </h2>
+        <div
+          v-show="openPanels.cases"
+          id="plan-cases-accordion"
+          class="accordion-collapse collapse show"
+          aria-labelledby="plan-cases-card"
+        >
+          <div
+            class="accordion-body"
+          >
+            <slot name="cases" />
+          </div>
+        </div>
+      </div>
+      <div
+        v-if="editorFeatures.sharedSteps"
+        class="accordion-item"
+      >
+        <h2
+          id="shared-steps-heading"
+          class="accordion-header"
+        >
+          <button
+            id="plan-sharedSteps-card"
+            :class="['accordion-button', { collapsed: !openPanels.sharedSteps }]"
+            type="button"
+            :aria-controls="'plan-sharedSteps-accordion'"
+            :aria-expanded="openPanels.sharedSteps"
+            @click="togglePlanPanel('sharedSteps')"
+          >{{ t('editor.sharedSteps') }}</button>
+        </h2>
+        <div
+          v-show="openPanels.sharedSteps"
+          id="plan-sharedSteps-accordion"
+          class="accordion-collapse collapse show"
+          aria-labelledby="plan-sharedSteps-card"
+        >
+          <div
+            class="accordion-body"
+          >
+            <slot name="sharedSteps" />
+          </div>
+        </div>
+      </div>
+      <div
+        v-if="editorFeatures.variables"
+        class="accordion-item"
+      >
+        <h2
+          id="plan-variables-heading"
+          class="accordion-header"
+        >
+          <button
+            id="plan-variables-card"
+            :class="['accordion-button', { collapsed: !openPanels.variables }]"
+            type="button"
+            :aria-controls="'plan-variables-accordion'"
+            :aria-expanded="openPanels.variables"
+            @click="togglePlanPanel('variables')"
+          >{{ t('editor.variables') }}</button>
+        </h2>
+        <div
+          v-show="openPanels.variables"
+          id="plan-variables-accordion"
+          class="accordion-collapse collapse show"
+          aria-labelledby="plan-variables-card"
+        >
+          <div
+            class="accordion-body"
+          >
+            <slot name="variables" />
+          </div>
+        </div>
+      </div>
+      <div
+        v-if="editorFeatures.accessibility"
+        class="accordion-item"
+      >
+        <h2
+          class="accordion-header"
+        >
+          <button
+            id="plan-accessibility-card"
+            :class="['accordion-button', { collapsed: !openPanels.accessibility }]"
+            type="button"
+            :aria-controls="'plan-accessibility-accordion'"
+            :aria-expanded="openPanels.accessibility"
+            @click="togglePlanPanel('accessibility')"
+          >{{ t('editor.accessibilityTab') }}</button>
+        </h2>
+        <div
+          v-show="openPanels.accessibility"
+          id="plan-accessibility-accordion"
+          class="accordion-collapse collapse show"
+          aria-labelledby="plan-accessibility-card"
+        >
+          <div
+            class="accordion-body"
+          >
+    <div
+      id="plan-accessibility-panel"
+      aria-labelledby="plan-accessibility-card"
+    >
         <template
           v-if="editing"
         >
@@ -807,73 +873,92 @@ function formatBrowserSettingIssue(issue: { message: string } | undefined): stri
             class="form-check"
           >
             <input
-              id="plan-timeout-override"
+              id="accessibility-enabled"
               class="form-check-input"
               type="checkbox"
-              :checked="formTimeout !== undefined"
-              @change="changePlanTimeoutOverride(($event.target as HTMLInputElement).checked)"
+              :checked="formAccessibilitySettings.enabled"
+              @change="changeAccessibilitySettings({ enabled: ($event.target as HTMLInputElement).checked })"
             />
             <label
               class="form-check-label"
-              for="plan-timeout-override"
-            >{{ t('editor.overrideStagehandDefaultStepTimeout') }}</label>
+              for="accessibility-enabled"
+            >{{ t('editor.accessibilityEnabled') }}</label>
           </div>
-          <template
-            v-if="formTimeout !== undefined"
+          <AccessibilityTagSelector
+            id="plan-accessibility-tags"
+            :model-value="formAccessibilitySettings.tags"
+            @update:model-value="changeAccessibilitySettings({ tags: $event })"
+          />
+          <div
+            class="form-check"
           >
-            <label
-              class="form-label mt-3"
-              for="plan-timeout"
-            >{{ t('editor.defaultStepTimeout') }}</label>
             <input
-              id="plan-timeout"
-              :class="['form-control', { 'is-invalid': shouldShowPlanTimeoutIssues }]"
-              min="1"
-              type="number"
-              :aria-describedby="shouldShowPlanTimeoutIssues ? 'plan-timeout-error' : undefined"
-              :value="formTimeout"
-              @blur="validatePlanTimeout"
-              @input="changePlanTimeout"
+              id="accessibility-fail-on-violation"
+              class="form-check-input"
+              type="checkbox"
+              :checked="formAccessibilitySettings.failOnViolation"
+              @change="changeAccessibilitySettings({ failOnViolation: ($event.target as HTMLInputElement).checked })"
             />
-            <div
-              v-if="shouldShowPlanTimeoutIssues"
-              id="plan-timeout-error"
-              class="invalid-feedback d-block"
-            >{{ planTimeoutIssues[0]?.message }}</div>
-          </template>
-          <p
-            v-else
-            class="mt-3 mb-0 text-body-secondary"
-          >{{ t('editor.usingStagehandDefaultStepTimeout', { timeout: effectivePlanTimeout }) }}</p>
+            <label
+              class="form-check-label"
+              for="accessibility-fail-on-violation"
+            >{{ t('editor.failOnViolation') }}</label>
+          </div>
           <button
             class="btn btn-primary mt-3"
             type="button"
-            :disabled="!isFormTimeoutValid"
-            @click="applyPlanTimeout"
+            @click="applyAccessibilitySettings"
           >{{ t('editor.apply') }}</button>
         </template>
-        <dl
+        <template
           v-else
-          class="mb-0"
         >
-          <dt>{{ t('editor.defaultStepTimeout') }}</dt>
-          <dd>{{ effectivePlanTimeout }}</dd>
-          <dt>{{ t('editor.stepTimeoutSource') }}</dt>
-          <dd
+          <dl
             class="mb-0"
-          >{{ hasPlanTimeoutOverride ? t('editor.planOverride') : t('editor.stagehandDefault') }}</dd>
-        </dl>
-      </div>
+          >
+            <dt>{{ t('editor.accessibilityEnabled') }}</dt>
+            <dd>{{ accessibilitySettings.enabled ? t('editor.enabled') : t('editor.disabled') }}</dd>
+            <dt>{{ t('editor.failOnViolation') }}</dt>
+            <dd>{{ accessibilitySettings.failOnViolation ? t('editor.enabled') : t('editor.disabled') }}</dd>
+            <dt>{{ t('editor.accessibilityRuleTags') }}</dt>
+            <dd
+              class="mb-0"
+            >{{ accessibilitySettings.tags?.length ? accessibilitySettings.tags.join(', ') : t('editor.allRules') }}</dd>
+          </dl>
+        </template>
     </div>
+          </div>
+        </div>
+      </div>
+      <div
+        v-if="editorFeatures.browser"
+        class="accordion-item"
+      >
+        <h2
+          class="accordion-header"
+        >
+          <button
+            id="plan-browser-card"
+            :class="['accordion-button', { collapsed: !openPanels.browser }]"
+            type="button"
+            :aria-controls="'plan-browser-accordion'"
+            :aria-expanded="openPanels.browser"
+            @click="togglePlanPanel('browser')"
+          >{{ t('editor.browserTab') }}</button>
+        </h2>
+        <div
+          v-show="openPanels.browser"
+          id="plan-browser-accordion"
+          class="accordion-collapse collapse show"
+          aria-labelledby="plan-browser-card"
+        >
+          <div
+            class="accordion-body"
+          >
     <div
-      v-if="selectedDetailsCard === 'browser'"
       id="plan-browser-panel"
-      class="card shadow-sm bg-body-tertiary"
       aria-labelledby="plan-browser-card"
     >
-      <div
-        class="card-body"
-      >
         <template
           v-if="editing"
         >
@@ -987,17 +1072,39 @@ function formatBrowserSettingIssue(issue: { message: string } | undefined): stri
             >{{ browserSettings.timeZone }}</dd>
           </dl>
         </template>
-      </div>
     </div>
-    <div
-      v-if="selectedDetailsCard === 'accessibility'"
-      id="plan-accessibility-panel"
-      class="card shadow-sm bg-body-tertiary"
-      aria-labelledby="plan-accessibility-card"
-    >
+          </div>
+        </div>
+      </div>
       <div
-        class="card-body"
+        v-if="editorFeatures.overrides"
+        class="accordion-item"
       >
+        <h2
+          class="accordion-header"
+        >
+          <button
+            id="plan-overrides-card"
+            :class="['accordion-button', { collapsed: !openPanels.overrides }]"
+            type="button"
+            :aria-controls="'plan-overrides-accordion'"
+            :aria-expanded="openPanels.overrides"
+            @click="togglePlanPanel('overrides')"
+          >{{ t('editor.overridesTab') }}</button>
+        </h2>
+        <div
+          v-show="openPanels.overrides"
+          id="plan-overrides-accordion"
+          class="accordion-collapse collapse show"
+          aria-labelledby="plan-overrides-card"
+        >
+          <div
+            class="accordion-body"
+          >
+    <div
+      id="plan-overrides-panel"
+      aria-labelledby="plan-overrides-card"
+    >
         <template
           v-if="editing"
         >
@@ -1005,70 +1112,75 @@ function formatBrowserSettingIssue(issue: { message: string } | undefined): stri
             class="form-check"
           >
             <input
-              id="accessibility-enabled"
+              id="plan-timeout-override"
               class="form-check-input"
               type="checkbox"
-              :checked="formAccessibilitySettings.enabled"
-              @change="changeAccessibilitySettings({ enabled: ($event.target as HTMLInputElement).checked })"
+              :checked="formTimeout !== undefined"
+              @change="changePlanTimeoutOverride(($event.target as HTMLInputElement).checked)"
             />
             <label
               class="form-check-label"
-              for="accessibility-enabled"
-            >{{ t('editor.accessibilityEnabled') }}</label>
+              for="plan-timeout-override"
+            >{{ t('editor.overrideStagehandDefaultStepTimeout') }}</label>
           </div>
-          <AccessibilityTagSelector
-            id="plan-accessibility-tags"
-            :model-value="formAccessibilitySettings.tags"
-            @update:model-value="changeAccessibilitySettings({ tags: $event })"
-          />
-          <div
-            class="form-check"
+          <template
+            v-if="formTimeout !== undefined"
           >
-            <input
-              id="accessibility-fail-on-violation"
-              class="form-check-input"
-              type="checkbox"
-              :checked="formAccessibilitySettings.failOnViolation"
-              @change="changeAccessibilitySettings({ failOnViolation: ($event.target as HTMLInputElement).checked })"
-            />
             <label
-              class="form-check-label"
-              for="accessibility-fail-on-violation"
-            >{{ t('editor.failOnViolation') }}</label>
-          </div>
+              class="form-label mt-3"
+              for="plan-timeout"
+            >{{ t('editor.defaultStepTimeout') }}</label>
+            <input
+              id="plan-timeout"
+              :class="['form-control', { 'is-invalid': shouldShowPlanTimeoutIssues }]"
+              min="1"
+              type="number"
+              :aria-describedby="shouldShowPlanTimeoutIssues ? 'plan-timeout-error' : undefined"
+              :value="formTimeout"
+              @blur="validatePlanTimeout"
+              @input="changePlanTimeout"
+            />
+            <div
+              v-if="shouldShowPlanTimeoutIssues"
+              id="plan-timeout-error"
+              class="invalid-feedback d-block"
+            >{{ planTimeoutIssues[0]?.message }}</div>
+          </template>
+          <p
+            v-else
+            class="mt-3 mb-0 text-body-secondary"
+          >{{ t('editor.usingStagehandDefaultStepTimeout', { timeout: effectivePlanTimeout }) }}</p>
           <button
             class="btn btn-primary mt-3"
             type="button"
-            @click="applyAccessibilitySettings"
+            :disabled="!isFormTimeoutValid"
+            @click="applyPlanTimeout"
           >{{ t('editor.apply') }}</button>
         </template>
-        <template
+        <dl
           v-else
+          class="mb-0"
         >
-          <dl
+          <dt>{{ t('editor.defaultStepTimeout') }}</dt>
+          <dd>{{ effectivePlanTimeout }}</dd>
+          <dt>{{ t('editor.stepTimeoutSource') }}</dt>
+          <dd
             class="mb-0"
-          >
-            <dt>{{ t('editor.accessibilityEnabled') }}</dt>
-            <dd>{{ accessibilitySettings.enabled ? t('editor.enabled') : t('editor.disabled') }}</dd>
-            <dt>{{ t('editor.failOnViolation') }}</dt>
-            <dd>{{ accessibilitySettings.failOnViolation ? t('editor.enabled') : t('editor.disabled') }}</dd>
-            <dt>{{ t('editor.accessibilityRuleTags') }}</dt>
-            <dd
-              class="mb-0"
-            >{{ accessibilitySettings.tags?.length ? accessibilitySettings.tags.join(', ') : t('editor.allRules') }}</dd>
-          </dl>
-        </template>
+          >{{ hasPlanTimeoutOverride ? t('editor.planOverride') : t('editor.stagehandDefault') }}</dd>
+        </dl>
+    </div>
+          </div>
+        </div>
       </div>
     </div>
-    <slot />
   </section>
   <ConfirmationModal
-    v-if="pendingNameNavigation || pendingPlanPanel"
+    v-if="pendingNameNavigation"
     :cancel-label="t('editor.cancel')"
     :confirm-label="t('editor.discardLocalEdits')"
     :message="t('editor.discardUnappliedChangesConfirmation')"
     :title="t('editor.confirmationTitle')"
-    @cancel="pendingNameNavigation = undefined; pendingPlanPanel = undefined"
+    @cancel="pendingNameNavigation = undefined"
     @confirm="discardPlanDefaults"
   />
 </template>
