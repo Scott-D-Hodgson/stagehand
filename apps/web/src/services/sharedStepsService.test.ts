@@ -35,6 +35,7 @@ describe('shared-step group dependency management', () => {
   it('renames a group and every exact reference without mutating the original bundle', () => {
     const bundle = createEmptyEditorDraft('example');
     bundle.plan.sharedSteps = { login: [{ action: 'click', locator: { role: 'button' } }], other: [] };
+    bundle.plan.sharedStepsDescriptions = { login: 'Sign in', other: 'Other steps' };
     bundle.cases = {
       'cases/one.json': { version: 1, id: 'one', steps: [{ action: 'sharedSteps', id: 'login' }, { action: 'sharedSteps', id: 'other' }] },
       'cases/two.json': { version: 1, id: 'two', steps: [{ action: 'sharedSteps', id: 'login' }] },
@@ -42,6 +43,8 @@ describe('shared-step group dependency management', () => {
     const updated = renameSharedSteps(bundle, 'login', ' sign-in ');
     expect(updated?.plan.sharedSteps?.['sign-in']).toEqual(bundle.plan.sharedSteps.login);
     expect(updated?.plan.sharedSteps?.login).toBeUndefined();
+    expect(updated?.plan.sharedStepsDescriptions).toEqual({ 'sign-in': 'Sign in', other: 'Other steps' });
+    expect(bundle.plan.sharedStepsDescriptions).toEqual({ login: 'Sign in', other: 'Other steps' });
     expect(updated?.cases['cases/one.json']?.steps).toEqual([{ action: 'sharedSteps', id: 'sign-in' }, { action: 'sharedSteps', id: 'other' }]);
     expect(updated?.cases['cases/two.json']?.steps).toEqual([{ action: 'sharedSteps', id: 'sign-in' }]);
     expect(bundle.cases['cases/one.json']?.steps[0]).toEqual({ action: 'sharedSteps', id: 'login' });
@@ -53,6 +56,7 @@ describe('shared-step group dependency management', () => {
   it('blocks removal while referenced and preserves references in invalid recovered groups', () => {
     const bundle = createEmptyEditorDraft('example');
     bundle.plan.sharedSteps = { login: [], 'other/group': [{ action: 'sharedSteps', id: 'login' }] };
+    bundle.plan.sharedStepsDescriptions = { login: 'Sign in', 'other/group': 'Other steps' };
     bundle.cases = { 'cases/one.json': { version: 1, id: 'one', steps: [{ action: 'sharedSteps', id: 'login' }] } };
     expect(findSharedStepsReferences(bundle, 'login')).toEqual([
       { document: 'cases/one.json', path: '/steps/0/id' },
@@ -62,6 +66,7 @@ describe('shared-step group dependency management', () => {
     const renamed = renameSharedSteps(bundle, 'login', 'sign-in');
     expect(renamed?.plan.sharedSteps?.['other/group']).toEqual([{ action: 'sharedSteps', id: 'sign-in' }]);
     expect(removeSharedSteps(bundle, 'other/group')?.plan.sharedSteps).toEqual({ login: [] });
+    expect(removeSharedSteps(bundle, 'other/group')?.plan.sharedStepsDescriptions).toEqual({ login: 'Sign in' });
     expect(removeSharedSteps(bundle, 'missing')).toBeUndefined();
   });
 });

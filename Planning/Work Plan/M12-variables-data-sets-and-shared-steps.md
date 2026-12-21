@@ -98,6 +98,16 @@ checks use Bootstrap test doubles and cover renaming references in two Cases,
 blocked and confirmed removal, recovery, and ZIP export. A full manual and
 two-tab conflict verification walkthrough remains outstanding.
 
+The shared-step page now requires a description, applies edits separately,
+and presents its Steps in an accordion. Creation also requires a description.
+The Plan page counts groups with missing descriptions and highlights their
+cards. The shared runtime validator requires a non-blank entry for each group
+ID in `sharedStepsDescriptions`; older ZIP plans without those entries must be
+updated before import, while recovered local drafts can be repaired in the
+editor. Rename and removal keep descriptions aligned with their groups. The
+owner reports the tests passed; manual real-dialog and bilingual review remain
+outstanding.
+
 1. **Variables and protected references:** author plan-level variable
    definitions, their default localized literal values, and default
    environment-variable references. Make supported Step fields able to select

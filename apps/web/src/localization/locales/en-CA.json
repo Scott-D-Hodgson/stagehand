@@ -192,6 +192,8 @@
     "invalidStepSummary_other": "{{count}} steps need attention.",
     "invalidCaseSummary_one": "{{count}} case needs attention.",
     "invalidCaseSummary_other": "{{count}} cases need attention.",
+    "invalidSharedStepsSummary_one": "{{count}} shared step needs attention.",
+    "invalidSharedStepsSummary_other": "{{count}} shared steps need attention.",
     "invalidStepMessage": "This step is incomplete. Edit it to continue.",
     "caseId": "Case ID",
     "caseIdPrefix": "Case ",

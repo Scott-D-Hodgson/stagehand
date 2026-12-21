@@ -2,6 +2,11 @@
 
 This package publishes the initial versioned JSON Schema definitions and runtime schema validators for Stagehand plans and case files. The schemas use JSON Schema Draft 2020-12; each document's integer `version` is Stagehand's own contract version.
 
+Each shared-step group requires a non-blank description in the plan's
+`sharedStepsDescriptions` object under the same group ID. The shared runtime
+validator checks that every group has an entry. Existing plans with shared
+groups need descriptions added before they can be validated or imported.
+
 Plans and Cases may include an optional non-empty `name` for human-readable
 display. Their `id` remains required and retains its existing identity role;
 documents without a name remain valid. They may also include an optional

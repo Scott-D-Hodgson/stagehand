@@ -15,7 +15,15 @@ function validateSharedSteps(input: unknown): ValidationIssue[] {
     return [];
   }
   const issues: ValidationIssue[] = [];
+  const descriptions = isRecord(input.sharedStepsDescriptions) ? input.sharedStepsDescriptions : {};
   for (const [id, steps] of Object.entries(input.sharedSteps)) {
+    if (!Object.hasOwn(descriptions, id) || typeof descriptions[id] !== "string" || !descriptions[id].trim()) {
+      issues.push({
+        path: `/sharedStepsDescriptions/${id.replace(/~/g, "~0").replace(/\//g, "~1")}`,
+        keyword: "sharedStepDescriptionRequired",
+        message: "A shared-step group description is required.",
+      });
+    }
     if (!Array.isArray(steps)) {
       continue;
     }

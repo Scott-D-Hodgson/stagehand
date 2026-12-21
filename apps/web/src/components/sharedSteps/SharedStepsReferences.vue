@@ -10,7 +10,7 @@ import BundleIssuesModal from '../plans/dialogs/BundleIssuesModal.vue';
 import { findSharedStepsReferences } from '../../services/sharedStepsService';
 
 const props = defineProps<{ caseDrafts: Record<string, CaseDraft>; editing: boolean; plan: PlanDraft; hideHeading?: boolean }>();
-const emit = defineEmits<{ create: [id: string]; rename: [previousId: string, id: string]; remove: [id: string] }>();
+const emit = defineEmits<{ create: [id: string, description: string]; rename: [previousId: string, id: string]; remove: [id: string] }>();
 const { t } = useTranslation();
 const showDialog = ref(false);
 const editingId = ref<string>();
@@ -26,6 +26,20 @@ Output: Alphabetically ordered identifiers and step lists.
 */
 const groups = computed(
   () => Object.entries(props.plan.sharedSteps ?? {}).sort(([left], [right]) => left.localeCompare(right))
+);
+
+/*
+Finds shared-step groups without a usable description.
+---
+Inputs: The current group identifiers and saved descriptions.
+---
+Output: The identifiers that need attention.
+*/
+const invalidGroups = computed(
+  () => new Set(groups.value.flatMap(([id]) => {
+    const description = props.plan.sharedStepsDescriptions?.[id];
+    return typeof description !== 'string' || !description.trim() ? [id] : [];
+  }))
 );
 
 /*
@@ -47,10 +61,10 @@ Inputs: A valid group identifier.
 ---
 Output: An event for the owning plan bundle.
 */
-function saveGroup(id: string): void {
+function saveGroup(id: string, description: string): void {
   showDialog.value = false;
   if (editingId.value === undefined) {
-    emit('create', id);
+    emit('create', id, description);
   } else {
     emit('rename', editingId.value, id);
   }
@@ -95,6 +109,11 @@ function confirmRemoval(): void {
       id="shared-steps-heading"
       class="h3"
     >{{ t('editor.sharedSteps') }}</h2>
+    <div
+      v-if="invalidGroups.size > 0"
+      class="alert alert-danger"
+      role="alert"
+    >{{ t('editor.invalidSharedStepsSummary', { count: invalidGroups.size }) }}</div>
     <IconOnlyButton
       v-if="props.editing"
       class="btn btn-outline-secondary mb-3"
@@ -115,7 +134,10 @@ function confirmRemoval(): void {
         class="col"
         :key="id"
       >
-        <article class="card shadow-sm h-100 bg-body-tertiary overflow-hidden">
+        <article
+          class="card shadow-sm h-100 bg-body-tertiary overflow-hidden"
+          :class="{ 'border-danger': invalidGroups.has(id) }"
+        >
           <div class="card-body position-relative pb-5">
             <StepPattern
               :steps="steps"

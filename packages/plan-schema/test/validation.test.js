@@ -17,6 +17,18 @@ import {
   validatePlanBundle,
 } from "@stagehand/plan-schema";
 
+test("requires a non-blank description for each shared-step group", () => {
+  const plan = { version: 1, id: "example", cases: [], sharedSteps: { login: [] } };
+  const missing = validatePlan(plan);
+  assert.equal(missing.valid, false);
+  assert.ok(missing.issues.some((issue) => issue.path === "/sharedStepsDescriptions/login" && issue.keyword === "sharedStepDescriptionRequired"));
+  assert.equal(validatePlan({ ...plan, sharedStepsDescriptions: { login: "Sign in" } }).valid, true);
+  assert.equal(validatePlan({ ...plan, sharedSteps: { login: [], logout: [] }, sharedStepsDescriptions: { login: "Sign in" } }).valid, false);
+  for (const description of ["", "   ", 42]) {
+    assert.equal(validatePlan({ ...plan, sharedStepsDescriptions: { login: description } }).valid, false);
+  }
+});
+
 test("requires a non-blank description on every Step type", () => {
   const steps = [
     { action: "navigate", protocol: "https://", url: "example.test" },
@@ -107,7 +119,7 @@ test("validates descriptions on all Case and shared Step types", () => {
       assert.equal(validateCase({ version: 1, id: "case", steps: [{ ...step, description }] }).valid, false, step.action);
     }
   }
-  const plan = { ...planWithReferences("cases/example.json"), sharedSteps: { group: [{ action: "retryCheckpoint", description: "Shared checkpoint" }] } };
+  const plan = { ...planWithReferences("cases/example.json"), sharedStepsDescriptions: { group: "Shared checkpoint group" }, sharedSteps: { group: [{ action: "retryCheckpoint", description: "Shared checkpoint" }] } };
   assert.equal(validatePlanBundle(plan, [{ version: 1, id: "case", steps: [{ action: "sharedSteps", id: "group", description: "Call the group" }] }]).valid, true);
 });
 
@@ -147,7 +159,7 @@ test("validates Case retry counts and checkpoint steps without changing the sour
 test("preserves retry checkpoints and their identity inside shared groups", () => {
   const caseFile = { version: 1, id: "booking", settings: { retryCount: 2 }, steps: [{ action: "retryCheckpoint", description: "Case checkpoint" }, { action: "sharedSteps", id: "booking-flow", description: "Run shared steps" }] };
   const sharedSteps = { "booking-flow": [{ action: "retryCheckpoint", description: "First shared checkpoint" }, { action: "retryCheckpoint", description: "Second shared checkpoint" }] };
-  const plan = { ...planWithReferences("cases/booking.json"), sharedSteps };
+  const plan = { ...planWithReferences("cases/booking.json"), sharedSteps, sharedStepsDescriptions: { "booking-flow": "Booking flow" } };
   assert.deepEqual(validatePlanBundle(plan, [caseFile]), { valid: true });
   const result = prepareCaseSharedSteps({ case: caseFile, sharedSteps, locale: "en-CA" });
   assert.equal(result.prepared, true);
@@ -564,7 +576,7 @@ test("rejects unknown and nested shared-step group calls", () => {
   });
   assert.equal(nested.valid, false);
   assert.ok(nested.issues.some((issue) => issue.path === "/sharedSteps/sign-in/0/action" && issue.keyword === "nestedSharedSteps"));
-  const plan = { ...planWithReferences("cases/sign-in.json"), sharedSteps: { "sign-in": [] } };
+  const plan = { ...planWithReferences("cases/sign-in.json"), sharedSteps: { "sign-in": [] }, sharedStepsDescriptions: { "sign-in": "Sign in" } };
   const unknown = validatePlanBundle(plan, [{
     version: 1,
     id: "sign-in-case",

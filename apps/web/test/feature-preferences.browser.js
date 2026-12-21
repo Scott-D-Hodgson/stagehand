@@ -1579,7 +1579,7 @@ test('authors and opens an empty shared-step group without replacing existing gr
     } };
   });
   await page.goto(server.resolvedUrls.local[0], { waitUntil: 'domcontentloaded' });
-  const plan = { version: 1, id: 'synthetic', defaults: { locale: 'en-CA' }, sharedSteps: { existing: [{ action: 'navigate', description: 'Test Step', protocol: 'https://', url: 'example.com' }] }, cases: [] };
+  const plan = { version: 1, id: 'synthetic', defaults: { locale: 'en-CA' }, sharedStepsDescriptions: { existing: 'Existing group' }, sharedSteps: { existing: [{ action: 'navigate', description: 'Test Step', protocol: 'https://', url: 'example.com' }] }, cases: [] };
   const archive = zipSync({ 'plan.json': strToU8(JSON.stringify(plan)) });
   await page.locator('input[type="file"]').first().setInputFiles({ name: 'synthetic.zip', mimeType: 'application/zip', buffer: Buffer.from(archive) });
   await page.waitForURL('**/plan');
@@ -1594,10 +1594,22 @@ test('authors and opens an empty shared-step group without replacing existing gr
   assert.equal(await page.getByText('This group name is already in use.').count(), 1);
   assert.equal(await page.getByRole('button', { name: 'Create', exact: true }).isDisabled(), true);
   await page.locator('#shared-steps-id').fill('sign-in');
+  await page.locator('#shared-group-description').fill('Sign in to the application');
   await page.getByRole('button', { name: 'Create', exact: true }).evaluate((element) => element.click());
   await page.getByRole('link', { name: 'sign-in', exact: true }).evaluate((element) => element.click());
   await page.waitForURL('**/plan/shared-steps/sign-in');
   assert.equal(await page.getByRole('heading', { name: 'sign-in', exact: true }).count(), 1);
+  assert.equal(await page.locator('#shared-steps-description').inputValue(), 'Sign in to the application');
+  await page.locator('#shared-steps-description').fill('   ');
+  await page.locator('#shared-steps-description').blur();
+  await page.getByText('Enter a description.', { exact: true }).waitFor();
+  assert.equal(await page.getByRole('button', { name: 'Apply', exact: true }).isDisabled(), true);
+  await page.locator('#shared-steps-description').fill('Sign in before testing');
+  await page.getByRole('link', { name: 'Return', exact: true }).click();
+  await page.getByText('Leave this page without applying your changes?').waitFor();
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await page.getByRole('button', { name: 'Apply', exact: true }).click();
+  assert.equal(await page.getByRole('button', { name: 'Steps', exact: true }).getAttribute('aria-expanded'), 'true');
   await page.locator('#case-references-heading').locator('..').getByRole('button', { name: 'Add', exact: true }).evaluate((element) => element.click());
   await page.getByRole('button', { name: 'Navigate', exact: true }).evaluate((element) => element.click());
   await page.locator('#navigate-description').fill('Test Step');
@@ -1669,6 +1681,7 @@ test('authors and opens an empty shared-step group without replacing existing gr
   for await (const chunk of stream) { chunks.push(chunk); }
   const exported = unzipSync(Buffer.concat(chunks));
   assert.deepEqual(JSON.parse(strFromU8(exported['plan.json'])).sharedSteps, { ...plan.sharedSteps, 'sign-in': [{ action: 'navigate', description: 'Test Step', protocol: 'https://', url: 'example.org', before: [{ delay: 1, description: 'Delay context' }, { waitFor: { role: 'button', name: 'Continue' }, timeout: 1000, description: 'Locator context' }, { waitForState: 'networkidle', timeout: 1000, description: 'Page context' }] }] });
+  assert.deepEqual(JSON.parse(strFromU8(exported['plan.json'])).sharedStepsDescriptions, { existing: 'Existing group', 'sign-in': 'Sign in before testing' });
 });
 
 test('preserves and edits mixed wait types and their original positions', async (t) => {
@@ -1926,7 +1939,7 @@ test('adds and manages Case references to shared groups without modifying the de
     }, Toast: class { show() {} hide() {} dispose() {} } };
   });
   await page.goto(server.resolvedUrls.local[0], { waitUntil: 'domcontentloaded' });
-  const plan = { version: 1, id: 'synthetic', defaults: { locale: 'en-CA' }, variables: { message: { default: 'plan value' } }, sharedSteps: { empty: [], login: [{ action: 'navigate', description: 'Test Step', protocol: 'https://', url: 'example.com' }, { action: 'type', description: 'Test Step', locator: { role: 'textbox' }, text: { var: 'message' } }], logout: [{ action: 'click', description: 'Test Step', locator: { role: 'button', name: 'Sign out' } }] }, cases: [{ path: 'cases/example.json' }] };
+  const plan = { version: 1, id: 'synthetic', defaults: { locale: 'en-CA' }, variables: { message: { default: 'plan value' } }, sharedStepsDescriptions: { empty: 'Empty group', login: 'Sign in', logout: 'Sign out' }, sharedSteps: { empty: [], login: [{ action: 'navigate', description: 'Test Step', protocol: 'https://', url: 'example.com' }, { action: 'type', description: 'Test Step', locator: { role: 'textbox' }, text: { var: 'message' } }], logout: [{ action: 'click', description: 'Test Step', locator: { role: 'button', name: 'Sign out' } }] }, cases: [{ path: 'cases/example.json' }] };
   const caseDraft = { version: 1, id: 'example', variables: { message: { default: 'case value' } }, steps: [] };
   const archive = zipSync({ 'plan.json': strToU8(JSON.stringify(plan)), 'cases/example.json': strToU8(JSON.stringify(caseDraft)) });
   await page.locator('input[type="file"]').first().setInputFiles({ name: 'synthetic.zip', mimeType: 'application/zip', buffer: Buffer.from(archive) });
@@ -2048,7 +2061,7 @@ test('identifies and repairs a missing shared group in a recovered draft', async
       transaction.objectStore('drafts').put({
         key: 'active-plan', formatVersion: 1, revision: 1, savedAt: '2026-01-01T00:00:00.000Z',
         draft: {
-          plan: { version: 1, id: 'synthetic', defaults: { locale: 'en-CA' }, sharedSteps: { login: [] }, cases: [{ path: 'cases/example.json' }] },
+          plan: { version: 1, id: 'synthetic', defaults: { locale: 'en-CA' }, sharedSteps: { login: [], logout: [] }, cases: [{ path: 'cases/example.json' }] },
           cases: { 'cases/example.json': { version: 1, id: 'example', steps: [{ action: 'sharedSteps', description: 'Test Step', id: 'missing' }] } },
         },
       });
@@ -2063,6 +2076,28 @@ test('identifies and repairs a missing shared group in a recovered draft', async
   const caseCard = page.locator('article').filter({ has: page.getByRole('link', { name: '1. example' }) });
   await page.getByRole('alert').getByText('1 case needs attention.', { exact: true }).waitFor();
   assert.equal(await caseCard.evaluate((element) => element.classList.contains('border-danger')), true);
+  await page.getByRole('button', { name: 'Shared Steps', exact: true }).click();
+  await page.getByRole('alert').getByText('2 shared steps need attention.', { exact: true }).waitFor();
+  const groupCard = page.locator('article').filter({ has: page.getByRole('link', { name: 'login', exact: true }) });
+  assert.equal(await groupCard.evaluate((element) => element.classList.contains('border-danger')), true);
+  await groupCard.getByRole('link', { name: 'login', exact: true }).click();
+  await page.locator('#shared-steps-description').fill('Sign in');
+  await page.getByRole('button', { name: 'Apply', exact: true }).click();
+  await page.getByRole('link', { name: 'Return', exact: true }).click();
+  await page.waitForURL('**/plan');
+  await page.getByRole('button', { name: 'Shared Steps', exact: true }).click();
+  await page.getByRole('alert').getByText('1 shared step needs attention.', { exact: true }).waitFor();
+  assert.equal(await groupCard.evaluate((element) => element.classList.contains('border-danger')), false);
+  const logoutCard = page.locator('article').filter({ has: page.getByRole('link', { name: 'logout', exact: true }) });
+  assert.equal(await logoutCard.evaluate((element) => element.classList.contains('border-danger')), true);
+  await logoutCard.getByRole('link', { name: 'logout', exact: true }).click();
+  await page.locator('#shared-steps-description').fill('Sign out');
+  await page.getByRole('button', { name: 'Apply', exact: true }).click();
+  await page.getByRole('link', { name: 'Return', exact: true }).click();
+  await page.waitForURL('**/plan');
+  await page.getByRole('button', { name: 'Shared Steps', exact: true }).click();
+  assert.equal(await page.getByText('1 shared step needs attention.', { exact: true }).count(), 0);
+  assert.equal(await logoutCard.evaluate((element) => element.classList.contains('border-danger')), false);
   await page.getByRole('link', { name: '1. example' }).evaluate((element) => element.click());
   await page.waitForURL('**/plan/card/0');
   await page.getByText('Shared group "missing" is unavailable. Choose an existing group.').waitFor();
@@ -2103,7 +2138,7 @@ test('authors shared checkpoints, preserves Case references, and protects group 
     }, Toast: class { show() {} hide() {} dispose() {} } };
   });
   await page.goto(server.resolvedUrls.local[0], { waitUntil: 'domcontentloaded' });
-  const plan = { version: 1, id: 'synthetic', defaults: { locale: 'en-CA' }, sharedSteps: { login: [{ action: 'navigate', description: 'Test Step', protocol: 'https://', url: 'example.com' }], unused: [] }, cases: [{ path: 'cases/one.json' }, { path: 'cases/two.json' }] };
+  const plan = { version: 1, id: 'synthetic', defaults: { locale: 'en-CA' }, sharedStepsDescriptions: { login: 'Sign in', unused: 'Unused group' }, sharedSteps: { login: [{ action: 'navigate', description: 'Test Step', protocol: 'https://', url: 'example.com' }], unused: [] }, cases: [{ path: 'cases/one.json' }, { path: 'cases/two.json' }] };
   const first = { version: 1, id: 'one', steps: [{ action: 'sharedSteps', description: 'Test Step', id: 'login' }] };
   const second = { version: 1, id: 'two', steps: [{ action: 'sharedSteps', description: 'Test Step', id: 'login' }, { action: 'sharedSteps', description: 'Test Step', id: 'login' }] };
   const archive = zipSync({ 'plan.json': strToU8(JSON.stringify(plan)), 'cases/one.json': strToU8(JSON.stringify(first)), 'cases/two.json': strToU8(JSON.stringify(second)) });

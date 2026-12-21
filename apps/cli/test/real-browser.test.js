@@ -163,6 +163,7 @@ test('retries a failed assertion after a shared checkpoint in Chromium', async (
     id: 'retry-example',
     defaults: { locale: 'en-CA' },
     cases: [{ path: 'cases/example.json' }],
+    sharedStepsDescriptions: { checkpoint: 'Checkpoint group' },
     sharedSteps: { checkpoint: [{ action: 'retryCheckpoint', description: 'Test Step' }] },
   };
   const caseFile = {

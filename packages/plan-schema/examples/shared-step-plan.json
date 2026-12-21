@@ -3,17 +3,20 @@
   "id": "shared-step-plan",
   "sharedSteps": {
     "sign-in": [
-        {
-          "action": "navigate",
-          "description": "Open the sign-in page",
-          "protocol": "https://",
-          "url": "example.test/sign-in"
-        }
+      {
+        "action": "navigate",
+        "description": "Open the sign-in page",
+        "protocol": "https://",
+        "url": "example.test/sign-in"
+      }
     ]
   },
   "cases": [
     {
       "path": "cases/shared-step-call.json"
     }
-  ]
+  ],
+  "sharedStepsDescriptions": {
+    "sign-in": "Shared group sign-in"
+  }
 }

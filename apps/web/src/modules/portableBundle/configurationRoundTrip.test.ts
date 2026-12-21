@@ -110,6 +110,7 @@ describe('M11 configuration portable-bundle preservation', () => {
     const draft = createM11ConfigurationBundle();
     const date = { type: 'date' as const, base: 'today', offsetDays: 29, format: 'MM/dd/yyyy', locales: { 'fr-CA': 'yyyy-MM-dd' } };
     draft.plan.variables = { booking: date };
+    draft.plan.sharedStepsDescriptions = { fillDate: 'Enter the date' };
     draft.plan.sharedSteps = { fillDate: [{ action: 'fill', description: 'Exercise the fill step', locator: { css: '#date' }, value: { var: 'booking' } }] };
     draft.cases['cases/account.json'] = {
       ...draft.cases['cases/account.json']!,
@@ -133,6 +134,7 @@ describe('M11 configuration portable-bundle preservation', () => {
   });
   it('preserves a shared checkpoint and its calling Case through recovery copying and ZIP round trips', async () => {
     const draft = createM11ConfigurationBundle();
+    draft.plan.sharedStepsDescriptions = { login: 'Sign in' };
     draft.plan.sharedSteps = { login: [{ action: 'retryCheckpoint', description: 'Exercise the retryCheckpoint step' }, { action: 'navigate', description: 'Exercise the navigate step', protocol: 'https://', url: 'example.test' }] };
     draft.cases['cases/account.json']!.steps.push({ action: 'sharedSteps', description: 'Exercise the sharedSteps step', id: 'login' });
     const { copyEditorBundleDraft } = await import('../../services/planDraftService');

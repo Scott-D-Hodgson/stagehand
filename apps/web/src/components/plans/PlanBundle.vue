@@ -90,10 +90,10 @@ Inputs: A new group identifier from the creation dialog.
 ---
 Output: An updated plan that can be recovered and exported.
 */
-function addSharedSteps(id: string): void {
+function addSharedSteps(id: string, description: string): void {
   const plan = createSharedSteps(props.plan, id);
-  if (plan !== undefined) {
-    emit('update:plan', plan);
+  if (plan !== undefined && description.trim()) {
+    emit('update:plan', { ...plan, sharedStepsDescriptions: { ...plan.sharedStepsDescriptions, [id.trim()]: description } });
   }
 }
 
@@ -143,6 +143,21 @@ function changeSharedSteps(steps: unknown[]): void {
   if (plan !== undefined) {
     emit('update:plan', plan);
   }
+}
+
+/*
+Applies a description to the currently selected shared-step group.
+---
+Inputs: A validated description from the shared-step page.
+---
+Output: An updated plan with the group's description preserved for export.
+*/
+function changeSharedStepsDescription(description: string): void {
+  const id = String(route.params.sharedStepsId);
+  if (!Object.hasOwn(props.plan.sharedSteps ?? {}, id) || !description.trim()) {
+    return;
+  }
+  emit('update:plan', { ...props.plan, sharedStepsDescriptions: { ...props.plan.sharedStepsDescriptions, [id]: description } });
 }
 
 /*
@@ -832,10 +847,12 @@ function cancelConfirmation(): void {
     v-else-if="route.name === 'shared-steps' && Object.hasOwn(plan.sharedSteps ?? {}, String(route.params.sharedStepsId))"
     :id="String(route.params.sharedStepsId)"
     :editing="editing"
+    :description="plan.sharedStepsDescriptions?.[String(route.params.sharedStepsId)] ?? ''"
     :locale="plan.defaults.locale"
     :steps="plan.sharedSteps![String(route.params.sharedStepsId)]!"
     :variables="plan.variables ?? {}"
     @update:steps="changeSharedSteps"
+    @update:description="changeSharedStepsDescription"
   />
   <StepPage
     v-else-if="(route.name === 'shared-step' || route.name === 'shared-step-locator' || route.name === 'shared-wait') && Object.hasOwn(plan.sharedSteps ?? {}, String(route.params.sharedStepsId))"
