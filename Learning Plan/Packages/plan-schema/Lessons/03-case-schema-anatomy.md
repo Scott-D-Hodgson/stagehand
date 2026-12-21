@@ -59,14 +59,14 @@ consumers use the individual types.
 choices. Selecting Plan time requires a configured Plan browser time zone at
 execution; the editor can author this Wait type and checks that the Plan time
 zone is configured when it is selected.
-The public `RetryCheckpointStep` type describes the marker and its optional
+The public `RetryCheckpointStep` type describes the marker and its required
 description; it does not include a locator or waits.
-`SharedStepsReference` describes a group identifier and optional description;
+`SharedStepsReference` describes a group identifier and required description;
 the marker references a shared group instead of embedding its Steps.
 
 `settings.retryCount` is the maximum number of **additional** attempts: `2`
 means up to three attempts, and an omitted value means zero retries. It must be
-a non-negative safe integer. A separate `{ "action": "retryCheckpoint" }`
+a non-negative safe integer. A separate `{ "action": "retryCheckpoint", "description": "Retry from here" }`
 marker may appear more than once in a Case or shared group. Plan execution can
 retry within an open session or restart from the Case beginning after a closed
 page or disconnected browser is replaced.

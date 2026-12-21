@@ -1,5 +1,10 @@
 # Stagehand web editor
 
+Shared-step group creation requires a description. The group page applies
+description edits separately and presents its Steps in an accordion. The Plan
+page marks groups with missing descriptions and counts those needing attention;
+recover an older draft to add the required descriptions before exporting it.
+
 Plans and Cases can have optional human-readable names. Their headings,
 breadcrumbs, and Case cards display the name when present and fall back to the
 ID. The Plan page places its name, description, and visible locale below the
@@ -122,7 +127,10 @@ this repository.
   Choices in the combined warning take effect when its dialog closes.
 
 - The Plan page can create named shared-step groups and open their pages when
-  Shared Steps is enabled. Authors can add, edit, clone, remove, and reorder
+  Shared Steps is enabled. Creation requires a non-blank group description;
+  its page applies description edits and presents Steps in an accordion. The
+  Plan page counts and highlights groups with missing descriptions. Authors can
+  add, edit, clone, remove, and reorder
   supported steps within a group, including their waits. Groups cannot call
   other groups. Case authors can select an existing group as a step and change
   that selection and preview the group's step cards read-only using the calling
@@ -130,6 +138,7 @@ this repository.
   Missing references are identified on the Case card and can be corrected on
   the reference step. Renaming a group updates its Case references together;
   removal is blocked while references remain and otherwise requires confirmation.
+  A rename moves the group description with its ID, and removal removes it.
 - Case and Shared Steps cards on the Plan page use a mixed watermark of their
   step action icons. Empty lists use the Font Awesome empty-set icon. The
   watermark is decorative and does not replace the cards' accessible text.

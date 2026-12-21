@@ -25,6 +25,7 @@ test("bundle validation checks shared steps and data-set overrides", () => {
     id: "example",
     cases: [{ path: "case.json" }],
     variables: { address: { default: "example.test" } },
+    sharedStepsDescriptions: { open: "Open the page" },
     sharedSteps: { open: [{ action: "navigate", description: 'Test Step', protocol: "https://", url: { var: "address" } }] },
   };
   const caseFile = {

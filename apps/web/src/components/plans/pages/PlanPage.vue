@@ -33,7 +33,7 @@ const emit = defineEmits<{
   'update:plan-variable': [name: string, definition: VariableDefinitionDraft, previousName: string | undefined];
   'remove:plan-variable': [name: string];
   'select:plan-variable': [name: string];
-  'create:shared-steps': [id: string];
+  'create:shared-steps': [id: string, description: string];
   'rename:shared-steps': [previousId: string, id: string];
   'remove:shared-steps': [id: string];
   'update:steps': [path: string, steps: unknown[]];
@@ -94,7 +94,7 @@ const emit = defineEmits<{
         :editing="props.editing"
         :plan="props.plan"
         :hide-heading="true"
-        @create="emit('create:shared-steps', $event)"
+        @create="(id, description) => emit('create:shared-steps', id, description)"
         @remove="emit('remove:shared-steps', $event)"
         @rename="(previousId, id) => emit('rename:shared-steps', previousId, id)"
       />

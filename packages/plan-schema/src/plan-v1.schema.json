@@ -19,6 +19,11 @@
         "items": { "type": "object" }
       }
     },
+    "sharedStepsDescriptions": {
+      "type": "object",
+      "propertyNames": { "minLength": 1 },
+      "additionalProperties": { "type": "string", "minLength": 1, "pattern": "\\S" }
+    },
     "cases": {
       "type": "array",
       "items": {

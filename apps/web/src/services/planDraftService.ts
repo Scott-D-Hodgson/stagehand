@@ -61,6 +61,7 @@ export interface PlanDraft {
   }>;
   variables?: Record<string, VariableDefinitionDraft>;
   sharedSteps?: Record<string, unknown[]>;
+  sharedStepsDescriptions?: Record<string, string>;
 }
 
 export interface CaseDraft {
@@ -235,6 +236,7 @@ export function copyPlanDraft(plan: PlanDraft): PlanDraft {
     },
     cases: plan.cases.map((caseReference) => ({ path: caseReference.path })),
     ...(plan.sharedSteps === undefined ? {} : { sharedSteps: copySharedSteps(plan.sharedSteps) }),
+    ...(plan.sharedStepsDescriptions === undefined ? {} : { sharedStepsDescriptions: { ...plan.sharedStepsDescriptions } }),
     ...(plan.variables === undefined ? {} : { variables: copyPlanVariables(plan.variables) }),
   };
 }

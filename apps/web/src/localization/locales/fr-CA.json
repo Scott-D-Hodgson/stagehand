@@ -192,6 +192,8 @@
     "invalidStepSummary_other": "{{count}} étapes nécessitent votre attention.",
     "invalidCaseSummary_one": "{{count}} cas nécessite votre attention.",
     "invalidCaseSummary_other": "{{count}} cas nécessitent votre attention.",
+    "invalidSharedStepsSummary_one": "{{count}} groupe d'étapes partagées nécessite votre attention.",
+    "invalidSharedStepsSummary_other": "{{count}} groupes d'étapes partagées nécessitent votre attention.",
     "invalidStepMessage": "Cette étape est incomplète. Modifiez-la pour continuer.",
     "caseId": "ID du cas",
     "caseIdPrefix": "",

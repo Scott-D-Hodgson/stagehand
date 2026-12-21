@@ -3,11 +3,13 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useTranslation } from 'i18next-vue';
 
 const props = defineProps<{ existingIds: string[]; initialId?: string }>();
-const emit = defineEmits<{ close: []; create: [id: string] }>();
+const emit = defineEmits<{ close: []; create: [id: string, description: string] }>();
 const { t } = useTranslation();
 const modalElement = ref<HTMLElement>();
 const input = ref<HTMLInputElement>();
 const id = ref(props.initialId ?? '');
+const description = ref('');
+const descriptionTouched = ref(false);
 const touched = ref(false);
 let pendingId: string | undefined;
 let modal: { dispose(): void; hide(): void; show(): void } | undefined;
@@ -20,7 +22,7 @@ Inputs: The entered identifier and existing group identifiers.
 Output: Whether a group can be created.
 */
 const valid = computed(
-  () => id.value.trim().length > 0 && (id.value.trim() === props.initialId || !props.existingIds.includes(id.value.trim()))
+  () => id.value.trim().length > 0 && (id.value.trim() === props.initialId || !props.existingIds.includes(id.value.trim())) && (props.initialId !== undefined || description.value.trim().length > 0)
 );
 
 /*
@@ -45,7 +47,7 @@ onMounted(() => {
     if (pendingId === undefined) {
       emit('close');
     } else {
-      emit('create', pendingId);
+      emit('create', pendingId, description.value);
     }
   }, { once: true });
   modal.show();
@@ -88,16 +90,38 @@ onBeforeUnmount(() => modal?.dispose());
             ref="input"
             v-model="id"
             class="form-control"
-            :class="{ 'is-invalid': touched && !valid }"
-            :aria-invalid="touched && !valid"
-            :aria-describedby="touched && !valid ? 'shared-steps-id-error' : undefined"
+            :class="{ 'is-invalid': touched && (!id.trim() || (id.trim() !== props.initialId && props.existingIds.includes(id.trim()))) }"
+            :aria-invalid="touched && (!id.trim() || (id.trim() !== props.initialId && props.existingIds.includes(id.trim())))"
+            :aria-describedby="touched && (!id.trim() || (id.trim() !== props.initialId && props.existingIds.includes(id.trim()))) ? 'shared-steps-id-error' : undefined"
             @blur="touched = true"
           />
           <div
-            v-if="touched && !valid"
+            v-if="touched && (!id.trim() || (id.trim() !== props.initialId && props.existingIds.includes(id.trim())))"
             id="shared-steps-id-error"
             class="invalid-feedback"
           >{{ t(id.trim() ? 'editor.sharedStepsDuplicate' : 'editor.sharedStepsRequired') }}</div>
+          <template
+            v-if="props.initialId === undefined"
+          >
+            <label
+              class="form-label mt-3"
+              for="shared-group-description"
+            >{{ t('editor.description') }}</label>
+            <textarea
+              v-model="description"
+              id="shared-group-description"
+              :class="['form-control', { 'is-invalid': descriptionTouched && !description.trim() }]"
+              :aria-invalid="descriptionTouched && !description.trim()"
+              :aria-describedby="descriptionTouched && !description.trim() ? 'shared-group-description-error' : undefined"
+              required
+              @blur="descriptionTouched = true"
+            ></textarea>
+            <div
+              v-if="descriptionTouched && !description.trim()"
+              id="shared-group-description-error"
+              class="invalid-feedback d-block"
+            >{{ t('editor.descriptionRequired') }}</div>
+          </template>
         </div>
         <div class="modal-footer">
           <button

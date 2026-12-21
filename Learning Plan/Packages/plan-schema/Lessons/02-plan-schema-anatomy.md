@@ -25,7 +25,7 @@ flowchart TD
 - **Metadata** identifies the document. `version` selects the accepted contract, `id` remains its required identifier, an optional non-empty `name` supplies a human-readable label, and an optional non-empty `description` provides plain-text context.
 - **Options** live in `defaults`. They set run-wide starting choices such as locale, browser settings, and accessibility settings. Cases may override only the settings the case schema allows.
 - **Variables** are plan-level fixed inputs. A case or step may replace a same-named definition with a narrower one.
-- **Shared steps** live in `sharedSteps`. They define one-level reusable groups that cases can call by stable ID.
+- **Shared steps** live in `sharedSteps`. They define one-level reusable groups that cases can call by stable ID. Each group has a required non-blank description under the same ID in `sharedStepsDescriptions`; the public runtime validator checks this relationship.
 - **Cases** is the ordered list of relative paths to case files. The plan does not embed whole case documents.
 
 There is no `dataSets` property at plan level in the current contract. A case may contribute named data sets, and bundle validation combines those case contributions into the plan's available data-set collection. Lesson 8 explains that relationship.

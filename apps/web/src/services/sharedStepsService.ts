@@ -60,8 +60,9 @@ export function renameSharedSteps(bundle: EditorBundleDraft, previousId: string,
   }
   const renameReference = (step: unknown): unknown => isSharedStepsReference(step, previousId) ? { ...step, id: name } : step;
   const sharedSteps = Object.fromEntries(Object.entries(groups).map(([id, steps]) => [id === previousId ? name : id, steps.map(renameReference)]));
+  const sharedStepsDescriptions = bundle.plan.sharedStepsDescriptions === undefined ? undefined : Object.fromEntries(Object.entries(bundle.plan.sharedStepsDescriptions).map(([id, description]) => [id === previousId ? name : id, description]));
   const cases = Object.fromEntries(Object.entries(bundle.cases).map(([path, caseDraft]) => [path, { ...caseDraft, steps: caseDraft.steps.map(renameReference) }]));
-  return { plan: { ...bundle.plan, sharedSteps }, cases };
+  return { plan: { ...bundle.plan, sharedSteps, ...(sharedStepsDescriptions === undefined ? {} : { sharedStepsDescriptions }) }, cases };
 }
 
 /*
@@ -77,7 +78,8 @@ export function removeSharedSteps(bundle: EditorBundleDraft, id: string): Editor
     return undefined;
   }
   const sharedSteps = Object.fromEntries(Object.entries(groups).filter(([name]) => name !== id));
-  return { ...bundle, plan: { ...bundle.plan, sharedSteps } };
+  const sharedStepsDescriptions = bundle.plan.sharedStepsDescriptions === undefined ? undefined : Object.fromEntries(Object.entries(bundle.plan.sharedStepsDescriptions).filter(([name]) => name !== id));
+  return { ...bundle, plan: { ...bundle.plan, sharedSteps, ...(sharedStepsDescriptions === undefined ? {} : { sharedStepsDescriptions }) } };
 }
 
 /*

@@ -10,26 +10,27 @@ Shared steps are plan-level reusable steps. A case calls one by ID; preparation 
 
 ## Anatomy of shared steps
 
-The plan owns `sharedSteps`. Each key is the shared-step ID and its value is the list of steps.
+The plan owns `sharedSteps`. Each key is the shared-step ID and its value is the list of steps. A matching non-blank entry in `sharedStepsDescriptions` describes each group. The public runtime validator checks that every group has a description; older plans must be updated before import or execution.
 
 ```json
 {
   "sharedSteps": {
     "signIn": [
-      { "action": "fill", "locator": { "css": "#email" }, "value": { "var": "email" } },
-      { "action": "click", "locator": { "role": "button", "name": "Sign in" } }
+      { "action": "fill", "description": "Enter email", "locator": { "css": "#email" }, "value": { "var": "email" } },
+      { "action": "click", "description": "Submit sign-in", "locator": { "role": "button", "name": "Sign in" } }
     ]
-  }
+  },
+  "sharedStepsDescriptions": { "signIn": "Sign in to the application" }
 }
 ```
 
 A case calls those steps with an ordinary step-shaped marker:
 
 ```json
-{ "action": "sharedSteps", "id": "signIn" }
+{ "action": "sharedSteps", "id": "signIn", "description": "Run sign-in" }
 ```
 
-The schema rejects an unknown call, a call inside shared steps, and private variables inside shared steps. The shared steps use the calling case's values.
+The public validator rejects a missing group description, an unknown call, a call inside shared steps, and private variables inside shared steps. The shared steps use the calling case's values.
 
 ## Expansion and traceability
 
@@ -54,7 +55,7 @@ flowchart LR
 
 ## Try it
 
-Write `signIn` with two steps and place its marker between two ordinary case steps. Predict the expanded order and the identity reported if its second step fails.
+Write `signIn` with a group description and two described steps, and place its marker between two ordinary case steps. Predict the expanded order and the identity reported if its second step fails.
 
 ## You are ready when
 

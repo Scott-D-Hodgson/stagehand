@@ -14,6 +14,7 @@ import { writeResultFile } from '../dist/result-file.js';
 const plan = {
   defaults: { locale: 'fr-CA', timeout: 1200, browser: { headless: true }, accessibility: { enabled: false } },
   variables: { name: { default: 'example' } },
+  sharedStepsDescriptions: { intro: 'Introduction' },
   sharedSteps: { intro: [{ action: 'click', description: 'Test Step', locator: { role: 'button' } }] },
 };
 const caseFile = { id: 'example', version: 1, settings: { timeout: 1500 }, steps: [] };

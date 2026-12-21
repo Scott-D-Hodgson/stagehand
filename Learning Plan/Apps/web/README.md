@@ -11,7 +11,7 @@ This course explains the foundation of the local-first Stagehand web editor. The
 - How display preferences stay separate from a Stagehand plan and recovery draft.
 - How feature-visibility preferences simplify the editor without changing plan data.
 - How a Case can configure per-attempt notifications using an environment-variable name without storing the webhook key.
-- How named shared-step groups are created and retained in the plan.
+- How named shared-step groups and their required descriptions are created, edited, validated, and retained in the plan.
 - How per-locale JSON resources and i18next pluralization keep shell wording maintainable.
 - Why the first plan field preserves raw input and how the editor components divide responsibility.
 - How a versioned IndexedDB recovery record stays behind a small storage interface.
