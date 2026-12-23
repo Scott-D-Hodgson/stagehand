@@ -25,6 +25,14 @@ Deliver the relevant forms, synthetic examples, documentation, and verification 
 
 ## Incremental delivery
 
+The current Variable-page slice requires descriptions in the editor and groups
+matching references under independently expandable Matching Steps and Matching
+Cases sections. Matching Cases remains a placeholder. The shared schemas accept
+optional non-blank variable descriptions, so older definitions remain valid;
+the editor requires one before applying default edits. The owner reports that
+tests passed. Real-dialog review across interface languages and screen sizes,
+recovery, and ZIP round trips remain part of the integration walkthrough.
+
 The current M12.1 work provides plan-variable defaults, dedicated Variable
 pages, and localized literal values for Text, Number, and Boolean variables.
 Existing matching references in Cases and shared Steps are updated on an

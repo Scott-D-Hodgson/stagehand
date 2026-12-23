@@ -14,6 +14,11 @@ Variable names are non-empty and case-sensitive. `email`, `Email`, and `EMAIL` a
 
 A scalar variable has a required `default` and may have locale-specific values. All values in one scalar definition must have the same basic type.
 
+Scalar and Date definitions may also have a non-blank `description`. It is
+human-readable metadata and does not change how a value is resolved. The shared
+schemas accept older definitions without it; the web editor requires it when
+creating a Plan variable or applying edits to its default.
+
 | Type | What it represents | Example definition |
 | --- | --- | --- |
 | String | Text such as an email address or URL. | `{ "default": "tester@example.invalid" }` |

@@ -16,6 +16,13 @@ non-whitespace character. Existing v1 plans without Step descriptions must be
 updated before validation or execution. Locator, Page-state, Delay, and clock-time waits also
 accept an optional non-empty plain-text description.
 
+Scalar, environment-backed, and Date variable definitions may include a
+`description` containing at least one non-whitespace character. This metadata
+is optional in both Plan and Case schemas, including data-set and Step variable
+definitions, so older definitions without it remain valid. The web editor
+requires a description for new Plan variables and when applying their default
+edits; descriptions do not affect variable resolution.
+
 The package also exports authored `AssertHtmlStep`, `AssertTextStep`, `AssertValueStep`, `ClickStep`, `FillStep`,
 `NavigateStep`, `SelectOptionStep`, and `TypeStep` TypeScript types. They include waits and
 optional settings; all except Navigate have locators. Fill, Type, Navigate,

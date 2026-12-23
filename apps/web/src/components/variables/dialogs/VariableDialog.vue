@@ -29,8 +29,10 @@ const { t } = useTranslation();
 const dialogElement = ref<HTMLElement>();
 const nameInput = ref<HTMLInputElement>();
 const nameWasBlurred = ref(false);
+const descriptionWasBlurred = ref(false);
 const valueWasBlurred = ref(false);
 const name = ref(props.name ?? '');
+const description = ref(props.definition?.description ?? '');
 const textValue = ref(readTextValue(props.definition));
 const numberValue = ref(readNumberValue(props.definition));
 const booleanValue = ref(readBooleanValue(props.definition));
@@ -79,7 +81,7 @@ Inputs: Name and default-value validity.
 Output: Whether Save should be available.
 */
 const isFormValid = computed(
-  () => isNameValid.value && isValueValid.value
+  () => isNameValid.value && description.value.trim().length > 0 && isValueValid.value
 );
 
 /*
@@ -196,15 +198,15 @@ Output: A supported plan-variable definition.
 */
 function createDefinition(): VariableDefinitionDraft {
   if (props.kind === 'date') {
-    return { ...dateValue.value, ...(dateValue.value.locales === undefined ? {} : { locales: { ...dateValue.value.locales } }) };
+    return { ...dateValue.value, description: description.value.trim(), ...(dateValue.value.locales === undefined ? {} : { locales: { ...dateValue.value.locales } }) };
   }
   if (props.kind === 'boolean') {
-    return { default: booleanValue.value };
+    return { default: booleanValue.value, description: description.value.trim() };
   }
   if (props.kind === 'number') {
-    return { default: numberValue.value };
+    return { default: numberValue.value, description: description.value.trim() };
   }
-  return { default: props.kind === 'environment' ? { env: environmentName.value.trim() } : textValue.value };
+  return { default: props.kind === 'environment' ? { env: environmentName.value.trim() } : textValue.value, description: description.value.trim() };
 }
 
 /*
@@ -217,6 +219,7 @@ Output: A saved variable event and hidden dialog, or visible validation feedback
 function save(): void {
   nameWasBlurred.value = true;
   valueWasBlurred.value = true;
+  descriptionWasBlurred.value = true;
   if (!isFormValid.value) {
     return;
   }
@@ -291,6 +294,24 @@ onBeforeUnmount(() => modal?.dispose());
             v-if="nameWasBlurred && !isNameValid"
             class="invalid-feedback d-block"
           >{{ hasDuplicateName ? t('editor.variableNameDuplicate') : t('editor.variableNameRequired') }}</div>
+          <label
+            class="form-label mt-3"
+            for="variable-description"
+          >{{ t('editor.description') }}</label>
+          <textarea
+            v-model="description"
+            id="variable-description"
+            :class="['form-control', { 'is-invalid': descriptionWasBlurred && !description.trim() }]"
+            :aria-invalid="descriptionWasBlurred && !description.trim()"
+            :aria-describedby="descriptionWasBlurred && !description.trim() ? 'variable-description-error' : undefined"
+            required
+            @blur="descriptionWasBlurred = true"
+          ></textarea>
+          <div
+            v-if="descriptionWasBlurred && !description.trim()"
+            id="variable-description-error"
+            class="invalid-feedback d-block"
+          >{{ t('editor.descriptionRequired') }}</div>
           <DateVariableFields
             v-if="props.kind === 'date'"
             v-model="dateValue"

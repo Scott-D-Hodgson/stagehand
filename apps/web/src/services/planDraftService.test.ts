@@ -2,6 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { addCaseReference, cloneCaseStep, copyEditorBundleDraft, copyPlanDraft, createBundledEditorDraft, createBundledPlanDraft, createEmptyEditorDraft, moveCaseReference, moveCaseStep, removeCaseReference, removePlanVariable, savePlanVariable, updateCaseAccessibilitySettings, updateCaseAssertionSoft, updateCaseBrowserSettings, updateCaseDefaults, updateCaseInteractionScrollIntoView, updateCaseNotifications, updateCaseReference, updateCaseStepTimeout, updateCaseStepWaitList, updateCaseTimeout, updatePlanAccessibilitySettings, updatePlanBrowserSettings, updatePlanLocale, updatePlanTimeout } from './planDraftService';
 
 describe('plan draft', () => {
+  it('retains descriptions when saving and copying all variable definitions', () => {
+    const plan = savePlanVariable(createBundledPlanDraft(), 'text', { default: 'hello', description: 'Text description', locales: { 'fr-CA': 'bonjour' } });
+    const withDate = savePlanVariable(plan, 'date', { type: 'date', base: 'today', format: 'MM/dd/yyyy', description: 'Date description' });
+    const copy = copyPlanDraft(withDate);
+    expect(copy.variables?.text?.description).toBe('Text description');
+    expect(copy.variables?.date?.description).toBe('Date description');
+    expect(copy.variables?.text?.locales).not.toBe(withDate.variables?.text?.locales);
+  });
   it('preserves optional names in copies and Case default updates', () => {
     const plan = { ...createBundledPlanDraft(), name: 'Readable plan', description: 'Plan description\nSecond line' };
     const original = { version: 1 as const, id: 'case-id', name: 'Readable case', description: 'Original case description', steps: [], settings: { timeout: 5000 } };

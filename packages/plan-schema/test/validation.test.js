@@ -29,6 +29,28 @@ test("requires a non-blank description for each shared-step group", () => {
   }
 });
 
+test("validates optional variable descriptions in Plans and Cases", () => {
+  const definitions = [
+    { default: "hello" },
+    { default: 3 },
+    { default: true },
+    { default: { env: "EXAMPLE_NAME" } },
+    { type: "date", base: "today", format: "MM/dd/yyyy" },
+  ];
+  for (const definition of definitions) {
+    const plan = { ...planWithReferences("cases/example.json"), variables: { value: definition } };
+    const caseFile = { version: 1, id: "example", steps: [], variables: { value: definition } };
+    assert.equal(validatePlan(plan).valid, true);
+    assert.equal(validateCase(caseFile).valid, true);
+    assert.equal(validatePlan({ ...plan, variables: { value: { ...definition, description: "A useful value" } } }).valid, true);
+    assert.equal(validateCase({ ...caseFile, variables: { value: { ...definition, description: "A useful value" } } }).valid, true);
+    for (const description of ["", "   ", null]) {
+      assert.equal(validatePlan({ ...plan, variables: { value: { ...definition, description } } }).valid, false);
+      assert.equal(validateCase({ ...caseFile, variables: { value: { ...definition, description } } }).valid, false);
+    }
+  }
+});
+
 test("requires a non-blank description on every Step type", () => {
   const steps = [
     { action: "navigate", protocol: "https://", url: "example.test" },

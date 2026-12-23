@@ -49,6 +49,10 @@ assertions also expose a Locales section using the common locale-override
 dialog. Before and After wait lists contain read-only cards that open
 dedicated Wait pages for editing.
 
+Variable pages put the description and default fields above the Matching Steps
+and Matching Cases accordion sections. Matching Cases is not implemented yet;
+locale overrides remain a separate editor workflow.
+
 View/Edit remains temporary interface state. It changes the settings controls
 for the route being viewed but does not enter the plan, case, or recovery
 document. Summary cards remain links in either mode.
