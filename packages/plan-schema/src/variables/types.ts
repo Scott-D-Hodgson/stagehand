@@ -18,11 +18,13 @@ export type ResolveEnvironmentValueResult =
   | { resolved: false; reason: "missingEnvironmentVariable"; environmentVariable: string; message: string };
 
 export interface ScalarVariableDefinition {
+  description?: string;
   default: VariableValue;
   locales?: Readonly<Record<string, VariableValue>>;
 }
 
 export interface DateVariableDefinition {
+  description?: string;
   type: "date";
   base: string;
   offsetDays?: number;

@@ -96,6 +96,8 @@
     "variableStepCount_one": "{{count}} étape correspondante",
     "variableStepCount_other": "{{count}} étapes correspondantes",
     "variableUsages": "Étapes correspondantes",
+    "variableMatchingCases": "Cas correspondants",
+    "variableMatchingCasesUnavailable": "Les cas correspondants ne sont pas encore disponibles.",
     "variableUsagesHelp": "Les références correspondantes sont affichées même si une variable plus restreinte peut avoir priorité. Les définitions d’étapes partagées ne sont pas incluses.",
     "literalText": "Texte",
     "textSource": "Source du texte",

@@ -32,12 +32,8 @@ const emit = defineEmits<{
 
 const { t } = useTranslation();
 const router = useRouter();
-const selectedTab = ref<'default' | 'locales'>('default');
-watch(editorFeatures, (features) => {
-  if (selectedTab.value === 'locales' && (!features.locale || !features.variables)) {
-    selectedTab.value = 'default';
-  }
-});
+const matchingStepsOpen = ref(false);
+const matchingCasesOpen = ref(false);
 
 /*
 Detects an active variable locale hidden by the current preferences.
@@ -55,10 +51,11 @@ const localeDialogOpen = ref(false);
 const originalLocale = ref<string>();
 const localeToRemove = ref<string>();
 const formValue = ref('');
+const formDescription = ref(props.definition.description ?? '');
+const descriptionBlurred = ref(false);
 const dateForm = ref<DateVariableDefinitionDraft>({ type: 'date', base: 'today', offsetDays: 0, format: 'MM/dd/yyyy' });
 const valueBlurred = ref(false);
 const pendingNavigation = ref<string>();
-const pendingTab = ref<'default' | 'locales'>();
 let navigationConfirmed = false;
 
 /*
@@ -76,11 +73,15 @@ watch(() => props.definition.default, () => {
   formValue.value = readDefault(props.definition);
   valueBlurred.value = false;
 }, { immediate: true });
-watch(() => props.definition, (definition) => {
-  if (definition.type === 'date') {
-    dateForm.value = { ...definition, ...(definition.locales === undefined ? {} : { locales: { ...definition.locales } }) };
+watch([() => props.definition.type === 'date' ? props.definition.base : undefined, () => props.definition.type === 'date' ? props.definition.offsetDays : undefined, () => props.definition.type === 'date' ? props.definition.format : undefined], () => {
+  if (props.definition.type === 'date') {
+    dateForm.value = { ...props.definition, ...(props.definition.locales === undefined ? {} : { locales: { ...props.definition.locales } }) };
   }
 }, { immediate: true });
+watch(() => props.definition.description, (description) => {
+  formDescription.value = description ?? '';
+  descriptionBlurred.value = false;
+});
 
 /*
 Determines whether the default form contains a valid value.
@@ -90,7 +91,18 @@ Inputs: The variable kind and form value.
 Output: Whether the default can be applied.
 */
 const defaultValid = computed(
-  () => props.definition.type === 'date' ? previewDateVariable({ ...dateForm.value, locales: {} }, props.plan.defaults.locale).resolved : formValue.value.trim().length > 0 && (variableKind.value !== 'number' || Number.isFinite(Number(formValue.value)))
+  () => formDescription.value.trim().length > 0 && (props.definition.type === 'date' ? previewDateVariable({ ...dateForm.value, locales: {} }, props.plan.defaults.locale).resolved : formValue.value.trim().length > 0 && (variableKind.value !== 'number' || Number.isFinite(Number(formValue.value))))
+);
+
+/*
+Determines whether the editable scalar value is valid.
+---
+Inputs: The variable kind and local value.
+---
+Output: Whether the scalar value can be applied.
+*/
+const scalarValueValid = computed(
+  () => formValue.value.trim().length > 0 && (variableKind.value !== 'number' || Number.isFinite(Number(formValue.value)))
 );
 
 /*
@@ -101,7 +113,7 @@ Inputs: The form and saved variable default.
 Output: Whether the form contains unapplied changes.
 */
 const defaultDirty = computed(
-  () => props.definition.type === 'date' ? JSON.stringify(dateForm.value) !== JSON.stringify(props.definition) : formValue.value !== readDefault(props.definition)
+  () => formDescription.value !== (props.definition.description ?? '') || (props.definition.type === 'date' ? dateForm.value.base !== props.definition.base || dateForm.value.offsetDays !== props.definition.offsetDays || dateForm.value.format !== props.definition.format : formValue.value !== readDefault(props.definition))
 );
 
 const removeNavigationGuard = router.beforeEach((to) => {
@@ -124,35 +136,10 @@ Output: Navigation to the confirmed destination.
 function discardChanges(): void {
   const destination = pendingNavigation.value;
   pendingNavigation.value = undefined;
-  if (pendingTab.value !== undefined) {
-    const tab = pendingTab.value;
-    pendingTab.value = undefined;
-    if (props.definition.type === 'date') {
-      dateForm.value = { ...props.definition, ...(props.definition.locales === undefined ? {} : { locales: { ...props.definition.locales } }) };
-    } else {
-      formValue.value = readDefault(props.definition);
-    }
-    selectedTab.value = tab;
-  }
   if (destination !== undefined) {
     navigationConfirmed = true;
     void router.push(destination);
   }
-}
-
-/*
-Switches variable panels after checking for unapplied changes.
----
-Inputs: The requested panel.
----
-Output: A selected panel or a discard confirmation.
-*/
-function changeTab(tab: 'default' | 'locales'): void {
-  if (selectedTab.value === 'default' && tab !== selectedTab.value && defaultDirty.value) {
-    pendingTab.value = tab;
-    return;
-  }
-  selectedTab.value = tab;
 }
 
 /*
@@ -336,7 +323,7 @@ Output: A definition update that preserves existing localized values.
 function saveDefault(): void {
   if (props.definition.type === 'date') {
     if (defaultValid.value && defaultDirty.value) {
-      emit('update', { ...dateForm.value });
+      emit('update', { ...props.definition, base: dateForm.value.base, offsetDays: dateForm.value.offsetDays, format: dateForm.value.format, description: formDescription.value.trim() });
       showAppliedChanges();
     }
     return;
@@ -345,7 +332,7 @@ function saveDefault(): void {
     return;
   }
   const updated = variableKind.value === 'boolean' ? formValue.value === 'true' : variableKind.value === 'number' ? Number(formValue.value) : variableKind.value === 'environment' ? { env: formValue.value.trim() } : formValue.value;
-  emit('update', { ...props.definition, default: updated });
+  emit('update', { ...props.definition, default: updated, description: formDescription.value.trim() });
   showAppliedChanges();
 }
 </script>
@@ -353,192 +340,220 @@ function saveDefault(): void {
 <template>
   <section>
     <h1>{{ props.name }}</h1>
-    <ul
-      class="nav nav-pills mb-3"
-      role="tablist"
+    <p
+      v-if="!props.editing || !editorFeatures.variables"
+      class="text-body-secondary"
+    >{{ props.definition.description }}</p>
+    <VariableDetails
+      v-if="!props.editing || !editorFeatures.variables || hasHiddenLocale"
+      :definition="props.definition"
+      :name="props.name"
+      :plan-locale="hasHiddenLocale ? props.plan.defaults.locale : undefined"
+    />
+    <form
+      v-if="props.editing && editorFeatures.variables"
+      @submit.prevent="saveDefault"
     >
-      <li
-        class="nav-item"
-        role="presentation"
-      >
-        <button
-          :class="['nav-link', { active: selectedTab === 'default' }]"
-          type="button"
-          @click="changeTab('default')"
-        >{{ t('editor.defaultTab') }}</button>
-      </li>
-      <li
-        v-if="editorFeatures.locale && editorFeatures.variables && supportsLocales"
-        class="nav-item"
-        role="presentation"
-      >
-        <button
-          :class="['nav-link', { active: selectedTab === 'locales' }]"
-          type="button"
-          @click="changeTab('locales')"
-        >{{ t('editor.locales') }}</button>
-      </li>
-    </ul>
-    <div
-      v-if="selectedTab === 'default'"
-      class="card shadow-sm bg-body-tertiary"
-    >
+      <label
+        class="form-label"
+        for="variable-page-description"
+      >{{ t('editor.description') }}</label>
+      <textarea
+        v-model="formDescription"
+        id="variable-page-description"
+        :class="['form-control mb-3', { 'is-invalid': descriptionBlurred && !formDescription.trim() }]"
+        :aria-invalid="descriptionBlurred && !formDescription.trim()"
+        :aria-describedby="descriptionBlurred && !formDescription.trim() ? 'variable-page-description-error' : undefined"
+        required
+        @blur="descriptionBlurred = true"
+      ></textarea>
       <div
-        class="card-body"
+        v-if="descriptionBlurred && !formDescription.trim()"
+        id="variable-page-description-error"
+        class="invalid-feedback d-block"
+      >{{ t('editor.descriptionRequired') }}</div>
+      <template
+        v-if="!hasHiddenLocale"
       >
-        <h2
-          class="h3"
-        >{{ t('editor.defaultTab') }}</h2>
-        <VariableDetails
-          v-if="!props.editing || !editorFeatures.variables || hasHiddenLocale"
-          :definition="props.definition"
-          :name="props.name"
-          :plan-locale="hasHiddenLocale ? props.plan.defaults.locale : undefined"
+        <DateVariableFields
+          v-if="variableKind === 'date'"
+          v-model="dateForm"
+          :locale="props.plan.defaults.locale"
         />
-        <form
-          v-if="props.editing && editorFeatures.variables && !hasHiddenLocale"
-          @submit.prevent="saveDefault"
-        >
-          <DateVariableFields
-            v-if="variableKind === 'date'"
-            v-model="dateForm"
-            :locale="props.plan.defaults.locale"
-          />
-          <template
-            v-else
-          >
-            <label
-              class="form-label"
-              for="variable-page-value"
-            >{{ variableKind === 'environment' ? t('editor.environmentVariableName') : t('editor.value') }}</label>
-            <select
-              v-if="variableKind === 'boolean'"
-              id="variable-page-value"
-              v-model="formValue"
-              class="form-select"
-              @blur="valueBlurred = true"
-            >
-              <option value="true">{{ t('editor.booleanTrue') }}</option>
-              <option value="false">{{ t('editor.booleanFalse') }}</option>
-            </select>
-            <input
-              v-else
-              id="variable-page-value"
-              v-model="formValue"
-              :class="['form-control', { 'is-invalid': valueBlurred && !defaultValid }]"
-              :type="variableKind === 'number' ? 'number' : 'text'"
-              @blur="valueBlurred = true"
-            />
-            <div
-              v-if="valueBlurred && !defaultValid"
-              class="invalid-feedback d-block"
-            >{{ t('editor.variableValueRequired') }}</div>
-          </template>
-          <button
-            class="btn btn-primary mt-3"
-            type="submit"
-            :disabled="!defaultValid || !defaultDirty"
-          >{{ t('editor.apply') }}</button>
-        </form>
-      </div>
-    </div>
-    <div
-      v-else
-      class="card shadow-sm bg-body-tertiary"
-    >
-      <div
-        class="card-body"
-      >
-        <h2
-          class="h3"
-        >{{ t('editor.locales') }}</h2>
-        <IconOnlyButton
-          v-if="props.editing"
-          class="btn btn-outline-secondary mb-3"
-          icon="fa-solid fa-plus"
-          :label="t('editor.add')"
-          @click="addLocale"
-        />
-        <p
-          v-if="localeValues.length === 0"
-          class="mb-0 text-body-secondary"
-        >{{ t('editor.noLocales') }}</p>
-        <ul
+        <template
           v-else
-          class="list-group"
         >
-          <li
-            v-for="[localeName, localeValue] in localeValues"
-            :key="localeName"
-            class="list-group-item d-flex justify-content-between align-items-center"
+          <label
+            class="form-label"
+            for="variable-page-value"
+          >{{ variableKind === 'environment' ? t('editor.environmentVariableName') : t('editor.value') }}</label>
+          <select
+            v-if="variableKind === 'boolean'"
+            id="variable-page-value"
+            v-model="formValue"
+            class="form-select"
+            @blur="valueBlurred = true"
           >
-            <span>{{ localeName }}: {{ localeValue }}</span>
-            <div
-              v-if="props.editing"
-              class="btn-group btn-group-sm"
-              role="group"
-            >
-              <button
-                class="btn btn-outline-secondary"
-                type="button"
-                @click="editLocale(localeName, localeValue)"
-              >{{ t('editor.edit') }}</button>
-              <button
-                class="btn btn-outline-danger"
-                type="button"
-                @click="requestLocaleRemoval(localeName)"
-              >{{ t('editor.remove') }}</button>
-            </div>
-          </li>
-        </ul>
-      </div>
-    </div>
+            <option value="true">{{ t('editor.booleanTrue') }}</option>
+            <option value="false">{{ t('editor.booleanFalse') }}</option>
+          </select>
+          <input
+            v-else
+            id="variable-page-value"
+            v-model="formValue"
+            :class="['form-control', { 'is-invalid': valueBlurred && !scalarValueValid }]"
+            :type="variableKind === 'number' ? 'number' : 'text'"
+            @blur="valueBlurred = true"
+          />
+          <div
+            v-if="valueBlurred && !scalarValueValid"
+            class="invalid-feedback d-block"
+          >{{ t('editor.variableValueRequired') }}</div>
+        </template>
+      </template>
+      <button
+        class="btn btn-primary mt-3"
+        type="submit"
+        :disabled="!defaultValid || !defaultDirty"
+      >{{ t('editor.apply') }}</button>
+    </form>
     <section
+      v-if="editorFeatures.locale && editorFeatures.variables && supportsLocales"
       class="mt-4"
-      aria-labelledby="variable-usages-heading"
     >
       <h2
-        id="variable-usages-heading"
         class="h3"
-      >{{ t('editor.variableUsages') }}</h2>
+      >{{ t('editor.locales') }}</h2>
+      <IconOnlyButton
+        v-if="props.editing"
+        class="btn btn-outline-secondary mb-3"
+        icon="fa-solid fa-plus"
+        :label="t('editor.add')"
+        @click="addLocale"
+      />
       <p
-        class="text-body-secondary"
-      >{{ t('editor.variableUsagesHelp') }}</p>
-      <p
-        v-if="usages.length === 0"
-        class="text-body-secondary"
-      >{{ t('editor.variableStepCount', { count: 0 }) }}</p>
-      <div
+        v-if="localeValues.length === 0"
+        class="mb-0 text-body-secondary"
+      >{{ t('editor.noLocales') }}</p>
+      <ul
         v-else
-        class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3"
+        class="list-group"
       >
+        <li
+          v-for="[localeName, localeValue] in localeValues"
+          :key="localeName"
+          class="list-group-item d-flex justify-content-between align-items-center"
+        >
+          <span>{{ localeName }}: {{ localeValue }}</span>
+          <div
+            v-if="props.editing"
+            class="btn-group btn-group-sm"
+            role="group"
+          >
+            <button
+              class="btn btn-outline-secondary"
+              type="button"
+              @click="editLocale(localeName, localeValue)"
+            >{{ t('editor.edit') }}</button>
+            <button
+              class="btn btn-outline-danger"
+              type="button"
+              @click="requestLocaleRemoval(localeName)"
+            >{{ t('editor.remove') }}</button>
+          </div>
+        </li>
+      </ul>
+    </section>
+    <div
+      class="accordion mt-4"
+    >
+      <div
+        class="accordion-item"
+      >
+        <h2
+          class="accordion-header"
+        >
+          <button
+            :class="['accordion-button', { collapsed: !matchingStepsOpen }]"
+            type="button"
+            :aria-expanded="matchingStepsOpen"
+            aria-controls="variable-matching-steps"
+            @click="matchingStepsOpen = !matchingStepsOpen"
+          >{{ t('editor.variableUsages') }}</button>
+        </h2>
         <div
-          v-for="usage in usages"
-          :key="`${usage.caseIndex}-${usage.stepIndex}`"
-          class="col"
+          v-show="matchingStepsOpen"
+          id="variable-matching-steps"
+          class="accordion-collapse collapse show"
         >
           <div
-            class="card h-100 bg-body-tertiary shadow-sm overflow-hidden"
+            class="accordion-body"
           >
+            <p
+              class="text-body-secondary"
+            >{{ t('editor.variableUsagesHelp') }}</p>
+            <p
+              v-if="usages.length === 0"
+              class="text-body-secondary"
+            >{{ t('editor.variableStepCount', { count: 0 }) }}</p>
             <div
-              class="card-body position-relative"
+              v-else
+              class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3"
             >
-              <StepWatermark
-                v-if="Object.hasOwn(stepActionIcons, usage.action)"
-                :icon="stepActionIcons[usage.action as StepAction]"
-              />
-              <RouterLink
-                class="stretched-link text-decoration-none position-relative z-1"
-                :to="{ name: 'step', params: { cardIndex: usage.caseIndex, stepIndex: usage.stepIndex } }"
-              >{{ usage.stepIndex + 1 }}. {{ usage.action }}</RouterLink>
-              <p
-                class="mb-0 text-body-secondary position-relative z-1"
-              >{{ props.plan.id }} › {{ usage.caseName }}</p>
+              <div
+                v-for="usage in usages"
+                :key="`${usage.caseIndex}-${usage.stepIndex}`"
+                class="col"
+              >
+                <div
+                  class="card h-100 bg-body-tertiary shadow-sm overflow-hidden"
+                >
+                  <div
+                    class="card-body position-relative"
+                  >
+                    <StepWatermark
+                      v-if="Object.hasOwn(stepActionIcons, usage.action)"
+                      :icon="stepActionIcons[usage.action as StepAction]"
+                    />
+                    <RouterLink
+                      class="stretched-link text-decoration-none position-relative z-1"
+                      :to="{ name: 'step', params: { cardIndex: usage.caseIndex, stepIndex: usage.stepIndex } }"
+                    >{{ usage.stepIndex + 1 }}. {{ usage.action }}</RouterLink>
+                    <p
+                      class="mb-0 text-body-secondary position-relative z-1"
+                    >{{ props.plan.id }} › {{ usage.caseName }}</p>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </div>
-    </section>
+      <div
+        class="accordion-item"
+      >
+        <h2
+          class="accordion-header"
+        >
+          <button
+            :class="['accordion-button', { collapsed: !matchingCasesOpen }]"
+            type="button"
+            :aria-expanded="matchingCasesOpen"
+            aria-controls="variable-matching-cases"
+            @click="matchingCasesOpen = !matchingCasesOpen"
+          >{{ t('editor.variableMatchingCases') }}</button>
+        </h2>
+        <div
+          v-show="matchingCasesOpen"
+          id="variable-matching-cases"
+          class="accordion-collapse collapse show"
+        >
+          <div
+            class="accordion-body text-body-secondary"
+          >{{ t('editor.variableMatchingCasesUnavailable') }}</div>
+        </div>
+      </div>
+    </div>
     <RouterLink
       class="btn btn-outline-secondary mt-3"
       :to="{ name: 'plan' }"
@@ -558,13 +573,13 @@ function saveDefault(): void {
       @update:value="value = $event"
     />
     <ConfirmationModal
-      v-if="pendingNavigation !== undefined || pendingTab !== undefined"
+      v-if="pendingNavigation !== undefined"
       :cancel-label="t('editor.cancel')"
       :confirm-label="t('editor.discardLocalEdits')"
       confirm-style="danger"
       :message="t('editor.discardUnappliedChangesConfirmation')"
       :title="t('editor.confirmationTitle')"
-      @cancel="pendingNavigation = undefined; pendingTab = undefined"
+      @cancel="pendingNavigation = undefined"
       @confirm="discardChanges"
     />
     <ConfirmationModal

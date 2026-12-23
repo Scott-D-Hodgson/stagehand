@@ -83,6 +83,8 @@ This course explains the foundation of the local-first Stagehand web editor. The
     round trips preserve Date definitions and references.
 - How Navigate, Type, Fill, Select option, Assert Text, Assert HTML, and Assert Value Steps select a Plan variable, preview its locale-aware value,
   and appear in the variable's matching-Step list.
+- How Variable pages validate descriptions and organise matching references,
+  including the not-yet-implemented Matching Cases section.
 
 ## Do I need this course?
 

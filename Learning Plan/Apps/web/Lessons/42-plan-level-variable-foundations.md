@@ -65,6 +65,16 @@ falling back to the default otherwise. The default form applies changes only
 after Apply, and leaving with unapplied edits requests confirmation. The
 Environment form continues to accept only an environment-variable name.
 
+Each new Plan variable also needs a non-blank description. The Variable page
+shows its description and default fields above independently expandable
+**Matching steps** and **Matching cases** sections. Apply saves the description
+and default together after validation; an invalid field disables Apply and a
+dirty form prompts before navigation. Locale overrides remain a separate
+workflow. Matching steps links to known Case Step references; Matching cases is
+currently a placeholder. Existing definitions without a description remain
+valid in the shared contract, but their default form needs a description before
+changes can be applied.
+
 The editor does not yet author data sets, Case- or Step-level
 definitions, or references in other Step fields. Imported Cases and shared Steps may
 already contain references. An unambiguous Plan-variable rename updates
@@ -104,6 +114,10 @@ definitions.
 13. Create a Date variable, try a fixed date and a negative offset, and choose
     a format. Apply the change, add a locale format, and inspect the card
     preview. Try leaving the default form with unapplied changes.
+14. Add a description, apply it, and reopen the variable. Expand both matching
+    sections and confirm that Matching cases is identified as unavailable.
+    Add a Date locale format while the default form is dirty and check that its
+    pending fields remain intact.
 
 ## You are ready when
 

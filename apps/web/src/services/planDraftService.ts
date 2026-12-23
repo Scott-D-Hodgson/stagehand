@@ -29,12 +29,14 @@ export interface EnvironmentVariableReferenceDraft {
 export type VariableValueDraft = boolean | number | string | EnvironmentVariableReferenceDraft;
 
 export interface ScalarVariableDefinitionDraft {
+  description?: string;
   type?: never;
   default: VariableValueDraft;
   locales?: Record<string, boolean | number | string>;
 }
 
 export interface DateVariableDefinitionDraft {
+  description?: string;
   type: 'date';
   default?: never;
   base: string;
@@ -275,7 +277,7 @@ function copyVariableDefinition(definition: VariableDefinitionDraft): VariableDe
     return { ...definition, ...(definition.locales === undefined ? {} : { locales: { ...definition.locales } }) };
   }
   const scalar = definition as ScalarVariableDefinitionDraft;
-  return { default: copyVariableValue(scalar.default), ...(scalar.locales === undefined ? {} : { locales: { ...scalar.locales } }) };
+  return { default: copyVariableValue(scalar.default), ...(scalar.description === undefined ? {} : { description: scalar.description }), ...(scalar.locales === undefined ? {} : { locales: { ...scalar.locales } }) };
 }
 
 /*

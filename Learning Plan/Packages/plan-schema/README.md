@@ -28,6 +28,10 @@ supplied calendar date and format independently. Preparation resolves Date
 references with a supplied run date; the editor can author them and import
 valid ZIP bundles containing them.
 
+Variable definitions may include a non-blank description; it is optional in
+the shared schemas even though the web editor requires it for new Plan
+variables and applied default edits.
+
 Case notification configuration names an IFTTT event and the environment
 variable holding its key. The schema checks that configuration; sending and
 failure reporting belong to runner-core.

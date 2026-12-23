@@ -63,7 +63,7 @@ demote, clone, and confirmed removal actions. A checkpoint's creation dialog and
 Step page require a description. The same checkpoint chooser and card controls are
 available within shared-step groups.
 
-This workspace contains the local-first Stagehand Vue editor. [M8](../../Planning/Work%20Plan/M8-editor-foundation-and-document-state.md) established the Vite, Vue, TypeScript, localization, recovery, and conflict-handling foundation. [M9](../../Planning/Work%20Plan/M9-basic-plan-and-case-authoring.md) added controlled plan and case authoring: editable case references and documents, Navigate, Click, Type, Fill, Select option, Assert text, Assert HTML, and Assert value steps, initial expandable case-reference workspaces, and adjacent reordering. [M10](../../Planning/Work%20Plan/M10-local-import-and-export.md) completed the browser-safe portable ZIP codec, validated protected import, valid-only browser download, and the representative round-trip walkthrough. [M11](../../Planning/Work%20Plan/M11-configuration-and-localized-assertions.md) completed localized assertion values, supported plan/case browser configuration, plan/case/step timeout inheritance, generalized Before/After waits, local applied forms, and the route-oriented presentation. Shared-step and data-set authoring remain open in [M12](../../Planning/Work%20Plan/M12-variables-data-sets-and-shared-steps.md); the separate CLI can already execute supported plans.
+This workspace contains the local-first Stagehand Vue editor. [M8](../../Planning/Work%20Plan/M8-editor-foundation-and-document-state.md) established the Vite, Vue, TypeScript, localization, recovery, and conflict-handling foundation. [M9](../../Planning/Work%20Plan/M9-basic-plan-and-case-authoring.md) added controlled plan and case authoring: editable case references and documents, Navigate, Click, Type, Fill, Select option, Assert text, Assert HTML, and Assert value steps, initial expandable case-reference workspaces, and adjacent reordering. [M10](../../Planning/Work%20Plan/M10-local-import-and-export.md) completed the browser-safe portable ZIP codec, validated protected import, valid-only browser download, and the representative round-trip walkthrough. [M11](../../Planning/Work%20Plan/M11-configuration-and-localized-assertions.md) completed localized assertion values, supported plan/case browser configuration, plan/case/step timeout inheritance, generalized Before/After waits, local applied forms, and the route-oriented presentation. Further shared-step work and data-set authoring remain open in [M12](../../Planning/Work%20Plan/M12-variables-data-sets-and-shared-steps.md); the separate CLI can already execute supported plans.
 
 ## Commands
 
@@ -257,6 +257,12 @@ this repository.
   defaults without storing a protected value. These definitions are retained
   in recovery snapshots. Dedicated Variable pages author localized Text,
   Number, and Boolean values; their cards preview a matching Plan locale.
+  Variable creation requires a non-blank description. On the Variable page,
+  description and default-value edits are applied together after validation;
+  leaving with unapplied changes asks for confirmation. Existing definitions
+  without descriptions remain valid imports, but must be given a description
+  before their default edits can be applied. Locale overrides remain available
+  separately when the relevant features are enabled.
   Date variables have a creation dialog and Variable page for a Today or fixed
   base, day offset, format choices, custom formats, and locale-format overrides.
   Their cards preview the value using the editor machine's local date and the
@@ -285,8 +291,11 @@ this repository.
   assertion locale overrides are not used with variable defaults.
   Plan Variable cards count distinct matching Case Steps and link to their
   details on the Variable page. The count conservatively includes same-named
-  references shadowed by narrower definitions and excludes shared-step
-  definitions. Other variable-backed Step fields and data sets remain later M12
+  references that may resolve to a narrower variable and excludes shared-step
+  definitions. The Variable page presents
+  Matching Steps and Matching Cases in independently expandable accordion
+  sections; Matching Cases is a placeholder and does not yet find cases.
+  Other variable-backed Step fields and data sets remain later M12
   work.
 - View/Edit is temporary interface state: it is not saved in a plan or recovery
   record. It affects the settings shown in the current route. Case and Step

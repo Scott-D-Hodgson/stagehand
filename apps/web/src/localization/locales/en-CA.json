@@ -96,6 +96,8 @@
     "variableStepCount_one": "{{count}} matching step",
     "variableStepCount_other": "{{count}} matching steps",
     "variableUsages": "Matching steps",
+    "variableMatchingCases": "Matching cases",
+    "variableMatchingCasesUnavailable": "Case matches are not available yet.",
     "variableUsagesHelp": "Matching references are shown even when a narrower variable may take precedence. Shared-step definitions are not included.",
     "literalText": "Text",
     "textSource": "Text source",
