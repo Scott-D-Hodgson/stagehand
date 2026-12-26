@@ -12,6 +12,97 @@ export interface VariableStepUsage {
   action: string;
 }
 
+export interface VariableCaseUsage {
+  caseIndex: number;
+  caseName: string;
+  steps: unknown[];
+}
+
+/*
+Finds Cases whose default execution configuration uses a Plan variable.
+---
+Inputs: A bundle and case-sensitive Plan variable name.
+---
+Output: Ordered Case locations, once per referenced Case.
+*/
+export function findVariableCaseUsages(bundle: EditorBundleDraft, name: string): VariableCaseUsage[] {
+  if (!Object.hasOwn(bundle.plan.variables ?? {}, name)) {
+    return [];
+  }
+  return bundle.plan.cases.flatMap((reference, caseIndex) => {
+    const caseDraft = bundle.cases[reference.path];
+    if (caseDraft === undefined || Object.hasOwn(caseDraft.variables ?? {}, name) || Object.hasOwn(caseDraft.dataSets?.default ?? {}, name)) {
+      return [];
+    }
+    const steps = caseDraft.steps.flatMap((step) => {
+      if (step !== null && typeof step === 'object' && 'action' in step && step.action === 'sharedSteps') {
+        return 'id' in step && typeof step.id === 'string' ? bundle.plan.sharedSteps?.[step.id] ?? [] : [];
+      }
+      return [step];
+    });
+    return steps.some((step) => stepUsesPlanVariable(step, name, bundle.plan.defaults.locale))
+      ? [{ caseIndex, caseName: caseDraft.name || caseDraft.id, steps: caseDraft.steps }]
+      : [];
+  });
+}
+
+/*
+Checks the executable fields of one Step for a Plan-variable reference.
+---
+Inputs: A Step, variable name, and Plan locale.
+---
+Output: Whether its effective fields reference the Plan variable.
+*/
+function stepUsesPlanVariable(step: unknown, name: string, locale: string): boolean {
+  if (step === null || typeof step !== 'object' || Array.isArray(step)) {
+    return false;
+  }
+  const item = step as Record<string, unknown>;
+  if (item.variables !== null && typeof item.variables === 'object' && Object.hasOwn(item.variables, name)) {
+    return false;
+  }
+  const fields = item.action === 'navigate' ? ['url'] : item.action === 'type' ? ['text'] : item.action === 'fill' ? ['value'] : item.action === 'selectOption' ? ['value', 'label'] : [];
+  if (fields.some((field) => isNamedReference(item[field], name))) {
+    return true;
+  }
+  if (!['assertText', 'assertHtml', 'assertValue'].includes(String(item.action))) {
+    return false;
+  }
+  return ['expected', 'associatedLabel'].some((field) => {
+    const expected = item[field];
+    if (expected === null || typeof expected !== 'object' || Array.isArray(expected)) {
+      return false;
+    }
+    const values = expected as Record<string, unknown>;
+    if (isNamedReference(values.default, name)) {
+      return true;
+    }
+    if (values.default !== null && typeof values.default === 'object' && 'var' in values.default) {
+      return false;
+    }
+    if (values.locales === null || typeof values.locales !== 'object' || Array.isArray(values.locales)) {
+      return false;
+    }
+    try {
+      const canonical = Intl.getCanonicalLocales(locale)[0];
+      return Object.entries(values.locales).some(([key, value]) => Intl.getCanonicalLocales(key)[0] === canonical && isNamedReference(value, name));
+    } catch {
+      return false;
+    }
+  });
+}
+
+/*
+Recognises a whole-field reference to the requested variable.
+---
+Inputs: A candidate value and variable name.
+---
+Output: Whether the value is the matching reference.
+*/
+function isNamedReference(value: unknown, name: string): boolean {
+  return value !== null && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length === 1 && 'var' in value && value.var === name;
+}
+
 /*
 Finds distinct Case steps containing a matching variable reference.
 ---

@@ -7,12 +7,13 @@ import { useRouter } from 'vue-router';
 import LocaleOverrideDialog from '../../steps/assert/dialogs/LocaleOverrideDialog.vue';
 import IconOnlyButton from '../../controls/IconOnlyButton.vue';
 import type { CaseDraft, PlanDraft, VariableDefinitionDraft } from '../../../services/planDraftService';
-import { findVariableStepUsages } from '../../../services/variableReferenceService';
+import { findVariableCaseUsages, findVariableStepUsages } from '../../../services/variableReferenceService';
 import VariableDetails from '../details/VariableDetails.vue';
 import ConfirmationModal from '../../controls/dialogs/ConfirmationModal.vue';
 import type { VariableKind } from '../dialogs/VariableDialog.vue';
 import { showAppliedChanges } from '../../../modules/feedback/applyFeedback';
 import StepWatermark from '../../steps/StepWatermark.vue';
+import StepPattern from '../../steps/StepPattern.vue';
 import { stepActionIcons, type StepAction } from '../../steps/step-icons';
 import DateVariableFields from '../controls/DateVariableFields.vue';
 import { previewDateVariable } from '../../../services/dateVariableService';
@@ -174,6 +175,17 @@ Output: Ordered Case and Step locations.
 */
 const usages = computed(
   () => findVariableStepUsages({ plan: props.plan, cases: props.caseDrafts }, props.name)
+);
+
+/*
+Finds Cases using the Plan variable under their default execution settings.
+---
+Inputs: The plan, its case drafts, and the variable name.
+---
+Output: Ordered matching Case locations.
+*/
+const matchingCases = computed(
+  () => findVariableCaseUsages({ plan: props.plan, cases: props.caseDrafts }, props.name)
 );
 
 /*
@@ -579,20 +591,53 @@ function saveDefault(): void {
           >{{ t('editor.variableMatchingCases') }}<span
               class="badge text-bg-secondary ms-2"
               aria-hidden="true"
-            >—</span></button>
+            >{{ matchingCases.length }}</span></button>
         </h2>
         <span
           id="variable-matching-cases-count"
           class="visually-hidden"
-        >{{ t('editor.variableMatchingCasesUnavailable') }}</span>
+        >{{ t('editor.variableCaseCount', { count: matchingCases.length }) }}</span>
         <div
           v-show="matchingCasesOpen"
           id="variable-matching-cases"
           class="accordion-collapse collapse show"
         >
           <div
-            class="accordion-body text-body-secondary"
-          >{{ t('editor.variableMatchingCasesUnavailable') }}</div>
+            class="accordion-body"
+          >
+            <p
+              v-if="matchingCases.length === 0"
+              class="visually-hidden"
+            >{{ t('editor.variableCaseCount', { count: 0 }) }}</p>
+            <div
+              v-else
+              class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3"
+            >
+              <div
+                v-for="usage in matchingCases"
+                :key="usage.caseIndex"
+                class="col"
+              >
+                <article
+                  class="card h-100 bg-body-tertiary shadow-sm overflow-hidden"
+                >
+                  <div
+                    class="card-body position-relative"
+                  >
+                    <StepPattern
+                      :steps="usage.steps"
+                    />
+                    <h3
+                      class="h4 position-relative z-1"
+                    ><RouterLink
+                        class="stretched-link text-decoration-none"
+                        :to="{ name: 'case', params: { cardIndex: usage.caseIndex } }"
+                      >{{ usage.caseIndex + 1 }}. {{ usage.caseName }}</RouterLink></h3>
+                  </div>
+                </article>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>

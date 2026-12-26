@@ -32,9 +32,12 @@ worked as expected. This does not establish every screen-size, assistive-
 technology, or multi-tab combination required for milestone completion.
 
 Variable pages require descriptions for default edits and offer independent
-Locales and Matching Steps sections. Matching Cases remains an unavailable
-placeholder and is a candidate for the next slice; its matching semantics
-still need to be established. A separate future enhancement would list Cases
+Locales, Matching Steps, and Matching Cases sections. Matching Cases uses the
+current Plan locale and default data set, considers narrower variable scopes,
+and includes uses through shared Steps. Execution with a different data set can
+produce different matches, and the draft-based list does not guarantee a Step
+will execute. Development-container checks and manual review for this slice
+remain to be reported. A separate future enhancement would list Cases
 that reference a shared-step group. The shared schemas accept optional non-blank
 variable descriptions, so older definitions remain valid.
 

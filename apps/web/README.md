@@ -297,7 +297,14 @@ this repository.
   references that may resolve to a narrower variable and excludes shared-step
   definitions. The Variable page presents
   Matching Steps and Matching Cases in independently expandable accordion
-  sections; Matching Cases is a placeholder and does not yet find cases.
+  sections. Matching Cases shows distinct linked Case cards that use the Plan
+  variable directly or through referenced shared Steps, using the current Plan
+  locale and each Case's default data set. Step, default data-set, and Case
+  definitions take precedence over the Plan definition. Selecting another
+  data set at execution can change which variable is used. This is a preview of
+  the current draft; missing Cases or shared groups cannot contribute their
+  unavailable Steps, and execution may not reach every listed reference.
+  Matching Steps still uses its separate conservative name-based count.
   Other variable-backed Step fields and data sets remain later M12
   work.
 - View/Edit is temporary interface state: it is not saved in a plan or recovery

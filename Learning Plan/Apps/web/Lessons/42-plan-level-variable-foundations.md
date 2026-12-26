@@ -71,8 +71,13 @@ shows its description and default fields above independently expandable
 **Locales**, **Matching steps**, and **Matching cases** sections where applicable. Apply saves the description
 and default together after validation; an invalid field disables Apply and a
 dirty form prompts before navigation. Locale overrides save independently of
-the default form. Matching steps links to known Case Step references; Matching
-cases is currently an unavailable placeholder, not a count of zero. Existing definitions without a description remain
+the default form. Matching steps links to known Case Step references. Matching
+cases links to distinct Cases that use the Plan variable directly or through
+shared Steps under the current Plan locale and default data set. Step, data-set,
+and Case definitions can shadow the Plan variable; another selected data set
+can change the matches. The list analyses the current draft rather than
+predicting whether execution reaches a Step. Missing Cases or shared groups
+cannot contribute their unavailable Steps. Existing definitions without a description remain
 valid in the shared contract, but their default form needs a description before
 changes can be applied.
 
@@ -115,9 +120,10 @@ definitions.
 13. Create a Date variable, try a fixed date and a negative offset, and choose
     a format. Apply the change, add a locale format, and inspect the card
     preview. Try leaving the default form with unapplied changes.
-14. Add a description, apply it, and reopen the variable. Expand both matching
-    sections and confirm that Matching cases is identified as unavailable.
-    Add a Date locale format while the default form is dirty and check that its
+14. Add a description, apply it, and reopen the variable. With a Case that
+    references it, expand both matching sections and follow a Matching cases
+    card to its Case. Check a shared-Step use and a shadowing definition too.
+15. Add a Date locale format while the default form is dirty and check that its
     pending fields remain intact.
 
 ## You are ready when
