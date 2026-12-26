@@ -37,9 +37,12 @@ slice; it is not yet connected to validation, the editor, or the runner.
 A subsequent standalone locator helper handles quoted CSS and XPath tokens,
 Role accessible names, Labels, and inner text, rejecting protected values. The
 owner reports that the requested plan-schema and CLI Chromium tests passed. Later
-slices must integrate this helper, handle URL safety, reject environment-backed
-URL references, preserve locale/scope rules,
-update editor reference tracking, and provide a migration from whole-field
+slices must integrate this helper. A standalone Navigate URL helper now encodes
+tokens by component, validates whole-hostname tokens, and rejects protected
+values. The owner reports that its plan-schema and CLI Chromium tests passed in
+the development container. Later slices
+must integrate URL safety and protected-value restrictions, preserve locale and
+scope rules, update editor reference tracking, and provide a migration from whole-field
 references and existing token-like literals. Token names cannot contain braces;
 the owner confirmed their existing variable names do not contain them.
 The transition must remove `textOrVariableReference` and the corresponding

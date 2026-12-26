@@ -36,6 +36,15 @@ The owner reports that the schema and CLI Chromium tests passed for the slice;
 the browser test exercises a synthetic value containing quotes and selector-like
 characters.
 
+The separate `resolveNavigationTemplate` helper resolves a token for a complete
+ASCII hostname and encodes inserted path, query, and fragment values. It
+rejects environment-backed variables, partial-hostname and port tokens, and
+ambiguous path or escape boundaries. Like the locator helper, it is not yet
+connected to plan validation, the editor, or the runner. A hostname token must
+be the entire hostname; a literal numeric port may follow it. The helper also
+rejects credentials and token-created dot path segments. The owner reports that
+the plan-schema and CLI Chromium tests passed in the development container.
+
 Variable names are non-empty and case-sensitive. `email`, `Email`, and `EMAIL` are three different names. A step uses a variable only with a whole-field reference such as `{ "var": "email" }`; ordinary text such as `${email}` remains ordinary text.
 
 A scalar variable has a required `default` and may have locale-specific values. All values in one scalar definition must have the same basic type.
