@@ -48,8 +48,8 @@ Stagehand should recommend test/staging targets, without implying those environm
 - Arbitrary JavaScript execution from plans.
 
 Plain-string variable interpolation has been reprioritized for supported text,
-locator, and URL fields; its parser is an initial foundation, not yet connected
-to execution or authoring. The accepted design excludes environment-backed
+locator, and URL fields; its parser and resolver are initial foundations, not
+yet connected to execution or authoring. The accepted design excludes environment-backed
 values from locators and URLs. Browser/run-setting references remain deferred. Loops,
 list/nested-object values, run-wide data-set selection, page-value capture,
 variable reassignment, and reference chains are also deferred beyond MVP. Loop
