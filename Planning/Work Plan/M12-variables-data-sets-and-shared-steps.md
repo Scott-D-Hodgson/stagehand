@@ -25,6 +25,22 @@ Deliver the relevant forms, synthetic examples, documentation, and verification 
 
 ## Incremental delivery
 
+Variable interpolation is the next priority ahead of data-set authoring. The
+agreed `{{name}}` plain-string syntax uses doubled delimiters for literal
+tokens and resolves once. A shared parser is the first slice; existing editor,
+validation, and execution behaviour remains in place until integration. The
+owner reports that the plan-schema tests passed for the parser slice.
+Later slices must handle context-specific selector/URL safety, reject
+environment-backed locator and URL references, preserve locale/scope rules,
+update editor reference tracking, and provide a migration from whole-field
+references and existing token-like literals. Token names cannot contain braces;
+the owner confirmed their existing variable names do not contain them.
+The transition must remove `textOrVariableReference` and the corresponding
+authored TypeScript unions when the affected Step and assertion fields become
+plain strings. Update the editor, runner, schema validation, reference
+tracking, and fixtures together so neither the old object form nor unresolved
+tokens are mistaken for functioning authoring or execution.
+
 The current editor walkthrough covered the Plan, Case, Step, Wait, Variable,
 and shared-step workflows, including recovery and ZIP round trips. The owner
 reports that the development-container tests passed and the walkthrough checks
