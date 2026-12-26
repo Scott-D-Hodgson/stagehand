@@ -874,10 +874,12 @@ function cancelConfirmation(): void {
   />
   <SharedStepsPage
     v-else-if="route.name === 'shared-steps' && Object.hasOwn(plan.sharedSteps ?? {}, String(route.params.sharedStepsId))"
+    :case-drafts="caseDrafts"
     :id="String(route.params.sharedStepsId)"
     :editing="editing"
     :description="plan.sharedStepsDescriptions?.[String(route.params.sharedStepsId)] ?? ''"
     :locale="plan.defaults.locale"
+    :plan="plan"
     :steps="plan.sharedSteps![String(route.params.sharedStepsId)]!"
     :variables="plan.variables ?? {}"
     @update:steps="changeSharedSteps"

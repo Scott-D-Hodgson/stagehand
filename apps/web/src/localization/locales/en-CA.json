@@ -113,6 +113,7 @@
     "variableCaseCount_zero": "No matching cases",
     "variableCaseCount_one": "{{count}} matching case",
     "variableCaseCount_other": "{{count}} matching cases",
+    "sharedStepsMatchingCasesEmpty": "No cases reference this shared step group.",
     "literalText": "Text",
     "textSource": "Text source",
     "useVariable": "Use variable?",

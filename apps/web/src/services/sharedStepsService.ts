@@ -11,6 +11,31 @@ export interface CaseStepCounts {
   hasSharedReferences: boolean;
 }
 
+export interface SharedStepsCaseUsage {
+  caseIndex: number;
+  caseName: string;
+  steps: unknown[];
+}
+
+/*
+Finds referenced Cases containing a direct call to a shared-step group.
+---
+Inputs: An editor bundle and the exact group identifier.
+---
+Output: Matching Cases in plan order, once per Case path.
+*/
+export function findSharedStepsCaseUsages(bundle: EditorBundleDraft, id: string): SharedStepsCaseUsage[] {
+  const seen = new Set<string>();
+  return bundle.plan.cases.flatMap((reference, caseIndex) => {
+    const draft = bundle.cases[reference.path];
+    if (draft === undefined || seen.has(reference.path) || !draft.steps.some((step) => isSharedStepsReference(step, id))) {
+      return [];
+    }
+    seen.add(reference.path);
+    return [{ caseIndex, caseName: draft.name || draft.id, steps: draft.steps }];
+  });
+}
+
 /*
 Counts Case steps and their one-level shared-step expansion.
 ---

@@ -25,6 +25,12 @@ reference.
 
 With Shared Steps enabled, choose it from a Case's step chooser and select an existing group. The Case stores its identifier, so changing the group definition does not require copying its steps into each Case. The reference step page previews the selected group's cards read-only, using the calling Case's variable context. Choosing another group updates the preview; Apply saves the selection. A missing group is identified on the Case and reference cards and its step page, where the author can select an available group. Renaming a group updates its references in the same editor draft; removal is blocked while any references remain, and otherwise requires confirmation. The shared contract allows one level of reuse; a shared group cannot call another group.
 
+The group page's **Matching cases** accordion shows a count and links to Cases
+in the Plan that directly reference the group. A Case appears once even when it
+calls the group multiple times. Missing Case documents cannot appear until
+their drafts are available; the list describes references in the current draft,
+not proof that execution reaches them.
+
 Use the group card's Edit action to rename it. The name rules are the same as for creation, and the group, its description, and all matching Case references change together. Remove identifies each blocking document and step path when the group is referenced. After those references are removed or changed, a confirmation protects the group from accidental deletion. The dependency check also accounts for an invalid nested call retained in a recovered draft; it does not permit creating nested calls.
 
 ## Try it
@@ -34,9 +40,16 @@ Use the group card's Edit action to rename it. The name rules are the same as fo
 3. Hide Shared Steps and use the plan warning to enable it again. Confirm the group still appears.
 4. Export a synthetic plan, inspect its `sharedSteps` and `sharedStepsDescriptions` entries, and restore a local copy. Do not include secret values in examples.
 5. In a Case, add a Shared Steps reference, select the group, and change the selection on the reference step page. Check the read-only preview before applying it. Confirm that Apply changes the Case reference without changing the group's definition.
-6. Reference one group from two Cases. Rename it and confirm both references change. Try to remove it, inspect the blocking paths, then remove an unreferenced group using the confirmation. Restore and export the resulting synthetic plan.
+6. Reference one group from two Cases, including twice in one Case. Check that Matching cases shows two cards and follow one to its Case. Rename the group and confirm both references change. Try to remove it, inspect the blocking paths, then remove an unreferenced group using the confirmation. Restore and export the resulting synthetic plan.
 
-The focused unit tests cover group creation and updates, rename and removal dependencies, the nested-call guard, missing references, and recovery-route selection. Browser tests cover group-step authoring, Case references, a rename across two Cases, blocked and confirmed removal, recovery, ZIP export, read-only previews, and watermark icon selection using modal and toast test doubles. Inspect the actual Bootstrap presentation, Font Awesome rendering, other step types, and two-tab conflict behaviour manually.
+The focused unit tests cover group creation and updates, distinct Case matches,
+rename and removal dependencies, the nested-call guard, missing references, and
+recovery-route selection. Browser tests cover Matching Cases counts and links,
+group-step authoring, Case references, a rename across two Cases, blocked and
+confirmed removal, recovery, ZIP export, read-only previews, and watermark icon
+selection using modal and toast test doubles. The owner reports that the tests
+passed for this slice. Inspect the actual Bootstrap presentation, Font Awesome
+rendering, other step types, and two-tab conflict behaviour manually.
 
 ## You are ready when
 

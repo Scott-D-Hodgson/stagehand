@@ -8,9 +8,9 @@ including Date values, and one-level shared-step groups and references. It
 protects matching references during variable rename and removal. Variable pages
 require descriptions when applying default edits and show Matching Cases for
 the current locale and default data set. Data-set authoring and broader
-milestone verification remain open. The owner reported that the preceding
-editor walkthrough and development-container tests passed; verification of the
-new Matching Cases slice remains outstanding. The CLI executes supported plans and can write JSON result files;
+milestone verification remain open. Shared-step group pages also show matching
+Cases. The owner reports that all requested tests passed for the Shared Steps
+Matching Cases slice; its manual visual review has not been reported. The CLI executes supported plans and can write JSON result files;
 Windows packaging and scheduled execution have been exercised by the owner.
 This summary supersedes the historical package snapshot below; verify runner-specific claims
 and milestone evidence in the current package and work-plan documents.

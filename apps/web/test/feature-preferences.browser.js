@@ -2192,6 +2192,9 @@ test('authors and opens an empty shared-step group without replacing existing gr
   await page.waitForURL('**/plan/shared-steps/sign-in');
   assert.equal(await page.getByRole('heading', { name: 'sign-in', exact: true }).count(), 1);
   assert.equal(await page.locator('#shared-steps-description').inputValue(), 'Sign in to the application');
+  assert.equal(await page.getByRole('button', { name: 'Matching cases', exact: true }).locator('.badge').textContent(), '0');
+  await page.getByRole('button', { name: 'Matching cases', exact: true }).click();
+  assert.equal(await page.locator('#shared-steps-matching-cases p.visually-hidden').textContent(), 'No cases reference this shared step group.');
   assert.equal(await page.getByRole('button', { name: 'Steps', exact: true }).locator('.badge').textContent(), '0');
   assert.equal(await page.locator('#shared-steps-count').textContent(), 'No steps');
   assert.equal(await page.locator('#shared-steps-list p.visually-hidden').filter({ hasText: 'No steps have been defined for this shared step group.' }).count(), 1);
@@ -2790,6 +2793,16 @@ test('authors shared checkpoints, preserves Case references, and protects group 
   const card = (name) => page.locator('article').filter({ has: page.getByRole('link', { name, exact: true }) });
   await openPlanSection(page, 'sharedSteps');
   await page.getByRole('link', { name: 'login', exact: true }).click();
+  await page.waitForURL('**/plan/shared-steps/login');
+  const matches = page.getByRole('button', { name: 'Matching cases', exact: true });
+  assert.equal(await matches.locator('.badge').textContent(), '2');
+  assert.equal(await page.locator('#shared-steps-matching-cases-count').textContent(), '2 matching cases');
+  await matches.click();
+  const matchingCases = page.locator('#shared-steps-matching-cases');
+  assert.equal(await matchingCases.locator('article').count(), 2);
+  await matchingCases.getByRole('link', { name: '2. two', exact: true }).click();
+  await page.waitForURL('**/plan/card/1');
+  await page.goBack();
   await page.waitForURL('**/plan/shared-steps/login');
   const steps = page.locator('section[aria-label="Case details"]');
   await steps.getByRole('button', { name: 'Add', exact: true }).click();
