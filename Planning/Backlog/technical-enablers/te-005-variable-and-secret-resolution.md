@@ -17,12 +17,14 @@ Implement fixed localized input definitions, scope/data-set selection, effective
 - Resolve only effective environment references after overrides and locale selection; accept present empty values and do not require unused branches.
 - Preserve protected-value metadata through execution and conversion; redact logs/errors/reports and retained/exposed assertion/axe evidence.
 - Document and verify safe representations that preserve result formats and do not expose original raw references through public retained evidence.
-- Add focused tests and implementation evidence per slice without adding loops, chains, interpolation, mutation, or out-of-scope reference locations.
+- Add focused tests and implementation evidence per slice. Interpolation and
+  locator references are now prioritised under [ATR-016](../epics/E02-execution-engine/stories/ATR-016.md);
+  loops, chains, mutation, and other out-of-scope locations remain deferred.
 
 ## Current gap and sequencing
 
-`result-model` provides a pure `redactEvidence` helper, plan-schema can look up an already-selected protected name from a caller-supplied map, and protected `executeCase` calls redact returned soft failures plus retained accessibility findings/scan history. A direct scan can redact values explicitly supplied by its caller. General runner APIs remain not secret-safe by default. Do not describe this as direct process-environment support or complete protected execution; integrate and verify remaining retained-output paths before broadening the API.
+`result-model` provides a pure `redactEvidence` helper, plan-schema can look up an already-selected protected name from a caller-supplied map, and protected `executeCase` calls redact returned soft failures plus retained accessibility findings/scan history. A direct scan can redact values explicitly supplied by its caller. The CLI supplies its process environment to execution. General runner APIs remain not secret-safe by default; do not treat CLI environment support as proof that every retained-output path is protected. The token helpers are standalone and do not yet change runtime behaviour.
 
 ## Implementation approach
 
-Keep the v1 contracts while M5 is in progress. Variable definitions/references, ordinary resolution, pure per-case data-set selection, case-session runner hand-off, shared-step execution, the pure evidence-redaction foundation, and injected-map protected-value lookup are implemented. Next integrate protected values at the runner boundary and retained-output boundary in focused PRs. Full orchestration must still move effective preflight ahead of browser startup. Define only the details needed by the active slice and record its tests and remaining limits.
+Variable definitions/references, ordinary resolution, per-case data-set selection, shared-step execution, the evidence-redaction foundation, and injected-map protected-value lookup are implemented. Continue reviewing protected values at runner and retained-output boundaries in focused slices. The accepted token design supersedes the whole-field-only direction above when integrated; locator and URL fields must reject environment-backed variables. Record tests and remaining limits without claiming complete secret safety.
