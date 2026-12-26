@@ -128,7 +128,9 @@ this repository.
 
 - The Plan page can create named shared-step groups and open their pages when
   Shared Steps is enabled. Creation requires a non-blank group description;
-  its page applies description edits and presents Steps in an accordion. The
+  its page applies description edits and presents Steps in an accordion. A
+  separate Matching cases section counts and links to each referenced Case
+  once, even when it calls the group multiple times. The
   Plan page counts and highlights groups with missing descriptions. Authors can
   add, edit, clone, remove, and reorder
   supported steps within a group, including their waits. Groups cannot call

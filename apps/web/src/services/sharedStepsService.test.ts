@@ -1,6 +1,36 @@
 import { describe, expect, it } from 'vitest';
 import { createEmptyEditorDraft } from './planDraftService';
-import { createSharedSteps, findSharedStepsReferences, removeSharedSteps, renameSharedSteps, updateSharedSteps } from './sharedStepsService';
+import { createSharedSteps, findSharedStepsCaseUsages, findSharedStepsReferences, removeSharedSteps, renameSharedSteps, updateSharedSteps } from './sharedStepsService';
+
+describe('shared-step Case matches', () => {
+  it('finds each referenced Case once in Plan order and ignores unrelated documents', () => {
+    const bundle = createEmptyEditorDraft('example');
+    bundle.plan.cases = [{ path: 'one.json' }, { path: 'missing.json' }, { path: 'two.json' }, { path: 'one.json' }, { path: 'other.json' }];
+    bundle.cases = {
+      'one.json': { version: 1, id: 'one', name: 'First Case', steps: [{ action: 'sharedSteps', id: 'login' }, { action: 'sharedSteps', id: 'login' }] },
+      'two.json': { version: 1, id: 'two', steps: [{ action: 'sharedSteps', id: 'login' }] },
+      'other.json': { version: 1, id: 'other', steps: [{ action: 'sharedSteps', id: 'Login' }, { action: 'click', id: 'login' }, { action: 'sharedSteps' }] },
+      'unreferenced.json': { version: 1, id: 'unreferenced', steps: [{ action: 'sharedSteps', id: 'login' }] },
+    };
+    expect(findSharedStepsCaseUsages(bundle, 'login')).toEqual([
+      { caseIndex: 0, caseName: 'First Case', steps: bundle.cases['one.json']!.steps },
+      { caseIndex: 2, caseName: 'two', steps: bundle.cases['two.json']!.steps },
+    ]);
+    expect(findSharedStepsCaseUsages(bundle, 'unused')).toEqual([]);
+  });
+
+  it('reflects Case changes and group renames', () => {
+    const bundle = createEmptyEditorDraft('example');
+    bundle.plan.cases = [{ path: 'case.json' }];
+    bundle.plan.sharedSteps = { login: [] };
+    bundle.cases['case.json'] = { version: 1, id: 'case', steps: [{ action: 'sharedSteps', id: 'login' }] };
+    const renamed = renameSharedSteps(bundle, 'login', 'sign-in')!;
+    expect(findSharedStepsCaseUsages(renamed, 'login')).toEqual([]);
+    expect(findSharedStepsCaseUsages(renamed, 'sign-in')).toHaveLength(1);
+    renamed.cases['case.json']!.steps = [];
+    expect(findSharedStepsCaseUsages(renamed, 'sign-in')).toEqual([]);
+  });
+});
 
 describe('shared-step group creation', () => {
   it('creates an empty group without changing the original plan or existing groups', () => {

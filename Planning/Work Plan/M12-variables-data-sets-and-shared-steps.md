@@ -36,10 +36,11 @@ Locales, Matching Steps, and Matching Cases sections. Matching Cases uses the
 current Plan locale and default data set, considers narrower variable scopes,
 and includes uses through shared Steps. Execution with a different data set can
 produce different matches, and the draft-based list does not guarantee a Step
-will execute. Development-container checks and manual review for this slice
-remain to be reported. A separate future enhancement would list Cases
-that reference a shared-step group. The shared schemas accept optional non-blank
-variable descriptions, so older definitions remain valid.
+will execute. Shared-step group pages also list distinct Plan Cases that
+directly reference the group. The owner reports that all requested tests passed
+for the Shared Steps Matching Cases slice; a manual visual review of that slice
+has not been reported. The shared schemas accept optional non-blank variable
+descriptions, so older definitions remain valid.
 
 The current M12.1 work provides plan-variable defaults, dedicated Variable
 pages, and localized literal values for Text, Number, and Boolean variables.
