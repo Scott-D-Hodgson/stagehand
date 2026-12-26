@@ -669,7 +669,7 @@ test('authors and edits Date variables with validated locale formats', async (t)
   assert.equal(await page.getByRole('button', { name: 'Matching steps', exact: true }).getAttribute('aria-expanded'), 'false');
   await page.getByRole('button', { name: 'Matching steps', exact: true }).click();
   await page.getByRole('button', { name: 'Matching cases', exact: true }).click();
-  assert.equal(await page.locator('#variable-matching-cases').getByText('Case matches are not available yet.').isVisible(), true);
+  assert.equal(await page.locator('#variable-matching-cases').getByText('No matching cases').count(), 1);
   assert.equal(await page.getByRole('button', { name: 'Matching steps', exact: true }).getAttribute('aria-expanded'), 'true');
   await page.locator('#variable-page-description').fill('');
   await page.locator('#variable-page-description').blur();
@@ -741,8 +741,10 @@ test('manages Text variable locales in an independent accordion', async (t) => {
   assert.equal(await page.locator('#variable-locales-count').textContent(), 'No additional locales');
   assert.equal(await page.getByRole('button', { name: 'Matching steps', exact: true }).locator('.badge').textContent(), '2');
   assert.equal(await page.locator('#variable-matching-steps-count').textContent(), '2 matching steps');
-  assert.equal(await page.getByRole('button', { name: 'Matching cases', exact: true }).locator('.badge').textContent(), '—');
-  assert.equal(await page.locator('#variable-matching-cases-count').textContent(), 'Case matches are not available yet.');
+  assert.equal(await page.getByRole('button', { name: 'Matching cases', exact: true }).locator('.badge').textContent(), '1');
+  assert.equal(await page.locator('#variable-matching-cases-count').textContent(), '1 matching case');
+  await page.getByRole('button', { name: 'Matching cases', exact: true }).click();
+  await page.locator('#variable-matching-cases').getByRole('link', { name: '1. example', exact: true }).waitFor();
   await heading.click();
   const locales = page.locator('#variable-locales');
   assert.equal(await locales.locator('p.visually-hidden').textContent(), 'No additional locales have been defined for this variable.');
@@ -766,6 +768,8 @@ test('manages Text variable locales in an independent accordion', async (t) => {
   await page.locator('#confirmation-heading').locator('xpath=ancestor::div[contains(@class, "modal-content")]').getByRole('button', { name: 'Remove', exact: true }).click();
   await locales.locator('p.visually-hidden').waitFor({ state: 'attached' });
   assert.equal(await heading.locator('.badge').textContent(), '0');
+  await page.locator('#variable-matching-cases').getByRole('link', { name: '1. example', exact: true }).click();
+  await page.waitForURL('**/plan/card/0');
 });
 
 test('imports, recovers, exports and reimports Date variables and references', async (t) => {

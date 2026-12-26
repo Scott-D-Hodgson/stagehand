@@ -57,9 +57,11 @@ dialog. Before and After wait lists contain read-only cards that open
 dedicated Wait pages for editing.
 
 Variable pages put the description and default fields above independent Locales,
-Matching Steps, and Matching Cases accordion sections. Matching Cases is not
-implemented yet. Locale additions, edits, and removals are saved independently
-of unapplied default-field changes.
+Matching Steps, and Matching Cases accordion sections. Matching Cases links to
+Cases with effective references to the Plan variable under the current locale
+and default data set, including through shared Steps. This is a draft-based
+preview, not evidence that every listed Case or Step will run. Locale additions,
+edits, and removals are saved independently of unapplied default-field changes.
 
 Plan, Case, and Shared Steps headings show counts for their child collections;
 Wait and locale headings do likewise. A Case can also show an expanded structural
