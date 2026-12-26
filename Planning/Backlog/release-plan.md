@@ -47,7 +47,14 @@ Stagehand should recommend test/staging targets, without implying those environm
 - Wiki migration/export tool.
 - Arbitrary JavaScript execution from plans.
 
-Loops, list/nested-object values, text interpolation, run-wide data-set selection, page-value capture, variable reassignment, reference chains, and locator/browser/run-setting references are deferred beyond MVP. Loop editor controls, CLI limits, and iteration reporting are also deferred under [ATR-018](epics/E02-execution-engine/stories/ATR-018.md). No delivery point has been selected.
+Plain-string variable interpolation has been reprioritized for supported text,
+locator, and URL fields; its parser is an initial foundation, not yet connected
+to execution or authoring. The accepted design excludes environment-backed
+values from locators and URLs. Browser/run-setting references remain deferred. Loops,
+list/nested-object values, run-wide data-set selection, page-value capture,
+variable reassignment, and reference chains are also deferred beyond MVP. Loop
+editor controls, CLI limits, and iteration reporting are deferred under
+[ATR-018](epics/E02-execution-engine/stories/ATR-018.md).
 
 ## Release acceptance themes
 

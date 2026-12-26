@@ -2,6 +2,31 @@
 
 This package publishes the initial versioned JSON Schema definitions and runtime schema validators for Stagehand plans and case files. The schemas use JSON Schema Draft 2020-12; each document's integer `version` is Stagehand's own contract version.
 
+The exported `parseVariableTemplate` helper parses the agreed future plain-text
+variable syntax: `{{name}}` is a token, `{{{{` and `}}}}` produce literal
+double delimiters, and single braces and dollar signs are literal. It reports
+malformed tokens and their zero-based UTF-16 offsets without resolving values.
+Names are case-sensitive, non-empty, untrimmed, and cannot contain braces in
+this grammar. Existing schemas also permit names with braces; such names cannot
+be expressed as tokens in this grammar.
+Parsing is single-pass: escaped tokens become literal text parts and are not
+reparsed. This helper is not yet connected to validation, the editor, or runner;
+existing `{ "var": "name" }` references and literal strings retain their current
+behaviour until later slices integrate the new contract.
+The current Case schema's `textOrVariableReference` definition and matching
+TypeScript unions are therefore transitional. They are planned for removal
+when the consuming editor, validation, and execution paths move to tokenized
+strings together.
+
+```ts
+import { parseVariableTemplate } from "@stagehand/plan-schema";
+
+const parsed = parseVariableTemplate("Reserve {{office}}");
+// parsed.parts contains literal text and the case-sensitive variable name when valid.
+```
+
+The owner reports that the plan-schema tests passed for this parser slice.
+
 Each shared-step group requires a non-blank description in the plan's
 `sharedStepsDescriptions` object under the same group ID. The shared runtime
 validator checks that every group has an entry. Existing plans with shared

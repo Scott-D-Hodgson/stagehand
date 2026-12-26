@@ -33,6 +33,8 @@ export type {
   CaseReferenceMatchResult,
 } from "./references/types.js";
 export { resolveVariable } from "./variables/resolve.js";
+export { parseVariableTemplate } from "./variables/template.js";
+export type { ParseVariableTemplateResult, VariableTemplatePart } from "./variables/template.js";
 export { resolveDateValue } from "./variables/date.js";
 export type { ResolveDateValueOptions, ResolveDateValueResult } from "./variables/date.js";
 export { resolveEnvironmentValue } from "./variables/environment.js";

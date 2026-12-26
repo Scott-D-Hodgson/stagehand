@@ -10,6 +10,15 @@ A variable is a named input. It lets an author reuse a value such as an email ad
 
 ## Names and ordinary values
 
+The agreed future format embeds `{{name}}` tokens in plain strings. Escape
+literal double delimiters by doubling them: `{{{{email}}}}` represents literal
+`{{email}}`. The public `parseVariableTemplate` helper can split that syntax
+into text and variable parts, but it does not resolve variables or change
+existing validation or execution. The parser rejects braces inside a token
+name, even though existing schemas permit them in variable names. See the
+[package reference](../../../../packages/plan-schema/README.md).
+The owner reports that the plan-schema tests passed for this parser slice.
+
 Variable names are non-empty and case-sensitive. `email`, `Email`, and `EMAIL` are three different names. A step uses a variable only with a whole-field reference such as `{ "var": "email" }`; ordinary text such as `${email}` remains ordinary text.
 
 A scalar variable has a required `default` and may have locale-specific values. All values in one scalar definition must have the same basic type.
