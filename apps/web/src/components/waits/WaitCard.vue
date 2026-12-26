@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AcronymText from '../controls/AcronymText.vue';
 import { useRoute } from 'vue-router';
 import { computed } from 'vue';
 import { useTranslation } from 'i18next-vue';
@@ -100,7 +101,11 @@ function getWaitTypeLabel(item: WaitDraft): string {
           v-if="wait !== undefined"
           :to="route.params.sharedStepsId ? { name: 'shared-wait', params: { sharedStepsId: route.params.sharedStepsId, position: props.position, stepIndex: route.params.stepIndex, waitIndex: props.index } } : { name: 'wait', params: { cardIndex: route.params.cardIndex, position: props.position, stepIndex: route.params.stepIndex, waitIndex: props.index } }"
           class="stretched-link text-decoration-none"
-        >{{ props.index + 1 }}. {{ getWaitTypeLabel(wait) }}</RouterLink>
+        >{{ props.index + 1 }}.
+          <AcronymText
+            :text="getWaitTypeLabel(wait)"
+          />
+        </RouterLink>
         <span
           v-else
         >{{ props.index + 1 }}. {{ t('editor.unsupportedWait') }}</span>
@@ -112,7 +117,11 @@ function getWaitTypeLabel(item: WaitDraft): string {
         <template
           v-if="'delay' in wait"
         >
-          <dt>{{ t('editor.delayMilliseconds') }}</dt>
+          <dt>
+            <AcronymText
+              :text="t('editor.delayMilliseconds')"
+            />
+          </dt>
           <dd
             class="mb-0"
           >{{ wait.delay }}</dd>
@@ -126,7 +135,11 @@ function getWaitTypeLabel(item: WaitDraft): string {
         <template
           v-else-if="'waitFor' in wait && 'css' in wait.waitFor"
         >
-          <dt>{{ t('editor.cssSelector') }}</dt>
+          <dt>
+            <AcronymText
+              :text="t('editor.cssSelector')"
+            />
+          </dt>
           <dd
             class="mb-0 text-break"
           >{{ wait.waitFor.css }}</dd>
@@ -184,7 +197,11 @@ function getWaitTypeLabel(item: WaitDraft): string {
         v-if="wait !== undefined && 'timeout' in wait && wait.timeout !== undefined"
         class="mb-0 mt-3"
       >
-        <dt>{{ t('editor.stepTimeout') }}</dt>
+        <dt>
+          <AcronymText
+            :text="t('editor.stepTimeout')"
+          />
+        </dt>
         <dd class="mb-0">{{ wait.timeout }}</dd>
       </dl>
       <div v-if="props.editing" class="position-absolute bottom-0 end-0 z-1" style="bottom: 1rem !important; right: 1rem !important;">

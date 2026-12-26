@@ -1,5 +1,6 @@
 ﻿<script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import AcronymText from '../../controls/AcronymText.vue';
+import { computed, inject, onBeforeUnmount, ref, watch, type Ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useTranslation } from 'i18next-vue';
 import { defaultAccessibilitySettings, defaultPlanBrowserSettings, type AccessibilitySettingsDraft, type PlanBrowserSettingsDraft, type PlanDefaultsUpdate, type PlanDraft } from '../../../services/planDraftService';
@@ -119,7 +120,7 @@ const removePlanNameGuard = router.beforeEach((to) => {
   return false;
 });
 onBeforeUnmount(removePlanNameGuard);
-const openPanels = ref({ cases: true, sharedSteps: false, variables: false, accessibility: false, browser: false, overrides: false });
+const openPanels = inject<Ref<{ cases: boolean; sharedSteps: boolean; variables: boolean; accessibility: boolean; browser: boolean; overrides: boolean }>>('stagehandPlanPanels', ref({ cases: false, sharedSteps: false, variables: false, accessibility: false, browser: false, overrides: false }));
 
 /*
 Finds non-default plan settings hidden by feature preferences.
@@ -316,6 +317,38 @@ const accessibilitySettings = computed<AccessibilitySettingsDraft>(
   () => ({ ...defaultAccessibilitySettings, ...props.plan.defaults.accessibility })
 );
 const formAccessibilitySettings = ref<AccessibilitySettingsDraft>({ ...accessibilitySettings.value, tags: accessibilitySettings.value.tags === undefined ? undefined : [...accessibilitySettings.value.tags] });
+
+/*
+Determines whether a Plan form contains unapplied changes.
+---
+Inputs: Local Plan forms and their applied values.
+---
+Output: Whether leaving the browser page would discard edits.
+*/
+const hasUnappliedPlanForms = computed(
+  () => hasUnappliedPlanDefaults.value || formTimeout.value !== readTimeoutValue(props.plan.defaults.timeout) || JSON.stringify(formBrowserSettings.value) !== JSON.stringify(createBrowserFormSettings(browserSettings.value)) || JSON.stringify(formAccessibilitySettings.value) !== JSON.stringify(accessibilitySettings.value)
+);
+
+/*
+Requests the browser's confirmation before leaving with unapplied changes.
+---
+Inputs: A browser page-unload event.
+---
+Output: A native leave-page prompt when a Plan form is dirty.
+*/
+function confirmPlanUnload(event: BeforeUnloadEvent): void {
+  event.preventDefault();
+  event.returnValue = '';
+}
+
+watch(hasUnappliedPlanForms, (dirty) => {
+  if (dirty) {
+    window.addEventListener('beforeunload', confirmPlanUnload);
+  } else {
+    window.removeEventListener('beforeunload', confirmPlanUnload);
+  }
+}, { immediate: true });
+onBeforeUnmount(() => window.removeEventListener('beforeunload', confirmPlanUnload));
 
 /*
 Determines whether the local locale form value is supported.
@@ -760,10 +793,18 @@ function formatBrowserSettingIssue(issue: { message: string } | undefined): stri
             :class="['accordion-button', { collapsed: !openPanels.cases }]"
             type="button"
             :aria-controls="'plan-cases-accordion'"
+            aria-describedby="plan-cases-count"
             :aria-expanded="openPanels.cases"
             @click="togglePlanPanel('cases')"
-          >{{ t('editor.caseReferences') }}</button>
+          >{{ t('editor.caseReferences') }}<span
+              class="badge text-bg-secondary ms-2"
+              aria-hidden="true"
+            >{{ props.plan.cases.length }}</span></button>
         </h2>
+        <span
+          id="plan-cases-count"
+          class="visually-hidden"
+        >{{ t('editor.planCaseCount', { count: props.plan.cases.length }) }}</span>
         <div
           v-show="openPanels.cases"
           id="plan-cases-accordion"
@@ -790,10 +831,18 @@ function formatBrowserSettingIssue(issue: { message: string } | undefined): stri
             :class="['accordion-button', { collapsed: !openPanels.sharedSteps }]"
             type="button"
             :aria-controls="'plan-sharedSteps-accordion'"
+            aria-describedby="plan-sharedSteps-count"
             :aria-expanded="openPanels.sharedSteps"
             @click="togglePlanPanel('sharedSteps')"
-          >{{ t('editor.sharedSteps') }}</button>
+          >{{ t('editor.sharedSteps') }}<span
+              class="badge text-bg-secondary ms-2"
+              aria-hidden="true"
+            >{{ Object.keys(props.plan.sharedSteps ?? {}).length }}</span></button>
         </h2>
+        <span
+          id="plan-sharedSteps-count"
+          class="visually-hidden"
+        >{{ t('editor.sharedGroupCount', { count: Object.keys(props.plan.sharedSteps ?? {}).length }) }}</span>
         <div
           v-show="openPanels.sharedSteps"
           id="plan-sharedSteps-accordion"
@@ -820,10 +869,18 @@ function formatBrowserSettingIssue(issue: { message: string } | undefined): stri
             :class="['accordion-button', { collapsed: !openPanels.variables }]"
             type="button"
             :aria-controls="'plan-variables-accordion'"
+            aria-describedby="plan-variables-count"
             :aria-expanded="openPanels.variables"
             @click="togglePlanPanel('variables')"
-          >{{ t('editor.variables') }}</button>
+          >{{ t('editor.variables') }}<span
+              class="badge text-bg-secondary ms-2"
+              aria-hidden="true"
+            >{{ Object.keys(props.plan.variables ?? {}).length }}</span></button>
         </h2>
+        <span
+          id="plan-variables-count"
+          class="visually-hidden"
+        >{{ t('editor.planVariableCount', { count: Object.keys(props.plan.variables ?? {}).length }) }}</span>
         <div
           v-show="openPanels.variables"
           id="plan-variables-accordion"
@@ -983,7 +1040,7 @@ function formatBrowserSettingIssue(issue: { message: string } | undefined): stri
             </div>
           </div>
           <div
-            class="col-sm-6"
+            class="col-12 mt-3"
           >
             <label
               class="form-label"
@@ -1006,7 +1063,7 @@ function formatBrowserSettingIssue(issue: { message: string } | undefined): stri
             >{{ t('editor.viewportMinimum') }}</div>
           </div>
           <div
-            class="col-sm-6"
+            class="col-12 mt-3"
           >
             <label
               class="form-label"
@@ -1029,7 +1086,7 @@ function formatBrowserSettingIssue(issue: { message: string } | undefined): stri
             >{{ t('editor.viewportMinimum') }}</div>
           </div>
           <div
-            class="col-12"
+            class="col-12 mt-3"
           >
             <label
               class="form-label"
@@ -1049,7 +1106,7 @@ function formatBrowserSettingIssue(issue: { message: string } | undefined): stri
               class="invalid-feedback d-block"
             >{{ formatBrowserSettingIssue(timeZoneIssues[0]) }}</div>
             <button
-              class="btn btn-primary"
+              class="btn btn-primary mt-3"
               type="button"
               :disabled="!isFormBrowserSettingsValid"
               @click="applyBrowserSettings"
@@ -1129,7 +1186,11 @@ function formatBrowserSettingIssue(issue: { message: string } | undefined): stri
             <label
               class="form-label mt-3"
               for="plan-timeout"
-            >{{ t('editor.defaultStepTimeout') }}</label>
+            >
+              <AcronymText
+                :text="t('editor.defaultStepTimeout')"
+              />
+            </label>
             <input
               id="plan-timeout"
               :class="['form-control', { 'is-invalid': shouldShowPlanTimeoutIssues }]"
@@ -1149,7 +1210,11 @@ function formatBrowserSettingIssue(issue: { message: string } | undefined): stri
           <p
             v-else
             class="mt-3 mb-0 text-body-secondary"
-          >{{ t('editor.usingStagehandDefaultStepTimeout', { timeout: effectivePlanTimeout }) }}</p>
+          >
+            <AcronymText
+              :text="t('editor.usingStagehandDefaultStepTimeout', { timeout: effectivePlanTimeout })"
+            />
+          </p>
           <button
             class="btn btn-primary mt-3"
             type="button"
@@ -1161,7 +1226,11 @@ function formatBrowserSettingIssue(issue: { message: string } | undefined): stri
           v-else
           class="mb-0"
         >
-          <dt>{{ t('editor.defaultStepTimeout') }}</dt>
+          <dt>
+            <AcronymText
+              :text="t('editor.defaultStepTimeout')"
+            />
+          </dt>
           <dd>{{ effectivePlanTimeout }}</dd>
           <dt>{{ t('editor.stepTimeoutSource') }}</dt>
           <dd

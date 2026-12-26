@@ -25,7 +25,7 @@ Vue Router separates the editor into five contexts:
   one interaction wait. Its `position` is either `before` or `after` and gives
   breadcrumb context without becoming another navigable document level.
 
-The shell derives a Plan → Case → Step breadcrumb from the active route. Each
+The shell derives a Plan → Case → Step breadcrumb from the active route.
 Wait routes add a Before or After context and indexed wait. Each card links to
 its next more-specific route, so browser Back returns from a Wait to its Step,
 then to its Case and Plan. This gives a phone-sized viewport one focused editing
@@ -34,24 +34,45 @@ surface rather than several levels of shrinking cards.
 ## What belongs where
 
 Plan and Case pages own their settings. The Plan form applies a required name,
-description, and visible locale; its ID remains displayed. Cases starts open;
-Shared Steps, Variables, Accessibility, Browser, and Overrides start collapsed.
+description, and visible locale; its ID remains displayed. Cases, Shared Steps,
+Variables, Accessibility, Browser, and Overrides start collapsed. Their open
+state is retained while navigating the active plan and resets on a confirmed
+New or Import. The browser requests confirmation before an external navigation
+would discard unapplied Plan form edits.
 The Case form sits above independently
 expandable Steps, Accessibility, Notifications, Browser, and Overrides sections.
+These start closed and retain their state separately for each Case until the
+plan is replaced. Creating a Case captures its required name and description,
+and the browser warns before external navigation discards unapplied Case forms.
 Its ID, name, description, and retry count are applied together; non-blank name
 and description are required by the editor, while the schema permits omission.
 Their cards are summaries: they expose
 contextual Promote, Demote, Edit, Clone, and Remove controls in Edit mode, but
 they do not expose nested step forms. A selected step opens a dedicated Step
 page, where its settings are organised into independently expandable accordion
-sections that start collapsed. Localized
+sections that start collapsed and retain their open state when returning from a
+Wait. Replacing the plan resets that state. Localized
 assertions also expose a Locales section using the common locale-override
 dialog. Before and After wait lists contain read-only cards that open
 dedicated Wait pages for editing.
 
-Variable pages put the description and default fields above the Matching Steps
-and Matching Cases accordion sections. Matching Cases is not implemented yet;
-locale overrides remain a separate editor workflow.
+Variable pages put the description and default fields above independent Locales,
+Matching Steps, and Matching Cases accordion sections. Matching Cases is not
+implemented yet. Locale additions, edits, and removals are saved independently
+of unapplied default-field changes.
+
+Plan, Case, and Shared Steps headings show counts for their child collections;
+Wait and locale headings do likewise. A Case can also show an expanded structural
+Step count when it references shared groups. This is not a prediction of how
+many Steps execute after failures or retries. Empty collection messages are
+available to assistive technology without adding visible clutter.
+
+For locator-based Steps, both Add and quick-add first ask for a locator type,
+then open that type's creation form. The Step's Locator section presents the
+selected details directly; Change opens a type chooser and a separate form.
+Applying a replacement locator does not apply unrelated pending edits. Assertion
+locale changes likewise save independently; an associated-label base must first
+be applied before its locales can be edited.
 
 View/Edit remains temporary interface state. It changes the settings controls
 for the route being viewed but does not enter the plan, case, or recovery

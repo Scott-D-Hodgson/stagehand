@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import AcronymText from '../../../controls/AcronymText.vue';
 import StepAccordionItem from '../../action/controls/StepAccordionItem.vue';
-import AssertionLocatorCard from '../controls/AssertionLocatorCard.vue';
+import LocatorDetails from '../../controls/LocatorDetails.vue';
 import { editorFeatures } from '../../../../modules/preferences/featurePreferenceService';
 import { findActiveLocaleValue } from '../../../../modules/preferences/hiddenLocaleService';
 import HiddenFeatureWarning from '../../../controls/HiddenFeatureWarning.vue';
@@ -17,8 +18,8 @@ import { createAssociatedLabelDraft } from '../../../../services/associatedLabel
 import { createAssertionExpectation } from '../../../../services/assertionExpectationService';
 import type { AssertValueStepDraft } from '../models/assertValueStepDraft';
 
-const props = defineProps<{ editing: boolean; step: AssertValueStepDraft; index: number; inheritedTimeout: number; planLocale: string; variables: Record<string, VariableDefinitionDraft> }>();
-const emit = defineEmits<{ 'add:associated-label-override': []; 'add:override': []; 'edit:associated-label-override': [override: LocaleOverrideItem]; 'edit:override': [override: LocaleOverrideItem]; 'remove:associated-label-override': [override: LocaleOverrideItem]; 'remove:override': [override: LocaleOverrideItem]; 'update:after': [items: unknown[]]; 'update:before': [items: unknown[]]; 'update:step': [step: AssertValueStepDraft]; 'update:soft': [soft: boolean]; 'update:timeout': [timeout: number | string]; save: [defaultPanel?: boolean] }>();
+const props = defineProps<{ editing: boolean; step: AssertValueStepDraft; index: number; inheritedTimeout: number; planLocale: string; savedAssociatedLabelLiteral: boolean; variables: Record<string, VariableDefinitionDraft> }>();
+const emit = defineEmits<{ 'add:associated-label-override': []; 'add:override': []; 'edit:associated-label-override': [override: LocaleOverrideItem]; 'edit:override': [override: LocaleOverrideItem]; 'remove:associated-label-override': [override: LocaleOverrideItem]; 'remove:override': [override: LocaleOverrideItem]; 'update:after': [items: unknown[]]; 'update:before': [items: unknown[]]; 'update:step': [step: AssertValueStepDraft]; 'update:soft': [soft: boolean]; 'update:timeout': [timeout: number | string]; 'save:locator': [locator: Record<string, string>]; save: [defaultPanel?: boolean] }>();
 const { t } = useTranslation();
 let currentStep = props.step;
 let pendingLiteralLocales: Record<string, string> | undefined;
@@ -227,8 +228,10 @@ function applyAssociatedLabel(enabled: boolean): void {
           id="assert-value-locator"
           :title="t('editor.locator')"
         >
-          <AssertionLocatorCard
+          <LocatorDetails
+            :editing="props.editing"
             :locator="props.step.locator"
+            @save="emit('save:locator', $event)"
           />
         </StepAccordionItem>
         <StepAccordionItem
@@ -400,14 +403,6 @@ function applyAssociatedLabel(enabled: boolean): void {
               v-if="associatedLabelWasBlurred && !associatedLabelValid"
               class="invalid-feedback d-block"
             >{{ t(associatedLabelUsesVariable ? 'editor.variableRequired' : 'editor.expectedLabelRequired') }}</div>
-            <LocaleOverridesTab
-              v-if="editorFeatures.locale && !associatedLabelUsesVariable"
-              :editing="props.editing"
-              :overrides="view.associatedLabelOverrides"
-              @add="emit('add:associated-label-override')"
-              @edit="emit('edit:associated-label-override', $event)"
-              @remove="emit('remove:associated-label-override', $event)"
-            />
           </template>
           <button
             class="btn btn-primary mt-3 d-block"
@@ -415,6 +410,17 @@ function applyAssociatedLabel(enabled: boolean): void {
             :disabled="!associatedLabelValid"
             @click="applyAssociatedLabel(associatedLabelEnabled)"
           >{{ t('editor.apply') }}</button>
+          <LocaleOverridesTab
+            v-if="associatedLabelEnabled && editorFeatures.locale && !associatedLabelUsesVariable"
+            class="mt-3"
+            show-heading
+            :allow-changes="props.savedAssociatedLabelLiteral"
+            :editing="props.editing"
+            :overrides="view.associatedLabelOverrides"
+            @add="emit('add:associated-label-override')"
+            @edit="emit('edit:associated-label-override', $event)"
+            @remove="emit('remove:associated-label-override', $event)"
+          />
           </template>
           <template
             v-else
@@ -449,6 +455,7 @@ function applyAssociatedLabel(enabled: boolean): void {
             </dl>
             <LocaleOverridesTab
               v-if="editorFeatures.locale && typeof view.associatedLabel.default !== 'object'"
+              show-heading
               :editing="false"
               :overrides="view.associatedLabelOverrides"
             />
@@ -458,6 +465,8 @@ function applyAssociatedLabel(enabled: boolean): void {
         <StepAccordionItem
           v-if="editorFeatures.locale && !useVariable"
           id="assert-value-locales"
+          :count="view.overrides.length"
+          :count-description="t('editor.localeOverrideCount', { count: view.overrides.length })"
           :title="t('editor.localeOverrides')"
         >
           <LocaleOverridesTab
@@ -501,7 +510,11 @@ function applyAssociatedLabel(enabled: boolean): void {
             <dl
               class="mb-0"
             >
-              <dt>{{ t('editor.stepTimeout') }}</dt>
+              <dt>
+                <AcronymText
+                  :text="t('editor.stepTimeout')"
+                />
+              </dt>
               <dd
                 class="mb-0"
               >{{ props.step.timeout ?? t('editor.inherited') }}</dd>

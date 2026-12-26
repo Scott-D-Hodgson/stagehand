@@ -1,6 +1,7 @@
 ﻿<script setup lang="ts">
+import AcronymText from '../../controls/AcronymText.vue';
 import { editorFeatures } from '../../../modules/preferences/featurePreferenceService';
-import { computed, onBeforeUnmount, ref, toRaw, watch } from 'vue';
+import { computed, inject, onBeforeUnmount, reactive, ref, toRaw, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useTranslation } from 'i18next-vue';
 import { validateCase, type ValidationIssue } from '@stagehand/plan-schema';
@@ -9,6 +10,8 @@ import AccessibilityTagSelector from '../../controls/AccessibilityTagSelector.vu
 import ConfirmationModal from '../../controls/dialogs/ConfirmationModal.vue';
 import HiddenFeatureWarning from '../../controls/HiddenFeatureWarning.vue';
 import { showAppliedChanges } from '../../../modules/feedback/applyFeedback';
+import { createCasePanelState, type CasePanelState } from '../models/casePanelState';
+import { countCaseSteps } from '../../../services/sharedStepsService';
 
 interface CaseBrowserFormSettings {
   timeZone?: string;
@@ -36,6 +39,7 @@ const props = defineProps<{
   planBrowser: PlanBrowserSettingsDraft | undefined;
   planLocale: string;
   planTimeout: unknown;
+  sharedGroups?: Record<string, unknown[]>;
 }>();
 
 const emit = defineEmits<{
@@ -65,7 +69,32 @@ Output: The selected case draft, when present.
 const selectedCase = computed(
   () => props.caseDrafts[props.casePath]
 );
-const openPanels = ref({ steps: true, accessibility: false, notifications: false, browser: false, overrides: false });
+
+/*
+Counts authored and resolvable expanded steps for the current Case.
+---
+Inputs: The Case steps and plan shared-step groups.
+---
+Output: Counts for the Steps accordion heading.
+*/
+const stepCounts = computed(
+  () => countCaseSteps(selectedCase.value?.steps ?? [], props.sharedGroups ?? {})
+);
+const casePanels = inject<Record<string, CasePanelState>>('stagehandCasePanels', reactive({}));
+watch([() => props.casePath, () => casePanels[props.casePath]], ([path, panels]) => {
+  if (panels === undefined) casePanels[path] = createCasePanelState();
+}, { immediate: true, flush: 'sync' });
+
+/*
+Finds the accordion state for the current Case.
+---
+Inputs: The selected Case path and active plan's panel states.
+---
+Output: The current Case's independently controlled sections.
+*/
+const openPanels = computed(
+  () => casePanels[props.casePath]!
+);
 const browserSettingsWereBlurred = ref(false);
 const timeoutWasBlurred = ref(false);
 const formCaseId = ref('');
@@ -455,6 +484,38 @@ watch(selectedCase, (caseDraft) => {
   formAccessibilitySettings.value = caseDraft?.settings?.accessibility === undefined ? undefined : structuredClone(toRaw(caseDraft.settings.accessibility));
   resetNotificationForm();
 }, { immediate: true });
+
+/*
+Determines whether a Case form contains unapplied changes.
+---
+Inputs: The current local forms and the saved Case settings.
+---
+Output: Whether leaving the browser page would discard edits.
+*/
+const hasUnappliedCaseForms = computed(
+  () => route.name === 'case' && selectedCase.value !== undefined && (hasUnappliedDefaults.value || hasUnappliedNotifications.value || formTimeout.value !== caseTimeout.value || JSON.stringify(formBrowserSettings.value) !== JSON.stringify(caseBrowserSettings.value === undefined ? undefined : createCaseBrowserFormSettings(caseBrowserSettings.value)) || JSON.stringify(formAccessibilitySettings.value) !== JSON.stringify(caseAccessibilitySettings.value))
+);
+
+/*
+Requests the browser's confirmation before leaving with unapplied Case edits.
+---
+Inputs: A browser page-unload event.
+---
+Output: A native leave-page prompt when a Case form is dirty.
+*/
+function confirmCaseUnload(event: BeforeUnloadEvent): void {
+  event.preventDefault();
+  event.returnValue = '';
+}
+
+watch(hasUnappliedCaseForms, (dirty) => {
+  if (dirty) {
+    window.addEventListener('beforeunload', confirmCaseUnload);
+  } else {
+    window.removeEventListener('beforeunload', confirmCaseUnload);
+  }
+}, { immediate: true });
+onBeforeUnmount(() => window.removeEventListener('beforeunload', confirmCaseUnload));
 
 /*
 Emits a changed case identifier for the selected case document.
@@ -908,8 +969,22 @@ function formatBrowserSettingIssue(issue: ValidationIssue | undefined): string {
           type="button"
           :aria-expanded="openPanels.steps"
           :aria-controls="`case-steps-accordion-${caseIndex}`"
+          :aria-describedby="`case-steps-count-${caseIndex}`"
           @click="selectDetailsPanel('steps')"
-        >{{ t('editor.steps') }}</button>
+        >{{ t('editor.steps') }}
+          <span
+            class="badge text-bg-secondary ms-2"
+            aria-hidden="true"
+          >{{ stepCounts.authored }}<template
+              v-if="stepCounts.hasSharedReferences"
+            > ({{ stepCounts.expanded ?? '?' }})</template></span>
+        </button>
+        <span
+          :id="`case-steps-count-${caseIndex}`"
+          class="visually-hidden"
+        >{{ t('editor.caseStepCount', { count: stepCounts.authored }) }}<template
+            v-if="stepCounts.hasSharedReferences"
+          >; {{ stepCounts.expanded === undefined ? t('editor.expandedStepCountUnavailable') : t('editor.expandedStepCount', { count: stepCounts.expanded }) }}</template></span>
       </h2>
       <div
         v-show="openPanels.steps"
@@ -1203,15 +1278,27 @@ function formatBrowserSettingIssue(issue: ValidationIssue | undefined): string {
             <label class="form-check-label" :for="`case-timeout-override-${caseIndex}`">{{ t('editor.overridePlanStepTimeout') }}</label>
           </div>
           <template v-if="formTimeout !== undefined">
-            <label class="form-label mt-3" :for="`case-timeout-${caseIndex}`">{{ t('editor.stepTimeout') }}</label>
+            <label class="form-label mt-3" :for="`case-timeout-${caseIndex}`">
+              <AcronymText
+                :text="t('editor.stepTimeout')"
+              />
+            </label>
             <input :id="`case-timeout-${caseIndex}`" :class="['form-control', { 'is-invalid': shouldShowCaseTimeoutIssues }]" min="1" type="number" :value="formTimeout" @blur="validateCaseTimeout" @input="changeCaseTimeout" />
             <div v-if="shouldShowCaseTimeoutIssues" class="invalid-feedback d-block">{{ caseTimeoutIssues[0]?.message }}</div>
           </template>
-          <p v-else class="mt-3 mb-0 text-body-secondary">{{ t('editor.inheritingPlanStepTimeout', { timeout: effectivePlanTimeout }) }}</p>
+          <p v-else class="mt-3 mb-0 text-body-secondary">
+            <AcronymText
+              :text="t('editor.inheritingPlanStepTimeout', { timeout: effectivePlanTimeout })"
+            />
+          </p>
           <button class="btn btn-primary mt-3" type="button" :disabled="!isFormTimeoutValid" @click="applyCaseTimeout">{{ t('editor.apply') }}</button>
         </template>
         <dl v-else class="mb-0">
-          <dt>{{ t('editor.stepTimeout') }}</dt>
+          <dt>
+            <AcronymText
+              :text="t('editor.stepTimeout')"
+            />
+          </dt>
           <dd>{{ caseTimeout ?? effectivePlanTimeout }}</dd>
           <dt>{{ t('editor.stepTimeoutSource') }}</dt>
           <dd class="mb-0">{{ hasTimeoutOverride ? t('editor.caseOverride') : t('editor.inherited') }}</dd>

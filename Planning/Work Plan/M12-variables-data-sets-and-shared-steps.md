@@ -25,13 +25,18 @@ Deliver the relevant forms, synthetic examples, documentation, and verification 
 
 ## Incremental delivery
 
-The current Variable-page slice requires descriptions in the editor and groups
-matching references under independently expandable Matching Steps and Matching
-Cases sections. Matching Cases remains a placeholder. The shared schemas accept
-optional non-blank variable descriptions, so older definitions remain valid;
-the editor requires one before applying default edits. The owner reports that
-tests passed. Real-dialog review across interface languages and screen sizes,
-recovery, and ZIP round trips remain part of the integration walkthrough.
+The current editor walkthrough covered the Plan, Case, Step, Wait, Variable,
+and shared-step workflows, including recovery and ZIP round trips. The owner
+reports that the development-container tests passed and the walkthrough checks
+worked as expected. This does not establish every screen-size, assistive-
+technology, or multi-tab combination required for milestone completion.
+
+Variable pages require descriptions for default edits and offer independent
+Locales and Matching Steps sections. Matching Cases remains an unavailable
+placeholder and is a candidate for the next slice; its matching semantics
+still need to be established. A separate future enhancement would list Cases
+that reference a shared-step group. The shared schemas accept optional non-blank
+variable descriptions, so older definitions remain valid.
 
 The current M12.1 work provides plan-variable defaults, dedicated Variable
 pages, and localized literal values for Text, Number, and Boolean variables.

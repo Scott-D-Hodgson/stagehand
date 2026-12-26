@@ -4,6 +4,7 @@ import { useTranslation } from 'i18next-vue';
 import StepDescriptionInput from '../../controls/StepDescriptionInput.vue';
 import type { NavigateStep, ValidationIssue } from '@stagehand/plan-schema';
 import type { NavigateStepForm } from '../models/navigateStepDraft';
+import { splitNavigateAddress } from '../models/navigateAddress';
 
 interface BootstrapModal {
   dispose(): void;
@@ -68,6 +69,23 @@ function reportUrlBlur(): void {
   if (!closing) {
     emit('blur');
   }
+}
+
+/*
+Separates an entered HTTP protocol from the Navigate address.
+---
+Inputs: A URL field input event.
+---
+Output: Updated protocol and address without duplicating the protocol.
+*/
+function updateUrl(event: Event): void {
+  const input = event.target as HTMLInputElement;
+  const result = splitNavigateAddress(input.value);
+  if (result.protocol !== undefined) {
+    input.value = result.address;
+    emit('update:protocol', result.protocol);
+  }
+  emit('update:url', result.address);
 }
 
 /*
@@ -166,7 +184,9 @@ onBeforeUnmount(() => modal?.dispose());
           <label
             class="form-label"
             for="navigate-url"
-          >{{ t('editor.navigateUrl') }}</label>
+          ><abbr
+            :title="t('editor.urlExpansion')"
+          >{{ t('editor.urlLabel') }}</abbr></label>
           <input
             id="navigate-url"
             :value="props.draft.url"
@@ -175,11 +195,8 @@ onBeforeUnmount(() => modal?.dispose());
             :class="{ 'is-invalid': props.validationVisible && props.validationIssues.length > 0 }"
             :required="!props.draft.urlReference"
             @blur="reportUrlBlur"
-            @input="emit('update:url', ($event.target as HTMLInputElement).value)"
+            @input="updateUrl"
           />
-          <div
-            class="form-text"
-          >{{ t('editor.navigateUrlHelp') }}</div>
           <div
             v-if="props.validationVisible && props.validationIssues.length > 0"
             class="invalid-feedback d-block"

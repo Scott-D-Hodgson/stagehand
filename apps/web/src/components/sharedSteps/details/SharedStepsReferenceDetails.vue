@@ -44,6 +44,10 @@ const referenceId = computed(
       />
     </p>
     <p
+      v-if="Array.isArray(props.sharedGroups?.[referenceId])"
+      class="mt-1 mb-0 text-body-secondary"
+    >{{ t('editor.sharedStepsCount', { count: props.sharedGroups?.[referenceId]?.length ?? 0 }) }}</p>
+    <p
       v-if="!Object.hasOwn(props.sharedGroups ?? {}, referenceId)"
       class="text-danger mt-2 mb-0"
     >{{ t('editor.sharedReferenceMissing', { id: referenceId }) }}</p>

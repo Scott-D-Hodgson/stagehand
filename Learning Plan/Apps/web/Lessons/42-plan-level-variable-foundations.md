@@ -29,9 +29,10 @@ Other supported Step fields still need their authoring controls.
 
 Navigate stores a `protocol` of `https://` or `http://` separately from its
 `url` address. The selector defaults to HTTPS. Enter an address such as
-`example.test/sign-in` without a protocol, or choose a Text or environment
+`example.test/sign-in`, or choose a Text or environment
 Plan variable containing that address. Boolean, Number, and Date variables are not
-offered. Bundle validation checks known variable definitions, and preparation
+offered. Entering an HTTP or HTTPS prefix selects that protocol and removes the
+prefix from the address field. Bundle validation checks known variable definitions, and preparation
 checks the resolved type and address before execution. The runner joins the
 protocol and resolved address; environment values are supplied to preparation,
 not stored by the editor. An address still needs a valid host.
@@ -67,11 +68,11 @@ Environment form continues to accept only an environment-variable name.
 
 Each new Plan variable also needs a non-blank description. The Variable page
 shows its description and default fields above independently expandable
-**Matching steps** and **Matching cases** sections. Apply saves the description
+**Locales**, **Matching steps**, and **Matching cases** sections where applicable. Apply saves the description
 and default together after validation; an invalid field disables Apply and a
-dirty form prompts before navigation. Locale overrides remain a separate
-workflow. Matching steps links to known Case Step references; Matching cases is
-currently a placeholder. Existing definitions without a description remain
+dirty form prompts before navigation. Locale overrides save independently of
+the default form. Matching steps links to known Case Step references; Matching
+cases is currently an unavailable placeholder, not a count of zero. Existing definitions without a description remain
 valid in the shared contract, but their default form needs a description before
 changes can be applied.
 

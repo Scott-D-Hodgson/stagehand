@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AcronymText from '../../../controls/AcronymText.vue';
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { useTranslation } from 'i18next-vue';
 import StepDescriptionInput from '../../controls/StepDescriptionInput.vue';
@@ -18,6 +19,7 @@ const props = defineProps<{
   initialDescription?: string;
   draft: AssertValueStepForm;
   initialLocatorType: 'role' | 'css' | 'xpath' | 'label';
+  lockLocatorType?: boolean;
   initialInnerText: string;
   rememberChoice: boolean;
   expectedValidationMessage?: string;
@@ -128,7 +130,7 @@ Output: Default values and hidden validation feedback.
 function resetForm(): void {
   description.value = '';
   descriptionField.value?.resetValidation();
-  locatorType.value = 'role';
+  locatorType.value = props.lockLocatorType ? props.initialLocatorType : 'role';
   innerText.value = '';
   innerTextBlurred.value = false;
   emit('reset');
@@ -205,6 +207,7 @@ onBeforeUnmount(() => modal?.dispose());
             id="assert-value-description"
           />
           <LocatorTypeChoices
+            v-if="!props.lockLocatorType"
             id-prefix="assert-value"
             :selected="locatorType"
             @select="chooseLocatorType"
@@ -226,7 +229,11 @@ onBeforeUnmount(() => modal?.dispose());
             <label
               class="form-label"
               for="assert-value-locator-value"
-            >{{ t(locatorType === 'css' ? 'editor.cssSelector' : locatorType === 'xpath' ? 'editor.xpathSelector' : 'editor.label') }}</label>
+            >
+              <AcronymText
+                :text="t(locatorType === 'css' ? 'editor.cssSelector' : locatorType === 'xpath' ? 'editor.xpathSelector' : 'editor.label')"
+              />
+            </label>
             <input
               id="assert-value-locator-value"
               class="form-control"
@@ -238,7 +245,11 @@ onBeforeUnmount(() => modal?.dispose());
             <div
               v-if="props.roleValidationVisible && props.roleValidationMessage"
               class="invalid-feedback d-block"
-            >{{ t(locatorType === 'css' ? 'editor.cssSelectorRequired' : locatorType === 'xpath' ? 'editor.xpathSelectorRequired' : 'editor.labelRequired') }}</div>
+            >
+              <AcronymText
+                :text="t(locatorType === 'css' ? 'editor.cssSelectorRequired' : locatorType === 'xpath' ? 'editor.xpathSelectorRequired' : 'editor.labelRequired')"
+              />
+            </div>
           </template>
           <template
             v-if="locatorType === 'css' || locatorType === 'xpath'"

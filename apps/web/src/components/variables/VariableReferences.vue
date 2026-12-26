@@ -184,8 +184,8 @@ function removeVariable(): void {
     />
     <p
       v-if="variables.length === 0"
-      class="mb-0 text-body-secondary"
-    >{{ t('editor.noVariables') }}</p>
+      :class="props.hideHeading ? 'visually-hidden' : 'mb-0 text-body-secondary'"
+    >{{ t(props.hideHeading ? 'editor.noPlanVariables' : 'editor.noVariables') }}</p>
     <div
       v-else
       class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3 mb-3"

@@ -24,6 +24,7 @@ import ConfirmationModal from '../../controls/dialogs/ConfirmationModal.vue';
 import WaitPage from '../../waits/pages/WaitPage.vue';
 import { showAppliedChanges } from '../../../modules/feedback/applyFeedback';
 import { hasUnsupportedInnerTextCondition } from '../../../services/locatorConditionService';
+import { updateStepLocaleOverride, type StepLocaleOverrideChange } from '../../../services/stepLocaleOverrideService';
 import StepDescriptionInput from '../controls/StepDescriptionInput.vue';
 import SharedStepsReferencePage from '../../sharedSteps/pages/SharedStepsReferencePage.vue';
 import { isSharedStepsReferenceDraft, type SharedStepsReferenceDraft } from '../../sharedSteps/models/sharedStepsReferenceDraft';
@@ -81,6 +82,18 @@ const stepIndex = computed(
 );
 
 /*
+Identifies the current Step's accordion state within the active plan.
+---
+Inputs: The Case or shared-step group and Step index.
+---
+Output: A key shared by the Step and its nested routes.
+*/
+const stepPanelKey = computed(
+  () => JSON.stringify([props.sharedStepsId === undefined ? 'case' : 'shared', props.sharedStepsId ?? props.casePath, stepIndex.value])
+);
+provide('stagehandStepPanelKey', stepPanelKey);
+
+/*
 Determines the case that owns the current step.
 ---
 Inputs: The case draft collection and active case path.
@@ -89,6 +102,22 @@ Output: The selected case draft, when present.
 */
 const selectedCase = computed(
   () => props.caseDrafts[props.casePath]
+);
+
+/*
+Checks whether the saved associated label can own literal locales.
+---
+Inputs: The saved Step addressed by the current route.
+---
+Output: Whether its associated label has an applied literal default.
+*/
+const savedAssociatedLabelLiteral = computed(
+  () => {
+    const step = selectedCase.value?.steps[stepIndex.value];
+    if (typeof step !== 'object' || step === null || !('associatedLabel' in step)) return false;
+    const label = step.associatedLabel;
+    return typeof label === 'object' && label !== null && 'default' in label && typeof label.default === 'string';
+  }
 );
 const formSteps = ref<unknown[]>([]);
 const formDescription = ref('');
@@ -505,31 +534,6 @@ function getLocalizedExpected(target: LocalizedExpectedTarget = 'expected'): Loc
 }
 
 /*
-Updates the selected localized assertion using its specific action type.
----
-Inputs: The assertion action and its replacement expected-value structure.
----
-Output: A replacement selected assertion step.
-*/
-function updateLocalizedExpected(action: LocalizedAssertionAction, target: LocalizedExpectedTarget, expected: LocalizedExpectation): void {
-  if (action === 'assertValue' && target === 'associatedLabel' && isAssertValueStepDraft(selectedStep.value)) {
-    updateAssertValueStep({ ...selectedStep.value, associatedLabel: expected });
-    return;
-  }
-  if (action === 'assertHtml' && isAssertHtmlStepDraft(selectedStep.value)) {
-    updateAssertHtmlStep({ ...selectedStep.value, expected });
-    return;
-  }
-  if (action === 'assertValue' && isAssertValueStepDraft(selectedStep.value)) {
-    updateAssertValueStep({ ...selectedStep.value, expected });
-    return;
-  }
-  if (isAssertTextStepDraft(selectedStep.value)) {
-    updateAssertTextStep({ ...selectedStep.value, expected });
-  }
-}
-
-/*
 Updates the selected assertion's execution behaviour.
 ---
 Inputs: Whether the selected assertion's failure is soft.
@@ -580,6 +584,51 @@ async function applyStepDescription(): Promise<void> {
 }
 
 /*
+Applies a locator without saving other unapplied Step edits.
+---
+Inputs: The validated replacement locator.
+---
+Output: An updated saved Step and local draft.
+*/
+async function applyStepLocator(locator: Record<string, string>): Promise<void> {
+  const savedSteps = copyStepValues(props.caseDrafts[props.casePath]?.steps ?? []) as unknown[];
+  const localSteps = copyStepValues(formSteps.value) as unknown[];
+  const saved = savedSteps[stepIndex.value];
+  const local = localSteps[stepIndex.value];
+  if (typeof saved !== 'object' || saved === null || typeof local !== 'object' || local === null) return;
+  savedSteps[stepIndex.value] = { ...saved, locator };
+  localSteps[stepIndex.value] = { ...local, locator };
+  emit('update:steps', props.casePath, savedSteps);
+  await nextTick();
+  formSteps.value = localSteps;
+  showAppliedChanges();
+}
+
+/*
+Saves one assertion locale without applying unrelated Step edits.
+---
+Inputs: The assertion action and requested locale change.
+---
+Output: Updated saved and local Steps with their other fields preserved.
+*/
+async function applyStepLocaleOverride(action: LocalizedAssertionAction, change: StepLocaleOverrideChange): Promise<void> {
+  const savedSteps = copyStepValues(props.caseDrafts[props.casePath]?.steps ?? []) as unknown[];
+  const localSteps = copyStepValues(formSteps.value) as unknown[];
+  const saved = savedSteps[stepIndex.value];
+  const local = localSteps[stepIndex.value];
+  if (typeof saved !== 'object' || saved === null || !('action' in saved) || saved.action !== action || typeof local !== 'object' || local === null || !('action' in local) || local.action !== action) return;
+  const updatedSaved = updateStepLocaleOverride(saved, change);
+  const updatedLocal = updateStepLocaleOverride(local, change);
+  if (updatedSaved === undefined || updatedLocal === undefined) return;
+  savedSteps[stepIndex.value] = updatedSaved;
+  localSteps[stepIndex.value] = updatedLocal;
+  emit('update:steps', props.casePath, savedSteps);
+  await nextTick();
+  formSteps.value = localSteps;
+  showAppliedChanges();
+}
+
+/*
 Opens the locale-override dialog for a localized assertion type.
 ---
 Inputs: The assertion action and an optional existing override.
@@ -597,19 +646,12 @@ Inputs: The current locale-dialog state.
 ---
 Output: An updated localized assertion expected-value structure.
 */
-function saveLocaleOverride(): void {
+async function saveLocaleOverride(): Promise<void> {
   if (localeDialog.value === undefined) {
     return;
   }
-  const current = getLocalizedExpected(localeDialog.value.target);
-  const locales = { ...current.locales, [localeDialog.value.locale]: localeDialog.value.value };
-  if (localeDialog.value.originalLocale !== undefined && localeDialog.value.originalLocale !== localeDialog.value.locale) {
-    delete locales[localeDialog.value.originalLocale];
-  }
-  updateLocalizedExpected(localeDialog.value.action, localeDialog.value.target, {
-    default: current.default,
-    locales,
-  });
+  const { action, target, locale, value, originalLocale } = localeDialog.value;
+  await applyStepLocaleOverride(action, { target, locale, value, originalLocale });
 }
 
 /*
@@ -644,16 +686,13 @@ Inputs: The pending locale-override removal request.
 ---
 Output: An updated localized assertion without that override.
 */
-function confirmLocaleOverrideRemoval(): void {
+async function confirmLocaleOverrideRemoval(): Promise<void> {
   if (pendingLocaleOverrideRemoval.value === undefined) {
     return;
   }
   const { action, target, override } = pendingLocaleOverrideRemoval.value;
-  const current = getLocalizedExpected(target);
-  const locales = { ...current.locales };
-  delete locales[override.locale];
-  updateLocalizedExpected(action, target, { default: current.default, locales });
   pendingLocaleOverrideRemoval.value = undefined;
+  await applyStepLocaleOverride(action, { target, locale: override.locale });
 }
 
 /*
@@ -751,6 +790,7 @@ function formatActionName(action: string | undefined): string {
     :inherited-timeout="effectiveCaseTimeout"
     :step="selectedStep"
     @save="applyStepForm"
+    @save:locator="applyStepLocator"
     @update:after="updateStepWaitList('after', $event)"
     @update:before="updateStepWaitList('before', $event)"
     @update:scroll-into-view="updateScrollIntoView"
@@ -774,6 +814,7 @@ function formatActionName(action: string | undefined): string {
     :plan-locale="props.planLocale"
     :variables="props.planVariables"
     @save="applyStepForm"
+    @save:locator="applyStepLocator"
     @update:after="updateStepWaitList('after', $event)"
     @update:before="updateStepWaitList('before', $event)"
     @update:step="updateTypeStep"
@@ -798,6 +839,7 @@ function formatActionName(action: string | undefined): string {
     :plan-locale="props.planLocale"
     :variables="props.planVariables"
     @save="applyStepForm"
+    @save:locator="applyStepLocator"
     @update:after="updateStepWaitList('after', $event)"
     @update:before="updateStepWaitList('before', $event)"
     @update:step="updateFillStep"
@@ -822,6 +864,7 @@ function formatActionName(action: string | undefined): string {
     :plan-locale="props.planLocale"
     :variables="props.planVariables"
     @save="applyStepForm"
+    @save:locator="applyStepLocator"
     @update:after="updateStepWaitList('after', $event)"
     @update:before="updateStepWaitList('before', $event)"
     @update:step="updateSelectOptionStep"
@@ -874,6 +917,7 @@ function formatActionName(action: string | undefined): string {
     :variables="props.planVariables"
     @add:override="openLocaleOverride('assertText')"
     @save="applyStepForm"
+    @save:locator="applyStepLocator"
     @edit:override="openLocaleOverride('assertText', 'expected', $event)"
     @remove:override="requestLocaleOverrideRemoval('assertText', 'expected', $event)"
     @update:after="updateStepWaitList('after', $event)"
@@ -892,6 +936,7 @@ function formatActionName(action: string | undefined): string {
     :variables="props.planVariables"
     @add:override="openLocaleOverride('assertHtml')"
     @save="applyStepForm"
+    @save:locator="applyStepLocator"
     @edit:override="openLocaleOverride('assertHtml', 'expected', $event)"
     @remove:override="requestLocaleOverrideRemoval('assertHtml', 'expected', $event)"
     @update:after="updateStepWaitList('after', $event)"
@@ -907,10 +952,12 @@ function formatActionName(action: string | undefined): string {
     :index="stepIndex"
     :inherited-timeout="effectiveCaseTimeout"
     :plan-locale="props.planLocale"
+    :saved-associated-label-literal="savedAssociatedLabelLiteral"
     :variables="props.planVariables"
     @add:associated-label-override="openLocaleOverride('assertValue', 'associatedLabel')"
     @add:override="openLocaleOverride('assertValue')"
     @save="applyStepForm"
+    @save:locator="applyStepLocator"
     @edit:associated-label-override="openLocaleOverride('assertValue', 'associatedLabel', $event)"
     @edit:override="openLocaleOverride('assertValue', 'expected', $event)"
     @remove:associated-label-override="requestLocaleOverrideRemoval('assertValue', 'associatedLabel', $event)"
@@ -982,6 +1029,7 @@ function formatActionName(action: string | undefined): string {
     :plan-browser="props.planBrowser"
     :plan-locale="props.planLocale"
     :plan-timeout="props.planTimeout"
+    :shared-groups="props.sharedGroups"
     @edit-reference="() => undefined"
     @move-reference="() => undefined"
     @remove-reference="() => undefined"

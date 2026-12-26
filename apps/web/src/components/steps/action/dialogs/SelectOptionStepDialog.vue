@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AcronymText from '../../../controls/AcronymText.vue';
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { useTranslation } from 'i18next-vue';
 import StepDescriptionInput from '../../controls/StepDescriptionInput.vue';
@@ -19,6 +20,7 @@ const props = defineProps<{
   initialDescription?: string;
   draft: SelectOptionStepForm;
   initialLocatorType: 'role' | 'css' | 'xpath' | 'label';
+  lockLocatorType?: boolean;
   initialInnerText: string;
   rememberChoice: boolean;
   roleValidationMessage?: string;
@@ -130,7 +132,7 @@ Output: Default values and hidden validation feedback.
 function resetForm(): void {
   description.value = '';
   descriptionField.value?.resetValidation();
-  locatorType.value = 'role';
+  locatorType.value = props.lockLocatorType ? props.initialLocatorType : 'role';
   innerText.value = '';
   innerTextBlurred.value = false;
   emit('reset');
@@ -209,7 +211,9 @@ onBeforeUnmount(() => modal?.dispose());
             ref="descriptionField"
             id="select-option-description"
           />
-          <fieldset>
+          <fieldset
+            v-if="!props.lockLocatorType"
+          >
             <legend
               class="form-label fs-6"
             >{{ t('editor.locatorType') }}</legend>
@@ -231,7 +235,11 @@ onBeforeUnmount(() => modal?.dispose());
                 <label
                   class="btn btn-outline-secondary"
                   :for="`select-option-locator-choice-${type}`"
-                >{{ t(type === 'role' ? 'editor.role' : type === 'label' ? 'editor.label' : type === 'css' ? 'editor.cssSelector' : 'editor.xpathSelector') }}</label>
+                >
+                  <AcronymText
+                    :text="t(type === 'role' ? 'editor.role' : type === 'label' ? 'editor.label' : type === 'css' ? 'editor.cssSelector' : 'editor.xpathSelector')"
+                  />
+                </label>
               </template>
             </div>
           </fieldset>
@@ -252,7 +260,11 @@ onBeforeUnmount(() => modal?.dispose());
             <label
               class="form-label"
               for="select-option-locator-value"
-            >{{ t(locatorType === 'css' ? 'editor.cssSelector' : locatorType === 'xpath' ? 'editor.xpathSelector' : 'editor.label') }}</label>
+            >
+              <AcronymText
+                :text="t(locatorType === 'css' ? 'editor.cssSelector' : locatorType === 'xpath' ? 'editor.xpathSelector' : 'editor.label')"
+              />
+            </label>
             <input
               id="select-option-locator-value"
               class="form-control"
@@ -264,7 +276,11 @@ onBeforeUnmount(() => modal?.dispose());
             <div
               v-if="props.roleValidationVisible && props.roleValidationMessage"
               class="invalid-feedback d-block"
-            >{{ t(locatorType === 'css' ? 'editor.cssSelectorRequired' : locatorType === 'xpath' ? 'editor.xpathSelectorRequired' : 'editor.labelRequired') }}</div>
+            >
+              <AcronymText
+                :text="t(locatorType === 'css' ? 'editor.cssSelectorRequired' : locatorType === 'xpath' ? 'editor.xpathSelectorRequired' : 'editor.labelRequired')"
+              />
+            </div>
           </template>
           <template
             v-if="locatorType === 'css' || locatorType === 'xpath'"

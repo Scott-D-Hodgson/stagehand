@@ -15,6 +15,17 @@ const { t } = useTranslation();
 const valueValid = ref(false);
 
 /*
+Updates the address and its protocol together.
+---
+Inputs: The address and HTTP protocol entered by the author.
+---
+Output: An updated local Navigate Step.
+*/
+function updateAddress(url: string, protocol: 'http://' | 'https://'): void {
+  emit('update:step', { ...props.step, url, protocol });
+}
+
+/*
 Applies the validated overrides to the owning Navigate Step.
 ---
 Inputs: Locally edited timeout and scrolling settings.
@@ -76,6 +87,7 @@ function applyOverrides(settings: { timeout: number | string; scrollIntoView: bo
               :value="typeof props.step.url === 'string' ? props.step.url : (typeof props.step.url === 'object' && props.step.url !== null && 'var' in props.step.url && typeof props.step.url.var === 'string' ? { var: props.step.url.var } : '')"
               :variables="props.variables"
               @update:value="emit('update:step', { ...props.step, url: $event })"
+              @update:address="updateAddress"
               @valid="valueValid = $event"
             />
             <button

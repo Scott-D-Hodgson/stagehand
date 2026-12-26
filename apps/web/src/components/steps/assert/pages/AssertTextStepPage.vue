@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import AcronymText from '../../../controls/AcronymText.vue';
 import StepAccordionItem from '../../action/controls/StepAccordionItem.vue';
-import AssertionLocatorCard from '../controls/AssertionLocatorCard.vue';
+import LocatorDetails from '../../controls/LocatorDetails.vue';
 import { editorFeatures } from '../../../../modules/preferences/featurePreferenceService';
 import { findActiveLocaleValue } from '../../../../modules/preferences/hiddenLocaleService';
 import HiddenFeatureWarning from '../../../controls/HiddenFeatureWarning.vue';
@@ -38,6 +39,7 @@ const emit = defineEmits<{
   'update:before': [items: unknown[]];
   'update:soft': [soft: boolean];
   'update:timeout': [timeout: number | string];
+  'save:locator': [locator: Record<string, string>];
   save: [defaultPanel?: boolean];
 }>();
 const { t } = useTranslation();
@@ -179,8 +181,10 @@ function applyDefault(): void {
           id="assert-text-locator"
           :title="t('editor.locator')"
         >
-          <AssertionLocatorCard
+          <LocatorDetails
+            :editing="props.editing"
             :locator="props.step.locator"
+            @save="emit('save:locator', $event)"
           />
         </StepAccordionItem>
         <StepAccordionItem
@@ -279,6 +283,8 @@ function applyDefault(): void {
         <StepAccordionItem
           v-if="editorFeatures.locale && !useVariable"
           id="assert-text-locales"
+          :count="overrides.length"
+          :count-description="t('editor.localeOverrideCount', { count: overrides.length })"
           :title="t('editor.localeOverrides')"
         >
           <LocaleOverridesTab
@@ -322,7 +328,11 @@ function applyDefault(): void {
             <dl
               class="mb-0"
             >
-              <dt>{{ t('editor.stepTimeout') }}</dt>
+              <dt>
+                <AcronymText
+                  :text="t('editor.stepTimeout')"
+                />
+              </dt>
               <dd
                 class="mb-0"
               >{{ props.step.timeout ?? t('editor.inherited') }}</dd>

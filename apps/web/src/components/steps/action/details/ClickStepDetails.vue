@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AcronymText from '../../../controls/AcronymText.vue';
 import { computed } from 'vue';
 import { useTranslation } from 'i18next-vue';
 import StepCard from '../../StepCard.vue';
@@ -46,7 +47,11 @@ const target = computed(
   >
     <p
       class="mb-0 text-body-secondary text-break"
-    >{{ target }}</p>
+    >
+      <AcronymText
+        :text="target"
+      />
+    </p>
     <p
       v-if="typeof props.step.locator === 'object' && props.step.locator !== null && 'innerText' in props.step.locator && typeof props.step.locator.innerText === 'string'"
       class="mb-0 text-body-secondary text-break"

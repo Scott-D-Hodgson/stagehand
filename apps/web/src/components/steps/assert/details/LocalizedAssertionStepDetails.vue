@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AcronymText from '../../../controls/AcronymText.vue';
 import { editorFeatures, type EditorFeature } from '../../../../modules/preferences/featurePreferenceService';
 import HiddenFeatureWarning from '../../../controls/HiddenFeatureWarning.vue';
 import { computed, inject, ref, type ComputedRef } from 'vue';
@@ -126,7 +127,10 @@ const hiddenFeatures = computed(
       :role="props.editing && !isSummary && editorFeatures.locale ? 'tabpanel' : undefined"
     >
       <p class="mb-0 text-break">
-        <span class="text-body-secondary">{{ target }} → </span>
+        <span class="text-body-secondary">
+          <AcronymText
+            :text="target"
+          /> → </span>
         <span class="text-primary fw-bold">{{ props.effectiveValue }}</span>
         <span
           v-if="editorFeatures.locale"

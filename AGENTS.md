@@ -7,8 +7,10 @@ are complete; M12 remains in progress. The web editor authors Plan variables,
 including Date values, and one-level shared-step groups and references. It
 protects matching references during variable rename and removal. Variable pages
 require descriptions when applying default edits; their Matching Cases section
-is a placeholder. Data-set authoring and the broader integration walkthrough
-remain open. The CLI executes supported plans and can write JSON result files;
+is a placeholder. Data-set authoring and broader milestone verification remain
+open. The owner reports that the current editor walkthrough and development-
+container tests passed; this does not establish every screen-size or assistive-
+technology combination. The CLI executes supported plans and can write JSON result files;
 Windows packaging and scheduled execution have been exercised by the owner.
 The owner reports that the current Variable-page tests passed. This summary
 supersedes the historical package snapshot below; verify runner-specific claims

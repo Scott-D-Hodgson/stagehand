@@ -5,6 +5,48 @@ export interface SharedStepsReference {
   path: string;
 }
 
+export interface CaseStepCounts {
+  authored: number;
+  expanded?: number;
+  hasSharedReferences: boolean;
+}
+
+/*
+Counts Case steps and their one-level shared-step expansion.
+---
+Inputs: Authored Case steps and the plan's shared-step groups.
+---
+Output: Authored count and, when resolvable, the expanded count.
+*/
+export function countCaseSteps(steps: readonly unknown[], groups: Readonly<Record<string, unknown>>): CaseStepCounts {
+  let expanded = 0;
+  let hasSharedReferences = false;
+  let unresolved = false;
+  for (const step of steps) {
+    if (typeof step !== 'object' || step === null || Array.isArray(step)) {
+      unresolved = true;
+      expanded += 1;
+      continue;
+    }
+    if (!('action' in step) || step.action !== 'sharedSteps') {
+      expanded += 1;
+      continue;
+    }
+    hasSharedReferences = true;
+    if (!('id' in step) || typeof step.id !== 'string' || !Object.hasOwn(groups, step.id)) {
+      unresolved = true;
+      continue;
+    }
+    const group = groups[step.id];
+    if (!Array.isArray(group) || group.some((item) => typeof item !== 'object' || item === null || Array.isArray(item) || ('action' in item && item.action === 'sharedSteps'))) {
+      unresolved = true;
+      continue;
+    }
+    expanded += group.length;
+  }
+  return { authored: steps.length, hasSharedReferences, ...(hasSharedReferences && !unresolved ? { expanded } : {}) };
+}
+
 /*
 Finds references to one shared group in all Case drafts and shared groups.
 ---
