@@ -39,6 +39,8 @@ export { parseVariableTemplate } from "./variables/template.js";
 export type { ParseVariableTemplateResult, VariableTemplatePart } from "./variables/template.js";
 export { resolveVariableTemplate } from "./variables/resolveTemplate.js";
 export type { ResolveVariableTemplateOptions, ResolveVariableTemplateResult, ResolvedVariableTemplatePart } from "./variables/resolveTemplate.js";
+export { resolveNavigationTemplate } from "./variables/resolveNavigationTemplate.js";
+export type { ResolveNavigationTemplateOptions, ResolveNavigationTemplateResult } from "./variables/resolveNavigationTemplate.js";
 export { resolveDateValue } from "./variables/date.js";
 export type { ResolveDateValueOptions, ResolveDateValueResult } from "./variables/date.js";
 export { resolveEnvironmentValue } from "./variables/environment.js";

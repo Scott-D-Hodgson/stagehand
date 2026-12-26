@@ -53,6 +53,18 @@ or plan validation. The owner reports that the plan-schema and separate CLI
 Chromium tests passed for this slice; the browser check uses a synthetic value
 containing quotes and selector-like characters.
 
+`resolveNavigationTemplate` is a standalone Navigate URL foundation. It keeps
+the HTTP/HTTPS protocol separate, resolves tokens with protected values
+forbidden, and percent-encodes inserted path, query, and fragment components.
+An authority token must represent the entire ASCII DNS hostname or canonical
+IPv4 hostname; a literal numeric port may follow. Partial hostnames, IPv6
+address tokens, tokens in credentials or ports, token-created dot path
+segments, and tokens that split a percent escape are rejected. The final
+address is checked as an HTTP/HTTPS URL without credentials. The owner reports
+that the plan-schema and CLI Chromium tests passed in the development container.
+This helper is not yet connected to plan
+validation, the editor, or the runner.
+
 Each shared-step group requires a non-blank description in the plan's
 `sharedStepsDescriptions` object under the same group ID. The shared runtime
 validator checks that every group has an entry. Existing plans with shared

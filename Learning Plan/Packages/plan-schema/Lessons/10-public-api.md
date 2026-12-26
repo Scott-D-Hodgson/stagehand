@@ -16,6 +16,7 @@
 | `resolveVariable` / `resolveEnvironmentValue` | Resolve one ordinary or protected variable value. | Resolution options. | Value metadata or a safe failure. |
 | `parseVariableTemplate` / `resolveVariableTemplate` | Parse tokens or resolve a template using explicit scope and protected-value options. | Text or resolution options. | Parsed parts, resolved parts and text, or a failure. |
 | `resolveLocatorTemplate` | Resolve supported locator text with protected values forbidden and quoted selector values safely formatted. | Locator and variable resolution options. | Resolved locator or a field-specific failure. |
+| `resolveNavigationTemplate` | Resolve a Navigate address with component-specific encoding and protected values forbidden. | Protocol, address and variable resolution options. | Resolved address and URL, or a failure. |
 | `resolveDateValue` | Format an explicitly supplied calendar date and offset. | Date, run date, format and locale options. | Formatted text or a failure. |
 | `selectCaseDataSet` | Chooses the effective case data set. | Case and selection options. | Selected variables or failure. |
 | `expandCaseSharedSteps` / `prepareCaseSharedSteps` | Expand reusable steps and prepare their values. | Case and shared-step options. | Expanded/prepared case or failure. |
@@ -45,8 +46,9 @@ if (checked.valid) {
 ```
 
 Validation and preparation are separate on purpose: validation decides whether the document is acceptable; preparation resolves its selected values before browser work begins.
-The template and locator helpers are standalone foundations; existing validation,
-preparation, the editor, and the runner do not yet consume tokenized strings.
+The template, locator, and Navigate URL helpers are standalone foundations;
+existing validation, preparation, the editor, and the runner do not yet consume
+tokenized strings.
 Resolved template parts can contain protected values and must not be logged.
 Validation accepts Date variable definitions. Preparation uses the date helper
 to resolve them, with a caller-supplied run date for Today.

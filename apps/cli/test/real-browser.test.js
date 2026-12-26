@@ -7,9 +7,30 @@ import { join } from 'node:path';
 import test, { mock } from 'node:test';
 import { strToU8, zipSync } from 'fflate';
 import { validateResult } from '@stagehand/result-model';
-import { resolveLocatorTemplate } from '@stagehand/plan-schema';
+import { resolveLocatorTemplate, resolveNavigationTemplate } from '@stagehand/plan-schema';
 import { executePlanRun, startBrowserRun } from '@stagehand/runner-core';
 import { chromium } from 'playwright';
+
+test('resolved Navigate tokens remain within their URL components in Chromium', async (t) => {
+  let requestedPath = '';
+  const server = createServer((request, response) => {
+    if (request.url?.startsWith('/book/')) requestedPath = request.url;
+    response.writeHead(200, { 'content-type': 'text/html' });
+    response.end('<!doctype html><title>URL test</title>');
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  let run;
+  t.after(async () => {
+    await run?.close();
+    await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+  });
+  run = await startBrowserRun();
+  const session = await run.createCaseSession();
+  const result = resolveNavigationTemplate({ protocol: 'http://', address: `127.0.0.1:${server.address().port}/book/{{value}}?q={{value}}`, locale: 'en-CA', planVariables: { value: { default: 'A/B?x=1&next=2' } } });
+  assert.equal(result.resolved, true);
+  await session.navigate(result.url);
+  assert.equal(requestedPath, '/book/A%2FB%3Fx%3D1%26next%3D2?q=A%2FB%3Fx%3D1%26next%3D2');
+});
 
 test('resolved locator templates match quoted values without changing selector structure', async (t) => {
   const run = await startBrowserRun();
