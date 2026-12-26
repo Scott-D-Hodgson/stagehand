@@ -123,8 +123,8 @@ function confirmRemoval(): void {
     />
     <p
       v-if="groups.length === 0"
-      class="text-body-secondary"
-    >{{ t('editor.noSharedSteps') }}</p>
+      :class="props.hideHeading ? 'visually-hidden' : 'text-body-secondary'"
+    >{{ t(props.hideHeading ? 'editor.noPlanSharedSteps' : 'editor.noSharedSteps') }}</p>
     <div
       v-else
       class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3 mb-3"

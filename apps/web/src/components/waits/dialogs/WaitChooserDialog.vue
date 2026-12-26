@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AcronymText from '../../controls/AcronymText.vue';
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { useTranslation } from 'i18next-vue';
 
@@ -75,7 +76,7 @@ onBeforeUnmount(() => modal?.dispose());
           <h2
             id="wait-chooser-heading"
             class="h5 modal-title"
-          >{{ t('editor.addWait') }}</h2>
+          >{{ t('editor.waitForChoices') }}</h2>
           <button
             class="btn-close"
             type="button"
@@ -94,37 +95,41 @@ onBeforeUnmount(() => modal?.dispose());
               class="btn btn-outline-secondary"
               type="button"
               @click="choose('css')"
-            >{{ t('editor.waitForCssLocator') }}</button>
+            >
+              <AcronymText
+                :text="t('editor.waitChoiceCss')"
+              />
+            </button>
             <button
               class="btn btn-outline-secondary"
               type="button"
               @click="choose('xpath')"
-            >{{ t('editor.waitForXpathLocator') }}</button>
+            >{{ t('editor.waitChoiceXpath') }}</button>
             <button
               class="btn btn-outline-secondary"
               type="button"
               @click="choose('role')"
-            >{{ t('editor.waitForRoleLocator') }}</button>
+            >{{ t('editor.waitChoiceRole') }}</button>
             <button
               class="btn btn-outline-secondary"
               type="button"
               @click="choose('label')"
-            >{{ t('editor.waitForLabelLocator') }}</button>
+            >{{ t('editor.waitChoiceLabel') }}</button>
             <button
               class="btn btn-outline-secondary"
               type="button"
               @click="choose('state')"
-            >{{ t('editor.waitForState') }}</button>
+            >{{ t('editor.waitChoiceState') }}</button>
             <button
               class="btn btn-outline-secondary"
               type="button"
               @click="choose('delay')"
-            >{{ t('editor.waitForDelay') }}</button>
+            >{{ t('editor.waitChoiceDelay') }}</button>
             <button
               class="btn btn-outline-secondary"
               type="button"
               @click="choose('clockTime')"
-            >{{ t('editor.waitForClockTime') }}</button>
+            >{{ t('editor.waitChoiceClockTime') }}</button>
           </div>
         </div>
         <div

@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { useTranslation } from 'i18next-vue';
 import { resolveVariable, validateCase, type AssertHtmlStep, type AssertTextStep, type AssertValueStep, type ClickStep, type FillStep, type NavigateStep, type RetryCheckpointStep, type SelectOptionStep, type SharedStepsReference, type TypeStep, type VariableDefinition } from '@stagehand/plan-schema';
 import { editorFeatures } from '../../modules/preferences/featurePreferenceService';
-import { readLocatorPreference } from '../../modules/preferences/locatorPreferenceService';
+import { readLocatorPreference, saveLocatorPreference, type LocatorPreference } from '../../modules/preferences/locatorPreferenceService';
 import { cloneCaseStep, moveCaseStep, updateCaseStepTimeout, type CaseDraft, type VariableDefinitionDraft } from '../../services/planDraftService';
 import { getInvalidCaseStepIndexes } from '../../services/validationService';
 import { createAssertionExpectation } from '../../services/assertionExpectationService';
@@ -13,6 +13,7 @@ import AssertHtmlStepDialog from './assert/dialogs/AssertHtmlStepDialog.vue';
 import AssertTextStepDialog from './assert/dialogs/AssertTextStepDialog.vue';
 import AssertValueStepDialog from './assert/dialogs/AssertValueStepDialog.vue';
 import ClickStepDialog from './action/dialogs/ClickStepDialog.vue';
+import LocatorChooserDialog from './action/dialogs/LocatorChooserDialog.vue';
 import FillStepDialog from './action/dialogs/FillStepDialog.vue';
 import LocaleOverrideDialog from './assert/dialogs/LocaleOverrideDialog.vue';
 import NavigateStepDialog from './action/dialogs/NavigateStepDialog.vue';
@@ -134,6 +135,9 @@ const navigateProtocol = ref<'http://' | 'https://'>('https://');
 const navigateUrlReference = ref<{ var: string }>();
 const navigateDialogOpen = ref(false);
 const clickDialogOpen = ref(false);
+const locatorChooserOpen = ref(false);
+const pendingLocatorAction = ref<StepAction | undefined>();
+const clickLocatorLocked = ref(false);
 const assertTextDialogOpen = ref(false);
 const assertHtmlDialogOpen = ref(false);
 const assertValueDialogOpen = ref(false);
@@ -463,6 +467,22 @@ function chooseStep(action: 'assertHtml' | 'assertText' | 'assertValue' | 'click
     }
     return;
   }
+  if (action !== 'navigate') {
+    pendingLocatorAction.value = action;
+    locatorChooserOpen.value = true;
+    return;
+  }
+  addNavigateStep();
+}
+
+/*
+Opens the chosen locator-based Step creation form.
+---
+Inputs: The selected Step action.
+---
+Output: The initialised Step form.
+*/
+function openLocatorStep(action: StepAction): void {
   if (action === 'assertValue') {
     addAssertValueStep();
     return;
@@ -503,6 +523,32 @@ Output: Its creation dialog or a checkpoint confirmation.
 */
 function quickAddStep(action: StepAction): void {
   chooseStep(action);
+}
+
+/*
+Opens a Step form for the chosen locator type.
+---
+Inputs: The selected locator type.
+---
+Output: An initialised Step creation form.
+*/
+function chooseStepLocator(type: LocatorPreference): void {
+  locatorChooserOpen.value = false;
+  const action = pendingLocatorAction.value;
+  pendingLocatorAction.value = undefined;
+  if (action === undefined) {
+    return;
+  }
+  openLocatorStep(action);
+  if (action === 'click') clickLocatorType.value = type;
+  if (action === 'type') typeLocatorType.value = type;
+  if (action === 'fill') fillLocatorType.value = type;
+  if (action === 'selectOption') selectOptionLocatorType.value = type;
+  if (action === 'assertText') assertTextLocatorType.value = type;
+  if (action === 'assertHtml') assertHtmlLocatorType.value = type;
+  if (action === 'assertValue') assertValueLocatorType.value = type;
+  clickLocatorLocked.value = true;
+  saveLocatorPreference(type);
 }
 
 /*
@@ -579,6 +625,7 @@ Inputs: The selected case reference.
 Output: A visible Click-step dialog for a new step.
 */
 function addClickStep(): void {
+  clickLocatorLocked.value = false;
   clickLocatorType.value = readLocatorPreference();
   clickInnerText.value = '';
   editingClickIndex.value = undefined;
@@ -1433,6 +1480,7 @@ function editStep(index: number, step: unknown): void {
     clickLocatorType.value = locator?.css !== undefined ? 'css' : locator?.xpath !== undefined ? 'xpath' : locator?.label !== undefined ? 'label' : 'role';
     clickRole.value = locator?.[clickLocatorType.value] ?? '';
     clickName.value = locator?.name ?? '';
+    clickLocatorLocked.value = false;
     clickInnerText.value = locator?.innerText ?? '';
     clickRoleBlurred.value = false;
     clickDialogOpen.value = true;
@@ -1747,8 +1795,8 @@ function openStep(index: number, event: MouseEvent): void {
     </div>
     <p
       v-if="selectedCase.steps.length === 0"
-      class="mb-0 text-body-secondary"
-    >{{ t('editor.caseStepCount', { count: 0 }) }}</p>
+      :class="!props.preview && (route.name === 'case' || props.sharedStepsId !== undefined) ? 'visually-hidden' : 'mb-0 text-body-secondary'"
+    >{{ !props.preview && props.sharedStepsId !== undefined ? t('editor.noSharedGroupSteps') : route.name === 'case' && !props.preview ? t('editor.noCaseSteps') : t('editor.caseStepCount', { count: 0 }) }}</p>
     <div
       v-else
       ref="stepCardList"
@@ -1805,11 +1853,17 @@ function openStep(index: number, event: MouseEvent): void {
       @update:url="navigateUrl = $event; navigateUrlReference = undefined"
       @update:protocol="navigateProtocol = $event"
     />
+    <LocatorChooserDialog
+      v-if="locatorChooserOpen"
+      @choose="chooseStepLocator"
+      @close="locatorChooserOpen = false"
+    />
     <ClickStepDialog
       v-if="clickDialogOpen"
       :draft="{ name: clickName, role: clickRole }"
       :initial-description="readStepDescription(editingClickIndex)"
       :initial-inner-text="clickInnerText"
+      :lock-locator-type="clickLocatorLocked"
       :remember-choice="editingClickIndex === undefined"
       :initial-locator-type="clickLocatorType"
       :validation-message="clickRoleValidationMessage"
@@ -1827,6 +1881,7 @@ function openStep(index: number, event: MouseEvent): void {
       :initial-description="readStepDescription(editingTypeIndex)"
       :initial-inner-text="typeInnerText"
       :initial-locator-type="typeLocatorType"
+      :lock-locator-type="editingTypeIndex === undefined"
       :remember-choice="editingTypeIndex === undefined"
       :role-validation-message="typeRoleValidationMessage"
       :role-validation-visible="typeRoleBlurred"
@@ -1848,6 +1903,7 @@ function openStep(index: number, event: MouseEvent): void {
       :initial-description="readStepDescription(editingFillIndex)"
       :initial-inner-text="fillInnerText"
       :initial-locator-type="fillLocatorType"
+      :lock-locator-type="editingFillIndex === undefined"
       :remember-choice="editingFillIndex === undefined"
       :role-validation-message="fillRoleValidationMessage"
       :role-validation-visible="fillRoleBlurred"
@@ -1869,6 +1925,7 @@ function openStep(index: number, event: MouseEvent): void {
       :initial-description="readStepDescription(editingSelectOptionIndex)"
       :initial-inner-text="selectOptionInnerText"
       :initial-locator-type="selectOptionLocatorType"
+      :lock-locator-type="editingSelectOptionIndex === undefined"
       :remember-choice="editingSelectOptionIndex === undefined"
       :role-validation-message="selectOptionRoleValidationMessage"
       :role-validation-visible="selectOptionRoleBlurred"
@@ -1891,6 +1948,7 @@ function openStep(index: number, event: MouseEvent): void {
       :initial-description="readStepDescription(editingAssertTextIndex)"
       :initial-inner-text="assertTextInnerText"
       :initial-locator-type="assertTextLocatorType"
+      :lock-locator-type="editingAssertTextIndex === undefined"
       :remember-choice="editingAssertTextIndex === undefined"
       :expected-validation-message="assertTextExpectedValidationMessage"
       :expected-validation-visible="assertTextExpectedBlurred"
@@ -1926,6 +1984,7 @@ function openStep(index: number, event: MouseEvent): void {
       :initial-description="readStepDescription(editingAssertHtmlIndex)"
       :initial-inner-text="assertHtmlInnerText"
       :initial-locator-type="assertHtmlLocatorType"
+      :lock-locator-type="editingAssertHtmlIndex === undefined"
       :remember-choice="editingAssertHtmlIndex === undefined"
       :expected-validation-message="assertHtmlExpectedValidationMessage"
       :expected-validation-visible="assertHtmlExpectedBlurred"
@@ -1947,6 +2006,7 @@ function openStep(index: number, event: MouseEvent): void {
       :initial-description="readStepDescription(editingAssertValueIndex)"
       :initial-inner-text="assertValueInnerText"
       :initial-locator-type="assertValueLocatorType"
+      :lock-locator-type="editingAssertValueIndex === undefined"
       :remember-choice="editingAssertValueIndex === undefined"
       :expected-validation-message="assertValueExpectedValidationMessage"
       :expected-validation-visible="assertValueExpectedBlurred"

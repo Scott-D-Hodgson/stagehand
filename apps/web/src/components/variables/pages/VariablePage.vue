@@ -32,6 +32,7 @@ const emit = defineEmits<{
 
 const { t } = useTranslation();
 const router = useRouter();
+const localesOpen = ref(false);
 const matchingStepsOpen = ref(false);
 const matchingCasesOpen = ref(false);
 
@@ -417,56 +418,84 @@ function saveDefault(): void {
         :disabled="!defaultValid || !defaultDirty"
       >{{ t('editor.apply') }}</button>
     </form>
-    <section
-      v-if="editorFeatures.locale && editorFeatures.variables && supportsLocales"
-      class="mt-4"
-    >
-      <h2
-        class="h3"
-      >{{ t('editor.locales') }}</h2>
-      <IconOnlyButton
-        v-if="props.editing"
-        class="btn btn-outline-secondary mb-3"
-        icon="fa-solid fa-plus"
-        :label="t('editor.add')"
-        @click="addLocale"
-      />
-      <p
-        v-if="localeValues.length === 0"
-        class="mb-0 text-body-secondary"
-      >{{ t('editor.noLocales') }}</p>
-      <ul
-        v-else
-        class="list-group"
-      >
-        <li
-          v-for="[localeName, localeValue] in localeValues"
-          :key="localeName"
-          class="list-group-item d-flex justify-content-between align-items-center"
-        >
-          <span>{{ localeName }}: {{ localeValue }}</span>
-          <div
-            v-if="props.editing"
-            class="btn-group btn-group-sm"
-            role="group"
-          >
-            <button
-              class="btn btn-outline-secondary"
-              type="button"
-              @click="editLocale(localeName, localeValue)"
-            >{{ t('editor.edit') }}</button>
-            <button
-              class="btn btn-outline-danger"
-              type="button"
-              @click="requestLocaleRemoval(localeName)"
-            >{{ t('editor.remove') }}</button>
-          </div>
-        </li>
-      </ul>
-    </section>
     <div
       class="accordion mt-4"
     >
+      <div
+        v-if="editorFeatures.locale && editorFeatures.variables && supportsLocales"
+        class="accordion-item"
+      >
+        <h2
+          class="accordion-header"
+        >
+          <button
+            :class="['accordion-button', { collapsed: !localesOpen }]"
+            type="button"
+            aria-controls="variable-locales"
+            aria-describedby="variable-locales-count"
+            :aria-expanded="localesOpen"
+            @click="localesOpen = !localesOpen"
+          >{{ t('editor.locales') }}<span
+              class="badge text-bg-secondary ms-2"
+              aria-hidden="true"
+            >{{ localeValues.length }}</span></button>
+        </h2>
+        <span
+          id="variable-locales-count"
+          class="visually-hidden"
+        >{{ t('editor.localeOverrideCount', { count: localeValues.length }) }}</span>
+        <div
+          v-show="localesOpen"
+          id="variable-locales"
+          class="accordion-collapse collapse show"
+        >
+          <div
+            class="accordion-body"
+          >
+            <IconOnlyButton
+              v-if="props.editing"
+              class="btn btn-outline-secondary btn-sm mb-3"
+              icon="fa-solid fa-plus"
+              :label="t('editor.add')"
+              @click="addLocale"
+            />
+            <p
+              v-if="localeValues.length === 0"
+              class="visually-hidden"
+            >{{ t('editor.noVariableLocales') }}</p>
+            <ul
+              v-else
+              class="list-group"
+            >
+              <li
+                v-for="[localeName, localeValue] in localeValues"
+                :key="localeName"
+                class="list-group-item d-flex justify-content-between align-items-center"
+              >
+                <span>{{ localeName }}: {{ localeValue }}</span>
+                <div
+                  v-if="props.editing"
+                  class="btn-group btn-group-sm"
+                  role="group"
+                >
+                  <IconOnlyButton
+                    class="btn btn-outline-secondary"
+                    icon="fa-solid fa-pen"
+                    :label="t('editor.edit')"
+                    @click="editLocale(localeName, localeValue)"
+                  />
+                  <IconOnlyButton
+                    class="btn btn-outline-danger"
+                    icon="fa-solid fa-minus"
+                    :label="t('editor.remove')"
+                    @click="requestLocaleRemoval(localeName)"
+                  />
+                </div>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
       <div
         class="accordion-item"
       >
@@ -478,9 +507,17 @@ function saveDefault(): void {
             type="button"
             :aria-expanded="matchingStepsOpen"
             aria-controls="variable-matching-steps"
+            aria-describedby="variable-matching-steps-count"
             @click="matchingStepsOpen = !matchingStepsOpen"
-          >{{ t('editor.variableUsages') }}</button>
+          >{{ t('editor.variableUsages') }}<span
+              class="badge text-bg-secondary ms-2"
+              aria-hidden="true"
+            >{{ usages.length }}</span></button>
         </h2>
+        <span
+          id="variable-matching-steps-count"
+          class="visually-hidden"
+        >{{ t('editor.variableStepCount', { count: usages.length }) }}</span>
         <div
           v-show="matchingStepsOpen"
           id="variable-matching-steps"
@@ -489,9 +526,6 @@ function saveDefault(): void {
           <div
             class="accordion-body"
           >
-            <p
-              class="text-body-secondary"
-            >{{ t('editor.variableUsagesHelp') }}</p>
             <p
               v-if="usages.length === 0"
               class="text-body-secondary"
@@ -518,7 +552,7 @@ function saveDefault(): void {
                     <RouterLink
                       class="stretched-link text-decoration-none position-relative z-1"
                       :to="{ name: 'step', params: { cardIndex: usage.caseIndex, stepIndex: usage.stepIndex } }"
-                    >{{ usage.stepIndex + 1 }}. {{ usage.action }}</RouterLink>
+                    >{{ usage.stepIndex + 1 }}. {{ Object.hasOwn(stepActionIcons, usage.action) ? t(`editor.${usage.action}`) : usage.action }}</RouterLink>
                     <p
                       class="mb-0 text-body-secondary position-relative z-1"
                     >{{ props.plan.id }} › {{ usage.caseName }}</p>
@@ -540,9 +574,17 @@ function saveDefault(): void {
             type="button"
             :aria-expanded="matchingCasesOpen"
             aria-controls="variable-matching-cases"
+            aria-describedby="variable-matching-cases-count"
             @click="matchingCasesOpen = !matchingCasesOpen"
-          >{{ t('editor.variableMatchingCases') }}</button>
+          >{{ t('editor.variableMatchingCases') }}<span
+              class="badge text-bg-secondary ms-2"
+              aria-hidden="true"
+            >—</span></button>
         </h2>
+        <span
+          id="variable-matching-cases-count"
+          class="visually-hidden"
+        >{{ t('editor.variableMatchingCasesUnavailable') }}</span>
         <div
           v-show="matchingCasesOpen"
           id="variable-matching-cases"

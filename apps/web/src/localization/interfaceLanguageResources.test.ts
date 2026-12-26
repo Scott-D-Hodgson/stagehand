@@ -44,4 +44,13 @@ describe('validation issue pluralization', () => {
       }
     }
   });
+
+  it('uses complete accented French labels for retry and locator fields', async () => {
+    const instance = i18next.createInstance();
+    await instance.init({ lng: 'fr-CA', resources: interfaceResources });
+    expect(instance.t('editor.retryCount')).toBe('Tentatives supplémentaires');
+    expect(instance.t('editor.retryCountInvalid')).toBe('Entrez un nombre entier de 0 à 9007199254740991.');
+    expect(instance.t('editor.innerText')).toBe('Texte intérieur');
+    expect(instance.t('editor.selector')).toBe('Sélecteur');
+  });
 })

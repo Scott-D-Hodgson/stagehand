@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AcronymText from '../../../controls/AcronymText.vue';
 import { computed, inject, onBeforeUnmount, ref, watch } from 'vue';
 import { useTranslation } from 'i18next-vue';
 import ScrollIntoViewOption from '../../ScrollIntoViewOption.vue';
@@ -81,7 +82,11 @@ onBeforeUnmount(() => {
     v-else
     class="mb-0"
   >
-    <dt>{{ t('editor.stepTimeout') }}</dt>
+    <dt>
+      <AcronymText
+        :text="t('editor.stepTimeout')"
+      />
+    </dt>
     <dd>{{ timeout ?? t('editor.inherited') }}</dd>
   </dl>
   <ScrollIntoViewOption

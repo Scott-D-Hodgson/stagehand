@@ -1,10 +1,12 @@
 ﻿<script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, provide, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useTranslation } from 'i18next-vue';
 import type { ValidationIssue } from '@stagehand/plan-schema';
 import { addCaseReference, createBundledEditorDraft, createCaseDraft, moveCaseReference, removeCaseReference, removePlanVariable, savePlanVariable, updateCaseAccessibilitySettings, updateCaseBrowserSettings, updateCaseDefaults, updateCaseNotifications, updateCaseReference, updateCaseTimeout, updatePlanAccessibilitySettings, updatePlanBrowserSettings, updatePlanLocale, updatePlanTimeout, type AccessibilitySettingsDraft, type CaseBrowserSettingsDraft, type CaseDefaultsUpdate, type CaseDraft, type PlanBrowserSettingsDraft, type PlanDefaultsUpdate, type PlanDraft, type VariableDefinitionDraft } from '../../services/planDraftService';
 import { validateEditorPlan } from '../../services/validationService';
+import type { CaseReferenceCreate } from '../cases/models/caseReferenceCreate';
+import type { CasePanelState } from '../cases/models/casePanelState';
 import { preparePortableBundleExport, type PreparedPortableBundleExport } from '../../modules/portableBundle/exportService';
 import { readPortableBundleFile } from '../../modules/portableBundle/importService';
 import CasePage from '../cases/pages/CasePage.vue';
@@ -82,6 +84,25 @@ const importInput = ref<HTMLInputElement>();
 const bundleIssues = ref<{ messages: string[]; message: string; title: string }>();
 const pendingExportBundle = ref<PreparedPortableBundleExport>();
 const editing = ref(true);
+const planPanels = ref({ cases: false, sharedSteps: false, variables: false, accessibility: false, browser: false, overrides: false });
+provide('stagehandPlanPanels', planPanels);
+const casePanels = reactive<Record<string, CasePanelState>>({});
+provide('stagehandCasePanels', casePanels);
+const stepPanels = reactive<Record<string, Record<string, boolean>>>({});
+provide('stagehandStepPanels', stepPanels);
+
+/*
+Closes the Plan sections for a newly opened or imported bundle.
+---
+Inputs: A confirmed replacement of the current plan.
+---
+Output: Default closed state for every Plan accordion section.
+*/
+function resetPlanPanels(): void {
+  planPanels.value = { cases: false, sharedSteps: false, variables: false, accessibility: false, browser: false, overrides: false };
+  for (const path of Object.keys(casePanels)) delete casePanels[path];
+  for (const key of Object.keys(stepPanels)) delete stepPanels[key];
+}
 
 /*
 Creates a shared-step group in the active plan.
@@ -367,13 +388,13 @@ function setEditing(editingMode: boolean): void {
 /*
 Adds a new case reference to the plan draft.
 ---
-Inputs: The reference path supplied by the case-reference dialog.
+Inputs: The reference path, name, and description supplied by the dialog.
 ---
 Output: An updated plan draft.
 */
-function addReference(path: string): void {
-  emit('update:plan', addCaseReference(props.plan, path));
-  emit('update:case-drafts', { ...props.caseDrafts, [path]: createCaseDraft(path) });
+function addReference(details: CaseReferenceCreate): void {
+  emit('update:plan', addCaseReference(props.plan, details.path));
+  emit('update:case-drafts', { ...props.caseDrafts, [details.path]: { ...createCaseDraft(details.path), name: details.name, description: details.description } });
 }
 
 /*
@@ -388,6 +409,10 @@ function changeReference(index: number, path: string): void {
   emit('update:plan', updateCaseReference(props.plan, index, path));
   if (previousPath !== undefined) {
     const { [previousPath]: previousCase, ...remainingCases } = props.caseDrafts;
+    if (previousPath !== path && casePanels[previousPath] !== undefined) {
+      casePanels[path] = casePanels[previousPath];
+      delete casePanels[previousPath];
+    }
     emit('update:case-drafts', { ...remainingCases, [path]: previousCase ?? createCaseDraft(path) });
   }
 }
@@ -645,6 +670,7 @@ Inputs: A detached bundle produced by the portable bundle reader.
 Output: An imported-bundle event and cleared explicit validation state.
 */
 function importBundle(bundle: { cases: Record<string, CaseDraft>; plan: PlanDraft }): void {
+  resetPlanPanels();
   emit('import-bundle', bundle);
   validationRequested.value = false;
 }
@@ -699,6 +725,7 @@ function createNewPlan(id: string): void {
     confirmation.value = { id, kind: 'new-plan' };
     return;
   }
+  resetPlanPanels();
   emit('new-plan', id);
 }
 
@@ -716,11 +743,13 @@ function confirmAction(): void {
     const path = props.plan.cases[action.index]?.path;
     emit('update:plan', removeCaseReference(props.plan, action.index));
     if (path !== undefined) {
+      delete casePanels[path];
       const { [path]: _, ...remainingCases } = props.caseDrafts;
       emit('update:case-drafts', remainingCases);
     }
   }
   if (action?.kind === 'new-plan' && action.id !== undefined) {
+    resetPlanPanels();
     emit('new-plan', action.id);
   }
   if (action?.kind === 'import-bundle' && action.bundle !== undefined) {

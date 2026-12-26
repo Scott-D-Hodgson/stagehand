@@ -1,4 +1,5 @@
 ﻿<script setup lang="ts">
+import AcronymText from '../../controls/AcronymText.vue';
 import { computed, inject, onBeforeUnmount, ref, toRaw, watch, type ComputedRef } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useTranslation } from 'i18next-vue';
@@ -254,7 +255,11 @@ function applyWait(): void {
     <h1
       id="wait-page-heading"
       class="h2"
-    >{{ waitIndex + 1 }}. {{ getWaitTypeLabel(selectedWait) }}</h1>
+    >{{ waitIndex + 1 }}.
+      <AcronymText
+        :text="getWaitTypeLabel(selectedWait)"
+      />
+    </h1>
     <DelayWaitPage
       v-if="'delay' in formWait"
       :editing="props.editing"

@@ -46,6 +46,7 @@ const { t } = useTranslation();
     :plan-browser="props.planBrowser"
     :plan-locale="props.planLocale"
     :plan-timeout="props.planTimeout"
+    :shared-groups="props.sharedGroups"
     @edit-reference="() => undefined"
     @move-reference="({ index, direction }) => emit('move', index, direction)"
     @remove-reference="emit('remove', $event)"

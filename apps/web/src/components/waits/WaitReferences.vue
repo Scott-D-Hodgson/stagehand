@@ -212,6 +212,8 @@ function confirmWaitRemoval(): void {
     <component
       :is="props.chronological ? StepAccordionItem : 'div'"
       id="click-before-waits"
+      :count="props.chronological ? beforeItems.length : undefined"
+      :count-description="props.chronological ? t('editor.waitCount', { count: beforeItems.length }) : undefined"
       :title="t('editor.waitsBefore')"
     >
       <section
@@ -236,7 +238,7 @@ function confirmWaitRemoval(): void {
         />
         <p
           v-if="beforeItems.length === 0"
-          class="mb-0 mt-3 text-body-secondary"
+          class="visually-hidden"
         >{{ t('editor.noWaits') }}</p>
         <TransitionGroup
           v-else
@@ -268,6 +270,8 @@ function confirmWaitRemoval(): void {
     <component
       :is="props.chronological ? StepAccordionItem : 'div'"
       id="click-after-waits"
+      :count="props.chronological ? afterItems.length : undefined"
+      :count-description="props.chronological ? t('editor.waitCount', { count: afterItems.length }) : undefined"
       :title="t('editor.waitsAfter')"
     >
       <section
@@ -293,7 +297,7 @@ function confirmWaitRemoval(): void {
         />
         <p
           v-if="afterItems.length === 0"
-          class="mb-0 mt-3 text-body-secondary"
+          class="visually-hidden"
         >{{ t('editor.noWaits') }}</p>
         <TransitionGroup
           v-else

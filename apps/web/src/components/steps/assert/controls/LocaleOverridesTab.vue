@@ -7,7 +7,9 @@ export interface LocaleOverrideItem {
   value: string;
 }
 
-const props = defineProps<{ editing: boolean; overrides: LocaleOverrideItem[] }>();
+const props = withDefaults(defineProps<{ allowChanges?: boolean; editing: boolean; overrides: LocaleOverrideItem[]; showHeading?: boolean }>(), {
+  allowChanges: true,
+});
 const emit = defineEmits<{
   add: [];
   edit: [override: LocaleOverrideItem];
@@ -21,19 +23,25 @@ const { t } = useTranslation();
     aria-label="Locale overrides"
   >
     <h3
+      v-if="props.showHeading"
       class="h5 mb-3"
     >{{ t('editor.localeOverrides') }}</h3>
     <IconOnlyButton
       v-if="props.editing"
       class="btn btn-outline-secondary btn-sm mb-3"
       icon="fa-solid fa-plus"
+      :disabled="props.allowChanges === false"
       :label="t('editor.add')"
       @click="emit('add')"
     />
     <p
+      v-if="props.editing && props.allowChanges === false"
+      class="text-body-secondary"
+    >{{ t('editor.applyAssociatedLabelBeforeLocales') }}</p>
+    <p
       v-if="props.overrides.length === 0"
-      class="mb-0 text-body-secondary"
-    >{{ t('editor.noLocaleOverrides') }}</p>
+      class="visually-hidden"
+    >{{ t('editor.noStepLocales') }}</p>
     <ul
       v-else
       class="list-group"
@@ -54,12 +62,14 @@ const { t } = useTranslation();
           <IconOnlyButton
             class="btn btn-outline-secondary"
             icon="fa-solid fa-pen"
+            :disabled="props.allowChanges === false"
             :label="t('editor.edit')"
             @click="emit('edit', override)"
           />
           <IconOnlyButton
             class="btn btn-outline-danger"
             icon="fa-solid fa-minus"
+            :disabled="props.allowChanges === false"
             :label="t('editor.remove')"
             @click="emit('remove', override)"
           />

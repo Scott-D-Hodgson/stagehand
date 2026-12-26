@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AcronymText from '../../../controls/AcronymText.vue';
 import { computed } from 'vue';
 import { ref, watch } from 'vue';
 import { useTranslation } from 'i18next-vue';
@@ -126,7 +127,11 @@ function applyDefault(): void {
         type="button"
         :aria-pressed="locatorType === type"
         @click="changeLocatorType(type)"
-      >{{ t(type === 'role' ? 'editor.role' : type === 'label' ? 'editor.label' : type === 'css' ? 'editor.cssSelector' : 'editor.xpathSelector') }}</button>
+      >
+        <AcronymText
+          :text="t(type === 'role' ? 'editor.role' : type === 'label' ? 'editor.label' : type === 'css' ? 'editor.cssSelector' : 'editor.xpathSelector')"
+        />
+      </button>
     </div>
     <div
       class="card shadow-sm bg-body-tertiary"
@@ -173,7 +178,11 @@ function applyDefault(): void {
             <label
               class="form-label"
               :for="`type-locator-value-${props.index}`"
-            >{{ t(locatorType === 'css' ? 'editor.cssSelector' : locatorType === 'xpath' ? 'editor.xpathSelector' : 'editor.label') }}</label>
+            >
+              <AcronymText
+                :text="t(locatorType === 'css' ? 'editor.cssSelector' : locatorType === 'xpath' ? 'editor.xpathSelector' : 'editor.label')"
+              />
+            </label>
             <input
               v-model="locatorValue"
               :id="`type-locator-value-${props.index}`"
@@ -184,7 +193,11 @@ function applyDefault(): void {
             <div
               v-if="roleWasBlurred && locatorValue.trim() === ''"
               class="invalid-feedback d-block"
-            >{{ t(locatorType === 'css' ? 'editor.cssSelectorRequired' : locatorType === 'xpath' ? 'editor.xpathSelectorRequired' : 'editor.labelRequired') }}</div>
+            >
+              <AcronymText
+                :text="t(locatorType === 'css' ? 'editor.cssSelectorRequired' : locatorType === 'xpath' ? 'editor.xpathSelectorRequired' : 'editor.labelRequired')"
+              />
+            </div>
           </template>
           <template
             v-if="locatorType === 'css' || locatorType === 'xpath'"
@@ -227,7 +240,11 @@ function applyDefault(): void {
           <template
             v-else
           >
-            <dt>{{ t(locatorType === 'css' ? 'editor.cssSelector' : locatorType === 'xpath' ? 'editor.xpathSelector' : 'editor.label') }}</dt>
+            <dt>
+              <AcronymText
+                :text="t(locatorType === 'css' ? 'editor.cssSelector' : locatorType === 'xpath' ? 'editor.xpathSelector' : 'editor.label')"
+              />
+            </dt>
             <dd>{{ locatorValue }}</dd>
           </template>
           <template

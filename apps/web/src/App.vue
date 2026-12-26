@@ -1,4 +1,5 @@
 ﻿<script setup lang="ts">
+import AcronymText from './components/controls/AcronymText.vue';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { type RouteLocationRaw, useRoute, useRouter } from 'vue-router'
 import { useTranslation } from 'i18next-vue'
@@ -626,14 +627,26 @@ watch(resolvedTheme, (theme) => {
             >
               <span
                 v-if="index === breadcrumbs.length - 1"
-              >{{ breadcrumb.label }}</span>
+              >
+                <AcronymText
+                  :text="breadcrumb.label"
+                />
+              </span>
               <RouterLink
                 v-else-if="breadcrumb.to"
                 :to="breadcrumb.to"
-              >{{ breadcrumb.label }}</RouterLink>
+              >
+                <AcronymText
+                  :text="breadcrumb.label"
+                />
+              </RouterLink>
               <span
                 v-else
-              >{{ breadcrumb.label }}</span>
+              >
+                <AcronymText
+                  :text="breadcrumb.label"
+                />
+              </span>
               <div
                 v-if="index === 0 && editorFeatures.locale"
                 class="dropdown d-inline-block ms-2"

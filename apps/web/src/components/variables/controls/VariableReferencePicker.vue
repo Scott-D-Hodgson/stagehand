@@ -36,7 +36,7 @@ const visible = computed(
     class="mt-3"
   >
     <legend
-      class="fs-6"
+      class="visually-hidden"
     >{{ t('editor.selectVariable') }}</legend>
     <p
       v-if="props.modelValue && !Object.hasOwn(props.variables, props.modelValue)"

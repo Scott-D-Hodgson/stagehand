@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { useTranslation } from 'i18next-vue';
+import WaitDurationLabel from '../WaitDurationLabel.vue';
 import type { PageStateWaitDraft } from '../models/pageStateWaitDraft';
 
 const props = defineProps<{ editing: boolean; idPrefix: string; item: PageStateWaitDraft; validationRequested?: boolean }>();
@@ -53,95 +54,93 @@ function validateTimeout(): void {
 </script>
 
 <template>
-  <article
-    class="card shadow-sm bg-body-tertiary"
-  >
-    <div
-      class="card-body"
+  <div>
+    <template
+      v-if="props.editing"
     >
-      <template
-        v-if="props.editing"
+      <label
+        class="form-label"
+        :for="`${props.idPrefix}-description`"
+      >{{ t('editor.description') }}</label>
+      <textarea
+        :id="`${props.idPrefix}-description`"
+        class="form-control mb-3"
+        :value="props.item.description ?? ''"
+        @input="updateDescription"
+      ></textarea>
+    </template>
+    <dl
+      v-else-if="props.item.description"
+      class="mb-3"
+    >
+      <dt>{{ t('editor.description') }}</dt>
+      <dd
+        class="mb-0 text-break"
+      >{{ props.item.description }}</dd>
+    </dl>
+    <template
+      v-if="props.editing"
+    >
+      <label
+        class="form-label"
+        :for="`${props.idPrefix}-state`"
+      >{{ t('editor.state') }}</label>
+      <select
+        :id="`${props.idPrefix}-state`"
+        class="form-select"
+        :value="props.item.waitForState"
+        @change="emit('update', { ...props.item, waitForState: ($event.target as HTMLSelectElement).value as 'domcontentloaded' | 'networkidle' })"
       >
-        <label
-          class="form-label"
-          :for="`${props.idPrefix}-description`"
-        >{{ t('editor.descriptionOptional') }}</label>
-        <textarea
-          :id="`${props.idPrefix}-description`"
-          class="form-control mb-3"
-          :value="props.item.description ?? ''"
-          @input="updateDescription"
-        ></textarea>
-      </template>
-      <dl
-        v-else-if="props.item.description"
-        class="mb-3"
-      >
-        <dt>{{ t('editor.description') }}</dt>
-        <dd
-          class="mb-0 text-break"
-        >{{ props.item.description }}</dd>
-      </dl>
-      <template
-        v-if="props.editing"
-      >
-        <label
-          class="form-label"
-          :for="`${props.idPrefix}-state`"
-        >{{ t('editor.waitForState') }}</label>
-        <select
-          :id="`${props.idPrefix}-state`"
-          class="form-select"
-          :value="props.item.waitForState"
-          @change="emit('update', { ...props.item, waitForState: ($event.target as HTMLSelectElement).value as 'domcontentloaded' | 'networkidle' })"
-        >
-          <option
-            value="domcontentloaded"
-          >domcontentloaded</option>
-          <option
-            value="networkidle"
-          >networkidle</option>
-        </select>
-      </template>
-      <dl
-        v-else
+        <option
+          value="domcontentloaded"
+        >domcontentloaded</option>
+        <option
+          value="networkidle"
+        >networkidle</option>
+      </select>
+    </template>
+    <dl
+      v-else
+      class="mb-0"
+    >
+      <dt>{{ t('editor.state') }}</dt>
+      <dd
         class="mb-0"
-      >
-        <dt>{{ t('editor.waitForState') }}</dt>
-        <dd
-          class="mb-0"
-        >{{ props.item.waitForState }}</dd>
-      </dl>
-      <template
-        v-if="props.editing"
-      >
-        <label
-          class="form-label mt-3"
-          :for="`${props.idPrefix}-timeout`"
-        >{{ t('editor.stepTimeout') }}</label>
-        <input
-          :id="`${props.idPrefix}-timeout`"
-          :class="['form-control', { 'is-invalid': (props.validationRequested || timeoutWasBlurred) && (typeof props.item.timeout !== 'number' || props.item.timeout < 1) }]"
-          min="1"
-          type="number"
-          :value="props.item.timeout"
-          @blur="validateTimeout"
-          @input="updateTimeout"
-        />
-        <div
-          v-if="(props.validationRequested || timeoutWasBlurred) && (typeof props.item.timeout !== 'number' || props.item.timeout < 1)"
-          class="invalid-feedback d-block"
-        >{{ t('editor.stepTimeoutInvalid') }}</div>
-      </template>
-      <dl
-        v-else-if="props.item.timeout !== undefined"
-        class="mb-0 mt-3"
-      >
-        <dt>{{ t('editor.stepTimeout') }}</dt>
-        <dd
-          class="mb-0"
-        >{{ props.item.timeout }}</dd>
-      </dl>
-    </div>
-  </article>
+      >{{ props.item.waitForState }}</dd>
+    </dl>
+    <template
+      v-if="props.editing"
+    >
+      <label
+        class="form-label mt-3"
+        :for="`${props.idPrefix}-timeout`"
+      ><WaitDurationLabel
+          :label="t('editor.stepTimeout')"
+        /></label>
+      <input
+        :id="`${props.idPrefix}-timeout`"
+        :class="['form-control', { 'is-invalid': (props.validationRequested || timeoutWasBlurred) && (typeof props.item.timeout !== 'number' || props.item.timeout < 1) }]"
+        min="1"
+        type="number"
+        :value="props.item.timeout"
+        @blur="validateTimeout"
+        @input="updateTimeout"
+      />
+      <div
+        v-if="(props.validationRequested || timeoutWasBlurred) && (typeof props.item.timeout !== 'number' || props.item.timeout < 1)"
+        class="invalid-feedback d-block"
+      >{{ t('editor.stepTimeoutInvalid') }}</div>
+    </template>
+    <dl
+      v-else-if="props.item.timeout !== undefined"
+      class="mb-0 mt-3"
+    >
+      <dt><WaitDurationLabel
+          :label="t('editor.stepTimeout')"
+        /></dt>
+      <dd
+        class="mb-0"
+      >{{ props.item.timeout }}</dd>
+    </dl>
+  </div>
 </template>

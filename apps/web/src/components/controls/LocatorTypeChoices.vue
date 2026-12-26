@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AcronymText from './AcronymText.vue';
 import { useTranslation } from 'i18next-vue';
 import type { LocatorPreference } from '../../modules/preferences/locatorPreferenceService';
 
@@ -30,7 +31,11 @@ const { t } = useTranslation();
         <label
           class="btn btn-outline-secondary"
           :for="`${props.idPrefix}-locator-choice-${type}`"
-        >{{ t(type === 'role' ? 'editor.role' : type === 'label' ? 'editor.label' : type === 'css' ? 'editor.cssSelector' : 'editor.xpathSelector') }}</label>
+        >
+          <AcronymText
+            :text="t(type === 'role' ? 'editor.role' : type === 'label' ? 'editor.label' : type === 'css' ? 'editor.cssSelector' : 'editor.xpathSelector')"
+          />
+        </label>
       </template>
     </div>
   </fieldset>

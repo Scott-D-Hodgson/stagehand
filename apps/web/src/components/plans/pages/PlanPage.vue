@@ -1,6 +1,7 @@
 ﻿<script setup lang="ts">
 import type { ValidationIssue } from '@stagehand/plan-schema';
 import type { AccessibilitySettingsDraft, CaseBrowserSettingsDraft, CaseDefaultsUpdate, CaseDraft, PlanBrowserSettingsDraft, PlanDefaultsUpdate, PlanDraft, VariableDefinitionDraft } from '../../../services/planDraftService';
+import type { CaseReferenceCreate } from '../../cases/models/caseReferenceCreate';
 import CaseReferences from '../../cases/CaseReferences.vue';
 import VariableReferences from '../../variables/VariableReferences.vue';
 import SharedStepsReferences from '../../sharedSteps/SharedStepsReferences.vue';
@@ -16,7 +17,7 @@ const props = defineProps<{
   validationRequested: boolean;
 }>();
 const emit = defineEmits<{
-  add: [path: string];
+  add: [details: CaseReferenceCreate];
   move: [index: number, direction: -1 | 1];
   remove: [index: number];
   'remove:step': [path: string, index: number];

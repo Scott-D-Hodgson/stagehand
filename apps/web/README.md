@@ -199,7 +199,10 @@ this repository.
   Fill, Select option, Assert text, Assert HTML, and Assert value Steps expose
   separate Before and After read-only Wait-card lists in their chronological
   accordions. The Case page also provides icon-only quick-add controls that
-  open individual Step creation dialogs. Add for waits first selects a CSS, XPath, Role, or Label Locator, Page state, Delay, or Clock time
+  open individual Step creation dialogs; both Add paths ask for the Locator
+  type before creating a locator-based Step. Navigate accepts an HTTP or HTTPS prefix in the URL field and
+  moves it to the protocol selector. An empty Case exposes its Steps message
+  to assistive technology. Add for waits first selects a CSS, XPath, Role, or Label Locator, Page state, Delay, or Clock time
   wait, then opens a type-specific
   validated dialog; only Add adds its card. Clock time defaults to the machine's
   local time and immediate continuation if the time has passed. Authors can
@@ -303,10 +306,21 @@ this repository.
   retain contextual move, edit, clone, and remove controls. View presents plan,
   case, and Step settings through plain read-only summaries. The Case page uses
   independently expandable Steps, Accessibility, Notifications, Browser, and
-  Overrides sections, subject to feature visibility. Steps starts open. The Plan
+  Overrides sections, subject to feature visibility. They start closed and keep
+  their state per Case while navigating the active plan; replacing the plan
+  resets them. The Steps badge shows the authored count and, for Cases with
+  shared-step references, the count after expansion. An unresolved reference
+  or unsupported nested group displays `?` for the expanded count. Case
+  creation requires a name and description and retains both
+  in the new Case. Unapplied Case forms also trigger the browser's native
+  confirmation before leaving the application. The Plan
   page likewise offers Cases, Shared Steps, Variables, Accessibility, Browser,
-  and Overrides; Cases starts open, while feature switches control the optional
-  sections. Step pages use independent accordion sections that start collapsed.
+  and Overrides; all start closed for a new or imported plan. Their open state
+  is remembered while navigating that plan and resets on replacement. Feature
+  switches control the optional sections. A browser leave-page confirmation
+  protects unapplied Plan form edits when navigating outside the application.
+  Step pages use independent accordion sections that start collapsed and retain
+  their open state when returning from a Wait; replacing the plan clears it.
 - Navigate, Click, Type, Fill, Select option, Assert text, Assert HTML, and
   Assert value have dedicated Step routes whose fields switch between editable
   controls and read-only summaries. Case-route cards appear as
@@ -317,27 +331,29 @@ this repository.
   XPath, and Label locators. Type and Fill accept required literal Text
   or Value respectively, or a Plan-variable reference. Select option has a
   Value-or-Label mode, with either a literal or Plan-variable reference, and
-  saves exactly one of those fields. Click creation presents the four locator
-  choices and remembers the last selected type locally, defaulting to Role; Fill,
-  Type, Select option, and assertion creation use the same preference. The Click
+  saves exactly one of those fields. Both generic Add and quick-add present the
+  four locator choices before opening a type-specific creation form for Click,
+  Fill, Type, Select option, and the locator-based assertions. The Click
   page groups Before waits, Locator, After waits, and feature-controlled Overrides
   in an accordion. The Fill page instead orders Before waits, Locator, Value, After
   waits, and feature-controlled Overrides as separate accordion sections. Type
   uses the same order as Fill, with Text in place of Value. Their locator
-  summaries link to dedicated Locator pages; Fill's Value and Type's Text accept
+  sections display the locator directly; Change opens a type chooser followed
+  by a validated locator dialog. Fill's Value and Type's Text accept
   a literal or variable reference. Select option has a Selection section, while
   Navigate has a URL section and no Locator page. Assertion pages provide
   expected-value, locale, and feature-controlled Override sections; Assert value
-  also provides an associated-label section. The Locator page switches type and applies validated changes; replacing the
-  type clears the previous local locator fields. Wait cards use the same
+  also provides an associated-label section. Saving a replacement locator
+  leaves unrelated unapplied Step edits untouched. Wait cards use the same
   responsive column breakpoints as Case and Step cards. The interaction Steps' Overrides author the default-enabled
   `scrollIntoView` setting: enabled stays omitted from portable data while an
   explicit disablement writes `false`. Assert text supports the same four
   locator types and a literal or Plan-variable default Expected text value.
   Assert text, Assert HTML, and Assert value have dedicated
-  Step-page Locales accordion sections using the catalogue. They preview the configured Plan Locale
-  by emphasizing its matching override, or the default when no override
-  matches. Assert HTML supports the same four locator types, a literal or
+  Step-page Locales accordion sections using the catalogue. Case-card summaries
+  show the value for the configured Plan Locale or its default fallback. Saving or removing an override updates the saved Step without
+  applying unrelated edits. Apply a new associated-label check before adding
+  its locale overrides. Assert HTML supports the same four locator types, a literal or
   Plan-variable default Expected HTML value, and multiline literal base and
   override fields. Assert value supports the same four locator types and a literal or
   Plan-variable default Expected value, with literal overrides; its optional

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AcronymText from '../../../controls/AcronymText.vue';
 import { computed, inject, type ComputedRef } from 'vue';
 import { useTranslation } from 'i18next-vue';
 import { resolveVariable, type VariableDefinition } from '@stagehand/plan-schema';
@@ -111,7 +112,10 @@ const innerText = computed(
     ><span
       v-if="!props.hideTarget"
       class="text-body-secondary"
-    >{{ summary }} → {{ props.selectionLabel ? `${props.selectionLabel}: ` : '' }}</span><span
+    >
+      <AcronymText
+        :text="summary"
+      /> → {{ props.selectionLabel ? `${props.selectionLabel}: ` : '' }}</span><span
       class="text-primary fw-bold"
     >{{ props.prefix }}{{ preview.value }}</span><span
       v-if="editorFeatures.locale"

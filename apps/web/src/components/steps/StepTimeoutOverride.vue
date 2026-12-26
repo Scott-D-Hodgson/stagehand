@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AcronymText from '../controls/AcronymText.vue';
 import { ref } from 'vue';
 import { useTranslation } from 'i18next-vue';
 
@@ -54,7 +55,11 @@ function changeOverride(enabled: boolean): void {
     <label
       class="form-label mt-3"
       :for="`${props.idPrefix}-timeout`"
-    >{{ t('editor.stepTimeout') }}</label>
+    >
+      <AcronymText
+        :text="t('editor.stepTimeout')"
+      />
+    </label>
     <input
       :id="`${props.idPrefix}-timeout`"
       :class="['form-control', { 'is-invalid': wasBlurred && (!Number.isInteger(props.timeout) || props.timeout < 1) }]"
@@ -69,5 +74,9 @@ function changeOverride(enabled: boolean): void {
       class="invalid-feedback d-block"
     >{{ t('editor.stepTimeoutInvalid') }}</div>
   </template>
-  <p v-else class="mt-3 mb-0 text-body-secondary">{{ t('editor.inheritingCaseStepTimeout', { timeout: props.inheritedTimeout }) }}</p>
+  <p v-else class="mt-3 mb-0 text-body-secondary">
+    <AcronymText
+      :text="t('editor.inheritingCaseStepTimeout', { timeout: props.inheritedTimeout })"
+    />
+  </p>
 </template>

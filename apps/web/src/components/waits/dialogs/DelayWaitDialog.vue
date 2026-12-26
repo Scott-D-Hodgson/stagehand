@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useTranslation } from 'i18next-vue';
+import WaitDurationLabel from '../WaitDurationLabel.vue';
 import type { DelayWaitDraft } from '../models/delayWaitDraft';
 
 const emit = defineEmits<{ close: []; save: [item: DelayWaitDraft] }>();
@@ -106,7 +107,9 @@ onBeforeUnmount(() => modal?.dispose());
           <label
             class="form-label"
             for="wait-delay"
-          >{{ t('editor.delayMilliseconds') }}</label>
+          ><WaitDurationLabel
+              :label="t('editor.delayMilliseconds')"
+            /></label>
           <input
             v-model.number="item.delay"
             id="wait-delay"
@@ -117,9 +120,6 @@ onBeforeUnmount(() => modal?.dispose());
             type="number"
             @blur="blurred = !closing"
           />
-          <div
-            class="form-text"
-          >{{ t('editor.delayInvalid') }}</div>
           <div
             v-if="(blurred || showErrors) && invalid"
             class="invalid-feedback d-block"

@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import AcronymText from '../../controls/AcronymText.vue';
 import { ref } from 'vue';
 import { useTranslation } from 'i18next-vue';
+import WaitDurationLabel from '../WaitDurationLabel.vue';
 import type { CssLocatorWaitDraft } from '../models/cssLocatorWaitDraft';
 
 const props = defineProps<{ editing: boolean; idPrefix: string; item: CssLocatorWaitDraft; validationRequested?: boolean }>();
@@ -73,98 +75,108 @@ function updateTimeout(event: Event): void {
 </script>
 
 <template>
-  <article
-    class="card shadow-sm bg-body-tertiary"
-  >
-    <div
-      class="card-body"
+  <div>
+    <template
+      v-if="props.editing"
+    >
+      <label
+        class="form-label"
+        :for="`${props.idPrefix}-description`"
+      >{{ t('editor.description') }}</label>
+      <textarea
+        :id="`${props.idPrefix}-description`"
+        class="form-control mb-3"
+        :value="props.item.description ?? ''"
+        @input="updateDescription"
+      ></textarea>
+      <label
+        class="form-label"
+        :for="`${props.idPrefix}-css`"
+      >
+        <AcronymText
+          :text="t('editor.cssSelector')"
+        />
+      </label>
+      <input
+        :id="`${props.idPrefix}-css`"
+        :class="['form-control', { 'is-invalid': (props.validationRequested || fieldBlurred) && !props.item.waitFor.css.trim() }]"
+        :value="props.item.waitFor.css"
+        @blur="fieldBlurred = true"
+        @input="updateField"
+      />
+      <div
+        v-if="(props.validationRequested || fieldBlurred) && !props.item.waitFor.css.trim()"
+        class="invalid-feedback d-block"
+      >
+        <AcronymText
+          :text="t('editor.cssSelectorRequired')"
+        />
+      </div>
+      <label
+        class="form-label mt-3"
+        :for="`${props.idPrefix}-inner-text`"
+      >{{ t('editor.innerTextOptional') }}</label>
+      <input
+        :id="`${props.idPrefix}-inner-text`"
+        :class="['form-control', { 'is-invalid': (props.validationRequested || innerTextBlurred) && props.item.waitFor.innerText !== undefined && !props.item.waitFor.innerText.trim() }]"
+        :value="props.item.waitFor.innerText ?? ''"
+        @blur="innerTextBlurred = true"
+        @input="updateInnerText"
+      />
+      <div
+        v-if="(props.validationRequested || innerTextBlurred) && props.item.waitFor.innerText !== undefined && !props.item.waitFor.innerText.trim()"
+        class="invalid-feedback d-block"
+      >{{ t('editor.innerTextInvalid') }}</div>
+      <label
+        class="form-label mt-3"
+        :for="`${props.idPrefix}-timeout`"
+      ><WaitDurationLabel
+          :label="t('editor.stepTimeout')"
+        /></label>
+      <input
+        :id="`${props.idPrefix}-timeout`"
+        :class="['form-control', { 'is-invalid': (props.validationRequested || timeoutBlurred) && props.item.timeout !== undefined && (!Number.isInteger(props.item.timeout) || props.item.timeout < 1) }]"
+        min="1"
+        type="number"
+        :value="props.item.timeout"
+        @blur="timeoutBlurred = true"
+        @input="updateTimeout"
+      />
+      <div
+        v-if="(props.validationRequested || timeoutBlurred) && props.item.timeout !== undefined && (!Number.isInteger(props.item.timeout) || props.item.timeout < 1)"
+        class="invalid-feedback d-block"
+      >{{ t('editor.stepTimeoutInvalid') }}</div>
+    </template>
+    <dl
+      v-else
+      class="mb-0"
     >
       <template
-        v-if="props.editing"
+        v-if="props.item.description"
       >
-        <label
-          class="form-label"
-          :for="`${props.idPrefix}-description`"
-        >{{ t('editor.descriptionOptional') }}</label>
-        <textarea
-          :id="`${props.idPrefix}-description`"
-          class="form-control mb-3"
-          :value="props.item.description ?? ''"
-          @input="updateDescription"
-        ></textarea>
-        <label
-          class="form-label"
-          :for="`${props.idPrefix}-css`"
-        >{{ t('editor.cssSelector') }}</label>
-        <input
-          :id="`${props.idPrefix}-css`"
-          :class="['form-control', { 'is-invalid': (props.validationRequested || fieldBlurred) && !props.item.waitFor.css.trim() }]"
-          :value="props.item.waitFor.css"
-          @blur="fieldBlurred = true"
-          @input="updateField"
-        />
-        <div
-          v-if="(props.validationRequested || fieldBlurred) && !props.item.waitFor.css.trim()"
-          class="invalid-feedback d-block"
-        >{{ t('editor.cssSelectorRequired') }}</div>
-        <label
-          class="form-label mt-3"
-          :for="`${props.idPrefix}-inner-text`"
-        >{{ t('editor.innerTextOptional') }}</label>
-        <input
-          :id="`${props.idPrefix}-inner-text`"
-          :class="['form-control', { 'is-invalid': (props.validationRequested || innerTextBlurred) && props.item.waitFor.innerText !== undefined && !props.item.waitFor.innerText.trim() }]"
-          :value="props.item.waitFor.innerText ?? ''"
-          @blur="innerTextBlurred = true"
-          @input="updateInnerText"
-        />
-        <div
-          v-if="(props.validationRequested || innerTextBlurred) && props.item.waitFor.innerText !== undefined && !props.item.waitFor.innerText.trim()"
-          class="invalid-feedback d-block"
-        >{{ t('editor.innerTextInvalid') }}</div>
-        <label
-          class="form-label mt-3"
-          :for="`${props.idPrefix}-timeout`"
-        >{{ t('editor.stepTimeout') }}</label>
-        <input
-          :id="`${props.idPrefix}-timeout`"
-          :class="['form-control', { 'is-invalid': (props.validationRequested || timeoutBlurred) && props.item.timeout !== undefined && (!Number.isInteger(props.item.timeout) || props.item.timeout < 1) }]"
-          min="1"
-          type="number"
-          :value="props.item.timeout"
-          @blur="timeoutBlurred = true"
-          @input="updateTimeout"
-        />
-        <div
-          v-if="(props.validationRequested || timeoutBlurred) && props.item.timeout !== undefined && (!Number.isInteger(props.item.timeout) || props.item.timeout < 1)"
-          class="invalid-feedback d-block"
-        >{{ t('editor.stepTimeoutInvalid') }}</div>
+        <dt>{{ t('editor.description') }}</dt>
+        <dd class="text-break">{{ props.item.description }}</dd>
       </template>
-      <dl
-        v-else
-        class="mb-0"
+      <dt>
+        <AcronymText
+          :text="t('editor.cssSelector')"
+        />
+      </dt>
+      <dd class="text-break">{{ props.item.waitFor.css }}</dd>
+      <template
+        v-if="props.item.waitFor.innerText !== undefined"
       >
-        <template
-          v-if="props.item.description"
-        >
-          <dt>{{ t('editor.description') }}</dt>
-          <dd class="text-break">{{ props.item.description }}</dd>
-        </template>
-        <dt>{{ t('editor.cssSelector') }}</dt>
-        <dd class="text-break">{{ props.item.waitFor.css }}</dd>
-        <template
-          v-if="props.item.waitFor.innerText !== undefined"
-        >
-          <dt>{{ t('editor.innerText') }}</dt>
-          <dd class="text-break">{{ props.item.waitFor.innerText }}</dd>
-        </template>
-        <template
-          v-if="props.item.timeout !== undefined"
-        >
-          <dt>{{ t('editor.stepTimeout') }}</dt>
-          <dd>{{ props.item.timeout }}</dd>
-        </template>
-      </dl>
-    </div>
-  </article>
+        <dt>{{ t('editor.innerText') }}</dt>
+        <dd class="text-break">{{ props.item.waitFor.innerText }}</dd>
+      </template>
+      <template
+        v-if="props.item.timeout !== undefined"
+      >
+        <dt><WaitDurationLabel
+          :label="t('editor.stepTimeout')"
+        /></dt>
+        <dd>{{ props.item.timeout }}</dd>
+      </template>
+    </dl>
+  </div>
 </template>

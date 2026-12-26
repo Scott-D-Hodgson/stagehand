@@ -6,9 +6,10 @@ import type { VariableDefinitionDraft } from '../../../../services/planDraftServ
 import VariableDetails from '../../../variables/details/VariableDetails.vue';
 import VariableWatermark from '../../../variables/controls/VariableWatermark.vue';
 import HiddenVariableValue from '../../../variables/controls/HiddenVariableValue.vue';
+import { splitNavigateAddress, type NavigateAddressInput } from '../models/navigateAddress';
 
 const props = defineProps<{ editing: boolean; index: number; planLocale: string; value: string | { var: string }; variables: Record<string, VariableDefinitionDraft>; label?: string; protocol?: 'http://' | 'https://' }>();
-const emit = defineEmits<{ 'update:value': [value: string | { var: string }]; valid: [valid: boolean] }>();
+const emit = defineEmits<{ 'update:value': [value: string | { var: string }]; 'update:address': [value: string, protocol: 'http://' | 'https://']; valid: [valid: boolean] }>();
 const { t } = useTranslation();
 const text = ref(typeof props.value === 'string' ? props.value : '');
 const variable = ref(typeof props.value === 'object' ? props.value.var : '');
@@ -87,6 +88,25 @@ function updateValue(): void {
 }
 
 /*
+Updates a literal value and separates an entered Navigate protocol.
+---
+Inputs: A text field input event and the current field type.
+---
+Output: A local value update, with an atomic Navigate protocol update when needed.
+*/
+function updateText(event: Event): void {
+  const input = event.target as HTMLInputElement;
+  const result: NavigateAddressInput = props.protocol === undefined ? { address: input.value } : splitNavigateAddress(input.value);
+  text.value = result.address;
+  if (result.protocol !== undefined) {
+    input.value = result.address;
+    emit('update:address', result.address, result.protocol);
+    return;
+  }
+  updateValue();
+}
+
+/*
 Switches between a literal value and a variable reference.
 ---
 Inputs: The checkbox's selected state.
@@ -125,14 +145,19 @@ function changeSource(event: Event): void {
         v-if="!useVariable"
         class="form-label mt-3"
         :for="`type-text-${props.index}`"
-      >{{ props.label ?? t('editor.text') }}</label>
+      ><abbr
+        v-if="props.protocol"
+        :title="t('editor.urlExpansion')"
+      >{{ t('editor.urlLabel') }}</abbr><template
+        v-else
+      >{{ props.label ?? t('editor.text') }}</template></label>
       <input
         v-if="!useVariable"
         v-model="text"
         :id="`type-text-${props.index}`"
         :class="['form-control', { 'is-invalid': blurred && !valid }]"
         @blur="blurred = true"
-        @input="updateValue"
+        @input="updateText"
       />
       <fieldset
         v-else-if="editorFeatures.variables"
@@ -212,7 +237,12 @@ function changeSource(event: Event): void {
     <dl
       v-else
     >
-      <dt>{{ props.label ?? t('editor.text') }}</dt>
+      <dt><abbr
+        v-if="props.protocol"
+        :title="t('editor.urlExpansion')"
+      >{{ t('editor.urlLabel') }}</abbr><template
+        v-else
+      >{{ props.label ?? t('editor.text') }}</template></dt>
       <dd>
         <template
           v-if="props.protocol"

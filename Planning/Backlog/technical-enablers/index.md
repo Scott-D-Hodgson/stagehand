@@ -25,3 +25,5 @@
 | [TE-021](te-021-automated-pr-review-policy-check.md) | Automate the PR review policy check | M0 |
 | [TE-022](te-022-axe-tag-catalogue-update-detection.md) | Detect axe tag-catalogue updates and schema drift | ATR-004, ATR-019 |
 | [TE-023](te-023-clock-time-transition-options.md) | Clock-time Wait transition options | — |
+| [TE-024](te-024-required-and-optional-fields.md) | Identify required and optional fields | — |
+| [TE-025](te-025-contextual-field-guidance.md) | Explore contextual field guidance | — |

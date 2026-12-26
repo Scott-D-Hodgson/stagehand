@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AcronymText from '../../../controls/AcronymText.vue';
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { useTranslation } from 'i18next-vue';
 import StepDescriptionInput from '../../controls/StepDescriptionInput.vue';
@@ -18,6 +19,7 @@ const props = defineProps<{
   draft: ClickStepForm;
   initialLocatorType: 'role' | 'css' | 'xpath' | 'label';
   initialInnerText: string;
+  lockLocatorType?: boolean;
   rememberChoice: boolean;
   validationMessage?: string;
   validationVisible: boolean;
@@ -109,7 +111,7 @@ Output: Default values and hidden validation feedback.
 function resetForm(): void {
   description.value = '';
   descriptionField.value?.resetValidation();
-  locatorType.value = 'role';
+  locatorType.value = props.lockLocatorType ? props.initialLocatorType : 'role';
   innerText.value = '';
   innerTextBlurred.value = false;
   emit('reset');
@@ -185,6 +187,7 @@ onBeforeUnmount(() => modal?.dispose());
             id="click-description"
           />
           <fieldset
+            v-if="!props.lockLocatorType"
             class="mb-3"
           >
             <legend
@@ -209,7 +212,11 @@ onBeforeUnmount(() => modal?.dispose());
                 <label
                   class="btn btn-outline-secondary"
                   :for="`click-locator-choice-${type}`"
-                >{{ t(type === 'role' ? 'editor.role' : type === 'label' ? 'editor.label' : type === 'css' ? 'editor.cssSelector' : 'editor.xpathSelector') }}</label>
+                >
+                  <AcronymText
+                    :text="t(type === 'role' ? 'editor.role' : type === 'label' ? 'editor.label' : type === 'css' ? 'editor.cssSelector' : 'editor.xpathSelector')"
+                  />
+                </label>
               </template>
             </div>
           </fieldset>
@@ -230,7 +237,7 @@ onBeforeUnmount(() => modal?.dispose());
             <label
               class="form-label"
               for="click-locator-value"
-            >{{ t(locatorType === 'css' ? 'editor.cssSelector' : locatorType === 'xpath' ? 'editor.xpathSelector' : 'editor.label') }}</label>
+            >{{ t(locatorType === 'css' ? 'editor.selector' : locatorType === 'xpath' ? 'editor.xpathSelector' : 'editor.label') }}</label>
             <input
               id="click-locator-value"
               class="form-control"
@@ -242,7 +249,11 @@ onBeforeUnmount(() => modal?.dispose());
             <div
               v-if="props.validationVisible && props.validationMessage"
               class="invalid-feedback d-block"
-            >{{ t(locatorType === 'css' ? 'editor.cssSelectorRequired' : locatorType === 'xpath' ? 'editor.xpathSelectorRequired' : 'editor.labelRequired') }}</div>
+            >
+              <AcronymText
+                :text="t(locatorType === 'css' ? 'editor.cssSelectorRequired' : locatorType === 'xpath' ? 'editor.xpathSelectorRequired' : 'editor.labelRequired')"
+              />
+            </div>
           </template>
           <template
             v-if="locatorType === 'css' || locatorType === 'xpath'"
@@ -250,7 +261,7 @@ onBeforeUnmount(() => modal?.dispose());
             <label
               class="form-label mt-3"
               for="click-locator-inner-text"
-            >{{ t('editor.innerTextOptional') }}</label>
+            >{{ t('editor.innerText') }}</label>
             <input
               v-model="innerText"
               id="click-locator-inner-text"

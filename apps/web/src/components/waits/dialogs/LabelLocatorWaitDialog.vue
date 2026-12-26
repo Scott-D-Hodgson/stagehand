@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useTranslation } from 'i18next-vue';
+import WaitDurationLabel from '../WaitDurationLabel.vue';
 import type { LabelLocatorWaitDraft } from '../models/labelLocatorWaitDraft';
 
 const emit = defineEmits<{ close: []; save: [item: LabelLocatorWaitDraft] }>();
@@ -119,7 +120,9 @@ onBeforeUnmount(() => modal?.dispose());
           <label
             class="form-label mt-3"
             for="wait-timeout"
-          >{{ t('editor.stepTimeout') }}</label>
+          ><WaitDurationLabel
+            :label="t('editor.stepTimeout')"
+          /></label>
           <input
             id="wait-timeout"
             :class="['form-control', { 'is-invalid': blurred && timeout !== undefined && (!Number.isInteger(timeout) || timeout < 1) }]"

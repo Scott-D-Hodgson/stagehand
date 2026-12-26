@@ -134,10 +134,18 @@ const caseDrafts = computed<Record<string, CaseDraft>>(
             :class="['accordion-button', { collapsed: !stepsOpen }]"
             type="button"
             aria-controls="shared-steps-list"
+            aria-describedby="shared-steps-count"
             :aria-expanded="stepsOpen"
             @click="stepsOpen = !stepsOpen"
-          >{{ t('editor.steps') }}</button>
+          >{{ t('editor.steps') }}<span
+              class="badge text-bg-secondary ms-2"
+              aria-hidden="true"
+            >{{ props.steps.length }}</span></button>
         </h2>
+        <span
+          id="shared-steps-count"
+          class="visually-hidden"
+        >{{ t('editor.sharedStepsCount', { count: props.steps.length }) }}</span>
         <div
           v-show="stepsOpen"
           id="shared-steps-list"
@@ -146,18 +154,18 @@ const caseDrafts = computed<Record<string, CaseDraft>>(
           <div
             class="accordion-body"
           >
-    <StepReferences
-      :case-drafts="caseDrafts"
-      :case-index="0"
-      :editing="props.editing"
-      :plan-locale="props.locale"
-      :plan-variables="props.variables"
-      selected-path="shared"
-      :hide-heading="true"
-      :shared-steps-id="props.id"
-      @remove:step="(_path, index) => emit('update:steps', props.steps.filter((_, candidate) => candidate !== index))"
-      @update:steps="(_path, steps) => emit('update:steps', steps)"
-    />
+            <StepReferences
+              :case-drafts="caseDrafts"
+              :case-index="0"
+              :editing="props.editing"
+              :plan-locale="props.locale"
+              :plan-variables="props.variables"
+              selected-path="shared"
+              :hide-heading="true"
+              :shared-steps-id="props.id"
+              @remove:step="(_path, index) => emit('update:steps', props.steps.filter((_, candidate) => candidate !== index))"
+              @update:steps="(_path, steps) => emit('update:steps', steps)"
+            />
           </div>
         </div>
       </div>
