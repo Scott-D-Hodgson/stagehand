@@ -19,6 +19,8 @@ import type { CssLocator } from "./locators/cssLocator.js";
 import type { XPathLocator } from "./locators/xpathLocator.js";
 export type { RoleLocator, LabelLocator, CssLocator, XPathLocator };
 export type Locator = RoleLocator | LabelLocator | CssLocator | XPathLocator;
+export { resolveLocatorTemplate } from "./locators/resolveLocatorTemplate.js";
+export type { ResolveLocatorTemplateOptions, ResolveLocatorTemplateResult } from "./locators/resolveLocatorTemplate.js";
 export type { DelayWait } from "./waits/delayWait.js";
 export type { ClockTimeWait } from "./waits/clockTimeWait.js";
 export type { CssLocatorWait } from "./waits/cssLocatorWait.js";

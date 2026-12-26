@@ -38,6 +38,21 @@ must not be logged. This helper does not perform CSS/XPath escaping or URL
 encoding, and it is not yet connected to validation, the editor, or runner.
 The owner reports that the plan-schema tests passed for the resolver slice.
 
+`resolveLocatorTemplate` is a separate, standalone locator foundation. It
+resolves Role accessible names, Labels, and CSS/XPath `innerText` directly;
+the Role identifier itself must remain fixed. Tokens in CSS selectors must be
+inside quoted strings outside comments and cannot follow an unfinished CSS
+escape. Their values are encoded as CSS string data. Tokens in XPath selectors
+must be inside quoted strings; the helper constructs XPath string expressions
+that preserve inserted quotes as data. Unsupported positions, unrepresentable
+selector characters, malformed tokens, missing variables, and protected
+variables return field-specific failures. Environment-backed variables are
+always forbidden in locator fields. The helper does not validate the complete
+selector or locate an element, and it is not connected to the editor, runner,
+or plan validation. The owner reports that the plan-schema and separate CLI
+Chromium tests passed for this slice; the browser check uses a synthetic value
+containing quotes and selector-like characters.
+
 Each shared-step group requires a non-blank description in the plan's
 `sharedStepsDescriptions` object under the same group ID. The shared runtime
 validator checks that every group has an entry. Existing plans with shared

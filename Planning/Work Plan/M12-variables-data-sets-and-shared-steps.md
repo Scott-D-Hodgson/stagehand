@@ -34,8 +34,11 @@ The standalone resolver adds existing scope and locale rules,
 Date handling, explicit protected-value policy, and separate resolved parts for
 future context-specific handling. The owner reports that tests passed for this
 slice; it is not yet connected to validation, the editor, or the runner.
-Later slices must handle context-specific selector/URL safety, reject
-environment-backed locator and URL references, preserve locale/scope rules,
+A subsequent standalone locator helper handles quoted CSS and XPath tokens,
+Role accessible names, Labels, and inner text, rejecting protected values. The
+owner reports that the requested plan-schema and CLI Chromium tests passed. Later
+slices must integrate this helper, handle URL safety, reject environment-backed
+URL references, preserve locale/scope rules,
 update editor reference tracking, and provide a migration from whole-field
 references and existing token-like literals. Token names cannot contain braces;
 the owner confirmed their existing variable names do not contain them.

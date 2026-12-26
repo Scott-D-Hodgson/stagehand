@@ -26,6 +26,16 @@ can contain secrets and must not be logged. The helper does not yet change
 editor or runner behaviour or escape selectors and URLs.
 The owner reports that tests passed for the resolver slice.
 
+The standalone `resolveLocatorTemplate` helper uses the resolver with protected
+values forbidden. It accepts tokens in CSS and XPath quoted selector strings,
+Role accessible names, Labels, and supported inner-text conditions. It escapes
+CSS values and constructs XPath string expressions so inserted quotes stay
+data; unsupported selector positions fail. It does not yet connect this feature
+to authored plans or determine whether an arbitrary selector matches an element.
+The owner reports that the schema and CLI Chromium tests passed for the slice;
+the browser test exercises a synthetic value containing quotes and selector-like
+characters.
+
 Variable names are non-empty and case-sensitive. `email`, `Email`, and `EMAIL` are three different names. A step uses a variable only with a whole-field reference such as `{ "var": "email" }`; ordinary text such as `${email}` remains ordinary text.
 
 A scalar variable has a required `default` and may have locale-specific values. All values in one scalar definition must have the same basic type.

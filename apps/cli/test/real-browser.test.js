@@ -7,8 +7,25 @@ import { join } from 'node:path';
 import test, { mock } from 'node:test';
 import { strToU8, zipSync } from 'fflate';
 import { validateResult } from '@stagehand/result-model';
+import { resolveLocatorTemplate } from '@stagehand/plan-schema';
 import { executePlanRun, startBrowserRun } from '@stagehand/runner-core';
 import { chromium } from 'playwright';
+
+test('resolved locator templates match quoted values without changing selector structure', async (t) => {
+  const run = await startBrowserRun();
+  t.after(async () => run.close());
+  const session = await run.createCaseSession();
+  const value = `O'Reilly "North"] * , [data-office="`;
+  await session.page.setContent('<button id="target">Reserve</button><button id="other">Other</button>');
+  await session.page.locator('#target').evaluate((element, text) => element.setAttribute('data-office', text), value);
+  const options = { locale: 'en-CA', planVariables: { office: { default: value } } };
+  const css = resolveLocatorTemplate({ ...options, locator: { css: '[data-office="{{office}}"]' } });
+  const xpath = resolveLocatorTemplate({ ...options, locator: { xpath: `//button[@data-office='{{office}}']` } });
+  assert.equal(css.resolved, true);
+  assert.equal(xpath.resolved, true);
+  assert.equal(await (await session.resolveLocator(css.locator, { timeout: 1000 })).getAttribute('id'), 'target');
+  assert.equal(await (await session.resolveLocator(xpath.locator, { timeout: 1000 })).getAttribute('id'), 'target');
+});
 
 test('matches CSS and XPath targets using actual normalized innerText', async (t) => {
   const run = await startBrowserRun();
