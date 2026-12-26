@@ -18,6 +18,13 @@ existing validation or execution. The parser rejects braces inside a token
 name, even though existing schemas permit them in variable names. See the
 [package reference](../../../../packages/plan-schema/README.md).
 The owner reports that the plan-schema tests passed for this parser slice.
+The standalone `resolveVariableTemplate` helper then applies the existing
+scope and locale rules to parsed tokens. Its caller supplies the date and any
+environment map and explicitly allows or forbids protected values. The result
+preserves individual parts for later context-specific handling; resolved parts
+can contain secrets and must not be logged. The helper does not yet change
+editor or runner behaviour or escape selectors and URLs.
+The owner reports that tests passed for the resolver slice.
 
 Variable names are non-empty and case-sensitive. `email`, `Email`, and `EMAIL` are three different names. A step uses a variable only with a whole-field reference such as `{ "var": "email" }`; ordinary text such as `${email}` remains ordinary text.
 

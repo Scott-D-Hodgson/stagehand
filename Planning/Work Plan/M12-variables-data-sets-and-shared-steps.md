@@ -30,6 +30,10 @@ agreed `{{name}}` plain-string syntax uses doubled delimiters for literal
 tokens and resolves once. A shared parser is the first slice; existing editor,
 validation, and execution behaviour remains in place until integration. The
 owner reports that the plan-schema tests passed for the parser slice.
+The standalone resolver adds existing scope and locale rules,
+Date handling, explicit protected-value policy, and separate resolved parts for
+future context-specific handling. The owner reports that tests passed for this
+slice; it is not yet connected to validation, the editor, or the runner.
 Later slices must handle context-specific selector/URL safety, reject
 environment-backed locator and URL references, preserve locale/scope rules,
 update editor reference tracking, and provide a migration from whole-field

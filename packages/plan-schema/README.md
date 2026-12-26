@@ -27,6 +27,17 @@ const parsed = parseVariableTemplate("Reserve {{office}}");
 
 The owner reports that the plan-schema tests passed for this parser slice.
 
+The separate `resolveVariableTemplate` helper builds on the parser and existing
+variable resolver. It returns ordered literal and resolved variable parts, the
+combined value, and the protected values a caller must redact. It respects
+Step, selected data-set, Case, and Plan precedence, locale values, and an
+explicit Today value for dates. Callers must choose whether protected values
+are allowed and provide any needed environment map; failures do not return a
+partially resolved value. Resolved values and parts may contain secrets and
+must not be logged. This helper does not perform CSS/XPath escaping or URL
+encoding, and it is not yet connected to validation, the editor, or runner.
+The owner reports that the plan-schema tests passed for the resolver slice.
+
 Each shared-step group requires a non-blank description in the plan's
 `sharedStepsDescriptions` object under the same group ID. The shared runtime
 validator checks that every group has an entry. Existing plans with shared
