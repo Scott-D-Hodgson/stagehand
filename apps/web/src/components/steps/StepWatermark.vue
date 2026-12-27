@@ -1,33 +1,79 @@
 <script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref } from 'vue';
+
 defineProps<{ icon: string }>();
+const pattern = ref<HTMLElement>();
+const columns = ref(1);
+const rows = ref(1);
+let observer: ResizeObserver | undefined;
+
+/*
+Sizes the staggered pattern to cover its card.
+---
+Inputs: The watermark container's current dimensions.
+---
+Output: Updated row and column counts for the decorative icons.
+*/
+function updatePattern(): void {
+  const bounds = pattern.value?.getBoundingClientRect();
+  if (bounds === undefined) return;
+  columns.value = Math.max(1, Math.ceil((bounds.width + 72) / 144));
+  rows.value = Math.max(1, Math.ceil(bounds.height / 144));
+}
+
+onMounted(() => {
+  updatePattern();
+  if (pattern.value !== undefined && typeof ResizeObserver !== 'undefined') {
+    observer = new ResizeObserver(updatePattern);
+    observer.observe(pattern.value);
+  }
+});
+
+onBeforeUnmount(() => observer?.disconnect());
 </script>
 
 <template>
   <div
-    class="step-card-pattern position-absolute top-0 start-0 w-100 h-100"
+    ref="pattern"
+    class="step-card-pattern"
     aria-hidden="true"
   >
-    <i
-      v-for="index in 12"
-      :key="index"
-      :class="icon"
-    ></i>
+    <div
+      v-for="row in rows"
+      :key="row"
+      :class="['step-card-pattern-row', { staggered: row % 2 === 0 }]"
+    >
+      <i
+        v-for="column in columns"
+        :key="column"
+        :class="icon"
+      ></i>
+    </div>
   </div>
 </template>
 
 <style scoped>
 .step-card-pattern {
-  align-content: center;
   color: var(--bs-secondary-color);
-  display: grid;
-  gap: 1rem;
-  grid-template-columns: repeat(6, minmax(0, 0.2fr));
+  inset: 0;
   opacity: 0.05;
   pointer-events: none;
-  transform: rotate(-12deg) scale(1.50);
+  position: absolute;
 }
-.step-card-pattern :deep(svg) {
-  font-size: 2.75rem;
-  justify-self: center;
+.step-card-pattern-row {
+  align-items: center;
+  display: flex;
+  gap: 56px;
+  height: 144px;
+}
+.step-card-pattern-row.staggered {
+  transform: translateX(-72px);
+}
+.step-card-pattern-row > i,
+.step-card-pattern-row :deep(svg) {
+  flex: 0 0 88px;
+  font-size: 5.5rem;
+  transform: rotate(-25deg);
+  width: 88px;
 }
 </style>

@@ -855,6 +855,13 @@ test('resolves individual variable tokens in step card values and locators', asy
   const type = page.locator('article').filter({ has: page.getByRole('link', { name: '1. Type', exact: true }) });
   const assertion = page.locator('article').filter({ has: page.getByRole('link', { name: '2. Assert text', exact: true }) });
   const click = page.locator('article').filter({ has: page.getByRole('link', { name: '3. Click', exact: true }) });
+  assert.equal(await type.locator(':scope > .card-body').count(), 3);
+  assert.equal(await type.locator('section[aria-label="Locator"]').count(), 1);
+  assert.equal(await type.locator('section[aria-label="Locator"]').getByText('un', { exact: true }).count(), 1);
+  assert.equal(await type.locator(':scope > .card-body').nth(2).getByText('Value', { exact: true }).count(), 1);
+  assert.equal(await assertion.locator(':scope > .card-body').nth(2).getByText('Value', { exact: true }).count(), 1);
+  assert.equal(await click.locator(':scope > .card-body').count(), 2);
+  assert.equal(await click.locator('section[aria-label="Locator"]').getByText('un', { exact: true }).count(), 1);
   assert.deepEqual(await type.locator('code[title="Variable: first (fr-CA)"]').allTextContents(), ['un', 'un']);
   assert.deepEqual(await type.locator('code[title="Variable: second (fr-CA)"]').allTextContents(), ['deux']);
   assert.deepEqual(await type.locator('code[title="Variable: secret"]').allTextContents(), ['[redacted]']);
@@ -1404,7 +1411,9 @@ test('creates and edits Click Steps without losing their settings', async (t) =>
   assert.deepEqual(await readStepHeadings(clickDetails), ['Waits Before', 'Locator', 'Waits After', 'Overrides']);
   assert.equal(await clickDetails.getByRole('button', { name: 'Locator', exact: true }).getAttribute('aria-expanded'), 'false');
   await openStepPanel(clickDetails.getByRole('button', { name: 'Locator', exact: true }));
-  assert.equal(await clickDetails.locator('#click-locator .step-card-pattern[aria-hidden="true"] .fa-user-tag').count(), 12);
+  const locatorPattern = clickDetails.locator('#click-locator .step-card-pattern[aria-hidden="true"]');
+  assert.ok(await locatorPattern.locator('.step-card-pattern-row .fa-user-tag').count() > 0);
+  assert.ok(await locatorPattern.locator('.step-card-pattern-row').count() > 0);
   assert.equal(await clickDetails.getByRole('button', { name: 'Change', exact: true }).locator('.fa-right-left').count(), 1);
   await openStepPanel(clickDetails.getByRole('button', { name: 'Waits Before', exact: true }));
   await clickDetails.getByRole('link', { name: '1. Wait for delay', exact: true }).waitFor();
@@ -1428,7 +1437,7 @@ test('creates and edits Click Steps without losing their settings', async (t) =>
   await page.getByRole('link', { name: 'Return', exact: true }).click();
   await page.waitForURL('**/plan/card/0');
   await openCaseSteps(page);
-  await page.locator('article').filter({ hasText: '1. Click' }).getByText(/After/).waitFor();
+  await page.locator('article').filter({ hasText: '1. Click' }).locator('section[aria-label="Locator"]').getByText('Accessible name: After', { exact: true }).waitFor();
   for (const [kind, target] of [['css', '#submit'], ['xpath', '//button[@id="submit"]'], ['label', 'Submit']]) {
     await page.locator('article').filter({ hasText: '1. Click' }).getByRole('link', { name: '1. Click', exact: true }).click();
     await openStepPanel(page.getByRole('button', { name: 'Locator', exact: true }));
@@ -2418,6 +2427,15 @@ test('preserves and edits mixed wait types and their original positions', async 
   await openPlanCases(page);
   await page.getByRole('link', { name: '1. example', exact: true }).click();
   await openCaseSteps(page);
+  const summaryCard = page.locator('article').filter({ has: page.getByRole('link', { name: '1. Navigate', exact: true }) });
+  assert.deepEqual(await summaryCard.locator('section[aria-label="Waits Before"] li').allTextContents(), ['Wait for Label Locator: Ready', 'Wait for delay: 100 ms', 'Wait for Label Locator: Continue']);
+  assert.deepEqual(await summaryCard.locator('section[aria-label="Waits After"] li').allTextContents(), ['Wait for Label Locator: Done']);
+  assert.equal(await summaryCard.locator(':scope > .card-body').count(), 4);
+  assert.equal(await summaryCard.locator(':scope > .card-body').nth(1).locator('section[aria-label="Waits Before"]').count(), 1);
+  assert.equal(await summaryCard.locator(':scope > .card-body').nth(2).getByText('https://example.test', { exact: true }).count(), 1);
+  assert.equal(await summaryCard.locator(':scope > .card-body').nth(3).locator('section[aria-label="Waits After"]').count(), 1);
+  assert.equal(await summaryCard.locator('section[aria-label="Waits Before"] > p').textContent(), 'Waits Before');
+  assert.equal(await summaryCard.locator('section[aria-label="Waits After"] > p').textContent(), 'Waits After');
   await page.getByRole('link', { name: '1. Navigate', exact: true }).click();
   await openStepPanel(page.getByRole('button', { name: 'Waits Before', exact: true }));
   const before = page.locator('section[aria-labelledby="before-waits-heading"]');

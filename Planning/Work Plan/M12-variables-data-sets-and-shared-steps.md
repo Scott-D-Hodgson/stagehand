@@ -37,6 +37,11 @@ hover text; environment-backed values are redacted. The owner reports that
 the requested development-container tests passed. This does not establish every
 manual, screen-size, language, or assistive-technology combination.
 
+Step cards now separate descriptions, Before waits, locator details, values,
+and After waits into card bodies when those details exist. Their decorative
+staggered watermark adjusts to the card size. The owner reports that the
+development-container tests passed for the card presentation changes.
+
 The current editor walkthrough covered the Plan, Case, Step, Wait, Variable,
 and shared-step workflows, including recovery and ZIP round trips. The owner
 reports that the development-container tests passed and the walkthrough checks

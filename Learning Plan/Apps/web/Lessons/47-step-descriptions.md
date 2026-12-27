@@ -4,10 +4,11 @@
 
 [Previous: Plan and Case names](46-plan-and-case-names.md) · [Course outline](../README.md) · [Next: Step model boundaries](48-fill-step-model-boundaries.md)
 
-Every Step requires a plain-text `description` containing at least one non-whitespace character. This includes
+Every Step requires a non-blank name and a plain-text `description` containing at least one non-whitespace character. This includes
 Case Steps, Steps authored in shared groups, shared-group reference Steps, and
 retry checkpoints. It supplies context without changing the action or how it
-executes. Wait descriptions are edited separately on each Wait page.
+executes. The Step card shows the name and description before its wait, locator,
+and value summaries. Wait descriptions are edited separately on each Wait page.
 
 Delay, Locator, Page-state, and Clock-time Waits each accept an optional non-empty
 plain-text description. A Wait's description stays in its local form until

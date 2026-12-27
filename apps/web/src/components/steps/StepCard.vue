@@ -4,6 +4,8 @@ import { useTranslation } from 'i18next-vue';
 import IconOnlyButton from '../controls/IconOnlyButton.vue';
 import { stepActionIcons } from './step-icons';
 import StepWatermark from './StepWatermark.vue';
+import StepWaitSummary from './StepWaitSummary.vue';
+import StepLocatorSummary from './StepLocatorSummary.vue';
 
 const props = withDefaults(defineProps<{
   actionLabel: string;
@@ -14,6 +16,7 @@ const props = withDefaults(defineProps<{
   invalid: boolean;
   stepCount: number;
   timeout: unknown;
+  step?: unknown;
   navigable?: boolean;
   editable?: boolean;
 }>(), { editable: true, navigable: true });
@@ -30,6 +33,31 @@ const { t } = useTranslation();
 const isStepPage = inject<ComputedRef<boolean>>('stagehandStepPage', computed(() => false));
 const caseIndex = inject<number>('stagehandCaseIndex');
 const sharedStepsId = inject<string | undefined>('stagehandSharedStepsId', undefined);
+
+/*
+Checks whether a Step has waits at the requested position.
+---
+Inputs: The before or after position and the current Step draft.
+---
+Output: Whether its wait list contains at least one entry.
+*/
+function hasWaits(position: 'before' | 'after'): boolean {
+  const step = props.step;
+  if (typeof step !== 'object' || step === null || !(position in step)) return false;
+  const waits = (step as Record<string, unknown>)[position];
+  return Array.isArray(waits) && waits.length > 0;
+}
+
+/*
+Checks whether the Step contains a locator to summarize.
+---
+Inputs: The current Step draft.
+---
+Output: Whether a locator object is present.
+*/
+const hasLocator = computed(
+  () => typeof props.step === 'object' && props.step !== null && 'locator' in props.step && typeof props.step.locator === 'object' && props.step.locator !== null
+);
 
 /*
 Selects the authored name or a repairable fallback for an incomplete draft.
@@ -69,6 +97,10 @@ const actionIcon = computed(
 <template>
   <article
     :class="['card', 'bg-body-tertiary', 'shadow-sm', 'h-100', 'overflow-hidden', { 'border-danger': props.invalid }]">
+    <StepWatermark
+      v-if="actionIcon"
+      :icon="actionIcon"
+    />
     <h4 class="card-header">
       <RouterLink v-if="props.navigable !== false && sharedStepsId !== undefined"
         :to="{ name: 'shared-step', params: { sharedStepsId, stepIndex: props.index } }" class="text-decoration-none">
@@ -82,11 +114,54 @@ const actionIcon = computed(
     <div v-if="props.description" class="card-body mb-0 border-bottom">
       <p class="pb-0 mb-0">{{ props.description }}</p>
     </div>
-    <div class="card-body">
-      <StepWatermark v-if="actionIcon" :icon="actionIcon" />
+    <div
+      v-if="!isStepPage && ($slots['waits-before'] || hasWaits('before'))"
+      class="card-body border-bottom"
+    >
+      <slot name="waits-before">
+        <StepWaitSummary
+          :step="props.step"
+          position="before"
+        />
+      </slot>
+    </div>
+    <div
+      v-if="!isStepPage && ($slots.locator || hasLocator)"
+      class="card-body"
+    >
+      <slot name="locator">
+        <StepLocatorSummary
+          :step="props.step"
+        />
+      </slot>
+    </div>
+    <div
+      v-if="!isStepPage && $slots.value"
+      class="card-body"
+    >
+      <p
+        class="mb-0 fw-semibold"
+      >{{ t('editor.value') }}</p>
+      <slot name="value" />
+    </div>
+    <div
+      v-if="$slots.default || isStepPage"
+      class="card-body"
+    >
       <div v-if="!isStepPage">
         <slot />
       </div>
+    </div>
+    <div
+      v-if="!isStepPage && ($slots['waits-after'] || hasWaits('after'))"
+      class="card-body border-top"
+    >
+      <slot name="waits-after">
+        <StepWaitSummary
+          :step="props.step"
+          position="after"
+        />
+      </slot>
     </div>
     <div v-if="props.editing" class="card-footer">
       <div class="btn-group btn-group-sm pe-2 float-start" role="group">
