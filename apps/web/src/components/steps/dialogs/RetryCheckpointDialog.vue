@@ -3,9 +3,11 @@ import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { useTranslation } from 'i18next-vue';
 import type { RetryCheckpointStep } from '@stagehand/plan-schema';
 import StepDescriptionInput from '../controls/StepDescriptionInput.vue';
+import StepNameInput from '../controls/StepNameInput.vue';
 
 const emit = defineEmits<{ close: []; save: [step: RetryCheckpointStep] }>();
 const { t } = useTranslation();
+const stepName = ref(t('editor.retryCheckpoint'));
 const element = ref<HTMLElement>();
 const description = ref('');
 let modal: { dispose(): void; hide(): void; show(): void } | undefined;
@@ -19,10 +21,10 @@ Inputs: The local description.
 Output: A checkpoint emitted after its dialog closes.
 */
 function save(): void {
-  if (!description.value.trim()) {
+  if (!stepName.value.trim() || !description.value.trim()) {
     return;
   }
-  pendingStep = { action: 'retryCheckpoint', description: description.value };
+  pendingStep = { action: 'retryCheckpoint', name: stepName.value, description: description.value };
   modal?.hide();
 }
 
@@ -73,6 +75,10 @@ onBeforeUnmount(() => modal?.dispose());
         <div
           class="modal-body"
         >
+          <StepNameInput
+            v-model="stepName"
+            id="checkpoint-step-name"
+          />
           <StepDescriptionInput
             v-model="description"
             id="checkpoint-description"
@@ -89,7 +95,7 @@ onBeforeUnmount(() => modal?.dispose());
           <button
             class="btn btn-primary"
             type="submit"
-            :disabled="!description.trim()"
+            :disabled="!stepName.trim() || !description.trim()"
           >{{ t('editor.save') }}</button>
         </div>
       </form>

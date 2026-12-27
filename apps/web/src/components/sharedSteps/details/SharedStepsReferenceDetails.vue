@@ -25,6 +25,8 @@ const referenceId = computed(
 <template>
   <StepCard
     :action-label="props.actionLabel"
+    :name="typeof props.step === 'object' && props.step !== null && 'name' in props.step && typeof props.step.name === 'string' ? props.step.name : undefined"
+    :description="typeof props.step.description === 'string' ? props.step.description : undefined"
     :editing="props.editing"
     :index="props.index"
     :invalid="props.invalid"

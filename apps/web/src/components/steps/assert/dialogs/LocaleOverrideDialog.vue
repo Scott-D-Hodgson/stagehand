@@ -4,6 +4,7 @@ import { useTranslation } from 'i18next-vue';
 import localeCatalogue from '../../../../modules/localization/localeCatalogue.json';
 import { resolveDateValue } from '@stagehand/plan-schema';
 import { dateFormats } from '../../../../services/dateVariableService';
+import VariableTokenCompletion from '../../../variables/controls/VariableTokenCompletion.vue';
 
 interface BootstrapModal {
   dispose(): void;
@@ -13,6 +14,7 @@ interface BootstrapModal {
 
 const props = defineProps<{
   locale: string;
+  allowVariableTokens?: boolean;
   multiline?: boolean;
   unavailableLocales: readonly string[];
   value: string;
@@ -279,6 +281,10 @@ onBeforeUnmount(() => modal?.dispose());
             :type="props.valueKind === 'number' ? 'number' : 'text'"
             @blur="reportValueBlur"
             @input="valueValidationVisible = false; emit('update:value', ($event.target as HTMLInputElement).value)"
+          />
+          <VariableTokenCompletion
+            v-if="props.allowVariableTokens"
+            target-id="locale-override-value"
           />
           <input
             v-if="props.valueKind === 'dateFormat' && !dateFormats.includes(props.value as typeof dateFormats[number])"

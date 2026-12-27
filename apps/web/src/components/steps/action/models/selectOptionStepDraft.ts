@@ -7,9 +7,7 @@ export type SelectOptionStepDraft = { action: 'selectOption' }
 
 /** Editable dialog values can be incomplete before validation succeeds. */
 export interface SelectOptionStepForm extends Required<RoleLocator> {
-  selection: string;
-  selectionReference?: string;
-  selectionMode: 'label' | 'value';
+  selection: string;  selectionMode: 'label' | 'value';
 }
 
 /*

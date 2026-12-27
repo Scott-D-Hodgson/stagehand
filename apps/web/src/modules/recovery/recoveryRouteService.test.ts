@@ -12,7 +12,7 @@ Output: A small valid route hierarchy for recovery-navigation checks.
 function createRouteDraft() {
   const draft = createBundledEditorDraft();
   draft.cases['cases/landing-page.json']!.steps = [{
-    action: 'navigate',
+    action: 'navigate', name: 'Navigate',
     before: [{ delay: 100 }],
     url: 'https://example.test',
   }];
@@ -22,7 +22,7 @@ function createRouteDraft() {
 describe('recovery route resolution', () => {
   it('restores a shared-step group only when it exists in the recovered plan', () => {
     const draft = createRouteDraft();
-    draft.plan.sharedSteps = { 'sign-in': [{ action: 'navigate', before: [{ delay: 100 }] }] };
+    draft.plan.sharedSteps = { 'sign-in': [{ action: 'navigate', name: 'Navigate', before: [{ delay: 100 }] }] };
     const options = { cardIndex: undefined, draft, position: undefined, routeName: 'shared-steps', stepIndex: undefined, waitIndex: undefined };
     expect(resolveRecoveryRoute({ ...options, sharedStepsId: 'sign-in' })).toEqual({ name: 'shared-steps', sharedStepsId: 'sign-in' });
     expect(resolveRecoveryRoute({ ...options, sharedStepsId: 'missing' })).toEqual({ name: 'plan' });
@@ -38,25 +38,25 @@ describe('recovery route resolution', () => {
     const draft = createRouteDraft();
     const options = { cardIndex: '0', draft, position: undefined, routeName: 'step-locator', stepIndex: '0', waitIndex: undefined };
     expect(resolveRecoveryRoute(options)).toEqual({ name: 'step', cardIndex: 0, stepIndex: 0 });
-    draft.cases['cases/landing-page.json']!.steps = [{ action: 'click', locator: { role: 'button' } }];
+    draft.cases['cases/landing-page.json']!.steps = [{ action: 'click', name: 'Click', locator: { role: 'button' } }];
     expect(resolveRecoveryRoute(options)).toEqual({ name: 'step-locator', cardIndex: 0, stepIndex: 0 });
-    draft.cases['cases/landing-page.json']!.steps = [{ action: 'fill', locator: { role: 'textbox' }, value: 'example' }];
+    draft.cases['cases/landing-page.json']!.steps = [{ action: 'fill', name: 'Fill', locator: { role: 'textbox' }, value: 'example' }];
     expect(resolveRecoveryRoute(options)).toEqual({ name: 'step-locator', cardIndex: 0, stepIndex: 0 });
-    draft.cases['cases/landing-page.json']!.steps = [{ action: 'type', locator: { role: 'textbox' }, text: 'example' }];
+    draft.cases['cases/landing-page.json']!.steps = [{ action: 'type', name: 'Type', locator: { role: 'textbox' }, text: 'example' }];
     expect(resolveRecoveryRoute(options)).toEqual({ name: 'step-locator', cardIndex: 0, stepIndex: 0 });
-    draft.cases['cases/landing-page.json']!.steps = [{ action: 'selectOption', locator: { role: 'combobox' }, value: 'example' }];
+    draft.cases['cases/landing-page.json']!.steps = [{ action: 'selectOption', name: 'Select option', locator: { role: 'combobox' }, value: 'example' }];
     expect(resolveRecoveryRoute(options)).toEqual({ name: 'step-locator', cardIndex: 0, stepIndex: 0 });
     for (const action of ['assertText', 'assertHtml', 'assertValue']) {
       draft.cases['cases/landing-page.json']!.steps = [{ action, locator: { role: 'heading' }, expected: { default: 'example' } }];
       expect(resolveRecoveryRoute(options)).toEqual({ name: 'step-locator', cardIndex: 0, stepIndex: 0 });
     }
-    draft.plan.sharedSteps = { sample: [{ action: 'click', locator: { role: 'button' } }] };
+    draft.plan.sharedSteps = { sample: [{ action: 'click', name: 'Click', locator: { role: 'button' } }] };
     expect(resolveRecoveryRoute({ ...options, routeName: 'shared-step-locator', sharedStepsId: 'sample' })).toEqual({ name: 'shared-step-locator', sharedStepsId: 'sample', stepIndex: 0 });
-    draft.plan.sharedSteps = { sample: [{ action: 'fill', locator: { role: 'textbox' }, value: 'example' }] };
+    draft.plan.sharedSteps = { sample: [{ action: 'fill', name: 'Fill', locator: { role: 'textbox' }, value: 'example' }] };
     expect(resolveRecoveryRoute({ ...options, routeName: 'shared-step-locator', sharedStepsId: 'sample' })).toEqual({ name: 'shared-step-locator', sharedStepsId: 'sample', stepIndex: 0 });
-    draft.plan.sharedSteps = { sample: [{ action: 'type', locator: { role: 'textbox' }, text: 'example' }] };
+    draft.plan.sharedSteps = { sample: [{ action: 'type', name: 'Type', locator: { role: 'textbox' }, text: 'example' }] };
     expect(resolveRecoveryRoute({ ...options, routeName: 'shared-step-locator', sharedStepsId: 'sample' })).toEqual({ name: 'shared-step-locator', sharedStepsId: 'sample', stepIndex: 0 });
-    draft.plan.sharedSteps = { sample: [{ action: 'selectOption', locator: { role: 'combobox' }, value: 'example' }] };
+    draft.plan.sharedSteps = { sample: [{ action: 'selectOption', name: 'Select option', locator: { role: 'combobox' }, value: 'example' }] };
     expect(resolveRecoveryRoute({ ...options, routeName: 'shared-step-locator', sharedStepsId: 'sample' })).toEqual({ name: 'shared-step-locator', sharedStepsId: 'sample', stepIndex: 0 });
     for (const action of ['assertText', 'assertHtml', 'assertValue']) {
       draft.plan.sharedSteps = { sample: [{ action, locator: { role: 'heading' }, expected: { default: 'example' } }] };

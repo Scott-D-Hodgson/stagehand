@@ -173,7 +173,7 @@ describe('plan draft', () => {
   it('copies plan variables and shared steps into an independent recovery snapshot', () => {
     const draft = createBundledEditorDraft();
     draft.plan.variables = { email: { default: 'author@example.com' } };
-    draft.plan.sharedSteps = { signIn: [{ action: 'navigate', protocol: 'https://', url: 'example.com' }] };
+    draft.plan.sharedSteps = { signIn: [{ action: 'navigate', name: 'Navigate', protocol: 'https://', url: 'example.com' }] };
     const snapshot = copyEditorBundleDraft(draft);
     snapshot.plan.variables!.email!.default = 'changed@example.com';
     (snapshot.plan.sharedSteps!.signIn![0] as { url: string }).url = 'changed.example.com';
@@ -193,64 +193,64 @@ describe('plan draft', () => {
 
   it('copies nested Click locator data into an independent recovery snapshot', () => {
     const draft = createBundledEditorDraft();
-    draft.cases['cases/landing-page.json']!.steps = [{ action: 'click', locator: { name: 'Continue', role: 'button' } }];
+    draft.cases['cases/landing-page.json']!.steps = [{ action: 'click', name: 'Click', locator: { name: 'Continue', role: 'button' } }];
     const snapshot = copyEditorBundleDraft(draft);
     (snapshot.cases['cases/landing-page.json']!.steps[0] as { locator: { name: string } }).locator.name = 'Changed';
-    expect(draft.cases['cases/landing-page.json']!.steps).toEqual([{ action: 'click', locator: { name: 'Continue', role: 'button' } }]);
+    expect(draft.cases['cases/landing-page.json']!.steps).toEqual([{ action: 'click', name: 'Click', locator: { name: 'Continue', role: 'button' } }]);
   });
 
   it('copies Type text and nested locator data into an independent recovery snapshot', () => {
     const draft = createBundledEditorDraft();
-    draft.cases['cases/landing-page.json']!.steps = [{ action: 'type', locator: { name: 'Email', role: 'textbox' }, text: 'author@example.com' }];
+    draft.cases['cases/landing-page.json']!.steps = [{ action: 'type', name: 'Type', locator: { name: 'Email', role: 'textbox' }, text: 'author@example.com' }];
     const snapshot = copyEditorBundleDraft(draft);
     (snapshot.cases['cases/landing-page.json']!.steps[0] as { locator: { name: string }; text: string }).locator.name = 'Changed';
     (snapshot.cases['cases/landing-page.json']!.steps[0] as { text: string }).text = 'changed@example.com';
-    expect(draft.cases['cases/landing-page.json']!.steps).toEqual([{ action: 'type', locator: { name: 'Email', role: 'textbox' }, text: 'author@example.com' }]);
+    expect(draft.cases['cases/landing-page.json']!.steps).toEqual([{ action: 'type', name: 'Type', locator: { name: 'Email', role: 'textbox' }, text: 'author@example.com' }]);
   });
 
   it('copies Fill value and nested locator data into an independent recovery snapshot', () => {
     const draft = createBundledEditorDraft();
-    draft.cases['cases/landing-page.json']!.steps = [{ action: 'fill', locator: { name: 'Email', role: 'textbox' }, value: 'author@example.com' }];
+    draft.cases['cases/landing-page.json']!.steps = [{ action: 'fill', name: 'Fill', locator: { name: 'Email', role: 'textbox' }, value: 'author@example.com' }];
     const snapshot = copyEditorBundleDraft(draft);
     (snapshot.cases['cases/landing-page.json']!.steps[0] as { locator: { name: string }; value: string }).locator.name = 'Changed';
     (snapshot.cases['cases/landing-page.json']!.steps[0] as { value: string }).value = 'changed@example.com';
-    expect(draft.cases['cases/landing-page.json']!.steps).toEqual([{ action: 'fill', locator: { name: 'Email', role: 'textbox' }, value: 'author@example.com' }]);
+    expect(draft.cases['cases/landing-page.json']!.steps).toEqual([{ action: 'fill', name: 'Fill', locator: { name: 'Email', role: 'textbox' }, value: 'author@example.com' }]);
   });
 
   it('copies Select option label and nested locator data into an independent recovery snapshot', () => {
     const draft = createBundledEditorDraft();
-    draft.cases['cases/landing-page.json']!.steps = [{ action: 'selectOption', label: 'Canada', locator: { name: 'Country', role: 'combobox' } }];
+    draft.cases['cases/landing-page.json']!.steps = [{ action: 'selectOption', name: 'Select option', label: 'Canada', locator: { name: 'Country', role: 'combobox' } }];
     const snapshot = copyEditorBundleDraft(draft);
     (snapshot.cases['cases/landing-page.json']!.steps[0] as { label: string; locator: { name: string } }).label = 'France';
     (snapshot.cases['cases/landing-page.json']!.steps[0] as { locator: { name: string } }).locator.name = 'Changed';
-    expect(draft.cases['cases/landing-page.json']!.steps).toEqual([{ action: 'selectOption', label: 'Canada', locator: { name: 'Country', role: 'combobox' } }]);
+    expect(draft.cases['cases/landing-page.json']!.steps).toEqual([{ action: 'selectOption', name: 'Select option', label: 'Canada', locator: { name: 'Country', role: 'combobox' } }]);
   });
 
   it('copies Assert text expected locale overrides and nested locator data into an independent recovery snapshot', () => {
     const draft = createBundledEditorDraft();
-    draft.cases['cases/landing-page.json']!.steps = [{ action: 'assertText', expected: { default: 'Welcome', locales: { 'fr-CA': 'Bienvenue' } }, locator: { name: 'Welcome', role: 'heading' } }];
+    draft.cases['cases/landing-page.json']!.steps = [{ action: 'assertText', name: 'Assert text', expected: { default: 'Welcome', locales: { 'fr-CA': 'Bienvenue' } }, locator: { name: 'Welcome', role: 'heading' } }];
     const snapshot = copyEditorBundleDraft(draft);
     (snapshot.cases['cases/landing-page.json']!.steps[0] as { expected: { default: string; locales: Record<string, string> }; locator: { name: string } }).expected.locales['fr-CA'] = 'Bonjour';
     (snapshot.cases['cases/landing-page.json']!.steps[0] as { locator: { name: string } }).locator.name = 'Changed';
-    expect(draft.cases['cases/landing-page.json']!.steps).toEqual([{ action: 'assertText', expected: { default: 'Welcome', locales: { 'fr-CA': 'Bienvenue' } }, locator: { name: 'Welcome', role: 'heading' } }]);
+    expect(draft.cases['cases/landing-page.json']!.steps).toEqual([{ action: 'assertText', name: 'Assert text', expected: { default: 'Welcome', locales: { 'fr-CA': 'Bienvenue' } }, locator: { name: 'Welcome', role: 'heading' } }]);
   });
 
   it('copies Assert HTML expected locale overrides and nested locator data into an independent recovery snapshot', () => {
     const draft = createBundledEditorDraft();
-    draft.cases['cases/landing-page.json']!.steps = [{ action: 'assertHtml', expected: { default: '<strong>Welcome</strong>', locales: { 'fr-CA': '<strong>Bienvenue</strong>' } }, locator: { name: 'Welcome', role: 'heading' } }];
+    draft.cases['cases/landing-page.json']!.steps = [{ action: 'assertHtml', name: 'Assert HTML', expected: { default: '<strong>Welcome</strong>', locales: { 'fr-CA': '<strong>Bienvenue</strong>' } }, locator: { name: 'Welcome', role: 'heading' } }];
     const snapshot = copyEditorBundleDraft(draft);
     (snapshot.cases['cases/landing-page.json']!.steps[0] as { expected: { default: string; locales: Record<string, string> }; locator: { name: string } }).expected.locales['fr-CA'] = '<em>Bonjour</em>';
     (snapshot.cases['cases/landing-page.json']!.steps[0] as { locator: { name: string } }).locator.name = 'Changed';
-    expect(draft.cases['cases/landing-page.json']!.steps).toEqual([{ action: 'assertHtml', expected: { default: '<strong>Welcome</strong>', locales: { 'fr-CA': '<strong>Bienvenue</strong>' } }, locator: { name: 'Welcome', role: 'heading' } }]);
+    expect(draft.cases['cases/landing-page.json']!.steps).toEqual([{ action: 'assertHtml', name: 'Assert HTML', expected: { default: '<strong>Welcome</strong>', locales: { 'fr-CA': '<strong>Bienvenue</strong>' } }, locator: { name: 'Welcome', role: 'heading' } }]);
   });
 
   it('copies Assert value expected locale overrides and nested locator data into an independent recovery snapshot', () => {
     const draft = createBundledEditorDraft();
-    draft.cases['cases/landing-page.json']!.steps = [{ action: 'assertValue', expected: { default: 'author@example.com', locales: { 'fr-CA': 'auteur@example.com' } }, locator: { name: 'Email', role: 'textbox' } }];
+    draft.cases['cases/landing-page.json']!.steps = [{ action: 'assertValue', name: 'Assert value', expected: { default: 'author@example.com', locales: { 'fr-CA': 'auteur@example.com' } }, locator: { name: 'Email', role: 'textbox' } }];
     const snapshot = copyEditorBundleDraft(draft);
     (snapshot.cases['cases/landing-page.json']!.steps[0] as { expected: { default: string; locales: Record<string, string> }; locator: { name: string } }).expected.locales['fr-CA'] = 'modifie@example.com';
     (snapshot.cases['cases/landing-page.json']!.steps[0] as { locator: { name: string } }).locator.name = 'Changed';
-    expect(draft.cases['cases/landing-page.json']!.steps).toEqual([{ action: 'assertValue', expected: { default: 'author@example.com', locales: { 'fr-CA': 'auteur@example.com' } }, locator: { name: 'Email', role: 'textbox' } }]);
+    expect(draft.cases['cases/landing-page.json']!.steps).toEqual([{ action: 'assertValue', name: 'Assert value', expected: { default: 'author@example.com', locales: { 'fr-CA': 'auteur@example.com' } }, locator: { name: 'Email', role: 'textbox' } }]);
   });
 
   it('creates a new empty plan bundle with the supplied identifier', () => {
@@ -282,22 +282,22 @@ describe('plan draft', () => {
   });
 
   it('moves a case step without changing the source list', () => {
-    const steps = [{ action: 'navigate', protocol: 'https://', url: 'example.com' }, { action: 'click', locator: { role: 'button' } }];
-    expect(moveCaseStep(steps, 1, 0)).toEqual([{ action: 'click', locator: { role: 'button' } }, { action: 'navigate', protocol: 'https://', url: 'example.com' }]);
+    const steps = [{ action: 'navigate', name: 'Navigate', protocol: 'https://', url: 'example.com' }, { action: 'click', name: 'Click', locator: { role: 'button' } }];
+    expect(moveCaseStep(steps, 1, 0)).toEqual([{ action: 'click', name: 'Click', locator: { role: 'button' } }, { action: 'navigate', name: 'Navigate', protocol: 'https://', url: 'example.com' }]);
     expect(moveCaseStep(steps, 0, 2)).toEqual(steps);
-    expect(steps).toEqual([{ action: 'navigate', protocol: 'https://', url: 'example.com' }, { action: 'click', locator: { role: 'button' } }]);
+    expect(steps).toEqual([{ action: 'navigate', name: 'Navigate', protocol: 'https://', url: 'example.com' }, { action: 'click', name: 'Click', locator: { role: 'button' } }]);
   });
 
   it('clones a complete step independently, including nested references and settings', () => {
-    const step = { action: 'assertValue', locator: { role: 'textbox' }, expected: { default: { var: 'input' }, locales: { 'fr-CA': 'bonjour' } }, associatedLabel: { default: 'Name' }, before: [{ delay: 250 }], after: [{ waitForState: 'load' }], timeout: 5000, soft: true };
+    const step = { action: 'assertValue', name: 'Assert value', locator: { role: 'textbox' }, expected: { default: '{{input}}', locales: { 'fr-CA': 'bonjour' } }, associatedLabel: { default: 'Name' }, before: [{ delay: 250 }], after: [{ waitForState: 'load' }], timeout: 5000, soft: true };
     const steps = [step];
     const cloned = cloneCaseStep(steps, 0);
     expect(cloned).toEqual([step, step]);
     const copied = cloned[1] as typeof step;
-    copied.expected.default.var = 'changed';
+    copied.expected.default = '{{changed}}';
     copied.expected.locales['fr-CA'] = 'changé';
     copied.before[0]!.delay = 100;
-    expect(step.expected.default.var).toBe('input');
+    expect(step.expected.default).toBe('{{input}}');
     expect(step.expected.locales['fr-CA']).toBe('bonjour');
     expect(step.before[0]!.delay).toBe(250);
     expect(cloneCaseStep(steps, -1)).toBe(steps);
@@ -305,58 +305,58 @@ describe('plan draft', () => {
   });
 
   it('updates and clears a case step timeout without changing the source list', () => {
-    const steps = [{ action: 'navigate', protocol: 'https://', url: 'example.com' }, { action: 'click', locator: { role: 'button' } }];
+    const steps = [{ action: 'navigate', name: 'Navigate', protocol: 'https://', url: 'example.com' }, { action: 'click', name: 'Click', locator: { role: 'button' } }];
     const withTimeout = updateCaseStepTimeout(steps, 0, 5_000);
-    expect(withTimeout).toEqual([{ action: 'navigate', protocol: 'https://', url: 'example.com', timeout: 5_000 }, { action: 'click', locator: { role: 'button' } }]);
+    expect(withTimeout).toEqual([{ action: 'navigate', name: 'Navigate', protocol: 'https://', url: 'example.com', timeout: 5_000 }, { action: 'click', name: 'Click', locator: { role: 'button' } }]);
     expect(updateCaseStepTimeout(withTimeout, 0, '')).toEqual(steps);
-    expect(steps).toEqual([{ action: 'navigate', protocol: 'https://', url: 'example.com' }, { action: 'click', locator: { role: 'button' } }]);
+    expect(steps).toEqual([{ action: 'navigate', name: 'Navigate', protocol: 'https://', url: 'example.com' }, { action: 'click', name: 'Click', locator: { role: 'button' } }]);
   });
 
   it('updates assertion soft behaviour without storing the hard default', () => {
     const steps = [
-      { action: 'assertText', expected: { default: 'Welcome' }, locator: { role: 'heading' } },
-      { action: 'assertHtml', expected: { default: '<h1>Welcome</h1>' }, locator: { role: 'heading' }, soft: true },
-      { action: 'assertValue', expected: { default: 'author@example.com' }, locator: { role: 'textbox' }, soft: true },
-      { action: 'navigate', protocol: 'https://', url: 'example.com' },
+      { action: 'assertText', name: 'Assert text', expected: { default: 'Welcome' }, locator: { role: 'heading' } },
+      { action: 'assertHtml', name: 'Assert HTML', expected: { default: '<h1>Welcome</h1>' }, locator: { role: 'heading' }, soft: true },
+      { action: 'assertValue', name: 'Assert value', expected: { default: 'author@example.com' }, locator: { role: 'textbox' }, soft: true },
+      { action: 'navigate', name: 'Navigate', protocol: 'https://', url: 'example.com' },
     ];
     const softText = updateCaseAssertionSoft(steps, 0, true);
     const hardHtml = updateCaseAssertionSoft(softText, 1, false);
     expect(hardHtml).toEqual([
-      { action: 'assertText', expected: { default: 'Welcome' }, locator: { role: 'heading' }, soft: true },
-      { action: 'assertHtml', expected: { default: '<h1>Welcome</h1>' }, locator: { role: 'heading' } },
-      { action: 'assertValue', expected: { default: 'author@example.com' }, locator: { role: 'textbox' }, soft: true },
-      { action: 'navigate', protocol: 'https://', url: 'example.com' },
+      { action: 'assertText', name: 'Assert text', expected: { default: 'Welcome' }, locator: { role: 'heading' }, soft: true },
+      { action: 'assertHtml', name: 'Assert HTML', expected: { default: '<h1>Welcome</h1>' }, locator: { role: 'heading' } },
+      { action: 'assertValue', name: 'Assert value', expected: { default: 'author@example.com' }, locator: { role: 'textbox' }, soft: true },
+      { action: 'navigate', name: 'Navigate', protocol: 'https://', url: 'example.com' },
     ]);
     expect(updateCaseAssertionSoft(hardHtml, 3, true)).toEqual(hardHtml);
     expect(steps).toEqual([
-      { action: 'assertText', expected: { default: 'Welcome' }, locator: { role: 'heading' } },
-      { action: 'assertHtml', expected: { default: '<h1>Welcome</h1>' }, locator: { role: 'heading' }, soft: true },
-      { action: 'assertValue', expected: { default: 'author@example.com' }, locator: { role: 'textbox' }, soft: true },
-      { action: 'navigate', protocol: 'https://', url: 'example.com' },
+      { action: 'assertText', name: 'Assert text', expected: { default: 'Welcome' }, locator: { role: 'heading' } },
+      { action: 'assertHtml', name: 'Assert HTML', expected: { default: '<h1>Welcome</h1>' }, locator: { role: 'heading' }, soft: true },
+      { action: 'assertValue', name: 'Assert value', expected: { default: 'author@example.com' }, locator: { role: 'textbox' }, soft: true },
+      { action: 'navigate', name: 'Navigate', protocol: 'https://', url: 'example.com' },
     ]);
   });
 
   it('updates interaction scrolling without storing the enabled default', () => {
-    const steps = [{ action: 'click', locator: { role: 'button' } }, { action: 'fill', locator: { role: 'textbox' }, value: 'Name' }, { action: 'selectOption', label: 'Canada', locator: { role: 'combobox' } }, { action: 'type', locator: { role: 'textbox' }, text: 'Name' }, { action: 'navigate', protocol: 'https://', url: 'example.com' }];
+    const steps = [{ action: 'click', name: 'Click', locator: { role: 'button' } }, { action: 'fill', name: 'Fill', locator: { role: 'textbox' }, value: 'Name' }, { action: 'selectOption', name: 'Select option', label: 'Canada', locator: { role: 'combobox' } }, { action: 'type', name: 'Type', locator: { role: 'textbox' }, text: 'Name' }, { action: 'navigate', name: 'Navigate', protocol: 'https://', url: 'example.com' }];
     const disabled = updateCaseInteractionScrollIntoView(steps, 1, false);
-    expect(disabled[1]).toEqual({ action: 'fill', locator: { role: 'textbox' }, scrollIntoView: false, value: 'Name' });
+    expect(disabled[1]).toEqual({ action: 'fill', name: 'Fill', locator: { role: 'textbox' }, scrollIntoView: false, value: 'Name' });
     expect(updateCaseInteractionScrollIntoView(disabled, 1, true)).toEqual(steps);
     expect(updateCaseInteractionScrollIntoView(steps, 4, false)).toEqual(steps);
-    expect(steps[1]).toEqual({ action: 'fill', locator: { role: 'textbox' }, value: 'Name' });
+    expect(steps[1]).toEqual({ action: 'fill', name: 'Fill', locator: { role: 'textbox' }, value: 'Name' });
   });
 
   it('updates and clears a wait list on every waitable step without changing its source data', () => {
-    const steps = [{ action: 'click', after: [{ delay: 20 }], locator: { role: 'button' } }, { action: 'navigate', protocol: 'https://', url: 'example.com' }, { action: 'assertText', expected: { default: 'Welcome' }, locator: { role: 'heading' } }, { action: 'assertHtml', expected: { default: '<h1>Welcome</h1>' }, locator: { role: 'main' } }, { action: 'assertValue', expected: { default: 'tester@example.test' }, locator: { role: 'textbox' } }];
+    const steps = [{ action: 'click', name: 'Click', after: [{ delay: 20 }], locator: { role: 'button' } }, { action: 'navigate', name: 'Navigate', protocol: 'https://', url: 'example.com' }, { action: 'assertText', name: 'Assert text', expected: { default: 'Welcome' }, locator: { role: 'heading' } }, { action: 'assertHtml', name: 'Assert HTML', expected: { default: '<h1>Welcome</h1>' }, locator: { role: 'main' } }, { action: 'assertValue', name: 'Assert value', expected: { default: 'tester@example.test' }, locator: { role: 'textbox' } }];
     const before = [{ timeout: 2_000, waitFor: { name: 'Continue', role: 'button' } }];
     const updated = updateCaseStepWaitList(steps, 0, 'before', before);
-    expect(updated).toEqual([{ action: 'click', after: [{ delay: 20 }], before, locator: { role: 'button' } }, ...steps.slice(1)]);
+    expect(updated).toEqual([{ action: 'click', name: 'Click', after: [{ delay: 20 }], before, locator: { role: 'button' } }, ...steps.slice(1)]);
     expect(updated[0]).not.toBe(steps[0]);
     expect((updated[0] as { before: unknown[] }).before).not.toBe(before);
     expect(updateCaseStepWaitList(updated, 0, 'before', [])).toEqual(steps);
     for (const index of [1, 2, 3, 4]) {
       expect(updateCaseStepWaitList(steps, index, 'after', [{ delay: 10 }])[index]).toMatchObject({ after: [{ delay: 10 }] });
     }
-    expect(steps).toEqual([{ action: 'click', after: [{ delay: 20 }], locator: { role: 'button' } }, { action: 'navigate', protocol: 'https://', url: 'example.com' }, { action: 'assertText', expected: { default: 'Welcome' }, locator: { role: 'heading' } }, { action: 'assertHtml', expected: { default: '<h1>Welcome</h1>' }, locator: { role: 'main' } }, { action: 'assertValue', expected: { default: 'tester@example.test' }, locator: { role: 'textbox' } }]);
+    expect(steps).toEqual([{ action: 'click', name: 'Click', after: [{ delay: 20 }], locator: { role: 'button' } }, { action: 'navigate', name: 'Navigate', protocol: 'https://', url: 'example.com' }, { action: 'assertText', name: 'Assert text', expected: { default: 'Welcome' }, locator: { role: 'heading' } }, { action: 'assertHtml', name: 'Assert HTML', expected: { default: '<h1>Welcome</h1>' }, locator: { role: 'main' } }, { action: 'assertValue', name: 'Assert value', expected: { default: 'tester@example.test' }, locator: { role: 'textbox' } }]);
   });
 
   it('moves a case reference without changing the source draft', () => {

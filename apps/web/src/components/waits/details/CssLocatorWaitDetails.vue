@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import VariableTokenCompletion from '../../variables/controls/VariableTokenCompletion.vue';
 import AcronymText from '../../controls/AcronymText.vue';
 import { ref } from 'vue';
 import { useTranslation } from 'i18next-vue';
@@ -104,6 +105,10 @@ function updateTimeout(event: Event): void {
         @blur="fieldBlurred = true"
         @input="updateField"
       />
+      <VariableTokenCompletion
+        :target-id="`${props.idPrefix}-css`"
+        exclude-protected
+      />
       <div
         v-if="(props.validationRequested || fieldBlurred) && !props.item.waitFor.css.trim()"
         class="invalid-feedback d-block"
@@ -122,6 +127,10 @@ function updateTimeout(event: Event): void {
         :value="props.item.waitFor.innerText ?? ''"
         @blur="innerTextBlurred = true"
         @input="updateInnerText"
+      />
+      <VariableTokenCompletion
+        :target-id="`${props.idPrefix}-inner-text`"
+        exclude-protected
       />
       <div
         v-if="(props.validationRequested || innerTextBlurred) && props.item.waitFor.innerText !== undefined && !props.item.waitFor.innerText.trim()"

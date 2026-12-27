@@ -8,9 +8,7 @@ export type NavigateStepDraft = { action: 'navigate' }
 /** Editable dialog values can be incomplete before validation succeeds. */
 export interface NavigateStepForm {
   protocol: 'http://' | 'https://';
-  url: string;
-  urlReference?: string;
-}
+  url: string;}
 
 /*
 Identifies a Navigate draft without assuming its fields are valid.

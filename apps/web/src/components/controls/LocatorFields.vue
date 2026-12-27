@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { useTranslation } from 'i18next-vue';
+import VariableTokenCompletion from '../variables/controls/VariableTokenCompletion.vue';
 
 const props = defineProps<{
   name: string;
@@ -61,5 +62,9 @@ defineExpose({ focusRoleInput });
     :value="props.name"
     class="form-control"
     @input="emit('update:name', ($event.target as HTMLInputElement).value)"
+  />
+  <VariableTokenCompletion
+    :target-id="`${props.prefix}-name`"
+    exclude-protected
   />
 </template>

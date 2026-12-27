@@ -84,7 +84,7 @@ function applyOverrides(settings: { timeout: number | string; scrollIntoView: bo
               :plan-locale="props.planLocale"
               :protocol="props.step.protocol === 'http://' ? 'http://' : 'https://'"
               :label="t('editor.navigateUrl')"
-              :value="typeof props.step.url === 'string' ? props.step.url : (typeof props.step.url === 'object' && props.step.url !== null && 'var' in props.step.url && typeof props.step.url.var === 'string' ? { var: props.step.url.var } : '')"
+              :value="typeof props.step.url === 'string' ? props.step.url : ''"
               :variables="props.variables"
               @update:value="emit('update:step', { ...props.step, url: $event })"
               @update:address="updateAddress"
@@ -106,7 +106,7 @@ function applyOverrides(settings: { timeout: number | string; scrollIntoView: bo
               :plan-locale="props.planLocale"
               :protocol="props.step.protocol === 'http://' ? 'http://' : 'https://'"
               :label="t('editor.navigateUrl')"
-              :value="typeof props.step.url === 'string' ? props.step.url : (typeof props.step.url === 'object' && props.step.url !== null && 'var' in props.step.url && typeof props.step.url.var === 'string' ? { var: props.step.url.var } : '')"
+              :value="typeof props.step.url === 'string' ? props.step.url : ''"
               :variables="props.variables"
             />
           </template>

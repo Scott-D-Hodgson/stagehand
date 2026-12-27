@@ -127,8 +127,9 @@
     },
     "stepTimeout": {
       "type": "object",
-      "required": ["description"],
+      "required": ["name", "description"],
       "properties": {
+        "name": { "type": "string", "minLength": 1, "pattern": "\\S" },
         "description": { "type": "string", "minLength": 1, "pattern": "\\S" },
         "timeout": { "$ref": "#/$defs/timeout" },
         "variables": { "$ref": "#/$defs/variables" }
@@ -249,45 +250,33 @@
       "additionalProperties": false,
       "required": ["default"],
       "properties": {
-        "default": { "$ref": "#/$defs/textOrVariableReference" },
+        "default": { "type": "string" },
         "locales": {
           "type": "object",
-          "additionalProperties": { "$ref": "#/$defs/textOrVariableReference" }
+          "additionalProperties": { "type": "string" }
         }
-      }
-    },
-    "variableReference": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["var"],
-      "properties": {
-        "var": { "type": "string", "minLength": 1 }
       }
     },
     "retryCheckpointStep": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["action", "description"],
+      "required": ["action", "name", "description"],
       "properties": {
         "action": { "const": "retryCheckpoint" },
+        "name": { "type": "string", "minLength": 1, "pattern": "\\S" },
         "description": { "type": "string", "minLength": 1, "pattern": "\\S" }
       }
     },
     "sharedStepsCall": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["action", "id", "description"],
+      "required": ["action", "id", "name", "description"],
       "properties": {
         "action": { "const": "sharedSteps" },
+        "name": { "type": "string", "minLength": 1, "pattern": "\\S" },
         "description": { "type": "string", "minLength": 1, "pattern": "\\S" },
         "id": { "type": "string", "minLength": 1 }
       }
-    },
-    "textOrVariableReference": {
-      "oneOf": [
-        { "type": "string" },
-        { "$ref": "#/$defs/variableReference" }
-      ]
     },
     "navigateStep": {
       "type": "object",
@@ -299,15 +288,7 @@
           "properties": {
             "action": { "const": "navigate" },
             "protocol": { "enum": ["http://", "https://"] },
-            "url": {
-              "oneOf": [
-                {
-                  "type": "string",
-                  "minLength": 1
-                },
-                { "$ref": "#/$defs/variableReference" }
-              ]
-            }
+            "url": { "type": "string", "minLength": 1 }
           }
         }
       ],
@@ -338,7 +319,7 @@
           "properties": {
             "action": { "const": "type" },
             "locator": { "$ref": "#/$defs/locator" },
-            "text": { "$ref": "#/$defs/textOrVariableReference" }
+            "text": { "type": "string" }
           }
         }
       ],
@@ -354,7 +335,7 @@
           "properties": {
             "action": { "const": "fill" },
             "locator": { "$ref": "#/$defs/locator" },
-            "value": { "$ref": "#/$defs/textOrVariableReference" }
+            "value": { "type": "string" }
           }
         }
       ],
@@ -370,8 +351,8 @@
           "properties": {
             "action": { "const": "selectOption" },
             "locator": { "$ref": "#/$defs/locator" },
-            "value": { "$ref": "#/$defs/textOrVariableReference" },
-            "label": { "$ref": "#/$defs/textOrVariableReference" }
+            "value": { "type": "string" },
+            "label": { "type": "string" }
           },
           "oneOf": [
             { "required": ["value"], "not": { "required": ["label"] } },

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import VariableTokenCompletion from '../../variables/controls/VariableTokenCompletion.vue';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useTranslation } from 'i18next-vue';
 import WaitDurationLabel from '../WaitDurationLabel.vue';
@@ -127,6 +128,10 @@ onBeforeUnmount(() => modal?.dispose());
             v-model="name"
             id="wait-locator-name"
             class="form-control"
+          />
+          <VariableTokenCompletion
+            target-id="wait-locator-name"
+            exclude-protected
           />
           <label
             class="form-label mt-3"

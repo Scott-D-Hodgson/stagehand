@@ -33,11 +33,10 @@ Inputs: The local Step's Value or Label field.
 ---
 Output: A selection usable by the local form.
 */
-const selection = computed<string | { var: string }>(
+const selection = computed<string>(
   () => {
     const value = props.step.value ?? props.step.label;
     if (typeof value === 'string') return value;
-    if (typeof value === 'object' && value !== null && 'var' in value && typeof value.var === 'string') return { var: value.var };
     return '';
   }
 );
@@ -49,7 +48,7 @@ Inputs: A selection mode and its literal or variable value.
 ---
 Output: A replacement Step draft with exactly one selection field.
 */
-function updateSelection(mode: 'value' | 'label', selection: string | { var: string }): void {
+function updateSelection(mode: 'value' | 'label', selection: string): void {
   const next = { ...props.step, [mode]: selection };
   delete next[mode === 'value' ? 'label' : 'value'];
   emit('update:step', next);

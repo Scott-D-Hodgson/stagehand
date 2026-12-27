@@ -3,7 +3,9 @@ import AcronymText from '../../../controls/AcronymText.vue';
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { useTranslation } from 'i18next-vue';
 import StepDescriptionInput from '../../controls/StepDescriptionInput.vue';
+import StepNameInput from '../../controls/StepNameInput.vue';
 import LocatorFields from '../../../controls/LocatorFields.vue';
+import VariableTokenCompletion from '../../../variables/controls/VariableTokenCompletion.vue';
 import type { ClickStep } from '@stagehand/plan-schema';
 import type { ClickStepForm } from '../models/clickStepDraft';
 import { saveLocatorPreference, type LocatorPreference } from '../../../../modules/preferences/locatorPreferenceService';
@@ -16,6 +18,7 @@ interface BootstrapModal {
 
 const props = defineProps<{
   initialDescription?: string;
+  initialName?: string;
   draft: ClickStepForm;
   initialLocatorType: 'role' | 'css' | 'xpath' | 'label';
   initialInnerText: string;
@@ -35,6 +38,8 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useTranslation();
+const stepName = ref(props.initialName ?? t('editor.click'));
+const nameField = ref<InstanceType<typeof StepNameInput>>();
 const description = ref(props.initialDescription ?? '');
 const descriptionField = ref<InstanceType<typeof StepDescriptionInput>>();
 const modalElement = ref<HTMLElement>();
@@ -109,6 +114,8 @@ Inputs: A reset request.
 Output: Default values and hidden validation feedback.
 */
 function resetForm(): void {
+  stepName.value = t('editor.click');
+  nameField.value?.resetValidation();
   description.value = '';
   descriptionField.value?.resetValidation();
   locatorType.value = props.lockLocatorType ? props.initialLocatorType : 'role';
@@ -125,7 +132,7 @@ Inputs: The local description and action-specific form values.
 Output: A validated Step and a closed dialog.
 */
 function save(): void {
-  if (!description.value.trim()) {
+  if (!stepName.value.trim() || !description.value.trim()) {
     return;
   }
   if (props.validationMessage !== undefined || ((locatorType.value === 'css' || locatorType.value === 'xpath') && innerText.value !== '' && innerText.value.trim() === '')) {
@@ -134,7 +141,7 @@ function save(): void {
     return;
   }
   const locator = locatorType.value === 'css' ? { css: props.draft.role, ...(innerText.value ? { innerText: innerText.value } : {}) } : locatorType.value === 'xpath' ? { xpath: props.draft.role, ...(innerText.value ? { innerText: innerText.value } : {}) } : locatorType.value === 'label' ? { label: props.draft.role } : props.draft.name.trim() ? { role: props.draft.role.trim(), name: props.draft.name.trim() } : { role: props.draft.role.trim() };
-  emit('save', { action: 'click', description: description.value, locator });
+  emit('save', { action: 'click', name: stepName.value, description: description.value, locator });
   modal?.hide();
 }
 
@@ -181,6 +188,11 @@ onBeforeUnmount(() => modal?.dispose());
         <div
           class="modal-body"
         >
+          <StepNameInput
+            v-model="stepName"
+            id="click-step-name"
+            ref="nameField"
+          />
           <StepDescriptionInput
             v-model="description"
             ref="descriptionField"
@@ -246,6 +258,10 @@ onBeforeUnmount(() => modal?.dispose());
               @blur="reportRoleBlur"
               @input="emit('update:role', ($event.target as HTMLInputElement).value)"
             />
+            <VariableTokenCompletion
+              target-id="click-locator-value"
+              exclude-protected
+            />
             <div
               v-if="props.validationVisible && props.validationMessage"
               class="invalid-feedback d-block"
@@ -267,6 +283,10 @@ onBeforeUnmount(() => modal?.dispose());
               id="click-locator-inner-text"
               :class="['form-control', { 'is-invalid': innerTextBlurred && innerText !== '' && !innerText.trim() }]"
               @blur="innerTextBlurred = !closing"
+            />
+            <VariableTokenCompletion
+              target-id="click-locator-inner-text"
+              exclude-protected
             />
             <div
               v-if="innerTextBlurred && innerText !== '' && !innerText.trim()"
@@ -291,7 +311,7 @@ onBeforeUnmount(() => modal?.dispose());
           <button
             class="btn btn-primary"
             type="submit"
-            :disabled="!description.trim() || props.validationMessage !== undefined || ((locatorType === 'css' || locatorType === 'xpath') && innerText !== '' && !innerText.trim())"
+            :disabled="!stepName.trim() || !description.trim() || props.validationMessage !== undefined || ((locatorType === 'css' || locatorType === 'xpath') && innerText !== '' && !innerText.trim())"
           >{{ t('editor.save') }}</button>
         </div>
       </form>

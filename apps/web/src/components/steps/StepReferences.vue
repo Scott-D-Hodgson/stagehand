@@ -2,12 +2,16 @@
 import { computed, nextTick, provide, ref, toRaw, watch, type Component } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useTranslation } from 'i18next-vue';
-import { resolveVariable, validateCase, type AssertHtmlStep, type AssertTextStep, type AssertValueStep, type ClickStep, type FillStep, type NavigateStep, type RetryCheckpointStep, type SelectOptionStep, type SharedStepsReference, type TypeStep, type VariableDefinition } from '@stagehand/plan-schema';
+import { parseVariableTemplate, resolveVariable, validateCase, type AssertHtmlStep, type AssertTextStep, type AssertValueStep, type ClickStep, type FillStep, type NavigateStep, type RetryCheckpointStep, type SelectOptionStep, type SharedStepsReference, type TypeStep, type VariableDefinition } from '@stagehand/plan-schema';
 import { editorFeatures } from '../../modules/preferences/featurePreferenceService';
 import { readLocatorPreference, saveLocatorPreference, type LocatorPreference } from '../../modules/preferences/locatorPreferenceService';
 import { cloneCaseStep, moveCaseStep, updateCaseStepTimeout, type CaseDraft, type VariableDefinitionDraft } from '../../services/planDraftService';
 import { getInvalidCaseStepIndexes } from '../../services/validationService';
 import { createAssertionExpectation } from '../../services/assertionExpectationService';
+import { findTokenReferenceNames } from '../../services/variableReferenceService';
+import { wholeTokenName } from '../../services/tokenValueService';
+import { resolveHiddenVariable } from '../../modules/preferences/hiddenVariableService';
+import { localDate } from '../../services/dateVariableService';
 import ConfirmationModal from '../controls/dialogs/ConfirmationModal.vue';
 import AssertHtmlStepDialog from './assert/dialogs/AssertHtmlStepDialog.vue';
 import AssertTextStepDialog from './assert/dialogs/AssertTextStepDialog.vue';
@@ -90,6 +94,19 @@ function readStepDescription(index: number | undefined): string {
 }
 
 /*
+Reads an existing Step name for its editing dialog.
+---
+Inputs: The optional index of the Step being edited.
+---
+Output: Its name, or undefined for a new Step.
+*/
+function readStepName(index: number | undefined): string | undefined {
+  if (index === undefined) return undefined;
+  const step = selectedCase.value?.steps[index];
+  return typeof step === 'object' && step !== null && 'name' in step && typeof step.name === 'string' ? step.name : '';
+}
+
+/*
 Determines which selected-case steps have validation issues.
 ---
 Inputs: The selected case draft.
@@ -132,7 +149,6 @@ const editingStepIndex = ref<number | undefined>();
 const pendingStepClone = ref<number>();
 const navigateUrl = ref('');
 const navigateProtocol = ref<'http://' | 'https://'>('https://');
-const navigateUrlReference = ref<{ var: string }>();
 const navigateDialogOpen = ref(false);
 const clickDialogOpen = ref(false);
 const locatorChooserOpen = ref(false);
@@ -170,7 +186,6 @@ const fillName = ref('');
 const fillLocatorType = ref<'role' | 'css' | 'xpath' | 'label'>('role');
 const fillInnerText = ref('');
 const fillValue = ref('');
-const fillValueReference = ref<{ var: string }>();
 const editingFillIndex = ref<number | undefined>();
 const fillRoleBlurred = ref(false);
 const fillValueBlurred = ref(false);
@@ -194,14 +209,13 @@ Inputs: The Fill dialog Value value.
 Output: A required-field message, when applicable.
 */
 const fillValueValidationMessage = computed(
-  () => fillValueReference.value === undefined && fillValue.value.trim().length === 0 ? t('editor.valueRequired') : undefined
+  () => fillValue.value.trim().length === 0 ? t('editor.valueRequired') : undefined
 );
 const selectOptionRole = ref('');
 const selectOptionName = ref('');
 const selectOptionLocatorType = ref<'role' | 'css' | 'xpath' | 'label'>('role');
 const selectOptionInnerText = ref('');
 const selectOptionSelection = ref('');
-const selectOptionReference = ref<{ var: string }>();
 const selectOptionMode = ref<'label' | 'value'>('value');
 const editingSelectOptionIndex = ref<number | undefined>();
 const selectOptionRoleBlurred = ref(false);
@@ -226,14 +240,13 @@ Inputs: The selection value and active selection mode.
 Output: The required Value or Label message, when applicable.
 */
 const selectOptionSelectionValidationMessage = computed(
-  () => selectOptionReference.value === undefined && selectOptionSelection.value.trim().length === 0 ? selectOptionMode.value === 'value' ? t('editor.valueRequired') : t('editor.labelRequired') : undefined
+  () => selectOptionSelection.value.trim().length === 0 ? selectOptionMode.value === 'value' ? t('editor.valueRequired') : t('editor.labelRequired') : undefined
 );
 const typeRole = ref('');
 const typeName = ref('');
 const typeLocatorType = ref<'role' | 'css' | 'xpath' | 'label'>('role');
 const typeInnerText = ref('');
 const typeText = ref('');
-const typeTextReference = ref<{ var: string }>();
 const editingTypeIndex = ref<number | undefined>();
 const typeRoleBlurred = ref(false);
 const typeTextBlurred = ref(false);
@@ -257,14 +270,13 @@ Inputs: The Type dialog Text value.
 Output: A required-field message, when applicable.
 */
 const typeTextValidationMessage = computed(
-  () => typeTextReference.value === undefined && typeText.value.trim().length === 0 ? t('editor.textRequired') : undefined
+  () => typeText.value.trim().length === 0 ? t('editor.textRequired') : undefined
 );
 const assertTextRole = ref('');
 const assertTextName = ref('');
 const assertTextLocatorType = ref<'role' | 'css' | 'xpath' | 'label'>('role');
 const assertTextInnerText = ref('');
 const assertTextExpected = ref('');
-const assertTextExpectedReference = ref<{ var: string }>();
 const assertTextLocaleOverrides = ref<LocaleOverride[]>([]);
 const editingAssertTextIndex = ref<number | undefined>();
 const assertTextRoleBlurred = ref(false);
@@ -289,7 +301,7 @@ Inputs: The Assert text dialog expected-text value.
 Output: A required-field message, when applicable.
 */
 const assertTextExpectedValidationMessage = computed(
-  () => assertTextExpectedReference.value === undefined && assertTextExpected.value.trim().length === 0 ? t('editor.expectedTextRequired') : undefined
+  () => assertTextExpected.value.trim().length === 0 ? t('editor.expectedTextRequired') : undefined
 );
 const localeOverrideDialogOpen = ref(false);
 const localeOverrideLocale = ref('');
@@ -302,7 +314,6 @@ const assertHtmlName = ref('');
 const assertHtmlLocatorType = ref<'role' | 'css' | 'xpath' | 'label'>('role');
 const assertHtmlInnerText = ref('');
 const assertHtmlExpected = ref('');
-const assertHtmlExpectedReference = ref<{ var: string }>();
 const assertHtmlLocaleOverrides = ref<LocaleOverride[]>([]);
 const editingAssertHtmlIndex = ref<number | undefined>();
 const assertHtmlRoleBlurred = ref(false);
@@ -327,14 +338,13 @@ Inputs: The Assert HTML dialog expected-HTML value.
 Output: A required-field message, when applicable.
 */
 const assertHtmlExpectedValidationMessage = computed(
-  () => assertHtmlExpectedReference.value === undefined && assertHtmlExpected.value.trim().length === 0 ? t('editor.expectedHtmlRequired') : undefined
+  () => assertHtmlExpected.value.trim().length === 0 ? t('editor.expectedHtmlRequired') : undefined
 );
 const assertValueRole = ref('');
 const assertValueName = ref('');
 const assertValueLocatorType = ref<'role' | 'css' | 'xpath' | 'label'>('role');
 const assertValueInnerText = ref('');
 const assertValueExpected = ref('');
-const assertValueExpectedReference = ref<{ var: string }>();
 const assertValueLocaleOverrides = ref<LocaleOverride[]>([]);
 const editingAssertValueIndex = ref<number | undefined>();
 const assertValueRoleBlurred = ref(false);
@@ -359,7 +369,7 @@ Inputs: The Assert value dialog expected-value value.
 Output: A required-field message, when applicable.
 */
 const assertValueExpectedValidationMessage = computed(
-  () => assertValueExpectedReference.value === undefined && assertValueExpected.value.trim().length === 0 ? t('editor.expectedValueRequired') : undefined
+  () => assertValueExpected.value.trim().length === 0 ? t('editor.expectedValueRequired') : undefined
 );
 const stepKeys = new WeakMap<object, number>();
 let nextStepKey = 0;
@@ -381,8 +391,8 @@ const navigateValidationIssues = computed(
       return [];
     }
     const steps = editingStepIndex.value === undefined
-      ? [...selectedCase.value.steps, { action: 'navigate', description: 'Draft', protocol: navigateProtocol.value, url: navigateUrlReference.value ?? navigateUrl.value }]
-      : selectedCase.value.steps.map((step, index) => index === editingStepIndex.value ? { ...(step as Record<string, unknown>), description: 'Draft', protocol: navigateProtocol.value, url: navigateUrlReference.value ?? navigateUrl.value } : step);
+      ? [...selectedCase.value.steps, { action: 'navigate', name: 'Draft', description: 'Draft', protocol: navigateProtocol.value, url: navigateUrl.value }]
+      : selectedCase.value.steps.map((step, index) => index === editingStepIndex.value ? { ...(step as Record<string, unknown>), name: 'Draft', description: 'Draft', protocol: navigateProtocol.value, url: navigateUrl.value } : step);
     const validation = validateCase({ ...selectedCase.value, steps });
     return validation.valid ? [] : validation.issues.filter((issue) => issue.path === `/steps/${editingStepIndex.value === undefined ? steps.length - 1 : editingStepIndex.value}/url`);
   }
@@ -442,7 +452,6 @@ function addNavigateStep(): void {
   editingStepIndex.value = undefined;
   navigateProtocol.value = 'https://';
   navigateUrl.value = '';
-  navigateUrlReference.value = undefined;
   navigateUrlBlurred.value = false;
   navigateDialogOpen.value = true;
 }
@@ -575,8 +584,7 @@ Output: A visible editing dialog.
 function editNavigateStep(index: number, step: unknown): void {
   editingStepIndex.value = index;
   navigateProtocol.value = (step as { protocol?: string }).protocol === 'http://' ? 'http://' : 'https://';
-  const url = (step as { url?: string | { var: string } }).url;
-  navigateUrlReference.value = typeof url === 'object' && url !== null ? { ...url } : undefined;
+  const url = (step as { url?: string }).url;
   navigateUrl.value = typeof url === 'string' ? url : '';
   navigateUrlBlurred.value = false;
   navigateDialogOpen.value = true;
@@ -613,7 +621,6 @@ Output: A blank URL and hidden validation feedback.
 function resetNavigateDialog(): void {
   navigateProtocol.value = 'https://';
   navigateUrl.value = '';
-  navigateUrlReference.value = undefined;
   navigateUrlBlurred.value = false;
 }
 
@@ -681,7 +688,6 @@ function addTypeStep(): void {
   typeRole.value = '';
   typeName.value = '';
   typeText.value = '';
-  typeTextReference.value = undefined;
   typeRoleBlurred.value = false;
   typeTextBlurred.value = false;
   typeDialogOpen.value = true;
@@ -718,7 +724,6 @@ function resetTypeDialog(): void {
   typeRole.value = '';
   typeName.value = '';
   typeText.value = '';
-  typeTextReference.value = undefined;
   typeRoleBlurred.value = false;
   typeTextBlurred.value = false;
 }
@@ -737,7 +742,6 @@ function addAssertTextStep(): void {
   assertTextRole.value = '';
   assertTextName.value = '';
   assertTextExpected.value = '';
-  assertTextExpectedReference.value = undefined;
   assertTextLocaleOverrides.value = [];
   assertTextRoleBlurred.value = false;
   assertTextExpectedBlurred.value = false;
@@ -779,7 +783,6 @@ function resetAssertTextDialog(): void {
   assertTextRole.value = '';
   assertTextName.value = '';
   assertTextExpected.value = '';
-  assertTextExpectedReference.value = undefined;
   assertTextLocaleOverrides.value = [];
   assertTextRoleBlurred.value = false;
   assertTextExpectedBlurred.value = false;
@@ -1011,10 +1014,6 @@ Inputs: A raw localized assertion step and the current plan locale.
 Output: The matching override, or no value when the default applies.
 */
 function getConfiguredLocaleOverride(step: unknown): LocaleOverride | undefined {
-  const expectedDefault = (step as { expected?: { default?: unknown } }).expected?.default;
-  if (typeof expectedDefault === 'object' && expectedDefault !== null && 'var' in expectedDefault) {
-    return undefined;
-  }
   const planLocale = getCanonicalLocale(props.planLocale);
   if (planLocale === undefined) {
     return undefined;
@@ -1043,16 +1042,25 @@ Inputs: A raw Assert text step.
 Output: The authored default expected text.
 */
 function getExpectedDefaultValue(step: unknown): string {
-  const value = (step as { expected?: { default?: string | { var: string } } }).expected?.default;
-  if (typeof value !== 'object' || value === null) {
-    return value ?? '';
-  }
-  const caseData = selectedCase.value as (CaseDraft & { variables?: Record<string, VariableDefinition>; dataSets?: { default?: Record<string, VariableDefinition> } }) | undefined;
-  const result = resolveVariable({ name: value.var, locale: props.planLocale, planVariables: props.planVariables as Record<string, VariableDefinition> | undefined, caseVariables: caseData?.variables, dataSetVariables: caseData?.dataSets?.default, stepVariables: (step as { variables?: Record<string, VariableDefinition> }).variables });
-  if (!result.resolved) {
-    return t('editor.variableUnavailable', { name: value.var });
-  }
-  return typeof result.value === 'object' ? (editorFeatures.value.variables ? `$${result.value.env}` : t('editor.hiddenVariableUnknown')) : String(result.value);
+  const value = (step as { expected?: { default?: unknown } }).expected?.default;
+  return typeof value === 'string' ? previewAssertionText(value, step) : '';
+}
+
+/*
+Previews assertion text without resolving protected environment values.
+---
+Inputs: Authored text and its Step scope.
+---
+Output: Locale-aware text with safe placeholders for unavailable values.
+*/
+function previewAssertionText(value: string, step: unknown): string {
+  const parsed = parseVariableTemplate(value);
+  if (!parsed.valid) return value;
+  return parsed.parts.map((part) => {
+    if (part.kind === 'text') return part.value;
+    const result = resolveHiddenVariable({ name: part.name, locale: props.planLocale, planVariables: props.planVariables ?? {}, caseDraft: selectedCase.value, step });
+    return result.kind === 'literal' ? result.value : result.kind === 'missing' ? t('editor.variableUnavailable', { name: part.name }) : t('editor.hiddenVariableUnknown');
+  }).join('');
 }
 
 /*
@@ -1065,10 +1073,11 @@ Output: Its default variable name when no literal locale override applies.
 function getExpectedVariableName(step: unknown): string | undefined {
   const assertion = step as { action?: string; expected?: { default?: unknown } };
   const value = assertion.expected?.default;
-  if (!['assertText', 'assertHtml', 'assertValue'].includes(assertion.action ?? '') || getConfiguredLocaleOverride(step) !== undefined || typeof value !== 'object' || value === null || !('var' in value) || typeof value.var !== 'string') {
+  if (!['assertText', 'assertHtml', 'assertValue'].includes(assertion.action ?? '')) {
     return undefined;
   }
-  return value.var;
+  const selected = getConfiguredLocaleOverride(step)?.value ?? value;
+  return typeof selected === 'string' ? wholeTokenName(selected) : undefined;
 }
 
 /*
@@ -1079,17 +1088,17 @@ Inputs: A raw assertion step and the current variable scopes.
 Output: The matching variable locale, if one applies.
 */
 function getExpectedVariableLocale(step: unknown): string | undefined {
-  const value = (step as { expected?: { default?: string | { var: string } }; variables?: Record<string, VariableDefinition> }).expected?.default;
-  if (typeof value !== 'object' || value === null) {
+  const name = getExpectedVariableName(step);
+  if (name === undefined) {
     return undefined;
   }
   const caseData = selectedCase.value as (CaseDraft & { variables?: Record<string, VariableDefinition>; dataSets?: { default?: Record<string, VariableDefinition> } }) | undefined;
   const stepVariables = (step as { variables?: Record<string, VariableDefinition> }).variables;
-  const result = resolveVariable({ name: value.var, locale: props.planLocale, planVariables: props.planVariables as Record<string, VariableDefinition> | undefined, caseVariables: caseData?.variables, dataSetVariables: caseData?.dataSets?.default, stepVariables });
+  const result = resolveVariable({ name, locale: props.planLocale, today: localDate(), planVariables: props.planVariables as Record<string, VariableDefinition> | undefined, caseVariables: caseData?.variables, dataSetVariables: caseData?.dataSets?.default, stepVariables });
   if (!result.resolved) {
     return undefined;
   }
-  const definition = result.source === 'step' ? stepVariables?.[value.var] : result.source === 'dataSet' ? caseData?.dataSets?.default?.[value.var] : result.source === 'case' ? caseData?.variables?.[value.var] : props.planVariables?.[value.var];
+  const definition = result.source === 'step' ? stepVariables?.[name] : result.source === 'dataSet' ? caseData?.dataSets?.default?.[name] : result.source === 'case' ? caseData?.variables?.[name] : props.planVariables?.[name];
   return Object.keys(definition?.locales ?? {}).find((locale) => getCanonicalLocale(locale) === getCanonicalLocale(props.planLocale));
 }
 
@@ -1107,7 +1116,6 @@ function addAssertHtmlStep(): void {
   assertHtmlRole.value = '';
   assertHtmlName.value = '';
   assertHtmlExpected.value = '';
-  assertHtmlExpectedReference.value = undefined;
   assertHtmlLocaleOverrides.value = [];
   assertHtmlRoleBlurred.value = false;
   assertHtmlExpectedBlurred.value = false;
@@ -1149,7 +1157,6 @@ function resetAssertHtmlDialog(): void {
   assertHtmlRole.value = '';
   assertHtmlName.value = '';
   assertHtmlExpected.value = '';
-  assertHtmlExpectedReference.value = undefined;
   assertHtmlLocaleOverrides.value = [];
   assertHtmlRoleBlurred.value = false;
   assertHtmlExpectedBlurred.value = false;
@@ -1169,7 +1176,6 @@ function addAssertValueStep(): void {
   assertValueRole.value = '';
   assertValueName.value = '';
   assertValueExpected.value = '';
-  assertValueExpectedReference.value = undefined;
   assertValueLocaleOverrides.value = [];
   assertValueRoleBlurred.value = false;
   assertValueExpectedBlurred.value = false;
@@ -1211,7 +1217,6 @@ function resetAssertValueDialog(): void {
   assertValueRole.value = '';
   assertValueName.value = '';
   assertValueExpected.value = '';
-  assertValueExpectedReference.value = undefined;
   assertValueLocaleOverrides.value = [];
   assertValueRoleBlurred.value = false;
   assertValueExpectedBlurred.value = false;
@@ -1231,7 +1236,6 @@ function addFillStep(): void {
   fillRole.value = '';
   fillName.value = '';
   fillValue.value = '';
-  fillValueReference.value = undefined;
   fillRoleBlurred.value = false;
   fillValueBlurred.value = false;
   fillDialogOpen.value = true;
@@ -1268,7 +1272,6 @@ function resetFillDialog(): void {
   fillRole.value = '';
   fillName.value = '';
   fillValue.value = '';
-  fillValueReference.value = undefined;
   fillRoleBlurred.value = false;
   fillValueBlurred.value = false;
 }
@@ -1287,7 +1290,6 @@ function addSelectOptionStep(): void {
   selectOptionRole.value = '';
   selectOptionName.value = '';
   selectOptionSelection.value = '';
-  selectOptionReference.value = undefined;
   selectOptionMode.value = 'value';
   selectOptionRoleBlurred.value = false;
   selectOptionSelectionBlurred.value = false;
@@ -1330,7 +1332,6 @@ function resetSelectOptionDialog(): void {
   selectOptionRole.value = '';
   selectOptionName.value = '';
   selectOptionSelection.value = '';
-  selectOptionReference.value = undefined;
   selectOptionMode.value = 'value';
   selectOptionRoleBlurred.value = false;
   selectOptionSelectionBlurred.value = false;
@@ -1394,13 +1395,7 @@ Inputs: A step or nested value.
 Output: Whether the step contains a variable reference.
 */
 function containsVariableReference(value: unknown): boolean {
-  if (Array.isArray(value)) {
-    return value.some(containsVariableReference);
-  }
-  if (typeof value !== 'object' || value === null) {
-    return false;
-  }
-  return ('var' in value && typeof value.var === 'string') || Object.values(value).some(containsVariableReference);
+  return findTokenReferenceNames(value).length > 0;
 }
 
 /*
@@ -1433,8 +1428,7 @@ function editStep(index: number, step: unknown): void {
     assertValueRole.value = locator?.[assertValueLocatorType.value] ?? '';
     assertValueName.value = locator?.name ?? '';
     assertValueInnerText.value = locator?.innerText ?? '';
-    const expected = (step as { expected?: { default?: string | { var: string } } }).expected?.default;
-    assertValueExpectedReference.value = typeof expected === 'object' && expected !== null ? { ...expected } : undefined;
+    const expected = (step as { expected?: { default?: string } }).expected?.default;
     assertValueExpected.value = typeof expected === 'string' ? expected : '';
     assertValueLocaleOverrides.value = readExpectedLocaleOverrides(step);
     assertValueRoleBlurred.value = false;
@@ -1449,8 +1443,7 @@ function editStep(index: number, step: unknown): void {
     assertHtmlRole.value = locator?.[assertHtmlLocatorType.value] ?? '';
     assertHtmlName.value = locator?.name ?? '';
     assertHtmlInnerText.value = locator?.innerText ?? '';
-    const expected = (step as { expected?: { default?: string | { var: string } } }).expected?.default;
-    assertHtmlExpectedReference.value = typeof expected === 'object' && expected !== null ? { ...expected } : undefined;
+    const expected = (step as { expected?: { default?: string } }).expected?.default;
     assertHtmlExpected.value = typeof expected === 'string' ? expected : '';
     assertHtmlLocaleOverrides.value = readExpectedLocaleOverrides(step);
     assertHtmlRoleBlurred.value = false;
@@ -1465,8 +1458,7 @@ function editStep(index: number, step: unknown): void {
     assertTextRole.value = locator?.[assertTextLocatorType.value] ?? '';
     assertTextName.value = locator?.name ?? '';
     assertTextInnerText.value = locator?.innerText ?? '';
-    const expected = (step as { expected?: { default?: string | { var: string } } }).expected?.default;
-    assertTextExpectedReference.value = typeof expected === 'object' && expected !== null ? { ...expected } : undefined;
+    const expected = (step as { expected?: { default?: string } }).expected?.default;
     assertTextExpected.value = typeof expected === 'string' ? expected : '';
     assertTextLocaleOverrides.value = readExpectedLocaleOverrides(step);
     assertTextRoleBlurred.value = false;
@@ -1493,8 +1485,7 @@ function editStep(index: number, step: unknown): void {
     typeRole.value = locator?.[typeLocatorType.value] ?? '';
     typeName.value = locator?.name ?? '';
     typeInnerText.value = locator?.innerText ?? '';
-    const textValue = (step as { text?: string | { var: string } }).text;
-    typeTextReference.value = typeof textValue === 'object' && textValue !== null ? { ...textValue } : undefined;
+    const textValue = (step as { text?: string }).text;
     typeText.value = typeof textValue === 'string' ? textValue : '';
     typeRoleBlurred.value = false;
     typeTextBlurred.value = false;
@@ -1508,8 +1499,7 @@ function editStep(index: number, step: unknown): void {
     fillRole.value = locator?.[fillLocatorType.value] ?? '';
     fillName.value = locator?.name ?? '';
     fillInnerText.value = locator?.innerText ?? '';
-    const stepValue = (step as { value?: string | { var: string } }).value;
-    fillValueReference.value = typeof stepValue === 'object' && stepValue !== null ? { ...stepValue } : undefined;
+    const stepValue = (step as { value?: string }).value;
     fillValue.value = typeof stepValue === 'string' ? stepValue : '';
     fillRoleBlurred.value = false;
     fillValueBlurred.value = false;
@@ -1524,8 +1514,7 @@ function editStep(index: number, step: unknown): void {
     selectOptionName.value = locator?.name ?? '';
     selectOptionInnerText.value = locator?.innerText ?? '';
     selectOptionMode.value = (step as { value?: string }).value === undefined ? 'label' : 'value';
-    const optionValue = (step as { value?: string | { var: string }; label?: string | { var: string } }).value ?? (step as { label?: string | { var: string } }).label;
-    selectOptionReference.value = typeof optionValue === 'object' && optionValue !== null ? { ...optionValue } : undefined;
+    const optionValue = (step as { value?: string; label?: string }).value ?? (step as { label?: string }).label;
     selectOptionSelection.value = typeof optionValue === 'string' ? optionValue : '';
     selectOptionRoleBlurred.value = false;
     selectOptionSelectionBlurred.value = false;
@@ -1818,7 +1807,7 @@ function openStep(index: number, event: MouseEvent): void {
             :action-label="getStepActionLabel(item.step)"
             :editing="editing && !hasUnsupportedInnerTextCondition(item.step)"
             :effective-locale="getConfiguredLocaleOverride(item.step)?.locale ?? getExpectedVariableLocale(item.step) ?? props.planLocale"
-            :effective-value="getConfiguredLocaleOverride(item.step)?.value ?? getExpectedDefaultValue(item.step)"
+            :effective-value="getConfiguredLocaleOverride(item.step) === undefined ? getExpectedDefaultValue(item.step) : previewAssertionText(getConfiguredLocaleOverride(item.step)!.value, item.step)"
             :has-locale-override="getConfiguredLocaleOverride(item.step) !== undefined || getExpectedVariableLocale(item.step) !== undefined"
             :index="item.index"
             :invalid="invalidStepIndexes.includes(item.index)"
@@ -1842,15 +1831,16 @@ function openStep(index: number, event: MouseEvent): void {
     </div>
     <NavigateStepDialog
       v-if="navigateDialogOpen"
-      :draft="{ url: navigateUrl, protocol: navigateProtocol, urlReference: navigateUrlReference?.var }"
+      :draft="{ url: navigateUrl, protocol: navigateProtocol }"
       :initial-description="readStepDescription(editingStepIndex)"
+      :initial-name="readStepName(editingStepIndex)"
       :validation-issues="navigateValidationIssues"
       :validation-visible="navigateUrlBlurred"
       @blur="navigateUrlBlurred = true"
       @close="navigateDialogOpen = false"
       @reset="resetNavigateDialog"
       @save="saveNavigateStep"
-      @update:url="navigateUrl = $event; navigateUrlReference = undefined"
+      @update:url="navigateUrl = $event"
       @update:protocol="navigateProtocol = $event"
     />
     <LocatorChooserDialog
@@ -1862,6 +1852,7 @@ function openStep(index: number, event: MouseEvent): void {
       v-if="clickDialogOpen"
       :draft="{ name: clickName, role: clickRole }"
       :initial-description="readStepDescription(editingClickIndex)"
+      :initial-name="readStepName(editingClickIndex)"
       :initial-inner-text="clickInnerText"
       :lock-locator-type="clickLocatorLocked"
       :remember-choice="editingClickIndex === undefined"
@@ -1877,8 +1868,9 @@ function openStep(index: number, event: MouseEvent): void {
     />
     <TypeStepDialog
       v-if="typeDialogOpen"
-      :draft="{ name: typeName, role: typeRole, text: typeText, textReference: typeTextReference?.var }"
+      :draft="{ name: typeName, role: typeRole, text: typeText }"
       :initial-description="readStepDescription(editingTypeIndex)"
+      :initial-name="readStepName(editingTypeIndex)"
       :initial-inner-text="typeInnerText"
       :initial-locator-type="typeLocatorType"
       :lock-locator-type="editingTypeIndex === undefined"
@@ -1894,13 +1886,14 @@ function openStep(index: number, event: MouseEvent): void {
       @save="saveTypeStep"
       @update:name="typeName = $event"
       @update:role="typeRole = $event"
-      @update:text="typeText = $event; typeTextReference = undefined"
+      @update:text="typeText = $event"
       @validate="typeRoleBlurred = true; typeTextBlurred = true"
     />
     <FillStepDialog
       v-if="fillDialogOpen"
-      :draft="{ name: fillName, role: fillRole, value: fillValue, valueReference: fillValueReference?.var }"
+      :draft="{ name: fillName, role: fillRole, value: fillValue }"
       :initial-description="readStepDescription(editingFillIndex)"
+      :initial-name="readStepName(editingFillIndex)"
       :initial-inner-text="fillInnerText"
       :initial-locator-type="fillLocatorType"
       :lock-locator-type="editingFillIndex === undefined"
@@ -1916,13 +1909,14 @@ function openStep(index: number, event: MouseEvent): void {
       @save="saveFillStep"
       @update:name="fillName = $event"
       @update:role="fillRole = $event"
-      @update:value="fillValue = $event; fillValueReference = undefined"
+      @update:value="fillValue = $event"
       @validate="fillRoleBlurred = true; fillValueBlurred = true"
     />
     <SelectOptionStepDialog
       v-if="selectOptionDialogOpen"
-      :draft="{ name: selectOptionName, role: selectOptionRole, selection: selectOptionSelection, selectionReference: selectOptionReference?.var, selectionMode: selectOptionMode }"
+      :draft="{ name: selectOptionName, role: selectOptionRole, selection: selectOptionSelection, selectionMode: selectOptionMode }"
       :initial-description="readStepDescription(editingSelectOptionIndex)"
+      :initial-name="readStepName(editingSelectOptionIndex)"
       :initial-inner-text="selectOptionInnerText"
       :initial-locator-type="selectOptionLocatorType"
       :lock-locator-type="editingSelectOptionIndex === undefined"
@@ -1938,14 +1932,15 @@ function openStep(index: number, event: MouseEvent): void {
       @save="saveSelectOptionStep"
       @update:name="selectOptionName = $event"
       @update:role="selectOptionRole = $event"
-      @update:selection="selectOptionSelection = $event; selectOptionReference = undefined"
+      @update:selection="selectOptionSelection = $event"
       @update:selection-mode="selectOptionMode = $event"
       @validate="selectOptionRoleBlurred = true; selectOptionSelectionBlurred = true"
     />
     <AssertTextStepDialog
       v-if="assertTextDialogOpen"
-      :draft="{ name: assertTextName, role: assertTextRole, expected: assertTextExpected, expectedReference: assertTextExpectedReference?.var }"
+      :draft="{ name: assertTextName, role: assertTextRole, expected: assertTextExpected }"
       :initial-description="readStepDescription(editingAssertTextIndex)"
+      :initial-name="readStepName(editingAssertTextIndex)"
       :initial-inner-text="assertTextInnerText"
       :initial-locator-type="assertTextLocatorType"
       :lock-locator-type="editingAssertTextIndex === undefined"
@@ -1959,13 +1954,14 @@ function openStep(index: number, event: MouseEvent): void {
       @close="assertTextDialogOpen = false"
       @reset="resetAssertTextDialog"
       @save="saveAssertTextStep"
-      @update:expected="assertTextExpected = $event; assertTextExpectedReference = undefined"
+      @update:expected="assertTextExpected = $event"
       @update:name="assertTextName = $event"
       @update:role="assertTextRole = $event"
       @validate="assertTextRoleBlurred = true; assertTextExpectedBlurred = true"
     />
     <LocaleOverrideDialog
       v-if="localeOverrideDialogOpen"
+      allow-variable-tokens
       :locale="localeOverrideLocale"
       :multiline="getLocaleOverrideAction() === 'assertHtml'"
       :unavailable-locales="localeOverrideStepIndex === undefined || selectedCase === undefined ? [] : readExpectedLocaleOverrides(selectedCase.steps[localeOverrideStepIndex]).filter((override) => override.locale !== editingLocaleOverrideLocale).map((override) => override.locale)"
@@ -1980,8 +1976,9 @@ function openStep(index: number, event: MouseEvent): void {
     />
     <AssertHtmlStepDialog
       v-if="assertHtmlDialogOpen"
-      :draft="{ role: assertHtmlRole, name: assertHtmlName, expected: assertHtmlExpected, expectedReference: assertHtmlExpectedReference?.var }"
+      :draft="{ role: assertHtmlRole, name: assertHtmlName, expected: assertHtmlExpected }"
       :initial-description="readStepDescription(editingAssertHtmlIndex)"
+      :initial-name="readStepName(editingAssertHtmlIndex)"
       :initial-inner-text="assertHtmlInnerText"
       :initial-locator-type="assertHtmlLocatorType"
       :lock-locator-type="editingAssertHtmlIndex === undefined"
@@ -1995,15 +1992,16 @@ function openStep(index: number, event: MouseEvent): void {
       @close="assertHtmlDialogOpen = false"
       @reset="resetAssertHtmlDialog"
       @save="saveAssertHtmlStep"
-      @update:expected="assertHtmlExpected = $event; assertHtmlExpectedReference = undefined"
+      @update:expected="assertHtmlExpected = $event"
       @update:name="assertHtmlName = $event"
       @update:role="assertHtmlRole = $event"
       @validate="assertHtmlRoleBlurred = true; assertHtmlExpectedBlurred = true"
     />
     <AssertValueStepDialog
       v-if="assertValueDialogOpen"
-      :draft="{ role: assertValueRole, name: assertValueName, expected: assertValueExpected, expectedReference: assertValueExpectedReference?.var }"
+      :draft="{ role: assertValueRole, name: assertValueName, expected: assertValueExpected }"
       :initial-description="readStepDescription(editingAssertValueIndex)"
+      :initial-name="readStepName(editingAssertValueIndex)"
       :initial-inner-text="assertValueInnerText"
       :initial-locator-type="assertValueLocatorType"
       :lock-locator-type="editingAssertValueIndex === undefined"
@@ -2017,7 +2015,7 @@ function openStep(index: number, event: MouseEvent): void {
       @close="assertValueDialogOpen = false"
       @reset="resetAssertValueDialog"
       @save="saveAssertValueStep"
-      @update:expected="assertValueExpected = $event; assertValueExpectedReference = undefined"
+      @update:expected="assertValueExpected = $event"
       @update:name="assertValueName = $event"
       @update:role="assertValueRole = $event"
       @validate="assertValueRoleBlurred = true; assertValueExpectedBlurred = true"
@@ -2037,6 +2035,7 @@ function openStep(index: number, event: MouseEvent): void {
       v-if="sharedReferenceDialogOpen"
       :groups="props.sharedGroups ?? {}"
       :initial-description="readStepDescription(editingSharedReferenceIndex)"
+      :initial-name="readStepName(editingSharedReferenceIndex)"
       :selected="editingSharedReferenceIndex === undefined ? undefined : (selectedCase.steps[editingSharedReferenceIndex] as { id?: string })?.id"
       @close="sharedReferenceDialogOpen = false"
       @save="saveSharedReference"

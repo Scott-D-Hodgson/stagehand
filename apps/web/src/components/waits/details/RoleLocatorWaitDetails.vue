@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import VariableTokenCompletion from '../../variables/controls/VariableTokenCompletion.vue';
 import { ref } from 'vue';
 import { useTranslation } from 'i18next-vue';
 import WaitDurationLabel from '../WaitDurationLabel.vue';
@@ -111,6 +112,10 @@ function updateTimeout(event: Event): void {
         class="form-control"
         :value="props.item.waitFor.name ?? ''"
         @input="updateName"
+      />
+      <VariableTokenCompletion
+        :target-id="`${props.idPrefix}-name`"
+        exclude-protected
       />
       <label
         class="form-label mt-3"

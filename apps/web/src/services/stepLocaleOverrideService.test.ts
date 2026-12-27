@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { updateStepLocaleOverride } from './stepLocaleOverrideService';
 
 describe('updateStepLocaleOverride', () => {
-  const step = { action: 'assertValue', expected: { default: 'Default', locales: { 'fr-CA': 'Avant' }, extra: true }, associatedLabel: { default: 'Label' }, description: 'Context' };
+  const step = { action: 'assertValue', name: 'Assert value', expected: { default: 'Default', locales: { 'fr-CA': 'Avant' }, extra: true }, associatedLabel: { default: 'Label' }, description: 'Context' };
 
   it('adds and edits overrides without changing the original or unrelated fields', () => {
     const added = updateStepLocaleOverride(step, { target: 'expected', locale: 'de-DE', value: 'Wert' });

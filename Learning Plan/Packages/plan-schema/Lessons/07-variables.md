@@ -10,42 +10,25 @@ A variable is a named input. It lets an author reuse a value such as an email ad
 
 ## Names and ordinary values
 
-The agreed future format embeds `{{name}}` tokens in plain strings. Escape
-literal double delimiters by doubling them: `{{{{email}}}}` represents literal
-`{{email}}`. The public `parseVariableTemplate` helper can split that syntax
-into text and variable parts, but it does not resolve variables or change
-existing validation or execution. The parser rejects braces inside a token
-name, even though existing schemas permit them in variable names. See the
+Use `{{name}}` inside a supported plain-text Step field to refer to a
+variable. Names are case-sensitive, so `email` and `Email` differ. To
+write literal double delimiters, double them: `{{{{email}}}}` represents
+literal `{{email}}`. Old `{ "var": "email" }` Step values are not valid.
+
+`parseVariableTemplate` parses the syntax without resolving values.
+`resolveVariableTemplate` applies scope and locale precedence, a supplied
+run date, and the caller's protected-value policy. Step preparation uses the
+resolver together with the locator and navigation helpers. Selector tokens
+are limited to supported quoted positions, URL tokens are encoded by component,
+and environment-backed values are forbidden in locators and URLs. See the
 [package reference](../../../../packages/plan-schema/README.md).
-The owner reports that the plan-schema tests passed for this parser slice.
-The standalone `resolveVariableTemplate` helper then applies the existing
-scope and locale rules to parsed tokens. Its caller supplies the date and any
-environment map and explicitly allows or forbids protected values. The result
-preserves individual parts for later context-specific handling; resolved parts
-can contain secrets and must not be logged. The helper does not yet change
-editor or runner behaviour or escape selectors and URLs.
-The owner reports that tests passed for the resolver slice.
 
-The standalone `resolveLocatorTemplate` helper uses the resolver with protected
-values forbidden. It accepts tokens in CSS and XPath quoted selector strings,
-Role accessible names, Labels, and supported inner-text conditions. It escapes
-CSS values and constructs XPath string expressions so inserted quotes stay
-data; unsupported selector positions fail. It does not yet connect this feature
-to authored plans or determine whether an arbitrary selector matches an element.
-The owner reports that the schema and CLI Chromium tests passed for the slice;
-the browser test exercises a synthetic value containing quotes and selector-like
-characters.
-
-The separate `resolveNavigationTemplate` helper resolves a token for a complete
-ASCII hostname and encodes inserted path, query, and fragment values. It
-rejects environment-backed variables, partial-hostname and port tokens, and
-ambiguous path or escape boundaries. Like the locator helper, it is not yet
-connected to plan validation, the editor, or the runner. A hostname token must
-be the entire hostname; a literal numeric port may follow it. The helper also
-rejects credentials and token-created dot path segments. The owner reports that
-the plan-schema and CLI Chromium tests passed in the development container.
-
-Variable names are non-empty and case-sensitive. `email`, `Email`, and `EMAIL` are three different names. A step uses a variable only with a whole-field reference such as `{ "var": "email" }`; ordinary text such as `${email}` remains ordinary text.
+A field can contain several tokens, such as `Hello {{first}} {{last}}`.
+For assertions, preparation first chooses the matching assertion locale or its
+default string; it then resolves each token with the winning variable's locale
+or default. The editor can suggest variable names as the author types, and
+card previews identify individual replacements without exposing environment
+values.
 
 A scalar variable has a required `default` and may have locale-specific values. All values in one scalar definition must have the same basic type.
 
@@ -137,12 +120,16 @@ The checks are ordered, not combined: a data-set definition is considered only w
 
 Define `greeting` at plan and case scope with different locale maps. Predict the value for `fr-CA` when the case definition has no `fr-CA` entry. Then define `attempts` as a number and predict its prepared value in a `type` step.
 
+For `{{greeting}} from {{place}}`, identify the two independently resolved
+values. Explain how to write the literal text `{{greeting}}` and why an
+environment-backed value cannot be inserted into a locator or Navigate URL.
+
 Separately, predict the date helper's result for the example above when the
 offset is zero. Explain why preparation needs a supplied run date for Today.
 
 ## You are ready when
 
-- You can state the case-sensitive naming rule and recognise a whole-field variable reference.
+- You can state the case-sensitive naming rule and recognise a variable token in text.
 - You can distinguish string, number, and boolean definitions.
 - You can explain same-type locale variants and whole-definition replacement.
 - You can distinguish a protected environment reference from a literal text value.

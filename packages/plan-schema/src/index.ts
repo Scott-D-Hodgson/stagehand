@@ -40,6 +40,8 @@ export type { ParseVariableTemplateResult, VariableTemplatePart } from "./variab
 export { resolveVariableTemplate } from "./variables/resolveTemplate.js";
 export type { ResolveVariableTemplateOptions, ResolveVariableTemplateResult, ResolvedVariableTemplatePart } from "./variables/resolveTemplate.js";
 export { resolveNavigationTemplate } from "./variables/resolveNavigationTemplate.js";
+export { prepareTokenStep } from "./variables/prepareTokenStep.js";
+export type { PrepareTokenStepResult } from "./variables/prepareTokenStep.js";
 export type { ResolveNavigationTemplateOptions, ResolveNavigationTemplateResult } from "./variables/resolveNavigationTemplate.js";
 export { resolveDateValue } from "./variables/date.js";
 export type { ResolveDateValueOptions, ResolveDateValueResult } from "./variables/date.js";

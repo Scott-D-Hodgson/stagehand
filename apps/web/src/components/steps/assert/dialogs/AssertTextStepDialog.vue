@@ -3,7 +3,9 @@ import AcronymText from '../../../controls/AcronymText.vue';
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { useTranslation } from 'i18next-vue';
 import StepDescriptionInput from '../../controls/StepDescriptionInput.vue';
+import StepNameInput from '../../controls/StepNameInput.vue';
 import LocatorFields from '../../../controls/LocatorFields.vue';
+import VariableTokenCompletion from '../../../variables/controls/VariableTokenCompletion.vue';
 import LocatorTypeChoices from '../../../controls/LocatorTypeChoices.vue';
 import { saveLocatorPreference, type LocatorPreference } from '../../../../modules/preferences/locatorPreferenceService';
 import type { AssertTextStep } from '@stagehand/plan-schema';
@@ -17,6 +19,7 @@ interface BootstrapModal {
 
 const props = defineProps<{
   initialDescription?: string;
+  initialName?: string;
   draft: AssertTextStepForm;
   initialLocatorType: 'role' | 'css' | 'xpath' | 'label';
   lockLocatorType?: boolean;
@@ -41,6 +44,8 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useTranslation();
+const stepName = ref(props.initialName ?? t('editor.assertText'));
+const nameField = ref<InstanceType<typeof StepNameInput>>();
 const description = ref(props.initialDescription ?? '');
 const descriptionField = ref<InstanceType<typeof StepDescriptionInput>>();
 const modalElement = ref<HTMLElement>();
@@ -128,6 +133,8 @@ Inputs: A reset request.
 Output: Default values and hidden validation feedback.
 */
 function resetForm(): void {
+  stepName.value = t('editor.assertText');
+  nameField.value?.resetValidation();
   description.value = '';
   descriptionField.value?.resetValidation();
   locatorType.value = props.lockLocatorType ? props.initialLocatorType : 'role';
@@ -144,7 +151,7 @@ Inputs: The local description and action-specific form values.
 Output: A validated Step and a closed dialog.
 */
 function save(): void {
-  if (!description.value.trim()) {
+  if (!stepName.value.trim() || !description.value.trim()) {
     return;
   }
   if (props.roleValidationMessage !== undefined || props.expectedValidationMessage !== undefined || ((locatorType.value === 'css' || locatorType.value === 'xpath') && innerText.value !== '' && innerText.value.trim() === '')) {
@@ -153,8 +160,8 @@ function save(): void {
     return;
   }
   const locator = locatorType.value === 'css' ? { css: props.draft.role, ...(innerText.value ? { innerText: innerText.value } : {}) } : locatorType.value === 'xpath' ? { xpath: props.draft.role, ...(innerText.value ? { innerText: innerText.value } : {}) } : locatorType.value === 'label' ? { label: props.draft.role } : props.draft.name.trim() ? { role: props.draft.role.trim(), name: props.draft.name.trim() } : { role: props.draft.role.trim() };
-  const value = props.draft.expectedReference === undefined ? props.draft.expected : { var: props.draft.expectedReference };
-  emit('save', { action: 'assertText', description: description.value, locator, expected: { default: value } });
+  const value = props.draft.expected;
+  emit('save', { action: 'assertText', name: stepName.value, description: description.value, locator, expected: { default: value } });
   modal?.hide();
 }
 
@@ -201,6 +208,11 @@ onBeforeUnmount(() => modal?.dispose());
         <div
           class="modal-body"
         >
+          <StepNameInput
+            v-model="stepName"
+            id="assertText-step-name"
+            ref="nameField"
+          />
           <StepDescriptionInput
             v-model="description"
             ref="descriptionField"
@@ -242,6 +254,10 @@ onBeforeUnmount(() => modal?.dispose());
               @blur="reportRoleBlur"
               @input="emit('update:role', ($event.target as HTMLInputElement).value)"
             />
+            <VariableTokenCompletion
+              target-id="assert-text-locator-value"
+              exclude-protected
+            />
             <div
               v-if="props.roleValidationVisible && props.roleValidationMessage"
               class="invalid-feedback d-block"
@@ -264,6 +280,10 @@ onBeforeUnmount(() => modal?.dispose());
               :class="['form-control', { 'is-invalid': innerTextBlurred && innerText !== '' && !innerText.trim() }]"
               @blur="innerTextBlurred = !closing"
             />
+            <VariableTokenCompletion
+              target-id="assert-text-locator-inner-text"
+              exclude-protected
+            />
             <div
               v-if="innerTextBlurred && innerText !== '' && !innerText.trim()"
               class="invalid-feedback d-block"
@@ -276,12 +296,15 @@ onBeforeUnmount(() => modal?.dispose());
           <input
             id="assert-text-expected"
             :value="props.draft.expected"
-            :placeholder="props.draft.expectedReference ? `${t('editor.variable')}: ${props.draft.expectedReference}` : undefined"
             class="form-control"
             :class="{ 'is-invalid': props.expectedValidationVisible && props.expectedValidationMessage !== undefined }"
-            :required="!props.draft.expectedReference"
+
+            required
             @blur="reportExpectedBlur"
             @input="emit('update:expected', ($event.target as HTMLInputElement).value)"
+          />
+          <VariableTokenCompletion
+            target-id="assert-text-expected"
           />
           <div
             v-if="props.expectedValidationVisible && props.expectedValidationMessage"
@@ -305,7 +328,7 @@ onBeforeUnmount(() => modal?.dispose());
           <button
             class="btn btn-primary"
             type="submit"
-            :disabled="!description.trim() || props.roleValidationMessage !== undefined || props.expectedValidationMessage !== undefined || ((locatorType === 'css' || locatorType === 'xpath') && innerText !== '' && !innerText.trim())"
+            :disabled="!stepName.trim() || !description.trim() || props.roleValidationMessage !== undefined || props.expectedValidationMessage !== undefined || ((locatorType === 'css' || locatorType === 'xpath') && innerText !== '' && !innerText.trim())"
           >{{ t('editor.save') }}</button>
         </div>
       </form>

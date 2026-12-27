@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import LocalizedAssertionStepDetails from './LocalizedAssertionStepDetails.vue';
+import VariableTemplatePreview from '../../../variables/controls/VariableTemplatePreview.vue';
 import { useTranslation } from 'i18next-vue';
 import type { AssertValueStepDraft } from '../models/assertValueStepDraft';
 
@@ -25,6 +26,9 @@ const { t } = useTranslation();
     <p
       v-if="typeof props.step.locator === 'object' && props.step.locator !== null && 'innerText' in props.step.locator && typeof props.step.locator.innerText === 'string'"
       class="mb-0 text-body-secondary text-break"
-    >{{ t('editor.innerText') }}: {{ props.step.locator.innerText }}</p>
+    >{{ t('editor.innerText') }}: <VariableTemplatePreview
+      :text="props.step.locator.innerText"
+      :step="props.step"
+    /></p>
   </LocalizedAssertionStepDetails>
 </template>

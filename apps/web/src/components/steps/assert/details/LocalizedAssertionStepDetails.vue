@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import AcronymText from '../../../controls/AcronymText.vue';
+import VariableTemplatePreview from '../../../variables/controls/VariableTemplatePreview.vue';
 import { editorFeatures, type EditorFeature } from '../../../../modules/preferences/featurePreferenceService';
 import HiddenFeatureWarning from '../../../controls/HiddenFeatureWarning.vue';
+import { findTokenReferenceNames } from '../../../../services/variableReferenceService';
 import { computed, inject, ref, type ComputedRef } from 'vue';
 import { useTranslation } from 'i18next-vue';
 import IconOnlyButton from '../../../controls/IconOnlyButton.vue';
@@ -36,6 +37,24 @@ const emit = defineEmits<{
 const { t } = useTranslation();
 const localeOverridesSelected = ref(false);
 const isSummary = inject<ComputedRef<boolean>>('stagehandStepSummary', computed(() => false));
+const variableContext = inject<ComputedRef<{ locale: string }> | undefined>('stagehandVariableContext', undefined);
+
+/*
+Selects the authored assertion value for the active locale.
+---
+Inputs: The assertion step and active plan locale.
+---
+Output: The locale override or default value before variable resolution.
+*/
+const expectedTemplate = computed(
+  () => {
+    const step = props.step as { expected?: { default?: unknown; locales?: Record<string, unknown> } };
+    const expected = step.expected;
+    const locale = variableContext?.value.locale;
+    const override = locale === undefined ? undefined : Object.entries(expected?.locales ?? {}).find(([key]) => key.toLowerCase() === locale.toLowerCase())?.[1];
+    return typeof override === 'string' ? override : typeof expected?.default === 'string' ? expected.default : props.effectiveValue;
+  }
+);
 
 /*
 Determines the locator summary for the localized assertion step.
@@ -61,7 +80,7 @@ Output: Features to include in the consolidated warning.
 const hiddenFeatures = computed(
   () => {
     const features: EditorFeature[] = [];
-    if (props.variableName && !editorFeatures.value.variables) features.push('variables');
+    if ((props.variableName || findTokenReferenceNames(props.step).length > 0) && !editorFeatures.value.variables) features.push('variables');
     if (props.hasLocaleOverride && !editorFeatures.value.locale) features.push('locale');
     return features;
   }
@@ -71,6 +90,8 @@ const hiddenFeatures = computed(
 <template>
   <StepCard
     :action-label="props.actionLabel"
+    :name="typeof props.step === 'object' && props.step !== null && 'name' in props.step && typeof props.step.name === 'string' ? props.step.name : undefined"
+    :description="typeof props.step === 'object' && props.step !== null && 'description' in props.step && typeof props.step.description === 'string' ? props.step.description : undefined"
     :editing="props.editing"
     :index="props.index"
     :invalid="props.invalid"
@@ -128,18 +149,15 @@ const hiddenFeatures = computed(
     >
       <p class="mb-0 text-break">
         <span class="text-body-secondary">
-          <AcronymText
+          <VariableTemplatePreview
             :text="target"
+            :step="props.step"
+            acronyms
           /> → </span>
-        <span class="text-primary fw-bold">{{ props.effectiveValue }}</span>
-        <span
-          v-if="editorFeatures.locale"
-          :class="['badge', 'rounded-pill', 'bg-body-secondary', 'border', 'ms-2', 'text-body', { invisible: !props.hasLocaleOverride }]"
-        >{{ props.effectiveLocale }}</span>
-        <span
-          v-if="props.variableName && editorFeatures.variables"
-          class="text-body-secondary"
-        > ({{ t('editor.variable') }}: {{ props.variableName }})</span>
+        <span class="text-primary fw-bold"><VariableTemplatePreview
+          :text="expectedTemplate"
+          :step="props.step"
+        /></span>
         <HiddenFeatureWarning
           v-if="hiddenFeatures.length > 0"
           :features="hiddenFeatures"

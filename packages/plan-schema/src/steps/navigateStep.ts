@@ -10,7 +10,8 @@ import type { PageStateWait } from "../waits/pageStateWait.js";
 export interface NavigateStep {
   action: "navigate";
   protocol: "http://" | "https://";
-  url: string | { var: string };
+  url: string;
+  name: string;
   description: string;
   timeout?: number;
   variables?: Record<string, VariableDefinition>;

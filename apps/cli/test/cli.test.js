@@ -15,7 +15,7 @@ const plan = {
   defaults: { locale: 'fr-CA', timeout: 1200, browser: { headless: true }, accessibility: { enabled: false } },
   variables: { name: { default: 'example' } },
   sharedStepsDescriptions: { intro: 'Introduction' },
-  sharedSteps: { intro: [{ action: 'click', description: 'Test Step', locator: { role: 'button' } }] },
+  sharedSteps: { intro: [{ action: 'click', name: 'Click', description: 'Test Step', locator: { role: 'button' } }] },
 };
 const caseFile = { id: 'example', version: 1, settings: { timeout: 1500 }, steps: [] };
 
@@ -104,7 +104,7 @@ test('loads a real plan and referenced case before delegating to the runner', as
   t.after(async () => rm(directory, { recursive: true, force: true }));
   await mkdir(join(directory, 'cases'));
   await writeFile(join(directory, 'plan.json'), JSON.stringify({ version: 1, id: 'synthetic', defaults: { locale: 'fr-CA', timeout: 1234 }, cases: [{ path: 'cases/one.json' }] }));
-  await writeFile(join(directory, 'cases', 'one.json'), JSON.stringify({ version: 1, id: 'one', settings: { timeout: 4321 }, steps: [{ action: 'navigate', description: 'Test Step', protocol: 'https://', url: 'example.test' }] }));
+  await writeFile(join(directory, 'cases', 'one.json'), JSON.stringify({ version: 1, id: 'one', settings: { timeout: 4321 }, steps: [{ action: 'navigate', name: 'Navigate', description: 'Test Step', protocol: 'https://', url: 'example.test' }] }));
   const harness = createHarness();
   harness.dependencies.load = loadPlanFile;
   assert.equal(await runCli(['run', join(directory, 'plan.json')], harness.dependencies), 0);
@@ -131,7 +131,7 @@ test('loads a portable bundle and preserves its plan-file fingerprint', async (t
   t.after(async () => rm(directory, { recursive: true, force: true }));
   await mkdir(join(directory, 'cases'));
   const planBytes = strToU8(JSON.stringify({ version: 1, id: 'synthetic', cases: [{ path: 'cases/one.json' }] }));
-  const caseBytes = strToU8(JSON.stringify({ version: 1, id: 'one', steps: [{ action: 'navigate', description: 'Test Step', protocol: 'https://', url: 'example.test' }] }));
+  const caseBytes = strToU8(JSON.stringify({ version: 1, id: 'one', steps: [{ action: 'navigate', name: 'Navigate', description: 'Test Step', protocol: 'https://', url: 'example.test' }] }));
   await writeFile(join(directory, 'plan.json'), planBytes);
   await writeFile(join(directory, 'cases', 'one.json'), caseBytes);
   await writeFile(join(directory, 'bundle.zip'), zipSync({ 'plan.json': planBytes, 'cases/one.json': caseBytes }));
@@ -169,7 +169,7 @@ test('writes redacted valid results for passing and failing runs without overwri
   t.after(async () => rm(directory, { recursive: true, force: true }));
   await mkdir(join(directory, 'cases'));
   await writeFile(join(directory, 'plan.json'), JSON.stringify({ version: 1, id: 'synthetic', variables: { input: { default: { env: 'SAMPLE' } } }, cases: [{ path: 'cases/one.json' }] }));
-  await writeFile(join(directory, 'cases', 'one.json'), JSON.stringify({ version: 1, id: 'one', steps: [{ action: 'fill', description: 'Test Step', locator: { role: 'textbox' }, value: { var: 'input' } }] }));
+  await writeFile(join(directory, 'cases', 'one.json'), JSON.stringify({ version: 1, id: 'one', steps: [{ action: 'fill', name: 'Fill', description: 'Test Step', locator: { role: 'textbox' }, value: '{{input}}' }] }));
   const caseResult = { caseId: 'one', outcome: { status: 'failed' }, durationMs: 0, effectiveSettings: { accessibility: { enabled: false, failOnViolation: false, tags: [] } }, softFailures: [{ stepIndex: 0, message: 'sample-secret-value was unexpected' }], diagnostics: [], accessibilityFindings: [] };
   const harness = createHarness({ status: 'failed', counts: { passed: 0, failed: 1, error: 0, cancelled: 0 }, cases: [caseResult] });
   harness.dependencies.environment = { SAMPLE: 'sample-secret-value' };

@@ -66,7 +66,7 @@ function applyOverrides(settings: { timeout: number | string; scrollIntoView: bo
               :editing="true"
               :index="props.index"
               :plan-locale="props.planLocale"
-              :value="typeof props.step.text === 'string' ? props.step.text : (typeof props.step.text === 'object' && props.step.text !== null && 'var' in props.step.text && typeof props.step.text.var === 'string' ? { var: props.step.text.var } : '')"
+              :value="typeof props.step.text === 'string' ? props.step.text : ''"
               :variables="props.variables"
               @update:value="emit('update:step', { ...props.step, text: $event })"
               @valid="valueValid = $event"
@@ -85,7 +85,7 @@ function applyOverrides(settings: { timeout: number | string; scrollIntoView: bo
               :editing="false"
               :index="props.index"
               :plan-locale="props.planLocale"
-              :value="typeof props.step.text === 'string' ? props.step.text : (typeof props.step.text === 'object' && props.step.text !== null && 'var' in props.step.text && typeof props.step.text.var === 'string' ? { var: props.step.text.var } : '')"
+              :value="typeof props.step.text === 'string' ? props.step.text : ''"
               :variables="props.variables"
             />
           </template>

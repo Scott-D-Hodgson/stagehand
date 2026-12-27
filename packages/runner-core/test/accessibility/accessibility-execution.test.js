@@ -20,13 +20,13 @@ async function setup(settings = { accessibility: { enabled: true } }) {
   return { run, session: await run.createCaseSession(), page, locator, events, analyze };
 }
 
-const navigate = { action: "navigate", protocol: "https://", url: "example.test/form" };
-const assertion = { action: "assertText", locator: { css: "input" }, expected: { default: "Expected" } };
+const navigate = { action: "navigate", name: "Navigate", protocol: "https://", url: "example.test/form" };
+const assertion = { action: "assertText", name: "Assert text", locator: { css: "input" }, expected: { default: "Expected" } };
 
 test("awaits one scan after each step and its after waits, then deduplicates findings", async () => {
   const { run, session, events } = await setup();
   try {
-    await session.executeSteps("case", [navigate, { action: "click", locator: { css: "input" }, scrollIntoView: false, after: [{ waitForState: "domcontentloaded" }] }]);
+    await session.executeSteps("case", [navigate, { action: "click", name: "Click", locator: { css: "input" }, scrollIntoView: false, after: [{ waitForState: "domcontentloaded" }] }]);
     assert.deepEqual(events, ["navigate", "scan", "click", "after-wait", "scan"]);
     assert.equal(session.getAccessibilityFindings()[0].affectedNodeCount, 1);
     assert.deepEqual(session.getAccessibilityScans().map(s => [s.caseId, s.stepIndex]), [["case", 0], ["case", 1]]);

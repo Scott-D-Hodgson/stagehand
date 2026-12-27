@@ -11,12 +11,14 @@
   "steps": [
     {
       "action": "navigate",
+      "name": "Navigate",
       "description": "Open the sign-in page",
       "protocol": "http://",
       "url": "localhost:3000/sign-in"
     },
     {
       "action": "click",
+      "name": "Click",
       "description": "Select sign in",
       "locator": { "role": "button", "name": "Sign in" },
       "before": [
@@ -29,24 +31,28 @@
     },
     {
       "action": "type",
+      "name": "Type",
       "description": "Type sample text",
       "locator": { "label": "Email" },
       "text": "sample text"
     },
     {
       "action": "fill",
+      "name": "Fill",
       "description": "Fill the email field",
       "locator": { "css": "#email" },
       "value": "tester@example.invalid"
     },
     {
       "action": "selectOption",
+      "name": "Select option",
       "description": "Select the region",
       "locator": { "label": "Region" },
       "value": "CA"
     },
     {
       "action": "assertText",
+      "name": "Assert text",
       "description": "Check the welcome text",
       "locator": { "role": "heading", "name": "Welcome" },
       "expected": {
@@ -56,6 +62,7 @@
     },
     {
       "action": "assertHtml",
+      "name": "Assert HTML",
       "description": "Check the welcome markup",
       "locator": { "css": "#message" },
       "expected": { "default": "<strong>Ready</strong>" },
@@ -63,6 +70,7 @@
     },
     {
       "action": "assertValue",
+      "name": "Assert value",
       "description": "Check the email value",
       "locator": { "label": "Email" },
       "expected": { "default": "tester@example.invalid" },

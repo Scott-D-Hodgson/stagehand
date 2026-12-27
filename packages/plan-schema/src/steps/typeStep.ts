@@ -14,7 +14,8 @@ import type { PageStateWait } from "../waits/pageStateWait.js";
 export interface TypeStep {
   action: "type";
   locator: RoleLocator | LabelLocator | CssLocator | XPathLocator;
-  text: string | { var: string };
+  text: string;
+  name: string;
   description: string;
   timeout?: number;
   variables?: Record<string, VariableDefinition>;

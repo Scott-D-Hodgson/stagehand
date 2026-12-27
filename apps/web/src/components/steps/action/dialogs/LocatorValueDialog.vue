@@ -3,6 +3,7 @@ import AcronymText from '../../../controls/AcronymText.vue';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useTranslation } from 'i18next-vue';
 import type { LocatorPreference } from '../../../../modules/preferences/locatorPreferenceService';
+import VariableTokenCompletion from '../../../variables/controls/VariableTokenCompletion.vue';
 
 interface BootstrapModal {
   dispose(): void;
@@ -97,6 +98,11 @@ onBeforeUnmount(() => modal?.dispose());
             :class="['form-control', { 'is-invalid': valueBlurred && !value.trim() }]"
             @blur="valueBlurred = true"
           />
+          <VariableTokenCompletion
+            v-if="props.type !== 'role'"
+            target-id="locator-value"
+            exclude-protected
+          />
           <div
             v-if="valueBlurred && !value.trim()"
             class="invalid-feedback d-block"
@@ -117,6 +123,10 @@ onBeforeUnmount(() => modal?.dispose());
               id="locator-name"
               class="form-control"
             />
+            <VariableTokenCompletion
+              target-id="locator-name"
+              exclude-protected
+            />
           </template>
           <template
             v-if="props.type === 'css' || props.type === 'xpath'"
@@ -130,6 +140,10 @@ onBeforeUnmount(() => modal?.dispose());
               id="locator-inner-text"
               :class="['form-control', { 'is-invalid': innerTextBlurred && innerText !== '' && !innerText.trim() }]"
               @blur="innerTextBlurred = true"
+            />
+            <VariableTokenCompletion
+              target-id="locator-inner-text"
+              exclude-protected
             />
             <div
               v-if="innerTextBlurred && innerText !== '' && !innerText.trim()"

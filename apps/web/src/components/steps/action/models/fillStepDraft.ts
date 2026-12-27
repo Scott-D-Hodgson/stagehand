@@ -7,9 +7,7 @@ export type FillStepDraft = { action: 'fill' }
 
 /** Editable dialog values can be incomplete before validation succeeds. */
 export interface FillStepForm extends Required<RoleLocator> {
-  value: string;
-  valueReference?: string;
-}
+  value: string;}
 
 /*
 Identifies a Fill draft without assuming its fields are valid.

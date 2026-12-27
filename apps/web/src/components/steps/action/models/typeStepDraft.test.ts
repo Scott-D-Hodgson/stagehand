@@ -4,9 +4,9 @@ import { isTypeStepDraft } from './typeStepDraft';
 
 describe('isTypeStepDraft', () => {
   it('recognises incomplete Type data without changing it', () => {
-    const draft = { action: 'type', locator: { css: '#field' }, text: { var: 'name' }, extra: 'preserved' };
+    const draft = { action: 'type', name: 'Type', locator: { css: '#field' }, text: '{{name}}', extra: 'preserved' };
     expect(isTypeStepDraft(draft)).toBe(true);
-    expect(draft).toEqual({ action: 'type', locator: { css: '#field' }, text: { var: 'name' }, extra: 'preserved' });
+    expect(draft).toEqual({ action: 'type', name: 'Type', locator: { css: '#field' }, text: '{{name}}', extra: 'preserved' });
     expect(isTypeStepDraft({ action: 'type' })).toBe(true);
   });
 
@@ -20,9 +20,9 @@ describe('isTypeStepDraft', () => {
 describe('authored TypeStep', () => {
   it('matches the schema for variable references, locators, and waits', () => {
     const step = {
-      action: 'type',
+      action: 'type', name: 'Type',
       locator: { css: '#target' },
-      text: { var: 'input' },
+      text: '{{input}}',
       description: 'Type in the field',
       before: [{ delay: 100 }],
       after: [{ waitForState: 'domcontentloaded' }],

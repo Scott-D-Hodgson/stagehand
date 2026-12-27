@@ -16,6 +16,7 @@ export interface AssertHtmlStep {
   action: "assertHtml";
   locator: RoleLocator | LabelLocator | CssLocator | XPathLocator;
   expected: ExpectedValue;
+  name: string;
   description: string;
   timeout?: number;
   variables?: Record<string, VariableDefinition>;

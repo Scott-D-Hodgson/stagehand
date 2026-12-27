@@ -23,7 +23,7 @@ function outcome(overrides = {}) {
       softFailures: [{
         caseId: "checkout",
         stepIndex: 2,
-        action: "assertText",
+        action: "assertText", name: "Assert text",
         expected: "Expected",
         actual: "Actual",
         message: "Expected text was not found.",
