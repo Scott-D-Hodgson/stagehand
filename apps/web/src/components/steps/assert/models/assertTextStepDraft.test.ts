@@ -4,9 +4,9 @@ import { isAssertTextStepDraft } from './assertTextStepDraft';
 
 describe('isAssertTextStepDraft', () => {
   it('recognises incomplete Assert text data without changing it', () => {
-    const draft = { action: 'assertText', expected: { locales: { 'fr-CA': 'Bonjour' } }, extra: 'preserved' };
+    const draft = { action: 'assertText', name: 'Assert text', expected: { locales: { 'fr-CA': 'Bonjour' } }, extra: 'preserved' };
     expect(isAssertTextStepDraft(draft)).toBe(true);
-    expect(draft).toEqual({ action: 'assertText', expected: { locales: { 'fr-CA': 'Bonjour' } }, extra: 'preserved' });
+    expect(draft).toEqual({ action: 'assertText', name: 'Assert text', expected: { locales: { 'fr-CA': 'Bonjour' } }, extra: 'preserved' });
     expect(isAssertTextStepDraft({ action: 'assertText' })).toBe(true);
   });
 
@@ -20,7 +20,7 @@ describe('isAssertTextStepDraft', () => {
 describe('authored AssertTextStep', () => {
   it('matches the schema for expectations, locators, settings, and waits', () => {
     const step = {
-      action: 'assertText',
+      action: 'assertText', name: 'Assert text',
       locator: { css: '#target' },
       expected: { default: 'Hello', locales: { 'fr-CA': 'Bonjour' } },
       description: 'Check the greeting',
@@ -29,7 +29,7 @@ describe('authored AssertTextStep', () => {
       soft: true,
     } satisfies AssertTextStep;
     expect(validateCase({ version: 1, id: 'test', steps: [step] }).valid).toBe(true);
-    const variableStep = { ...step, expected: { default: { var: 'greeting' } } } satisfies AssertTextStep;
+    const variableStep = { ...step, expected: { default: '{{greeting}}' } } satisfies AssertTextStep;
     expect(validateCase({ version: 1, id: 'test', steps: [variableStep] }).valid).toBe(true);
   });
 });

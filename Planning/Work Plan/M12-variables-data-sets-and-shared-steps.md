@@ -25,31 +25,17 @@ Deliver the relevant forms, synthetic examples, documentation, and verification 
 
 ## Incremental delivery
 
-Variable interpolation is the next priority ahead of data-set authoring. The
-agreed `{{name}}` plain-string syntax uses doubled delimiters for literal
-tokens and resolves once. A shared parser is the first slice; existing editor,
-validation, and execution behaviour remains in place until integration. The
-owner reports that the plan-schema tests passed for the parser slice.
-The standalone resolver adds existing scope and locale rules,
-Date handling, explicit protected-value policy, and separate resolved parts for
-future context-specific handling. The owner reports that tests passed for this
-slice; it is not yet connected to validation, the editor, or the runner.
-A subsequent standalone locator helper handles quoted CSS and XPath tokens,
-Role accessible names, Labels, and inner text, rejecting protected values. The
-owner reports that the requested plan-schema and CLI Chromium tests passed. Later
-slices must integrate this helper. A standalone Navigate URL helper now encodes
-tokens by component, validates whole-hostname tokens, and rejects protected
-values. The owner reports that its plan-schema and CLI Chromium tests passed in
-the development container. Later slices
-must integrate URL safety and protected-value restrictions, preserve locale and
-scope rules, update editor reference tracking, and provide a migration from whole-field
-references and existing token-like literals. Token names cannot contain braces;
-the owner confirmed their existing variable names do not contain them.
-The transition must remove `textOrVariableReference` and the corresponding
-authored TypeScript unions when the affected Step and assertion fields become
-plain strings. Update the editor, runner, schema validation, reference
-tracking, and fixtures together so neither the old object form nor unresolved
-tokens are mistaken for functioning authoring or execution.
+Variable interpolation is the current priority ahead of data-set authoring.
+Supported Step values, assertion values, locators, and locator waits use
+`{{name}}` tokens in plain strings, with doubled delimiters for literal
+braces. The schema rejects the former whole-field reference objects. Step
+preparation resolves tokens using the existing scope and locale rules; URL and
+locator interpolation reject environment-backed values. The editor supports
+inline completion, reference tracking, and safe previews. Step cards display
+resolved replacements with the variable name and any matching locale in the
+hover text; environment-backed values are redacted. The owner reports that
+the requested development-container tests passed. This does not establish every
+manual, screen-size, language, or assistive-technology combination.
 
 The current editor walkthrough covered the Plan, Case, Step, Wait, Variable,
 and shared-step workflows, including recovery and ZIP round trips. The owner
@@ -74,36 +60,16 @@ Existing matching references in Cases and shared Steps are updated on an
 unambiguous Plan-variable rename; removal is blocked while matches remain.
 Narrower definitions conservatively block an ambiguous rename. The web tests,
 type-check, and build passed in the development container for this protection
-slice. Navigate, Type, Fill, and Select option Steps now author Plan-variable
-references, and Variable pages list matching Case Steps. Navigate accepts Text
-and environment variables and stores its HTTP or HTTPS protocol separately
-from the address; Boolean and Number variables cannot be used there. Step cloning now requires
-confirmation and copies complete Step data. The current web suite passed 88
-tests, type-check, and build; schema, runner-core, and plan-engine checks also
-passed for the Navigate contract update, and the owner reported that all tests
-look good. Other supported
-Step fields and milestone-wide browser, recovery, conflict, and round-trip
-evidence remain open. The Assert Text default expectation now supports a
-Plan-variable reference with a locale-aware Case-card preview; assertion
-locale overrides remain literal in the editor. The development-container web
-suite passed 88 tests, type-check, and build for this slice; the owner accepted
-the card presentation. The Assert HTML default now uses the same variable
-chooser and locale-aware card preview, preserving the reference when edited or
-cloned. The web suite passed 88 tests, type-check, and build for this slice;
-the owner accepted the result. Assert Value's default expectation now follows
-the same pattern while retaining associated-label settings; its web suite
-passed 88 tests, type-check, and build, and the owner accepted the result.
-The optional associated-label default can also reference a Plan variable.
-Applying that choice removes the label's literal locale overrides, allowing
-the variable's locales to supply the expectation. The web suite passed 91
-tests, type-check, and build for this slice, and the owner accepted the result.
-Applying a variable to any assertion default removes that assertion's literal
-locale overrides, and preparation uses the variable's locales even if an
-imported document still contains overrides. Individual locale-override
-variable controls are not planned for this workflow. The development-container
-checks passed 99 web, 78 schema, 183 runner-core, and two Phase 1 integration
-tests, plus the web type-check and production build. The owner accepted the
-result.
+slice. Step cloning requires confirmation and copies complete Step data.
+The current token cutover replaces the former whole-field variable chooser:
+supported fields can contain multiple tokens, including in assertion locale
+overrides. Preparation chooses an assertion's matching locale first and then
+resolves its tokens using each selected variable definition's locale. Navigate
+stores its protocol separately and rejects environment-backed, Boolean, and
+Number variables in its address. Existing plans using reference objects must
+be updated. Every Step now also requires a non-blank name and description;
+older saved Steps without them need updates before validation or execution.
+Milestone-wide browser, recovery, conflict, and round-trip evidence remains open.
 
 The editor now offers browser-local visibility preferences for locales,
 variables, browser settings, overrides, and accessibility. Hiding controls
@@ -113,7 +79,7 @@ development-container web suite passed 103 tests and the production build;
 two browser checks passed using a modal test double. The owner has reviewed
 the updated warning presentation; broader desktop/mobile and bilingual manual
 coverage remains to be completed. Shared-step authoring is the agreed editor
-priority ahead of data-set authoring.
+feature remains available ahead of data-set authoring.
 
 The first shared-step slice adds a local visibility switch, Plan-page cards,
 creation of uniquely named empty groups, and a group page showing its step
@@ -153,8 +119,8 @@ outstanding.
 
 1. **Variables and protected references:** author plan-level variable
    definitions, their default localized literal values, and default
-   environment-variable references. Make supported Step fields able to select
-   those variables. Case- and Step-level variable-definition authoring follows
+   environment-variable references. Support tokens in the agreed Step fields.
+   Case- and Step-level variable-definition authoring follows
    in a later M12 slice.
 2. **Shared steps and dependency feedback:** author one-level shared groups and
    references, then present their validation and dependency feedback.
@@ -172,9 +138,9 @@ outstanding.
 - The first protected-value UI authors an environment-variable name for a
   variable's default value only. Localized protected values are deferred until
   a concrete authoring need is identified.
-- An assertion default backed by a variable delegates localization to that
-  variable. Applying it removes literal overrides; the editor does not offer
-  variable references for individual assertion locale overrides.
+- Assertion defaults and locale overrides can contain variable tokens. The
+  matching assertion locale is selected before its tokens are resolved; each
+  selected variable applies its own matching locale or default.
 - Renaming a shared group updates its matching Case references in one editor
   draft update. Removing a referenced group is blocked and identifies the
   references; removing an unreferenced group requires confirmation.

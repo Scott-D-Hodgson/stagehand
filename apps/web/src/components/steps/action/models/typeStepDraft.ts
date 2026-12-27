@@ -7,9 +7,7 @@ export type TypeStepDraft = { action: 'type' }
 
 /** Editable dialog values can be incomplete before validation succeeds. */
 export interface TypeStepForm extends Required<RoleLocator> {
-  text: string;
-  textReference?: string;
-}
+  text: string;}
 
 /*
 Identifies a Type draft without assuming its fields are valid.

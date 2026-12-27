@@ -7,6 +7,8 @@ import StepWatermark from './StepWatermark.vue';
 
 const props = withDefaults(defineProps<{
   actionLabel: string;
+  name?: string;
+  description?: string;
   editing: boolean;
   index: number;
   invalid: boolean;
@@ -28,6 +30,17 @@ const { t } = useTranslation();
 const isStepPage = inject<ComputedRef<boolean>>('stagehandStepPage', computed(() => false));
 const caseIndex = inject<number>('stagehandCaseIndex');
 const sharedStepsId = inject<string | undefined>('stagehandSharedStepsId', undefined);
+
+/*
+Selects the authored name or a repairable fallback for an incomplete draft.
+---
+Inputs: The Step name and action label.
+---
+Output: A readable card heading.
+*/
+const displayName = computed(
+  () => props.name?.trim() ? props.name : props.actionLabel
+);
 
 /*
 Determines the visual icon for this step action.
@@ -55,96 +68,48 @@ const actionIcon = computed(
 
 <template>
   <article
-    :class="['card', 'bg-body-tertiary', 'shadow-sm', 'h-100', 'overflow-hidden', { 'border-danger': props.invalid }]"
-  >
-    <div
-      class="card-body position-relative pb-5"
-    >
-      <StepWatermark
-        v-if="actionIcon"
-        :icon="actionIcon"
-      />
-      <h4
-        class="position-relative z-1 d-flex align-items-center justify-content-between gap-3"
-      >
-        <RouterLink
-          v-if="props.navigable !== false && sharedStepsId !== undefined"
-          :to="{ name: 'shared-step', params: { sharedStepsId, stepIndex: props.index } }"
-          class="text-decoration-none"
-        >{{ props.index + 1 }}. {{ props.actionLabel }}</RouterLink>
-        <RouterLink
-          v-else-if="props.navigable !== false && caseIndex !== undefined"
-          :to="{ name: 'step', params: { cardIndex: caseIndex, stepIndex: props.index } }"
-          class="text-decoration-none"
-        >{{ props.index + 1 }}. {{ props.actionLabel }}</RouterLink>
-        <span
-          v-else
-        >{{ props.index + 1 }}. {{ props.actionLabel }}</span>
-        <i
-          v-if="actionIcon"
-          :class="['step-card-action-icon', 'flex-shrink-0', actionIcon]"
-          aria-hidden="true"
-        ></i>
-      </h4>
-      <div
-        v-if="!isStepPage"
-        class="position-relative z-1"
-      ><slot /></div>
-      <div
-        v-if="props.editing"
-        class="position-absolute bottom-0 end-0 z-1"
-        style="bottom: 1rem !important; right: 1rem !important;"
-      >
-        <div
-          class="btn-group btn-group-sm"
-          role="group"
-        >
-          <IconOnlyButton
-            v-if="props.index !== 0"
-            class="btn btn-outline-secondary bg-body"
-            icon="fa-solid fa-arrow-up"
-            :label="t('editor.moveStepUp')"
-            @click="emit('move', -1)"
-          />
-          <IconOnlyButton
-            v-if="props.index !== props.stepCount - 1"
-            class="btn btn-outline-secondary bg-body"
-            icon="fa-solid fa-arrow-down"
-            :label="t('editor.moveStepDown')"
-            @click="emit('move', 1)"
-          />
-          <IconOnlyButton
-            v-if="props.editable !== false"
-            class="btn btn-outline-secondary bg-body"
-            icon="fa-solid fa-pen"
-            :label="t('editor.edit')"
-            @click="emit('edit')"
-          />
-          <IconOnlyButton
-            class="btn btn-outline-secondary bg-body"
-            icon="fa-solid fa-clone"
-            :label="t('editor.clone')"
-            @click="emit('clone')"
-          />
-          <IconOnlyButton
-            class="btn btn-outline-danger bg-body"
-            icon="fa-solid fa-minus"
-            :label="t('editor.removeCaseReference')"
-            @click="emit('remove')"
-          />
-        </div>
+    :class="['card', 'bg-body-tertiary', 'shadow-sm', 'h-100', 'overflow-hidden', { 'border-danger': props.invalid }]">
+    <h4 class="card-header">
+      <RouterLink v-if="props.navigable !== false && sharedStepsId !== undefined"
+        :to="{ name: 'shared-step', params: { sharedStepsId, stepIndex: props.index } }" class="text-decoration-none">
+        {{ props.index + 1 }}. {{ displayName }}</RouterLink>
+      <RouterLink v-else-if="props.navigable !== false && caseIndex !== undefined"
+        :to="{ name: 'step', params: { cardIndex: caseIndex, stepIndex: props.index } }" class="text-decoration-none">
+        {{ props.index + 1 }}. {{ displayName }}</RouterLink>
+      <span v-else>{{ props.index + 1 }}. {{ displayName }}</span>
+      <i v-if="actionIcon" :class="['step-card-action-icon', actionIcon, 'float-end']" aria-hidden="true"></i>
+    </h4>
+    <div v-if="props.description" class="card-body mb-0 border-bottom">
+      <p class="pb-0 mb-0">{{ props.description }}</p>
+    </div>
+    <div class="card-body">
+      <StepWatermark v-if="actionIcon" :icon="actionIcon" />
+      <div v-if="!isStepPage">
+        <slot />
       </div>
-      <div
-        v-if="props.invalid"
-        class="position-relative z-1 mt-2 text-danger"
-      >{{ t('editor.invalidStepMessage') }}</div>
+    </div>
+    <div v-if="props.editing" class="card-footer">
+      <div class="btn-group btn-group-sm pe-2 float-start" role="group">
+        <IconOnlyButton v-if="props.index !== 0" class="btn btn-outline-secondary bg-body" icon="fa-solid fa-arrow-up"
+          :label="t('editor.moveStepUp')" @click="emit('move', -1)" />
+        <IconOnlyButton v-if="props.index !== props.stepCount - 1" class="btn btn-outline-secondary bg-body"
+          icon="fa-solid fa-arrow-down" :label="t('editor.moveStepDown')" @click="emit('move', 1)" />
+      </div>
+      <div class="btn-group btn-group-sm float-none" role="group">
+        <IconOnlyButton v-if="props.editable !== false" class="btn btn-outline-secondary bg-body" icon="fa-solid fa-pen"
+          :label="t('editor.edit')" @click="emit('edit')" />
+        <IconOnlyButton class="btn btn-outline-secondary bg-body" icon="fa-solid fa-clone" :label="t('editor.clone')"
+          @click="emit('clone')" />
+      </div>
+      <div class="btn-group btn-group-sm ps-2 float-end" role="group">
+        <IconOnlyButton class="btn btn-outline-danger bg-body" icon="fa-solid fa-minus"
+          :label="t('editor.removeCaseReference')" @click="emit('remove')" />
+      </div>
+      <div v-if="props.invalid" class="position-relative z-1 mt-2 text-danger">{{ t('editor.invalidStepMessage') }}
+      </div>
     </div>
   </article>
 </template>
 
 <style scoped>
-:deep(.step-card-action-icon) {
-  color: var(--bs-secondary-color);
-  font-size: 1.25em;
-}
 </style>

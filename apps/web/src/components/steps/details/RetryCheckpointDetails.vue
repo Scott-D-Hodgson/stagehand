@@ -9,6 +9,8 @@ const emit = defineEmits<{ clone: []; move: [direction: -1 | 1]; remove: [] }>()
 <template>
   <StepCard
     :action-label="props.actionLabel"
+    :name="typeof props.step === 'object' && props.step !== null && 'name' in props.step && typeof props.step.name === 'string' ? props.step.name : undefined"
+    :description="typeof props.step.description === 'string' ? props.step.description : undefined"
     :editable="false"
     :editing="props.editing"
     :index="props.index"

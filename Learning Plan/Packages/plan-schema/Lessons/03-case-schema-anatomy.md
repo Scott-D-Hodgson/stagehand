@@ -29,13 +29,14 @@ flowchart TD
 - **Variables** are case-level inputs. A step can replace one; a selected data set can take precedence over one with the same name.
 - **Steps** are the ordered browser instructions. The schema uses `oneOf` to require one recognised action shape per step. A shared-step call is a marker that becomes ordinary steps during later preparation.
 
-Each recognised Step may include an optional non-empty plain-text `description`,
+Each recognised Step requires a non-blank `name` and plain-text `description`,
 including retry checkpoints and shared-step calls. The same contract is used
 when validating Steps in shared groups. Each Wait type also accepts an optional
 non-empty plain-text description.
 The public authored `AssertHtmlStep`, `AssertTextStep`, `AssertValueStep`, `ClickStep`, `FillStep`, `NavigateStep`,
-`SelectOptionStep`, and `TypeStep` TypeScript types model their contracts; all except Click accept
-literal or variable-reference values. Select option requires exactly one of
+`SelectOptionStep`, and `TypeStep` TypeScript types model their contracts.
+Supported values and locator fields use plain strings that can contain variable
+tokens. Select option requires exactly one of
 Value or Label. The three assertion types use the shared `ExpectedValue` type
 for their defaults and optional locale entries, including Assert value's optional
 associated-label expectation. The four individual locator types live in
@@ -60,13 +61,13 @@ choices. Selecting Plan time requires a configured Plan browser time zone at
 execution; the editor can author this Wait type and checks that the Plan time
 zone is configured when it is selected.
 The public `RetryCheckpointStep` type describes the marker and its required
-description; it does not include a locator or waits.
-`SharedStepsReference` describes a group identifier and required description;
+name and description; it does not include a locator or waits.
+`SharedStepsReference` describes a group identifier and required name and description;
 the marker references a shared group instead of embedding its Steps.
 
 `settings.retryCount` is the maximum number of **additional** attempts: `2`
 means up to three attempts, and an omitted value means zero retries. It must be
-a non-negative safe integer. A separate `{ "action": "retryCheckpoint", "description": "Retry from here" }`
+a non-negative safe integer. A separate `{ "action": "retryCheckpoint", "name": "Retry", "description": "Retry from here" }`
 marker may appear more than once in a Case or shared group. Plan execution can
 retry within an open session or restart from the Case beginning after a closed
 page or disconnected browser is replaced.
@@ -80,7 +81,7 @@ shape; runner-core owns sending notifications and reporting delivery failures.
 
 Open `case-v1.schema.json`. Compare a Navigate Step and an Assert text Step.
 Navigate requires a `protocol` of `http://` or `https://` and a separate `url`
-address or variable reference. The schema checks the protocol's shape; semantic
+address containing optional variable tokens. The schema checks the protocol's shape; semantic
 and preparation checks handle the address and resolved variable type.
 Identify their shared `waitableStep` rules and the unique rules for navigation
 and expected text.

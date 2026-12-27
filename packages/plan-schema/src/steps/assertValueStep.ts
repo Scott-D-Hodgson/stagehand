@@ -17,6 +17,7 @@ export interface AssertValueStep {
   locator: RoleLocator | LabelLocator | CssLocator | XPathLocator;
   expected: ExpectedValue;
   associatedLabel?: ExpectedValue;
+  name: string;
   description: string;
   timeout?: number;
   variables?: Record<string, VariableDefinition>;

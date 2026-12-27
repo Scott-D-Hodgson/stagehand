@@ -14,6 +14,7 @@ import type { PageStateWait } from "../waits/pageStateWait.js";
 export interface ClickStep {
   action: "click";
   locator: RoleLocator | LabelLocator | CssLocator | XPathLocator;
+  name: string;
   description: string;
   timeout?: number;
   variables?: Record<string, VariableDefinition>;

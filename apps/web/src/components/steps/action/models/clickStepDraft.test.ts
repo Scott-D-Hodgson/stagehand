@@ -4,9 +4,9 @@ import { isClickStepDraft } from './clickStepDraft';
 
 describe('isClickStepDraft', () => {
   it('recognises incomplete Click data without changing it', () => {
-    const draft = { action: 'click', locator: { css: '#button' }, extra: 'preserved' };
+    const draft = { action: 'click', name: 'Click', locator: { css: '#button' }, extra: 'preserved' };
     expect(isClickStepDraft(draft)).toBe(true);
-    expect(draft).toEqual({ action: 'click', locator: { css: '#button' }, extra: 'preserved' });
+    expect(draft).toEqual({ action: 'click', name: 'Click', locator: { css: '#button' }, extra: 'preserved' });
     expect(isClickStepDraft({ action: 'click' })).toBe(true);
   });
 
@@ -20,7 +20,7 @@ describe('isClickStepDraft', () => {
 describe('authored ClickStep', () => {
   it('matches the schema for locators, variables, and waits', () => {
     const step = {
-      action: 'click',
+      action: 'click', name: 'Click',
       locator: { css: '#target' },
       description: 'Click the button',
       variables: { greeting: { default: 'hello' } },

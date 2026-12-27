@@ -2,68 +2,27 @@
 
 This package publishes the initial versioned JSON Schema definitions and runtime schema validators for Stagehand plans and case files. The schemas use JSON Schema Draft 2020-12; each document's integer `version` is Stagehand's own contract version.
 
-The exported `parseVariableTemplate` helper parses the agreed future plain-text
-variable syntax: `{{name}}` is a token, `{{{{` and `}}}}` produce literal
-double delimiters, and single braces and dollar signs are literal. It reports
-malformed tokens and their zero-based UTF-16 offsets without resolving values.
-Names are case-sensitive, non-empty, untrimmed, and cannot contain braces in
-this grammar. Existing schemas also permit names with braces; such names cannot
-be expressed as tokens in this grammar.
-Parsing is single-pass: escaped tokens become literal text parts and are not
-reparsed. This helper is not yet connected to validation, the editor, or runner;
-existing `{ "var": "name" }` references and literal strings retain their current
-behaviour until later slices integrate the new contract.
-The current Case schema's `textOrVariableReference` definition and matching
-TypeScript unions are therefore transitional. They are planned for removal
-when the consuming editor, validation, and execution paths move to tokenized
-strings together.
+The schema represents variable-bearing Step fields as plain strings. Use
+`{{name}}` to embed a case-sensitive variable name; double the delimiters to
+write literal braces, such as `{{{{name}}}}`. Names containing braces cannot
+be represented as tokens. Old whole-field `{ "var": "name" }` objects are
+not valid Step values.
 
-```ts
-import { parseVariableTemplate } from "@stagehand/plan-schema";
+`parseVariableTemplate` parses this syntax once and reports malformed tokens.
+`resolveVariableTemplate` applies Step, data-set, Case, and Plan scope and
+locale precedence; its caller supplies a run date and any required environment
+values. Resolved protected values must be redacted from retained evidence.
+`resolveLocatorTemplate` safely formats supported CSS and XPath quoted
+selectors, Role names, Labels, and inner-text conditions.
+`resolveNavigationTemplate` formats URL components and requires a complete
+hostname for hostname tokens. Locators and URLs reject environment-backed
+variables; Navigate also rejects Boolean and numeric variables.
 
-const parsed = parseVariableTemplate("Reserve {{office}}");
-// parsed.parts contains literal text and the case-sensitive variable name when valid.
-```
-
-The owner reports that the plan-schema tests passed for this parser slice.
-
-The separate `resolveVariableTemplate` helper builds on the parser and existing
-variable resolver. It returns ordered literal and resolved variable parts, the
-combined value, and the protected values a caller must redact. It respects
-Step, selected data-set, Case, and Plan precedence, locale values, and an
-explicit Today value for dates. Callers must choose whether protected values
-are allowed and provide any needed environment map; failures do not return a
-partially resolved value. Resolved values and parts may contain secrets and
-must not be logged. This helper does not perform CSS/XPath escaping or URL
-encoding, and it is not yet connected to validation, the editor, or runner.
-The owner reports that the plan-schema tests passed for the resolver slice.
-
-`resolveLocatorTemplate` is a separate, standalone locator foundation. It
-resolves Role accessible names, Labels, and CSS/XPath `innerText` directly;
-the Role identifier itself must remain fixed. Tokens in CSS selectors must be
-inside quoted strings outside comments and cannot follow an unfinished CSS
-escape. Their values are encoded as CSS string data. Tokens in XPath selectors
-must be inside quoted strings; the helper constructs XPath string expressions
-that preserve inserted quotes as data. Unsupported positions, unrepresentable
-selector characters, malformed tokens, missing variables, and protected
-variables return field-specific failures. Environment-backed variables are
-always forbidden in locator fields. The helper does not validate the complete
-selector or locate an element, and it is not connected to the editor, runner,
-or plan validation. The owner reports that the plan-schema and separate CLI
-Chromium tests passed for this slice; the browser check uses a synthetic value
-containing quotes and selector-like characters.
-
-`resolveNavigationTemplate` is a standalone Navigate URL foundation. It keeps
-the HTTP/HTTPS protocol separate, resolves tokens with protected values
-forbidden, and percent-encodes inserted path, query, and fragment components.
-An authority token must represent the entire ASCII DNS hostname or canonical
-IPv4 hostname; a literal numeric port may follow. Partial hostnames, IPv6
-address tokens, tokens in credentials or ports, token-created dot path
-segments, and tokens that split a percent escape are rejected. The final
-address is checked as an HTTP/HTTPS URL without credentials. The owner reports
-that the plan-schema and CLI Chromium tests passed in the development container.
-This helper is not yet connected to plan
-validation, the editor, or the runner.
+`prepareTokenStep` and `prepareCaseStep` apply these rules before browser
+work, selecting the matching assertion locale before resolving its value.
+They do not mutate the authored Step. The editor authors tokens in its fields.
+The owner reports that the requested development-container tests passed; this
+does not establish every manual and real-browser scenario.
 
 Each shared-step group requires a non-blank description in the plan's
 `sharedStepsDescriptions` object under the same group ID. The shared runtime
@@ -74,9 +33,9 @@ Plans and Cases may include an optional non-empty `name` for human-readable
 display. Their `id` remains required and retains its existing identity role;
 documents without a name remain valid. They may also include an optional
 non-empty plain-text `description`. Every Step, including shared-Step references
-and retry checkpoints, requires a plain-text description containing at least one
-non-whitespace character. Existing v1 plans without Step descriptions must be
-updated before validation or execution. Locator, Page-state, Delay, and clock-time waits also
+and retry checkpoints, requires a non-blank `name` and `description`. Existing
+v1 plans without these fields must be updated before validation or execution.
+Locator, Page-state, Delay, and clock-time waits also
 accept an optional non-empty plain-text description.
 
 Scalar, environment-backed, and Date variable definitions may include a
@@ -89,9 +48,9 @@ edits; descriptions do not affect variable resolution.
 The package also exports authored `AssertHtmlStep`, `AssertTextStep`, `AssertValueStep`, `ClickStep`, `FillStep`,
 `NavigateStep`, `SelectOptionStep`, and `TypeStep` TypeScript types. They include waits and
 optional settings; all except Navigate have locators. Fill, Type, Navigate,
-and Select option accept literal or variable-reference values. The three assertions use
-the exported `ExpectedValue` object, whose default and locale entries can be
-literals or variable references. Select option requires exactly one of Value or Label.
+and Select option use strings that can contain variable tokens. The three assertions use
+the exported `ExpectedValue` object, whose default and locale entries are
+strings that can also contain tokens. Select option requires exactly one of Value or Label.
 These types describe portable plan data; runtime
 validation is still required for imported JSON. The runner's resolved execution
 types are a separate boundary.
@@ -206,7 +165,7 @@ See the [plan example](examples/checkout-plan.json), its [referenced case](examp
 
 A Case may specify `settings.retryCount` as a non-negative safe integer: it is
 the maximum number of additional attempts, and omission means zero. A
-`{ "action": "retryCheckpoint" }` step marks a retry starting point; multiple
+`{ "action": "retryCheckpoint", "name": "Retry", "description": "Retry from here" }` step marks a retry starting point; multiple
 checkpoints are allowed in a Case or its shared-step groups. The runner supports
 retries in an existing session and restarts from the beginning in a replacement
 session if the page closes or Chromium disconnects. The editor supports Case
@@ -245,7 +204,7 @@ local date once and shares it across Cases. CLI runs also reuse that date when
 preparing result-file redaction values. The editor can author Date variables
 and import and export valid bundles containing them.
 
-Plan defaults are inherited by cases. A case may override its viewport, time zone, and accessibility settings, and explicit CLI settings will take precedence when execution is implemented. Headless mode is run-wide because it is selected when Chromium launches; locale is also run-scoped. Browser time zone is a separate setting. A plan, case, or case step may contain named, non-empty, case-sensitive variable definitions. Scalar definitions have a required text, number, or boolean `default` value and optional locale values of the same type; Date definitions use the separate typed form shown above. A case `dataSets` object may contain a required `default` base set and optional named sets. Selecting a named set layers its supplied definitions over that base, so it needs only the values that differ. Bundle validation rejects duplicate named keys across cases. `selectCaseDataSet` returns the base set or layers an explicit per-case selection from the supplied bundle collection; it rejects an unknown name before browser work begins. The selected definitions take precedence over same-named case definitions but remain below step definitions. A plan may declare `sharedSteps`, keyed by stable IDs; a case calls one with `{ "action": "sharedSteps", "id": "signIn", "description": "Sign in" }`. Validation rejects unknown calls, nested calls, and private variable definitions within shared steps. `expandCaseSharedSteps` replaces calls with detached steps and retains the calling case-step index, shared-step ID, and inner-step index. `prepareCaseSharedSteps` resolves those steps using the calling case/data-set context, validates the expanded case, and returns the same identity metadata. Neither helper executes a browser step. A case step may use a whole-field `{ "var": "name" }` reference for `navigate.url`, `type.text`, `fill.value`, `selectOption.value` or `label`, and assertion expected/associated-label values. `prepareCaseStep` creates a detached step with those supported references replaced and scalars converted to text for their text destinations; Navigate rejects Boolean, numeric, and Date definitions. `prepareCase` prepares every step without shared-step expansion. Preparation can resolve protected values from the caller-supplied environment map; these helpers do not read the process environment or start a browser.
+Plan defaults are inherited by cases. A case may override its viewport, time zone, and accessibility settings, and explicit CLI settings will take precedence when execution is implemented. Headless mode is run-wide because it is selected when Chromium launches; locale is also run-scoped. Browser time zone is a separate setting. A plan, case, or case step may contain named, non-empty, case-sensitive variable definitions. Scalar definitions have a required text, number, or boolean `default` value and optional locale values of the same type; Date definitions use the separate typed form shown above. A case `dataSets` object may contain a required `default` base set and optional named sets. Selecting a named set layers its supplied definitions over that base, so it needs only the values that differ. Bundle validation rejects duplicate named keys across cases. `selectCaseDataSet` returns the base set or layers an explicit per-case selection from the supplied bundle collection; it rejects an unknown name before browser work begins. The selected definitions take precedence over same-named case definitions but remain below step definitions. A plan may declare `sharedSteps`, keyed by stable IDs; a case calls one with `{ "action": "sharedSteps", "id": "signIn", "name": "Sign in", "description": "Sign in" }`. Validation rejects unknown calls, nested calls, and private variable definitions within shared steps. `expandCaseSharedSteps` replaces calls with detached steps and retains the calling case-step index, shared-step ID, and inner-step index. `prepareCaseSharedSteps` resolves those steps using the calling case/data-set context, validates the expanded case, and returns the same identity metadata. Neither helper executes a browser step. A case Step may embed variable tokens in supported action values, assertion values, locator fields, and locator waits. `prepareCaseStep` resolves them into a detached Step; `prepareCase` prepares every Step without shared-step expansion. Protected values are accepted only in allowed text fields and resolved from the caller-supplied environment map. These helpers do not read the process environment or start a browser.
 
 Text variable defaults and locale variants may use `{ "env": "NAME" }`, which stores only an environment-variable name. Number and boolean definitions remain scalar-only. `resolveVariable` preserves a selected environment reference rather than reading it. `resolveEnvironmentValue` then looks up only that selected name in a caller-supplied map; an empty value is supplied, while missing or inherited-only names fail without exposing a value. It does not read `process.env`. When that map is supplied to `prepareCase` or `prepareCaseSharedSteps`, environment values are converted for their supported text destinations and returned separately for a caller-owned redaction boundary. Browser integration, direct process-environment access, and result production remain outside this package.
 
@@ -275,10 +234,13 @@ Review that version and sorted inventory against both schemas' `$defs.axeTag.enu
 
 An upstream tag-update notification and catalogue-synchronisation mechanism is proposed under [TE-022](../../Planning/Backlog/technical-enablers/te-022-axe-tag-catalogue-update-detection.md). Until implemented, engine upgrades still require the manual inventory review/refresh described above.
 
-The case schema validates the initial actions (`navigate`, `click`, `type`, `fill`, `selectOption`) and assertions (`assertText`, `assertHtml`, `assertValue`), their required fields, locator shape, bounded wait-list item shape, timeout/delay values, variable-definition/reference/data-set shapes, and Navigate steps with a separate HTTP/HTTPS protocol and address. An optional plan `defaults.timeout`, optional case `settings.timeout`, and optional supported step `timeout` are positive whole milliseconds. Runner-core resolves mapped run, case, and step values in step, case, plan order before applying its built-in fallback; wait-list item timeouts remain independent. A reference is permitted only in the agreed action and assertion fields; locators, waits, settings, and other fields remain literal. Relative literal navigation URLs are not supported because there is no `baseURL` setting; adding relative URL support is deferred for future consideration. Runtime checks combine the protocol and literal address and require a valid host, canonicalize expected-value and variable locale keys while rejecting invalid or duplicate-equivalent keys, and reject duplicate data-set names in one case. Validation does not execute actions, resolve variables, select data sets, determine whether a locator matches a page, apply retries, or guarantee that the plan is ready to run. The matcher does not read or parse case files or enforce canonical filesystem containment. `validatePlanBundle` checks parsed case schemas, duplicate case IDs and data-set names, and default-data-set names, and known incompatible Navigate variable types, but not complete variable resolution or execution readiness. The Node-side `plan-engine` package handles loading and filesystem containment; remaining execution checks belong to later implementation milestones.
+The case schema validates the initial actions (`navigate`, `click`, `type`, `fill`, `selectOption`) and assertions (`assertText`, `assertHtml`, `assertValue`), their required fields, locator shape, bounded wait-list item shape, timeout/delay values, variable-definition/reference/data-set shapes, and Navigate steps with a separate HTTP/HTTPS protocol and address. An optional plan `defaults.timeout`, optional case `settings.timeout`, and optional supported step `timeout` are positive whole milliseconds. Runner-core resolves mapped run, case, and step values in step, case, plan order before applying its built-in fallback; wait-list item timeouts remain independent. Tokens are supported in agreed action and assertion strings, locator fields, and locator waits; settings and other fields remain literal. Relative literal navigation URLs are not supported because there is no `baseURL` setting; adding relative URL support is deferred for future consideration. Runtime checks combine the protocol and literal address and require a valid host, canonicalize expected-value and variable locale keys while rejecting invalid or duplicate-equivalent keys, and reject duplicate data-set names in one case. Validation does not execute actions, resolve variables, select data sets, determine whether a locator matches a page, apply retries, or guarantee that the plan is ready to run. The matcher does not read or parse case files or enforce canonical filesystem containment. `validatePlanBundle` checks parsed case schemas, duplicate case IDs and data-set names, and default-data-set names, and known incompatible Navigate variable types, but not complete variable resolution or execution readiness. The Node-side `plan-engine` package handles loading and filesystem containment; remaining execution checks belong to later implementation milestones.
 
-When an assertion or associated-label default is a variable reference, preparation uses that variable's locale values and ignores any assertion-specific locale overrides retained in imported documents. A literal default can still use assertion-specific locale overrides.
+For an assertion or associated label, preparation first selects the matching
+assertion-specific locale entry, falling back to its default. It then resolves
+any tokens in that selected string using the effective variable scopes and
+locale. Other assertion locale entries are retained in the authored document.
 
-For example, a Navigate step may use `{"action":"navigate","description":"Open the page","protocol":"https://","url":"example.test/path"}` or put a whole-field variable reference in `url`. The protocol is required and is not part of the address or variable value. Existing v1 plans containing complete URLs need to be updated. Bundle checks reject known Boolean and Number references, including shared-step and data-set contexts; preparation also rejects an incompatible resolved value and validates the combined address.
+For example, a Navigate step may use `{"action":"navigate","name":"Open page","description":"Open the page","protocol":"https://","url":"example.test/path"}` or include supported `{{name}}` tokens in `url`. The protocol is required and is not part of the address or variable value. Existing v1 plans containing complete URLs need to be updated. Bundle checks reject known Boolean and Number references, including shared-step and data-set contexts; preparation also rejects an incompatible resolved value and validates the combined address.
 
 Third-party licence information for Ajv and its dependencies is recorded in the repository's [third-party notices](../../THIRD-PARTY-NOTICES.md). The transitive dependency `fast-uri` uses BSD-3-Clause; its licence has been reviewed and accepted for use in Stagehand.

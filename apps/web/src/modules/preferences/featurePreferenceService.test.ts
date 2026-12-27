@@ -40,7 +40,7 @@ describe('editor feature preferences', () => {
 
   it('previews scoped localized values without resolving environment secrets', () => {
     const options = { name: 'message', locale: 'fr-CA', planVariables: { message: { default: 'default', locales: { 'fr-CA': 'bonjour' } } } };
-    expect(resolveHiddenVariable(options)).toEqual({ kind: 'literal', value: 'bonjour' });
+    expect(resolveHiddenVariable(options)).toEqual({ kind: 'literal', value: 'bonjour', locale: 'fr-CA' });
     expect(resolveHiddenVariable({ ...options, step: { variables: { message: { default: 'step value' } } } })).toEqual({ kind: 'literal', value: 'step value' });
     const caseDraft = { version: 1 as const, id: 'example', steps: [], variables: { message: { default: 'case value' } }, dataSets: { default: { message: { default: 'data set value' } } } };
     expect(resolveHiddenVariable({ ...options, caseDraft })).toEqual({ kind: 'literal', value: 'data set value' });

@@ -14,6 +14,7 @@ import type { PageStateWait } from "../waits/pageStateWait.js";
 export type SelectOptionStep = {
   action: "selectOption";
   locator: RoleLocator | LabelLocator | CssLocator | XPathLocator;
+  name: string;
   description: string;
   timeout?: number;
   variables?: Record<string, VariableDefinition>;
@@ -21,6 +22,6 @@ export type SelectOptionStep = {
   after?: (ClockTimeWait | DelayWait | CssLocatorWait | XPathLocatorWait | RoleLocatorWait | LabelLocatorWait | PageStateWait)[];
   scrollIntoView?: boolean;
 } & (
-  | { value: string | { var: string }; label?: never }
-  | { label: string | { var: string }; value?: never }
+  | { value: string; label?: never }
+  | { label: string; value?: never }
 );

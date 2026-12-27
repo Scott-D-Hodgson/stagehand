@@ -1,6 +1,7 @@
 import { validateCase } from "./case.js";
 import { validatePlan } from "./plan.js";
 import { isRecord } from "../json.js";
+import { parseVariableTemplate } from "../variables/template.js";
 import type { ValidationIssue, ValidationResult } from "./types.js";
 
 interface ValidatedCaseDataSets {
@@ -12,35 +13,31 @@ interface ValidatedPlanSharedSteps {
 }
 
 /*
-Checks navigation variable types across the scopes available to a case.
+Checks Navigate token definitions across available variable scopes.
 ---
-Inputs: A plan, a case, its location, and available data sets.
+Inputs: A plan, case, case index, and selectable data sets.
 ---
-Output: Issues for resolved Boolean or numeric navigation variables.
+Output: Issues for Boolean or numeric Navigate variables.
 */
-function validateNavigationVariableTypes(plan: unknown, caseFile: unknown, caseIndex: number, availableDataSets: unknown[]): ValidationIssue[] {
-  if (!isRecord(plan) || !isRecord(caseFile) || !Array.isArray(caseFile.steps)) {
-    return [];
-  }
+function validateNavigationVariableTypes(plan: unknown, caseFile: unknown, caseIndex: number, dataSets: unknown[]): ValidationIssue[] {
+  if (!isRecord(plan) || !isRecord(caseFile) || !Array.isArray(caseFile.steps)) return [];
   const issues: ValidationIssue[] = [];
-  const alternatives = [undefined, ...availableDataSets];
   for (const [index, caseStep] of caseFile.steps.entries()) {
-    const shared = isRecord(caseStep) && caseStep.action === "sharedSteps" && typeof caseStep.id === "string" && isRecord(plan.sharedSteps)
-      ? plan.sharedSteps[caseStep.id]
-      : undefined;
-    const steps = Array.isArray(shared) ? shared : [caseStep];
-    for (const step of steps) {
-      if (!isRecord(step) || step.action !== "navigate" || !isRecord(step.url) || typeof step.url.var !== "string") {
-        continue;
-      }
-      const name = step.url.var;
-      for (const dataSet of alternatives) {
-        const scopes = [step.variables, dataSet, isRecord(caseFile.dataSets) ? caseFile.dataSets.default : undefined, caseFile.variables, plan.variables];
-        const scope = scopes.find((value) => isRecord(value) && Object.hasOwn(value, name));
-        const definition = isRecord(scope) ? scope[name] : undefined;
-        if (isRecord(definition) && (definition.type === "date" || typeof definition.default === "boolean" || typeof definition.default === "number")) {
-          issues.push({ path: `/caseFiles/${caseIndex}/steps/${index}${Array.isArray(shared) ? "" : "/url"}`, keyword: "invalidNavigationVariable", message: "Navigation variables must be text or environment variables." });
-          break;
+    const shared = isRecord(caseStep) && caseStep.action === "sharedSteps" && typeof caseStep.id === "string" && isRecord(plan.sharedSteps) ? plan.sharedSteps[caseStep.id] : undefined;
+    for (const step of Array.isArray(shared) ? shared : [caseStep]) {
+      if (!isRecord(step) || step.action !== "navigate" || typeof step.url !== "string") continue;
+      const parsed = parseVariableTemplate(step.url);
+      if (!parsed.valid) continue;
+      for (const part of parsed.parts) {
+        if (part.kind !== "variable") continue;
+        for (const dataSet of [undefined, ...dataSets]) {
+          const scopes = [step.variables, dataSet, isRecord(caseFile.dataSets) ? caseFile.dataSets.default : undefined, caseFile.variables, plan.variables];
+          const scope = scopes.find((value) => isRecord(value) && Object.hasOwn(value, part.name));
+          const definition = isRecord(scope) ? scope[part.name] : undefined;
+          if (isRecord(definition) && (typeof definition.default === "boolean" || typeof definition.default === "number")) {
+            issues.push({ path: `/caseFiles/${caseIndex}/steps/${index}${Array.isArray(shared) ? "" : "/url"}`, keyword: "invalidNavigationVariable", message: "Navigation variables must not be Boolean or numeric." });
+            break;
+          }
         }
       }
     }

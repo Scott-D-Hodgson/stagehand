@@ -4,9 +4,9 @@ import { isNavigateStepDraft } from './navigateStepDraft';
 
 describe('isNavigateStepDraft', () => {
   it('recognises incomplete Navigate data without changing it', () => {
-    const draft = { action: 'navigate', protocol: 'invalid', url: { var: 'site' }, extra: 'preserved' };
+    const draft = { action: 'navigate', name: 'Navigate', protocol: 'invalid', url: '{{site}}', extra: 'preserved' };
     expect(isNavigateStepDraft(draft)).toBe(true);
-    expect(draft).toEqual({ action: 'navigate', protocol: 'invalid', url: { var: 'site' }, extra: 'preserved' });
+    expect(draft).toEqual({ action: 'navigate', name: 'Navigate', protocol: 'invalid', url: '{{site}}', extra: 'preserved' });
     expect(isNavigateStepDraft({ action: 'navigate' })).toBe(true);
   });
 
@@ -21,9 +21,9 @@ describe('authored NavigateStep', () => {
   it('matches the schema for both protocols, variable references, and waits', () => {
     for (const protocol of ['http://', 'https://'] as const) {
       const step = {
-        action: 'navigate',
+        action: 'navigate', name: 'Navigate',
         protocol,
-        url: { var: 'site' },
+        url: '{{site}}',
         description: 'Open the site',
         before: [{ delay: 100 }],
         after: [{ waitForState: 'domcontentloaded' }],

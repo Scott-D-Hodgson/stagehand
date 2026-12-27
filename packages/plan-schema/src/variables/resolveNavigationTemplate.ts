@@ -1,4 +1,6 @@
 import { resolveVariableTemplate } from "./resolveTemplate.js";
+import { parseVariableTemplate } from "./template.js";
+import { resolveVariable } from "./resolve.js";
 import type { ResolveVariableTemplateOptions, ResolvedVariableTemplatePart } from "./resolveTemplate.js";
 
 export interface ResolveNavigationTemplateOptions extends Omit<ResolveVariableTemplateOptions, "template" | "protectedValuePolicy" | "environment"> {
@@ -58,6 +60,16 @@ Output: A resolved address and absolute URL, or a safe failure.
 export function resolveNavigationTemplate(options: ResolveNavigationTemplateOptions): ResolveNavigationTemplateResult {
   if (options.protocol !== "http://" && options.protocol !== "https://") {
     return { resolved: false, reason: "invalidProtocol", message: "Navigation requires HTTP or HTTPS." };
+  }
+  const parsed = parseVariableTemplate(options.address);
+  if (parsed.valid) {
+    for (const part of parsed.parts) {
+      if (part.kind !== "variable") continue;
+      const variable = resolveVariable({ ...options, name: part.name });
+      if (variable.resolved && (typeof variable.value === "number" || typeof variable.value === "boolean")) {
+        return { resolved: false, reason: "invalidNavigationVariable", variableName: part.name, message: "Navigation variables must not be Boolean or numeric." };
+      }
+    }
   }
   const result = resolveVariableTemplate({ ...options, template: options.address, protectedValuePolicy: "forbid" });
   if (!result.resolved) {

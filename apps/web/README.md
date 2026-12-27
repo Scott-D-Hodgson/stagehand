@@ -283,17 +283,16 @@ this repository.
   removal is blocked while matching references remain, including matches that
   may resolve to a narrower variable. To avoid changing
   resolution when narrower definitions exist, ambiguous renames are blocked
-  and their conflicting locations are shown. The Navigate Step's URL, Type
-  Step's Text, Fill Step's Value, Select option's Value or Label, and Assert
-  Text, Assert HTML, Assert Value, and associated-label default expectations can select an existing Plan
-  variable instead of a literal; the stored
-  reference contains the variable name, not its resolved value. Navigate offers
-  only Text and environment variables; the other fields also accept Number and
-  Boolean variables. Their chooser displays
-  locale-aware Variable cards, and their Case cards preview the selected value.
-  Applying a variable removes the assertion's literal locale overrides; the
-  card identifies the variable and previews its localized value. Individual
-  assertion locale overrides are not used with variable defaults.
+  and their conflicting locations are shown. Supported Step values, assertion
+  defaults and locale overrides, locator fields, and locator waits accept
+  `{{name}}` tokens within ordinary strings. Typing `{{` offers an alphabetical
+  inline completion; Enter accepts the suggested token. Literal double braces
+  use doubled delimiters, such as `{{{{name}}}}`. Case cards resolve each token
+  using the effective scope and Plan locale, mark replacements as code, and
+  identify the variable and any matching override locale on hover. Environment
+  values are redacted in previews and are prohibited in locators and URLs.
+  Assertion preparation selects the matching assertion locale before resolving
+  its tokens; editing a default does not remove other locale overrides.
   Plan Variable cards count distinct matching Case Steps and link to their
   details on the Variable page. The count conservatively includes same-named
   references that may resolve to a narrower variable and excludes shared-step
@@ -307,8 +306,7 @@ this repository.
   the current draft; missing Cases or shared groups cannot contribute their
   unavailable Steps, and execution may not reach every listed reference.
   Matching Steps still uses its separate conservative name-based count.
-  Other variable-backed Step fields and data sets remain later M12
-  work.
+  Data-set authoring remains later M12 work.
 - View/Edit is temporary interface state: it is not saved in a plan or recovery
   record. It affects the settings shown in the current route. Case and Step
   cards remain read-only navigational summaries, while their parent routes
@@ -337,9 +335,9 @@ this repository.
   protocol with an address that contains a host. A variable's effective
   address is checked when prepared for execution;
   Click, Type, Fill, and Select option support Role/Accessible-name, CSS,
-  XPath, and Label locators. Type and Fill accept required literal Text
-  or Value respectively, or a Plan-variable reference. Select option has a
-  Value-or-Label mode, with either a literal or Plan-variable reference, and
+  XPath, and Label locators. Type and Fill accept required Text
+  or Value strings respectively, including supported variable tokens. Select option has a
+  Value-or-Label mode, with tokenized strings, and
   saves exactly one of those fields. Both generic Add and quick-add present the
   four locator choices before opening a type-specific creation form for Click,
   Fill, Type, Select option, and the locator-based assertions. The Click
@@ -348,8 +346,7 @@ this repository.
   waits, and feature-controlled Overrides as separate accordion sections. Type
   uses the same order as Fill, with Text in place of Value. Their locator
   sections display the locator directly; Change opens a type chooser followed
-  by a validated locator dialog. Fill's Value and Type's Text accept
-  a literal or variable reference. Select option has a Selection section, while
+  by a validated locator dialog. Select option has a Selection section, while
   Navigate has a URL section and no Locator page. Assertion pages provide
   expected-value, locale, and feature-controlled Override sections; Assert value
   also provides an associated-label section. Saving a replacement locator
@@ -357,23 +354,20 @@ this repository.
   responsive column breakpoints as Case and Step cards. The interaction Steps' Overrides author the default-enabled
   `scrollIntoView` setting: enabled stays omitted from portable data while an
   explicit disablement writes `false`. Assert text supports the same four
-  locator types and a literal or Plan-variable default Expected text value.
+  locator types and tokenized Expected text values.
   Assert text, Assert HTML, and Assert value have dedicated
   Step-page Locales accordion sections using the catalogue. Case-card summaries
   show the value for the configured Plan Locale or its default fallback. Saving or removing an override updates the saved Step without
   applying unrelated edits. Apply a new associated-label check before adding
-  its locale overrides. Assert HTML supports the same four locator types, a literal or
-  Plan-variable default Expected HTML value, and multiline literal base and
-  override fields. Assert value supports the same four locator types and a literal or
-  Plan-variable default Expected value, with literal overrides; its optional
+  its locale overrides. Assert HTML supports the same four locator types and
+  multiline tokenized base and override fields. Assert value supports the same
+  four locator types and tokenized expected values; its optional
   associated-label check is an optional always-soft assertion with its own
-  default and localized expected values. Selecting a variable for that default
-  removes the label's literal locale overrides on Apply; the variable's own
-  localized values then determine the expected label.
+  default and localized expected values. Each selected string can contain
+  variable tokens, resolved after selecting the assertion locale.
   Their Overrides panels also author assertion behaviour: Hard omits the
   contract-default `soft` property, while Soft stores `soft: true`; View mode
   summarizes the selected behaviour.
-  Variable-backed values for other supported Step fields remain later M12 work.
   Each step-detail component owns its dedicated route-page fields;
   `StepReferences` coordinates ordered data, dialogs, and draft updates for
   Case-route cards. Clone asks for confirmation, then appends a complete,

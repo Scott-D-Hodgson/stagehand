@@ -1,75 +1,41 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useTranslation } from 'i18next-vue';
+import { parseVariableTemplate } from '@stagehand/plan-schema';
 import { editorFeatures } from '../../../../modules/preferences/featurePreferenceService';
 import type { VariableDefinitionDraft } from '../../../../services/planDraftService';
-import VariableDetails from '../../../variables/details/VariableDetails.vue';
-import VariableWatermark from '../../../variables/controls/VariableWatermark.vue';
-import HiddenVariableValue from '../../../variables/controls/HiddenVariableValue.vue';
+import { containsVariableToken } from '../../../../services/tokenValueService';
+import HiddenTokenValue from '../../../variables/controls/HiddenTokenValue.vue';
+import VariableTokenCompletion from '../../../variables/controls/VariableTokenCompletion.vue';
 
-const props = defineProps<{ editing: boolean; index: number; planLocale: string; value: string | { var: string }; variables: Record<string, VariableDefinitionDraft> }>();
-const emit = defineEmits<{ 'update:value': [value: string | { var: string }]; valid: [valid: boolean] }>();
+const props = defineProps<{ editing: boolean; index: number; planLocale: string; value: string; variables: Record<string, VariableDefinitionDraft> }>();
+const emit = defineEmits<{ 'update:value': [value: string]; valid: [valid: boolean] }>();
 const { t } = useTranslation();
-const text = ref(typeof props.value === 'string' ? props.value : '');
-const variable = ref(typeof props.value === 'object' ? props.value.var : '');
-const useVariable = ref(typeof props.value === 'object');
+const text = ref(props.value);
 const blurred = ref(false);
-const showOtherVariables = ref(false);
 
 /*
-Checks whether the selected Fill value can be applied.
+Checks the Fill value and its variable-token syntax.
 ---
-Inputs: The local value or selected variable and available variables.
+Inputs: The locally edited text.
 ---
-Output: Whether the Fill value is valid.
+Output: Whether the value can be applied.
 */
 const valid = computed(
-  () => useVariable.value ? Object.hasOwn(props.variables, variable.value) : text.value.trim().length > 0
-);
-
-/*
-Lists the selected variable or the available alternatives in name order.
----
-Inputs: The variable definitions, current selection, and visibility toggle.
----
-Output: Variable cards to display.
-*/
-const visibleVariables = computed(
-  () => Object.entries(props.variables).sort(([left], [right]) => left.localeCompare(right)).filter(([name]) => showOtherVariables.value || !Object.hasOwn(props.variables, variable.value) || name === variable.value)
+  () => text.value.trim().length > 0 && parseVariableTemplate(text.value).valid
 );
 watch(valid, (value) => emit('valid', value), { immediate: true });
-watch([() => typeof props.value, () => typeof props.value === 'string' ? props.value : props.value.var], ([kind, value]) => {
-  if (kind === 'string') {
-    text.value = value;
-    useVariable.value = false;
-  } else {
-    variable.value = value;
-    useVariable.value = true;
-  }
-});
+watch(() => props.value, (value) => { text.value = value; });
 
 /*
-Sends the edited value to the local Fill draft.
+Updates the local Step draft with authored text.
 ---
-Inputs: The selected source and its current value.
+Inputs: The current text field value.
 ---
-Output: A literal or variable reference for the parent form.
+Output: A tokenized or literal string for the parent form.
 */
 function updateValue(): void {
-  emit('update:value', useVariable.value ? { var: variable.value } : text.value);
-}
-
-/*
-Switches between a literal value and a variable reference.
----
-Inputs: The checkbox's selected state.
----
-Output: The selected local form and its corresponding draft value.
-*/
-function changeSource(event: Event): void {
-  useVariable.value = (event.target as HTMLInputElement).checked;
-  blurred.value = false;
-  updateValue();
+  emit('update:value', text.value);
 }
 </script>
 
@@ -78,115 +44,45 @@ function changeSource(event: Event): void {
     <template
       v-if="props.editing"
     >
-      <div
-        v-if="editorFeatures.variables"
-        class="form-check form-switch mt-3"
-      >
-        <input
-          :id="`type-source-${props.index}`"
-          class="form-check-input"
-          type="checkbox"
-          :checked="useVariable"
-          @change="changeSource"
-        />
-        <label
-          class="form-check-label"
-          :for="`type-source-${props.index}`"
-        >{{ t('editor.useVariable') }}</label>
-      </div>
       <label
-        v-if="!useVariable"
         class="form-label mt-3"
         :for="`type-text-${props.index}`"
       >{{ t('editor.value') }}</label>
-      <input
-        v-if="!useVariable"
-        v-model="text"
-        :id="`type-text-${props.index}`"
-        :class="['form-control', { 'is-invalid': blurred && !valid }]"
-        @blur="blurred = true"
-        @input="updateValue"
+      <HiddenTokenValue
+        v-if="!editorFeatures.variables && containsVariableToken(text)"
+        :text="text"
       />
-      <fieldset
-        v-else-if="editorFeatures.variables"
-        class="mt-3"
-      >
-        <legend
-          class="fs-6"
-        >{{ t('editor.selectVariable') }}</legend>
-        <p
-          v-if="variable && !Object.hasOwn(props.variables, variable)"
-          class="text-danger"
-        >{{ t('editor.variableUnavailable', { name: variable }) }}</p>
-        <p
-          v-if="Object.keys(props.variables).length === 0"
-          class="text-body-secondary"
-        >{{ t('editor.noVariables') }}</p>
-        <div
-          v-if="Object.hasOwn(props.variables, variable) && Object.keys(props.variables).length > 1"
-          class="form-check form-switch mb-3"
-        >
-          <input
-            v-model="showOtherVariables"
-            :id="`type-other-variables-${props.index}`"
-            class="form-check-input"
-            type="checkbox"
-          />
-          <label
-            class="form-check-label"
-            :for="`type-other-variables-${props.index}`"
-          >{{ t('editor.showOtherVariables') }}</label>
-        </div>
-        <div
-          class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3"
-        >
-          <div
-            v-for="[variableName, definition] in visibleVariables"
-            :key="variableName"
-            class="col"
-          >
-            <label
-              :class="['card h-100 bg-body shadow-sm overflow-hidden', { 'border-primary': variableName === variable }]"
-            >
-              <VariableWatermark
-                :definition="definition"
-              />
-              <div
-                class="card-body position-relative"
-              >
-                <input
-                  v-model="variable"
-                  class="form-check-input float-end"
-                  type="radio"
-                  :name="`type-variable-${props.index}`"
-                  :value="variableName"
-                  @blur="blurred = true"
-                  @change="showOtherVariables = false; updateValue()"
-                />
-                <VariableDetails
-                  :definition="definition"
-                  :name="variableName"
-                  :plan-locale="props.planLocale"
-                />
-              </div>
-            </label>
-          </div>
-        </div>
-      </fieldset>
-      <HiddenVariableValue
+      <template
         v-else
-        :name="variable"
-      />
-      <div
-        v-if="blurred && !valid"
-        class="invalid-feedback d-block"
-      >{{ t(useVariable ? 'editor.variableRequired' : 'editor.valueRequired') }}</div>
+      >
+        <input
+          v-model="text"
+          :id="`type-text-${props.index}`"
+          :class="['form-control', { 'is-invalid': blurred && !valid }]"
+          @blur="blurred = true"
+          @input="updateValue"
+        />
+        <VariableTokenCompletion
+          :target-id="`type-text-${props.index}`"
+          :variables="props.variables"
+          :locale="props.planLocale"
+        />
+        <div
+          v-if="blurred && !valid"
+          class="invalid-feedback d-block"
+        >{{ t('editor.valueRequired') }}</div>
+      </template>
     </template>
     <dl
       v-else
     >
       <dt>{{ t('editor.value') }}</dt>
-      <dd>{{ typeof props.value === 'string' ? props.value : `${t('editor.variable')}: ${props.value.var}` }}</dd>
+      <dd><HiddenTokenValue
+        v-if="!editorFeatures.variables && containsVariableToken(text)"
+        :text="text"
+      /><template
+        v-else
+      >{{ text }}</template></dd>
     </dl>
   </div>
 </template>

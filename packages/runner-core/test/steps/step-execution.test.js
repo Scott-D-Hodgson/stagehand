@@ -54,9 +54,9 @@ test("dispatches navigate and click steps in order with click waits", async () =
   };
   const { run, session } = await createSession(page);
   await session.executeSteps("sign-in", [
-    { action: "navigate", protocol: "https://", url: "example.com/sign-in" },
+    { action: "navigate", name: "Navigate", protocol: "https://", url: "example.com/sign-in" },
     {
-      action: "click",
+      action: "click", name: "Click",
       locator: { css: "#continue" },
       before: [{ delay: 250 }],
       after: [{ waitForState: "domcontentloaded" }],
@@ -90,7 +90,7 @@ test("dispatches navigation waits before and after navigation", async () => {
   };
   const { run, session } = await createSession(page);
   await session.executeSteps("sign-in", [{
-    action: "navigate",
+    action: "navigate", name: "Navigate",
     protocol: "https://",
     url: "example.com/sign-in",
     before: [{ delay: 100 }],
@@ -119,7 +119,7 @@ test("passes a step's scrollIntoView setting to the click operation", async () =
   const { run, session } = await createSession(page);
   await session.executeSteps("sign-in", [
     {
-      action: "click",
+      action: "click", name: "Click",
       locator: { css: "#continue" },
       scrollIntoView: false,
     },
@@ -162,7 +162,7 @@ test("dispatches type steps with waits and enters text sequentially", async () =
   const { run, session } = await createSession(page);
   await session.executeSteps("sign-in", [
     {
-      action: "type",
+      action: "type", name: "Type",
       locator: { css: "#email" },
       text: "tester@example.invalid",
       before: [{ delay: 250 }],
@@ -212,7 +212,7 @@ test("shares a type timeout between locator lookup, viewport check, and typing",
   const { run, session } = await createSession(page);
   await session.executeSteps("sign-in", [
     {
-      action: "type",
+      action: "type", name: "Type",
       locator: { css: "#email" },
       text: "tester@example.invalid",
       timeout: 2_000,
@@ -251,7 +251,7 @@ test("does not type when scrolling is disabled and the target is outside the vie
   await assert.rejects(
     session.executeSteps("sign-in", [
       {
-        action: "type",
+        action: "type", name: "Type",
         locator: { css: "#email" },
         text: "tester@example.invalid",
         scrollIntoView: false,
@@ -280,7 +280,7 @@ test("reports an invalid type timeout with the case and step context", async () 
   await assert.rejects(
     session.executeSteps("sign-in", [
       {
-        action: "type",
+        action: "type", name: "Type",
         locator: { css: "#email" },
         text: "tester@example.invalid",
         timeout: 0,
@@ -330,7 +330,7 @@ test("dispatches fill steps with waits and fills the matched control", async () 
   const { run, session } = await createSession(page);
   await session.executeSteps("sign-in", [
     {
-      action: "fill",
+      action: "fill", name: "Fill",
       locator: { css: "#email" },
       value: "tester@example.invalid",
       before: [{ delay: 250 }],
@@ -380,7 +380,7 @@ test("shares a fill timeout between locator lookup, viewport check, and filling"
   const { run, session } = await createSession(page);
   await session.executeSteps("sign-in", [
     {
-      action: "fill",
+      action: "fill", name: "Fill",
       locator: { css: "#email" },
       value: "tester@example.invalid",
       timeout: 2_000,
@@ -419,7 +419,7 @@ test("does not fill when scrolling is disabled and the target is outside the vie
   await assert.rejects(
     session.executeSteps("sign-in", [
       {
-        action: "fill",
+        action: "fill", name: "Fill",
         locator: { css: "#email" },
         value: "tester@example.invalid",
         scrollIntoView: false,
@@ -448,7 +448,7 @@ test("reports an invalid fill timeout with the case and step context", async () 
   await assert.rejects(
     session.executeSteps("sign-in", [
       {
-        action: "fill",
+        action: "fill", name: "Fill",
         locator: { css: "#email" },
         value: "tester@example.invalid",
         timeout: 0,
@@ -498,7 +498,7 @@ test("dispatches selectOption by value with ordered waits", async () => {
   const { run, session } = await createSession(page);
   await session.executeSteps("preferences", [
     {
-      action: "selectOption",
+      action: "selectOption", name: "Select option",
       locator: { css: "select[name=language]" },
       value: "fr-CA",
       before: [{ delay: 200 }],
@@ -565,7 +565,7 @@ test("shares a selectOption timeout between locator lookup, viewport check, and 
   const { run, session } = await createSession(page);
   await session.executeSteps("preferences", [
     {
-      action: "selectOption",
+      action: "selectOption", name: "Select option",
       locator: { css: "#language" },
       label: "French (Canada)",
       timeout: 2_000,
@@ -604,7 +604,7 @@ test("does not select an option when scrolling is disabled and the control is ou
   await assert.rejects(
     session.executeSteps("preferences", [
       {
-        action: "selectOption",
+        action: "selectOption", name: "Select option",
         locator: { css: "#language" },
         value: "fr-CA",
         scrollIntoView: false,
@@ -633,7 +633,7 @@ test("rejects invalid selectOption settings with case and step context", async (
   await assert.rejects(
     session.executeSteps("preferences", [
       {
-        action: "selectOption",
+        action: "selectOption", name: "Select option",
         locator: { css: "#language" },
         value: "fr-CA",
         timeout: 0,
@@ -673,9 +673,9 @@ test("stops at the first failed step and reports its case and index", async () =
   const { run, session } = await createSession(page);
   await assert.rejects(
     session.executeSteps("sign-in", [
-      { action: "navigate", protocol: "https://", url: "example.com/sign-in" },
-      { action: "click", locator: { css: "#continue" } },
-      { action: "navigate", protocol: "https://", url: "example.com/next" },
+      { action: "navigate", name: "Navigate", protocol: "https://", url: "example.com/sign-in" },
+      { action: "click", name: "Click", locator: { css: "#continue" } },
+      { action: "navigate", name: "Navigate", protocol: "https://", url: "example.com/next" },
     ]),
     (error) =>
       error instanceof StepExecutionError &&
@@ -736,7 +736,7 @@ test("dispatches a passing assertText step and uses the default when no locale o
   const { run, session } = await createSession(page);
   const softFailures = await session.executeSteps("sign-in", [
     {
-      action: "assertText",
+      action: "assertText", name: "Assert text",
       locator: { css: "h1" },
       expected: { default: "Sign in", locales: { "fr-CA": "Se connecter" } },
     },
@@ -770,11 +770,11 @@ test("stops on a hard assertText mismatch with case and step context", async () 
   await assert.rejects(
     session.executeSteps("sign-in", [
       {
-        action: "assertText",
+        action: "assertText", name: "Assert text",
         locator: { css: "h1" },
         expected: { default: "Sign in" },
       },
-      { action: "navigate", protocol: "https://", url: "example.test/next" },
+      { action: "navigate", name: "Navigate", protocol: "https://", url: "example.test/next" },
     ]),
     (error) =>
       error instanceof StepExecutionError &&
@@ -812,12 +812,12 @@ test("returns a soft assertText mismatch and continues to later steps", async ()
   const { run, session } = await createSession(page);
   const softFailures = await session.executeSteps("sign-in", [
     {
-      action: "assertText",
+      action: "assertText", name: "Assert text",
       locator: { css: "h1" },
       expected: { default: "Sign in" },
       soft: true,
     },
-    { action: "navigate", protocol: "https://", url: "example.test/next" },
+    { action: "navigate", name: "Navigate", protocol: "https://", url: "example.test/next" },
   ]);
   assert.equal(navigated, true);
   assert.deepEqual(softFailures, [
@@ -857,7 +857,7 @@ test("dispatches assertion waits around a soft assertion mismatch", async () => 
   };
   const { run, session } = await createSession(page);
   const softFailures = await session.executeSteps("sign-in", [{
-    action: "assertText",
+    action: "assertText", name: "Assert text",
     locator: { css: "h1" },
     expected: { default: "Sign in" },
     soft: true,
@@ -887,13 +887,13 @@ test("returns a soft assertText locator failure and continues to later steps", a
   const { run, session } = await createSession(page);
   const softFailures = await session.executeSteps("sign-in", [
     {
-      action: "assertText",
+      action: "assertText", name: "Assert text",
       locator: { css: "h1" },
       expected: { default: "Sign in" },
       timeout: 1,
       soft: true,
     },
-    { action: "navigate", protocol: "https://", url: "example.test/next" },
+    { action: "navigate", name: "Navigate", protocol: "https://", url: "example.test/next" },
   ]);
   assert.equal(navigated, true);
   assert.deepEqual(softFailures, [
@@ -927,12 +927,12 @@ test("returns a soft assertText ambiguous-locator failure and continues to later
   const { run, session } = await createSession(page);
   const softFailures = await session.executeSteps("sign-in", [
     {
-      action: "assertText",
+      action: "assertText", name: "Assert text",
       locator: { css: "h1" },
       expected: { default: "Sign in" },
       soft: true,
     },
-    { action: "navigate", protocol: "https://", url: "example.test/next" },
+    { action: "navigate", name: "Navigate", protocol: "https://", url: "example.test/next" },
   ]);
   assert.equal(navigated, true);
   assert.equal(softFailures.length, 1);
@@ -964,12 +964,12 @@ test("returns a soft assertText text-read timeout and continues to later steps",
   const { run, session } = await createSession(page);
   const softFailures = await session.executeSteps("sign-in", [
     {
-      action: "assertText",
+      action: "assertText", name: "Assert text",
       locator: { css: "h1" },
       expected: { default: "Sign in" },
       soft: true,
     },
-    { action: "navigate", protocol: "https://", url: "example.test/next" },
+    { action: "navigate", name: "Navigate", protocol: "https://", url: "example.test/next" },
   ]);
   assert.equal(navigated, true);
   assert.equal(softFailures.length, 1);
@@ -1003,12 +1003,12 @@ test("does not continue after an unsafe assertText error marked soft", async () 
   await assert.rejects(
     session.executeSteps("sign-in", [
       {
-        action: "assertText",
+        action: "assertText", name: "Assert text",
         locator: { css: "h1" },
         expected: { default: "Sign in" },
         soft: true,
       },
-      { action: "navigate", protocol: "https://", url: "example.test/next" },
+      { action: "navigate", name: "Navigate", protocol: "https://", url: "example.test/next" },
     ]),
     (error) =>
       error instanceof StepExecutionError &&
@@ -1071,7 +1071,7 @@ test("dispatches a passing assertHtml step and uses its default expected value",
   const { run, session } = await createSession(page);
   const softFailures = await session.executeSteps("sign-in", [
     {
-      action: "assertHtml",
+      action: "assertHtml", name: "Assert HTML",
       locator: { css: "main" },
       expected: { default: "<h1>Sign in</h1>", locales: { "fr-CA": "<h1>Se connecter</h1>" } },
     },
@@ -1104,8 +1104,8 @@ test("stops on a hard assertHtml mismatch with case and step context", async () 
   const { run, session } = await createSession(page);
   await assert.rejects(
     session.executeSteps("sign-in", [
-      { action: "assertHtml", locator: { css: "main" }, expected: { default: "<h1>Sign in</h1>" } },
-      { action: "navigate", protocol: "https://", url: "example.test/next" },
+      { action: "assertHtml", name: "Assert HTML", locator: { css: "main" }, expected: { default: "<h1>Sign in</h1>" } },
+      { action: "navigate", name: "Navigate", protocol: "https://", url: "example.test/next" },
     ]),
     (error) =>
       error instanceof StepExecutionError &&
@@ -1143,12 +1143,12 @@ test("returns a soft assertHtml mismatch and continues to later steps", async ()
   const { run, session } = await createSession(page);
   const softFailures = await session.executeSteps("sign-in", [
     {
-      action: "assertHtml",
+      action: "assertHtml", name: "Assert HTML",
       locator: { css: "main" },
       expected: { default: "<h1>Sign in</h1>" },
       soft: true,
     },
-    { action: "navigate", protocol: "https://", url: "example.test/next" },
+    { action: "navigate", name: "Navigate", protocol: "https://", url: "example.test/next" },
   ]);
   assert.equal(navigated, true);
   assert.deepEqual(softFailures, [
@@ -1182,13 +1182,13 @@ test("returns a soft assertHtml locator failure and continues to later steps", a
   const { run, session } = await createSession(page);
   const softFailures = await session.executeSteps("sign-in", [
     {
-      action: "assertHtml",
+      action: "assertHtml", name: "Assert HTML",
       locator: { css: "main" },
       expected: { default: "<h1>Sign in</h1>" },
       timeout: 1,
       soft: true,
     },
-    { action: "navigate", protocol: "https://", url: "example.test/next" },
+    { action: "navigate", name: "Navigate", protocol: "https://", url: "example.test/next" },
   ]);
   assert.equal(navigated, true);
   assert.deepEqual(softFailures, [
@@ -1221,8 +1221,8 @@ test("returns a soft assertHtml ambiguous-locator failure and continues to later
   };
   const { run, session } = await createSession(page);
   const softFailures = await session.executeSteps("sign-in", [
-    { action: "assertHtml", locator: { css: "main" }, expected: { default: "<h1>Sign in</h1>" }, soft: true },
-    { action: "navigate", protocol: "https://", url: "example.test/next" },
+    { action: "assertHtml", name: "Assert HTML", locator: { css: "main" }, expected: { default: "<h1>Sign in</h1>" }, soft: true },
+    { action: "navigate", name: "Navigate", protocol: "https://", url: "example.test/next" },
   ]);
   assert.equal(navigated, true);
   assert.equal(softFailures.length, 1);
@@ -1254,8 +1254,8 @@ test("returns a soft assertHtml HTML-read timeout and continues to later steps",
   };
   const { run, session } = await createSession(page);
   const softFailures = await session.executeSteps("sign-in", [
-    { action: "assertHtml", locator: { css: "main" }, expected: { default: "<h1>Sign in</h1>" }, soft: true },
-    { action: "navigate", protocol: "https://", url: "example.test/next" },
+    { action: "assertHtml", name: "Assert HTML", locator: { css: "main" }, expected: { default: "<h1>Sign in</h1>" }, soft: true },
+    { action: "navigate", name: "Navigate", protocol: "https://", url: "example.test/next" },
   ]);
   assert.equal(navigated, true);
   assert.equal(softFailures.length, 1);
@@ -1289,8 +1289,8 @@ test("does not continue after an unsafe assertHtml error marked soft", async () 
   const { run, session } = await createSession(page);
   await assert.rejects(
     session.executeSteps("sign-in", [
-      { action: "assertHtml", locator: { css: "main" }, expected: { default: "<h1>Sign in</h1>" }, soft: true },
-      { action: "navigate", protocol: "https://", url: "example.test/next" },
+      { action: "assertHtml", name: "Assert HTML", locator: { css: "main" }, expected: { default: "<h1>Sign in</h1>" }, soft: true },
+      { action: "navigate", name: "Navigate", protocol: "https://", url: "example.test/next" },
     ]),
     (error) =>
       error instanceof StepExecutionError &&
@@ -1353,7 +1353,7 @@ test("dispatches a passing assertValue step and uses its default expected value"
   const { run, session } = await createSession(page);
   const softFailures = await session.executeSteps("sign-in", [
     {
-      action: "assertValue",
+      action: "assertValue", name: "Assert value",
       locator: { css: "#field" },
       expected: { default: "Sign in", locales: { "fr-CA": "Se connecter" } },
     },
@@ -1386,8 +1386,8 @@ test("stops on a hard assertValue mismatch with case and step context", async ()
   const { run, session } = await createSession(page);
   await assert.rejects(
     session.executeSteps("sign-in", [
-      { action: "assertValue", locator: { css: "#field" }, expected: { default: "Sign in" } },
-      { action: "navigate", protocol: "https://", url: "example.test/next" },
+      { action: "assertValue", name: "Assert value", locator: { css: "#field" }, expected: { default: "Sign in" } },
+      { action: "navigate", name: "Navigate", protocol: "https://", url: "example.test/next" },
     ]),
     (error) =>
       error instanceof StepExecutionError &&
@@ -1425,12 +1425,12 @@ test("returns a soft assertValue mismatch and continues to later steps", async (
   const { run, session } = await createSession(page);
   const softFailures = await session.executeSteps("sign-in", [
     {
-      action: "assertValue",
+      action: "assertValue", name: "Assert value",
       locator: { css: "#field" },
       expected: { default: "Sign in" },
       soft: true,
     },
-    { action: "navigate", protocol: "https://", url: "example.test/next" },
+    { action: "navigate", name: "Navigate", protocol: "https://", url: "example.test/next" },
   ]);
   assert.equal(navigated, true);
   assert.deepEqual(softFailures, [
@@ -1464,13 +1464,13 @@ test("returns a soft assertValue locator failure and continues to later steps", 
   const { run, session } = await createSession(page);
   const softFailures = await session.executeSteps("sign-in", [
     {
-      action: "assertValue",
+      action: "assertValue", name: "Assert value",
       locator: { css: "#field" },
       expected: { default: "Sign in" },
       timeout: 1,
       soft: true,
     },
-    { action: "navigate", protocol: "https://", url: "example.test/next" },
+    { action: "navigate", name: "Navigate", protocol: "https://", url: "example.test/next" },
   ]);
   assert.equal(navigated, true);
   assert.deepEqual(softFailures, [
@@ -1503,8 +1503,8 @@ test("returns a soft assertValue ambiguous-locator failure and continues to late
   };
   const { run, session } = await createSession(page);
   const softFailures = await session.executeSteps("sign-in", [
-    { action: "assertValue", locator: { css: "#field" }, expected: { default: "Sign in" }, soft: true },
-    { action: "navigate", protocol: "https://", url: "example.test/next" },
+    { action: "assertValue", name: "Assert value", locator: { css: "#field" }, expected: { default: "Sign in" }, soft: true },
+    { action: "navigate", name: "Navigate", protocol: "https://", url: "example.test/next" },
   ]);
   assert.equal(navigated, true);
   assert.equal(softFailures.length, 1);
@@ -1536,8 +1536,8 @@ test("returns a soft assertValue value-read timeout and continues to later steps
   };
   const { run, session } = await createSession(page);
   const softFailures = await session.executeSteps("sign-in", [
-    { action: "assertValue", locator: { css: "#field" }, expected: { default: "Sign in" }, soft: true },
-    { action: "navigate", protocol: "https://", url: "example.test/next" },
+    { action: "assertValue", name: "Assert value", locator: { css: "#field" }, expected: { default: "Sign in" }, soft: true },
+    { action: "navigate", name: "Navigate", protocol: "https://", url: "example.test/next" },
   ]);
   assert.equal(navigated, true);
   assert.equal(softFailures.length, 1);
@@ -1571,8 +1571,8 @@ test("does not continue after an unsafe assertValue error marked soft", async ()
   const { run, session } = await createSession(page);
   await assert.rejects(
     session.executeSteps("sign-in", [
-      { action: "assertValue", locator: { css: "#field" }, expected: { default: "Sign in" }, soft: true },
-      { action: "navigate", protocol: "https://", url: "example.test/next" },
+      { action: "assertValue", name: "Assert value", locator: { css: "#field" }, expected: { default: "Sign in" }, soft: true },
+      { action: "navigate", name: "Navigate", protocol: "https://", url: "example.test/next" },
     ]),
     (error) =>
       error instanceof StepExecutionError &&
@@ -1609,11 +1609,11 @@ for (const [name, labels, actual, expectedCount] of [
     try {
       const failures = await session.executeSteps("profile", [
         {
-          action: "assertValue", locator: { css: "#email" },
+          action: "assertValue", name: "Assert value", locator: { css: "#email" },
           expected: { default: "tester@example.invalid" },
           associatedLabel: { default: "Email", locales: { "fr-ca": "Courriel" } },
         },
-        { action: "navigate", protocol: "https://", url: "example.test/next" },
+        { action: "navigate", name: "Navigate", protocol: "https://", url: "example.test/next" },
       ]);
       assert.equal(navigated, true);
       assert.equal(failures.length, expectedCount);
@@ -1674,8 +1674,8 @@ for (const unsafe of [false, true]) {
     });
     try {
       const execution = session.executeSteps("profile", [
-        { action: "assertValue", locator: { css: "input" }, expected: { default: "value" }, associatedLabel: { default: "Label" } },
-        { action: "navigate", protocol: "https://", url: "example.test/next" },
+        { action: "assertValue", name: "Assert value", locator: { css: "input" }, expected: { default: "value" }, associatedLabel: { default: "Label" } },
+        { action: "navigate", name: "Navigate", protocol: "https://", url: "example.test/next" },
       ]);
       if (unsafe) {
         await assert.rejects(execution, (failure) => failure instanceof StepExecutionError && failure.cause === error);
@@ -1701,7 +1701,7 @@ test("assertValue retains both a soft value mismatch and a soft label mismatch",
   const { run, session } = await createSession({ locator() { return locator; } });
   try {
     const failures = await session.executeSteps("profile", [{
-      action: "assertValue", locator: { css: "input" }, expected: { default: "expected" },
+      action: "assertValue", name: "Assert value", locator: { css: "input" }, expected: { default: "expected" },
       soft: true, associatedLabel: { default: "Expected label" },
     }]);
     assert.equal(failures.length, 2);
@@ -1735,7 +1735,7 @@ test("assertValue reports exhausted locator and label budgets without starting a
   const { run, session } = await createSession({ locator() { return locator; } });
   try {
     const failures = await session.executeSteps("profile", [{
-      action: "assertValue", locator: { css: "input" }, expected: { default: "value" }, timeout: 1000, soft: true,
+      action: "assertValue", name: "Assert value", locator: { css: "input" }, expected: { default: "value" }, timeout: 1000, soft: true,
     }]);
     assert.equal(failures.length, 1);
     assert.match(failures[0].message, /timeout while resolving/);

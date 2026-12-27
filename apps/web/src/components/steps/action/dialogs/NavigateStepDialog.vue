@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import VariableTokenCompletion from '../../../variables/controls/VariableTokenCompletion.vue';
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { useTranslation } from 'i18next-vue';
 import StepDescriptionInput from '../../controls/StepDescriptionInput.vue';
+import StepNameInput from '../../controls/StepNameInput.vue';
 import type { NavigateStep, ValidationIssue } from '@stagehand/plan-schema';
 import type { NavigateStepForm } from '../models/navigateStepDraft';
 import { splitNavigateAddress } from '../models/navigateAddress';
@@ -14,6 +16,7 @@ interface BootstrapModal {
 
 const props = defineProps<{
   initialDescription?: string;
+  initialName?: string;
   draft: NavigateStepForm;
   validationIssues: ValidationIssue[];
   validationVisible: boolean;
@@ -29,6 +32,8 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useTranslation();
+const stepName = ref(props.initialName ?? t('editor.navigate'));
+const nameField = ref<InstanceType<typeof StepNameInput>>();
 const description = ref(props.initialDescription ?? '');
 const descriptionField = ref<InstanceType<typeof StepDescriptionInput>>();
 const modalElement = ref<HTMLElement>();
@@ -96,6 +101,8 @@ Inputs: A reset request.
 Output: Default values and hidden validation feedback.
 */
 function resetForm(): void {
+  stepName.value = t('editor.navigate');
+  nameField.value?.resetValidation();
   description.value = '';
   descriptionField.value?.resetValidation();
   emit('reset');
@@ -109,14 +116,14 @@ Inputs: The local description and action-specific form values.
 Output: A validated Step and a closed dialog.
 */
 function save(): void {
-  if (!description.value.trim()) {
+  if (!stepName.value.trim() || !description.value.trim()) {
     return;
   }
   if (props.validationIssues.length > 0) {
     emit('blur');
     return;
   }
-  emit('save', { action: 'navigate', description: description.value, protocol: props.draft.protocol, url: props.draft.urlReference === undefined ? props.draft.url : { var: props.draft.urlReference } });
+  emit('save', { action: 'navigate', name: stepName.value, description: description.value, protocol: props.draft.protocol, url: props.draft.url });
   modal?.hide();
 }
 
@@ -163,6 +170,11 @@ onBeforeUnmount(() => modal?.dispose());
         <div
           class="modal-body"
         >
+          <StepNameInput
+            v-model="stepName"
+            id="navigate-step-name"
+            ref="nameField"
+          />
           <StepDescriptionInput
             v-model="description"
             ref="descriptionField"
@@ -190,12 +202,16 @@ onBeforeUnmount(() => modal?.dispose());
           <input
             id="navigate-url"
             :value="props.draft.url"
-            :placeholder="props.draft.urlReference ? `${t('editor.variable')}: ${props.draft.urlReference}` : 'example.com'"
+            placeholder="example.com"
             class="form-control"
             :class="{ 'is-invalid': props.validationVisible && props.validationIssues.length > 0 }"
-            :required="!props.draft.urlReference"
+            required
             @blur="reportUrlBlur"
             @input="updateUrl"
+          />
+          <VariableTokenCompletion
+            target-id="navigate-url"
+            exclude-protected
           />
           <div
             v-if="props.validationVisible && props.validationIssues.length > 0"
@@ -221,7 +237,7 @@ onBeforeUnmount(() => modal?.dispose());
           <button
             class="btn btn-primary"
             type="submit"
-            :disabled="!description.trim()"
+            :disabled="!stepName.trim() || !description.trim()"
           >{{ t('editor.save') }}</button>
         </div>
       </form>

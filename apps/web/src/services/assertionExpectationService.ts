@@ -1,13 +1,10 @@
 /*
-Builds an assertion expectation using one source for localized values.
+Builds an assertion expectation with tokenized variable references.
 ---
-Inputs: A literal or variable default and optional assertion locale overrides.
+Inputs: An authored default string and optional assertion locale overrides.
 ---
-Output: A variable expectation without overrides, or a literal with its overrides.
+Output: A string expectation with independently retained locale overrides.
 */
-export function createAssertionExpectation<T>(value: string | { var: string }, locales?: Record<string, T>): { default: string | { var: string }; locales?: Record<string, T> } {
-  if (typeof value !== 'string') {
-    return { default: { var: value.var } };
-  }
+export function createAssertionExpectation<T>(value: string, locales?: Record<string, T>): { default: string; locales?: Record<string, T> } {
   return { default: value, ...(locales === undefined || Object.keys(locales).length === 0 ? {} : { locales: { ...locales } }) };
 }

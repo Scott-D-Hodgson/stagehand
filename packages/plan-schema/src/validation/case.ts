@@ -1,6 +1,7 @@
 import { escapeJsonPointerSegment, isRecord } from "../json.js";
 import { validateLocalizedValues, validateTimeZone, validateVariables } from "./locale.js";
 import { validateCaseSchema } from "./schemas.js";
+import { parseVariableTemplate } from "../variables/template.js";
 import type { ValidationIssue, ValidationResult } from "./types.js";
 
 /*
@@ -34,6 +35,14 @@ function validateNavigationUrls(input: unknown): ValidationIssue[] {
       continue;
     }
     const path = `/steps/${stepIndex}/url`;
+    const template = parseVariableTemplate(step.url);
+    if (!template.valid) {
+      issues.push({ path, keyword: "invalidTemplate", message: template.message });
+      continue;
+    }
+    if (template.parts.some((part) => part.kind === "variable")) {
+      continue;
+    }
     try {
       const url = new URL(`${step.protocol}${step.url}`);
       if (
@@ -96,10 +105,16 @@ function validateCaseStepVariables(input: unknown): ValidationIssue[] {
   for (const [stepIndex, step] of input.steps.entries()) {
     if (isRecord(step)) {
       issues.push(...validateVariables(step.variables, `/steps/${stepIndex}/variables`));
-      if (step.action === "navigate" && isRecord(step.url) && typeof step.url.var === "string" && isRecord(step.variables)) {
-        const definition = step.variables[step.url.var];
-        if (isRecord(definition) && (definition.type === "date" || typeof definition.default === "boolean" || typeof definition.default === "number")) {
-          issues.push({ path: `/steps/${stepIndex}/url`, keyword: "invalidNavigationVariable", message: "Navigation variables must be text or environment variables." });
+      if (step.action === "navigate" && typeof step.url === "string" && isRecord(step.variables)) {
+        const parsed = parseVariableTemplate(step.url);
+        if (parsed.valid) {
+          for (const part of parsed.parts) {
+            if (part.kind !== "variable") continue;
+            const definition = step.variables[part.name];
+            if (isRecord(definition) && (typeof definition.default === "boolean" || typeof definition.default === "number")) {
+              issues.push({ path: `/steps/${stepIndex}/url`, keyword: "invalidNavigationVariable", message: "Navigation variables must not be Boolean or numeric." });
+            }
+          }
         }
       }
     }

@@ -4,6 +4,8 @@
   "steps": [
     {
       "action": "click",
+      "name": "Click",
+      "description": "Click the button",
       "locator": { "role": "button" },
       "unexpected": true
     }

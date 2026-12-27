@@ -11,8 +11,10 @@ import AssertionBehaviour from '../controls/AssertionBehaviour.vue';
 import LocaleOverridesTab from '../controls/LocaleOverridesTab.vue';
 import WaitReferences from '../../../waits/WaitReferences.vue';
 import StepTimeoutOverride from '../../StepTimeoutOverride.vue';
-import VariableReferencePicker from '../../../variables/controls/VariableReferencePicker.vue';
-import HiddenVariableValue from '../../../variables/controls/HiddenVariableValue.vue';
+import VariableTokenCompletion from '../../../variables/controls/VariableTokenCompletion.vue';
+import HiddenTokenValue from '../../../variables/controls/HiddenTokenValue.vue';
+import { containsVariableToken } from '../../../../services/tokenValueService';
+import { parseVariableTemplate } from '@stagehand/plan-schema';
 import type { VariableDefinitionDraft } from '../../../../services/planDraftService';
 import { createAssertionExpectation } from '../../../../services/assertionExpectationService';
 import type { AssertHtmlStepDraft } from '../models/assertHtmlStepDraft';
@@ -44,7 +46,6 @@ const emit = defineEmits<{
 }>();
 const { t } = useTranslation();
 let currentStep = props.step;
-let pendingLiteralLocales: Record<string, string> | undefined;
 watch(() => props.step, (step) => { currentStep = step; }, { flush: 'sync' });
 
 
@@ -55,13 +56,12 @@ Inputs: The selected Assert HTML draft.
 ---
 Output: A literal or variable reference for the form.
 */
-const defaultExpected = computed<string | { var: string }>(
+const defaultExpected = computed<string>(
   () => {
     const expected = props.step.expected;
     if (typeof expected !== 'object' || expected === null || !('default' in expected)) return '';
     const value = expected.default;
     if (typeof value === 'string') return value;
-    if (typeof value === 'object' && value !== null && 'var' in value && typeof value.var === 'string') return { var: value.var };
     return '';
   }
 );
@@ -80,9 +80,7 @@ const overrides = computed<LocaleOverride[]>(
     return Object.entries(expected.locales).flatMap(([locale, value]) => typeof value === 'string' ? [{ locale, value }] : []);
   }
 );
-const expected = ref(typeof defaultExpected.value === 'string' ? defaultExpected.value : '');
-const variable = ref(typeof defaultExpected.value === 'string' ? '' : defaultExpected.value.var);
-const useVariable = ref(typeof defaultExpected.value !== 'string');
+const expected = ref(defaultExpected.value);
 
 /*
 Finds a hidden locale override that applies to the current plan.
@@ -92,19 +90,11 @@ Inputs: The plan locale, authored overrides, and visibility preference.
 Output: The active hidden literal value, if any.
 */
 const hiddenLocaleValue = computed(
-  () => !editorFeatures.value.locale && !useVariable.value ? findActiveLocaleValue(overrides.value, props.planLocale) : undefined
+  () => !editorFeatures.value.locale ? findActiveLocaleValue(overrides.value, props.planLocale) : undefined
 );
 const expectedWasBlurred = ref(false);
 
-watch(defaultExpected, (value) => {
-  if (typeof value === 'string') {
-    expected.value = value;
-    useVariable.value = false;
-  } else {
-    variable.value = value.var;
-    useVariable.value = true;
-  }
-});
+watch(defaultExpected, (value) => { expected.value = value; });
 
 /*
 Checks whether the expected value can be applied.
@@ -114,7 +104,7 @@ Inputs: The selected source, literal HTML, and Plan variables.
 Output: Whether the current expectation is valid.
 */
 const expectedValid = computed(
-  () => useVariable.value ? Object.hasOwn(props.variables, variable.value) : expected.value.trim() !== ''
+  () => expected.value.trim() !== '' && parseVariableTemplate(expected.value).valid
 );
 
 /*
@@ -125,13 +115,9 @@ Inputs: The selected source and its current value.
 Output: A literal value or whole-field variable reference.
 */
 function updateExpected(): void {
-  const value = useVariable.value ? { var: variable.value } : expected.value;
   const previous = currentStep.expected;
-  const previousDefault = typeof previous === 'object' && previous !== null && 'default' in previous ? previous.default : '';
   const locales = typeof previous === 'object' && previous !== null && 'locales' in previous && typeof previous.locales === 'object' && previous.locales !== null ? previous.locales as Record<string, string> : undefined;
-  if (typeof previousDefault === 'string' && typeof value !== 'string') pendingLiteralLocales = locales;
-  const retained = typeof value === 'string' && typeof previousDefault !== 'string' ? pendingLiteralLocales : locales;
-  currentStep = { ...currentStep, expected: createAssertionExpectation(value, retained) };
+  currentStep = { ...currentStep, expected: createAssertionExpectation(expected.value, locales) };
   emit('update:step', currentStep);
 }
 
@@ -156,7 +142,6 @@ Output: A synchronized local step followed by an Apply request.
 */
 function applyDefault(): void {
   updateExpected();
-  pendingLiteralLocales = undefined;
   emit('save');
 }
 
@@ -194,29 +179,17 @@ function applyDefault(): void {
           <template
             v-if="props.editing"
           >
-            <div
-              v-if="editorFeatures.variables"
-              class="form-check form-switch mt-3"
-            >
-              <input
-                :id="`assert-html-variable-${props.index}`"
-                v-model="useVariable"
-                class="form-check-input"
-                type="checkbox"
-                @change="expectedWasBlurred = false; updateExpected()"
-              />
-              <label
-                class="form-check-label"
-                :for="`assert-html-variable-${props.index}`"
-              >{{ t('editor.useVariable') }}</label>
-            </div>
             <label
-              v-if="!useVariable && hiddenLocaleValue === undefined"
+              v-if="hiddenLocaleValue === undefined"
               class="form-label mt-3"
               :for="`assert-html-expected-${props.index}`"
-            >Expected HTML</label>
+            >{{ t('editor.expectedHtml') }}</label>
+            <HiddenTokenValue
+              v-if="hiddenLocaleValue === undefined && !editorFeatures.variables && containsVariableToken(expected)"
+              :text="expected"
+            />
             <textarea
-              v-if="!useVariable && hiddenLocaleValue === undefined"
+              v-else-if="hiddenLocaleValue === undefined"
               :id="`assert-html-expected-${props.index}`"
               v-model="expected"
               :class="['form-control', { 'is-invalid': expectedWasBlurred && expected.trim() === '' }]"
@@ -225,17 +198,11 @@ function applyDefault(): void {
               rows="6"
               @input="updateExpected"
             ></textarea>
-            <span
-              v-if="(useVariable && !editorFeatures.variables) || hiddenLocaleValue !== undefined"
-              class="form-label mt-3 d-block"
-            >{{ t('editor.expectedHtml') }}</span>
-            <VariableReferencePicker
-              v-if="useVariable"
-              :id="`assert-html-variable-picker-${props.index}`"
-              v-model="variable"
-              :locale="props.planLocale"
+            <VariableTokenCompletion
+              v-if="hiddenLocaleValue === undefined && editorFeatures.variables"
+              :target-id="`assert-html-expected-${props.index}`"
               :variables="props.variables"
-              @update:model-value="updateExpected"
+              :locale="props.planLocale"
             />
             <p
               v-if="hiddenLocaleValue !== undefined"
@@ -246,7 +213,7 @@ function applyDefault(): void {
             <div
               v-if="expectedWasBlurred && !expectedValid"
               class="invalid-feedback d-block"
-            >{{ t(useVariable ? 'editor.variableRequired' : 'editor.expectedHtmlRequired') }}</div>
+            >{{ t('editor.expectedHtmlRequired') }}</div>
             <button
               class="btn btn-primary mt-3 d-block"
               type="button"
@@ -267,13 +234,13 @@ function applyDefault(): void {
             >{{ hiddenLocaleValue }}<HiddenFeatureWarning
               feature="locale"
             /></span>
-            <HiddenVariableValue
-              v-else-if="!editorFeatures.variables && typeof defaultExpected !== 'string'"
-              :name="defaultExpected.var"
+            <HiddenTokenValue
+              v-else-if="!editorFeatures.variables && containsVariableToken(defaultExpected)"
+              :text="defaultExpected"
             />
             <template
               v-else
-            >{{ typeof defaultExpected === 'string' ? defaultExpected : `${t('editor.variable')}: ${defaultExpected.var}` }}</template>
+            >{{ defaultExpected }}</template>
           </dd>
           </dl>
         </StepAccordionItem>
@@ -282,7 +249,7 @@ function applyDefault(): void {
         #end
       >
         <StepAccordionItem
-          v-if="editorFeatures.locale && !useVariable"
+          v-if="editorFeatures.locale"
           id="assert-html-locales"
           :count="overrides.length"
           :count-description="t('editor.localeOverrideCount', { count: overrides.length })"

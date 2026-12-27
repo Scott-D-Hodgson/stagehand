@@ -7,9 +7,7 @@ export type AssertTextStepDraft = { action: 'assertText' }
 
 /** Editable dialog values can be incomplete before validation succeeds. */
 export interface AssertTextStepForm extends Required<RoleLocator> {
-  expected: string;
-  expectedReference?: string;
-}
+  expected: string;}
 
 /*
 Identifies an Assert text draft without assuming its fields are valid.

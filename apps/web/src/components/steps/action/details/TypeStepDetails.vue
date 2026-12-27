@@ -1,13 +1,17 @@
 <script setup lang="ts">
-import AcronymText from '../../../controls/AcronymText.vue';
+import VariableTemplatePreview from '../../../variables/controls/VariableTemplatePreview.vue';
 import { computed, inject, type ComputedRef } from 'vue';
 import { useTranslation } from 'i18next-vue';
-import { resolveVariable, type VariableDefinition } from '@stagehand/plan-schema';
+import { parseVariableTemplate, resolveVariable, type VariableDefinition } from '@stagehand/plan-schema';
 import type { CaseDraft, VariableDefinitionDraft } from '../../../../services/planDraftService';
 import StepCard from '../../StepCard.vue';
 import { editorFeatures, type EditorFeature } from '../../../../modules/preferences/featurePreferenceService';
 import { findActiveLocaleValue } from '../../../../modules/preferences/hiddenLocaleService';
 import HiddenFeatureWarning from '../../../controls/HiddenFeatureWarning.vue';
+import { wholeTokenName } from '../../../../services/tokenValueService';
+import { findTokenReferenceNames } from '../../../../services/variableReferenceService';
+import { resolveHiddenVariable } from '../../../../modules/preferences/hiddenVariableService';
+import { localDate } from '../../../../services/dateVariableService';
 
 const props = defineProps<{ actionLabel: string; editing: boolean; hideTarget?: boolean; index: number; invalid: boolean; prefix?: string; selectionLabel?: string; step: unknown; stepCount: number; timeout: unknown }>();
 const emit = defineEmits<{ clone: []; edit: []; move: [direction: -1 | 1]; remove: []; 'update:timeout': [timeout: number | string] }>();
@@ -23,7 +27,7 @@ Output: A concise description of the configured typing action.
 */
 const summary = computed(
   () => {
-  const step = props.step as { locator?: { name?: string; role?: string; css?: string; xpath?: string; label?: string }; text?: string | { var: string } };
+  const step = props.step as { locator?: { name?: string; role?: string; css?: string; xpath?: string; label?: string }; text?: string };
   const locator = step.locator;
   const target = locator?.css !== undefined ? `${t('editor.cssSelector')}: ${locator.css}` : locator?.xpath !== undefined ? `${t('editor.xpathSelector')}: ${locator.xpath}` : locator?.label !== undefined ? `${t('editor.label')}: ${locator.label}` : `${locator?.role ?? ''}${locator?.name ? `: ${locator.name}` : ''}`;
   return target;
@@ -39,17 +43,25 @@ Output: A safe value preview and its matching locale, if available.
 */
 const preview = computed(
   () => {
-    const step = props.step as { text?: string | { var: string }; variables?: Record<string, VariableDefinition> };
-    if (typeof step.text !== 'object' || step.text === null) {
-      return { value: step.text ?? '', locale: '', name: '' };
-    }
-    const name = step.text.var;
+    const step = props.step as { text?: string; variables?: Record<string, VariableDefinition> };
+    const name = typeof step.text === 'string' ? wholeTokenName(step.text) : undefined;
     const context = variableContext?.value;
+    if (name === undefined && typeof step.text === 'string') {
+      const parsed = parseVariableTemplate(step.text);
+      if (!parsed.valid || context === undefined) return { value: step.text, locale: '', name: '' };
+      const value = parsed.parts.map((part) => {
+        if (part.kind === 'text') return part.value;
+        const resolved = resolveHiddenVariable({ name: part.name, locale: context.locale, planVariables: context.planVariables, caseDraft: context.caseDraft, step });
+        return resolved.kind === 'literal' ? resolved.value : resolved.kind === 'missing' ? t('editor.variableUnavailable', { name: part.name }) : t('editor.hiddenVariableUnknown');
+      }).join('');
+      return { value, locale: '', name: '' };
+    }
+    if (name === undefined) return { value: '', locale: '', name: '' };
     if (context === undefined) {
       return { value: t('editor.variableUnavailable', { name }), locale: '', name };
     }
     const caseData = context.caseDraft as (CaseDraft & { variables?: Record<string, VariableDefinition>; dataSets?: { default?: Record<string, VariableDefinition> } }) | undefined;
-    const result = resolveVariable({ name, locale: context.locale, planVariables: context.planVariables as Record<string, VariableDefinition>, caseVariables: caseData?.variables, dataSetVariables: caseData?.dataSets?.default, stepVariables: step.variables });
+    const result = resolveVariable({ name, locale: context.locale, today: localDate(), planVariables: context.planVariables as Record<string, VariableDefinition>, caseVariables: caseData?.variables, dataSetVariables: caseData?.dataSets?.default, stepVariables: step.variables });
     if (!result.resolved) {
       return { value: t('editor.variableUnavailable', { name }), locale: '', name };
     }
@@ -70,7 +82,7 @@ Output: Features to include in the consolidated warning.
 const hiddenFeatures = computed(
   () => {
     const features: EditorFeature[] = [];
-    if (preview.value.name && !editorFeatures.value.variables) features.push('variables');
+    if ((preview.value.name || findTokenReferenceNames(props.step).length > 0) && !editorFeatures.value.variables) features.push('variables');
     if (preview.value.locale && !editorFeatures.value.locale) features.push('locale');
     return features;
   }
@@ -96,6 +108,8 @@ const innerText = computed(
 <template>
   <StepCard
     :action-label="props.actionLabel"
+    :name="typeof props.step === 'object' && props.step !== null && 'name' in props.step && typeof props.step.name === 'string' ? props.step.name : undefined"
+    :description="typeof props.step === 'object' && props.step !== null && 'description' in props.step && typeof props.step.description === 'string' ? props.step.description : undefined"
     :editing="props.editing"
     :index="props.index"
     :invalid="props.invalid"
@@ -113,24 +127,26 @@ const innerText = computed(
       v-if="!props.hideTarget"
       class="text-body-secondary"
     >
-      <AcronymText
+      <VariableTemplatePreview
         :text="summary"
+        :step="props.step"
+        acronyms
       /> → {{ props.selectionLabel ? `${props.selectionLabel}: ` : '' }}</span><span
       class="text-primary fw-bold"
-    >{{ props.prefix }}{{ preview.value }}</span><span
-      v-if="editorFeatures.locale"
-      :class="['badge', 'rounded-pill', 'bg-body-secondary', 'border', 'ms-2', 'text-body', { invisible: !preview.locale }]"
-    >{{ preview.locale }}</span><span
-      v-if="preview.name && editorFeatures.variables"
-      class="text-body-secondary"
-    > ({{ t('editor.variable') }}: {{ preview.name }})</span><HiddenFeatureWarning
+    >{{ props.prefix }}<VariableTemplatePreview
+      :text="typeof (props.step as { text?: unknown }).text === 'string' ? (props.step as { text: string }).text : ''"
+      :step="props.step"
+    /></span><HiddenFeatureWarning
       v-if="hiddenFeatures.length > 0"
       :features="hiddenFeatures"
     /></p>
     <p
       v-if="innerText !== undefined"
       class="mb-0 text-body-secondary text-break"
-    >{{ t('editor.innerText') }}: {{ innerText }}</p>
+    >{{ t('editor.innerText') }}: <VariableTemplatePreview
+      :text="innerText"
+      :step="props.step"
+    /></p>
     <slot></slot>
   </StepCard>
 </template>

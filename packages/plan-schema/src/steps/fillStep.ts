@@ -14,7 +14,8 @@ import type { PageStateWait } from "../waits/pageStateWait.js";
 export interface FillStep {
   action: "fill";
   locator: RoleLocator | LabelLocator | CssLocator | XPathLocator;
-  value: string | { var: string };
+  value: string;
+  name: string;
   description: string;
   timeout?: number;
   variables?: Record<string, VariableDefinition>;

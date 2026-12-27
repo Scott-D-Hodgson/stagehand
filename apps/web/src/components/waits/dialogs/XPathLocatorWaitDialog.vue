@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import VariableTokenCompletion from '../../variables/controls/VariableTokenCompletion.vue';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useTranslation } from 'i18next-vue';
 import WaitDurationLabel from '../WaitDurationLabel.vue';
@@ -118,6 +119,10 @@ onBeforeUnmount(() => modal?.dispose());
             :class="['form-control', { 'is-invalid': blurred && !value.trim() }]"
             @blur="blurred = !closing"
           />
+          <VariableTokenCompletion
+            target-id="wait-locator-xpath"
+            exclude-protected
+          />
           <div
             v-if="blurred && !value.trim()"
             class="invalid-feedback d-block"
@@ -131,6 +136,10 @@ onBeforeUnmount(() => modal?.dispose());
             id="wait-locator-inner-text"
             :class="['form-control', { 'is-invalid': innerTextBlurred && innerText !== '' && !innerText.trim() }]"
             @blur="innerTextBlurred = !closing"
+          />
+          <VariableTokenCompletion
+            target-id="wait-locator-inner-text"
+            exclude-protected
           />
           <div
             v-if="innerTextBlurred && innerText !== '' && !innerText.trim()"

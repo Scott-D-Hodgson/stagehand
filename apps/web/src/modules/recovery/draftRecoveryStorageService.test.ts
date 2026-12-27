@@ -91,7 +91,7 @@ describe('draft recovery storage', () => {
       ...draft.cases['cases/landing-page.json']!,
       variables: { caseDate: date },
       dataSets: { default: { dataDate: date } },
-      steps: [{ action: 'fill', locator: { css: '#date' }, value: { var: 'booking' }, variables: { stepDate: date } }],
+      steps: [{ action: 'fill', name: 'Fill', locator: { css: '#date' }, value: '{{booking}}', variables: { stepDate: date } }],
     };
     const record = createDraftRecoveryRecord({ draft: reactive(draft), revision: 1, savedAt: '2026-12-05T12:00:00.000Z' });
     expect(structuredClone(record)).toEqual(record);
@@ -137,7 +137,7 @@ describe('draft recovery storage', () => {
         timeout: 20_000,
       },
       steps: [{
-        action: 'assertValue',
+        action: 'assertValue', name: 'Assert value',
         after: [{ timeout: 5_000, waitForState: 'networkidle' }],
         associatedLabel: { default: 'Email address', locales: { 'fr-CA': 'Adresse courriel' } },
         before: [{ timeout: 2_000, waitFor: { name: 'Email', role: 'textbox' } }],

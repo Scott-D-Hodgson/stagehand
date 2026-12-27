@@ -38,10 +38,10 @@ describe('autosave controller', () => {
     const save: DraftStorage['save'] = async (record) => { savedRecords.push(record); return { kind: 'saved', revision: record.revision } }
     const controller = createAutosaveController({ delayMs: 1000, onConflict: () => {}, onRevision: () => {}, onStatus: () => {}, storage: { discard: async () => ({ kind: 'discarded' }), load: async () => ({ kind: 'absent' }), save } satisfies DraftStorage })
     const draft = createBundledEditorDraft()
-    draft.cases['cases/landing-page.json']!.steps = [{ action: 'click', locator: { name: 'Continue', role: 'button' } }]
+    draft.cases['cases/landing-page.json']!.steps = [{ action: 'click', name: 'Click', locator: { name: 'Continue', role: 'button' } }]
     controller.schedule(draft, 0)
     await vi.advanceTimersByTimeAsync(1000)
-    expect(savedRecords[0]?.draft.cases['cases/landing-page.json']?.steps).toEqual([{ action: 'click', locator: { name: 'Continue', role: 'button' } }])
+    expect(savedRecords[0]?.draft.cases['cases/landing-page.json']?.steps).toEqual([{ action: 'click', name: 'Click', locator: { name: 'Continue', role: 'button' } }])
     vi.useRealTimers()
   })
 
@@ -51,10 +51,10 @@ describe('autosave controller', () => {
     const save: DraftStorage['save'] = async (record) => { savedRecords.push(record); return { kind: 'saved', revision: record.revision }; };
     const controller = createAutosaveController({ delayMs: 1000, onConflict: () => {}, onRevision: () => {}, onStatus: () => {}, storage: { discard: async () => ({ kind: 'discarded' }), load: async () => ({ kind: 'absent' }), save } satisfies DraftStorage });
     const draft = createBundledEditorDraft();
-    draft.cases['cases/landing-page.json']!.steps = [{ action: 'type', locator: { name: 'Email', role: 'textbox' }, text: 'author@example.com' }];
+    draft.cases['cases/landing-page.json']!.steps = [{ action: 'type', name: 'Type', locator: { name: 'Email', role: 'textbox' }, text: 'author@example.com' }];
     controller.schedule(draft, 0);
     await vi.advanceTimersByTimeAsync(1000);
-    expect(savedRecords[0]?.draft.cases['cases/landing-page.json']?.steps).toEqual([{ action: 'type', locator: { name: 'Email', role: 'textbox' }, text: 'author@example.com' }]);
+    expect(savedRecords[0]?.draft.cases['cases/landing-page.json']?.steps).toEqual([{ action: 'type', name: 'Type', locator: { name: 'Email', role: 'textbox' }, text: 'author@example.com' }]);
     vi.useRealTimers();
   });
 
@@ -64,10 +64,10 @@ describe('autosave controller', () => {
     const save: DraftStorage['save'] = async (record) => { savedRecords.push(record); return { kind: 'saved', revision: record.revision }; };
     const controller = createAutosaveController({ delayMs: 1000, onConflict: () => {}, onRevision: () => {}, onStatus: () => {}, storage: { discard: async () => ({ kind: 'discarded' }), load: async () => ({ kind: 'absent' }), save } satisfies DraftStorage });
     const draft = createBundledEditorDraft();
-    draft.cases['cases/landing-page.json']!.steps = [{ action: 'fill', locator: { name: 'Email', role: 'textbox' }, value: 'author@example.com' }];
+    draft.cases['cases/landing-page.json']!.steps = [{ action: 'fill', name: 'Fill', locator: { name: 'Email', role: 'textbox' }, value: 'author@example.com' }];
     controller.schedule(draft, 0);
     await vi.advanceTimersByTimeAsync(1000);
-    expect(savedRecords[0]?.draft.cases['cases/landing-page.json']?.steps).toEqual([{ action: 'fill', locator: { name: 'Email', role: 'textbox' }, value: 'author@example.com' }]);
+    expect(savedRecords[0]?.draft.cases['cases/landing-page.json']?.steps).toEqual([{ action: 'fill', name: 'Fill', locator: { name: 'Email', role: 'textbox' }, value: 'author@example.com' }]);
     vi.useRealTimers();
   });
 
@@ -77,10 +77,10 @@ describe('autosave controller', () => {
     const save: DraftStorage['save'] = async (record) => { savedRecords.push(record); return { kind: 'saved', revision: record.revision }; };
     const controller = createAutosaveController({ delayMs: 1000, onConflict: () => {}, onRevision: () => {}, onStatus: () => {}, storage: { discard: async () => ({ kind: 'discarded' }), load: async () => ({ kind: 'absent' }), save } satisfies DraftStorage });
     const draft = createBundledEditorDraft();
-    draft.cases['cases/landing-page.json']!.steps = [{ action: 'selectOption', locator: { name: 'Country', role: 'combobox' }, value: 'CA' }];
+    draft.cases['cases/landing-page.json']!.steps = [{ action: 'selectOption', name: 'Select option', locator: { name: 'Country', role: 'combobox' }, value: 'CA' }];
     controller.schedule(draft, 0);
     await vi.advanceTimersByTimeAsync(1000);
-    expect(savedRecords[0]?.draft.cases['cases/landing-page.json']?.steps).toEqual([{ action: 'selectOption', locator: { name: 'Country', role: 'combobox' }, value: 'CA' }]);
+    expect(savedRecords[0]?.draft.cases['cases/landing-page.json']?.steps).toEqual([{ action: 'selectOption', name: 'Select option', locator: { name: 'Country', role: 'combobox' }, value: 'CA' }]);
     vi.useRealTimers();
   });
 
@@ -90,10 +90,10 @@ describe('autosave controller', () => {
     const save: DraftStorage['save'] = async (record) => { savedRecords.push(record); return { kind: 'saved', revision: record.revision }; };
     const controller = createAutosaveController({ delayMs: 1000, onConflict: () => {}, onRevision: () => {}, onStatus: () => {}, storage: { discard: async () => ({ kind: 'discarded' }), load: async () => ({ kind: 'absent' }), save } satisfies DraftStorage });
     const draft = createBundledEditorDraft();
-    draft.cases['cases/landing-page.json']!.steps = [{ action: 'assertText', expected: { default: 'Welcome' }, locator: { name: 'Welcome', role: 'heading' } }];
+    draft.cases['cases/landing-page.json']!.steps = [{ action: 'assertText', name: 'Assert text', expected: { default: 'Welcome' }, locator: { name: 'Welcome', role: 'heading' } }];
     controller.schedule(draft, 0);
     await vi.advanceTimersByTimeAsync(1000);
-    expect(savedRecords[0]?.draft.cases['cases/landing-page.json']?.steps).toEqual([{ action: 'assertText', expected: { default: 'Welcome' }, locator: { name: 'Welcome', role: 'heading' } }]);
+    expect(savedRecords[0]?.draft.cases['cases/landing-page.json']?.steps).toEqual([{ action: 'assertText', name: 'Assert text', expected: { default: 'Welcome' }, locator: { name: 'Welcome', role: 'heading' } }]);
     vi.useRealTimers();
   });
 
@@ -103,10 +103,10 @@ describe('autosave controller', () => {
     const save: DraftStorage['save'] = async (record) => { savedRecords.push(record); return { kind: 'saved', revision: record.revision }; };
     const controller = createAutosaveController({ delayMs: 1000, onConflict: () => {}, onRevision: () => {}, onStatus: () => {}, storage: { discard: async () => ({ kind: 'discarded' }), load: async () => ({ kind: 'absent' }), save } satisfies DraftStorage });
     const draft = createBundledEditorDraft();
-    draft.cases['cases/landing-page.json']!.steps = [{ action: 'assertHtml', expected: { default: '<strong>Welcome</strong>' }, locator: { name: 'Welcome', role: 'heading' } }];
+    draft.cases['cases/landing-page.json']!.steps = [{ action: 'assertHtml', name: 'Assert HTML', expected: { default: '<strong>Welcome</strong>' }, locator: { name: 'Welcome', role: 'heading' } }];
     controller.schedule(draft, 0);
     await vi.advanceTimersByTimeAsync(1000);
-    expect(savedRecords[0]?.draft.cases['cases/landing-page.json']?.steps).toEqual([{ action: 'assertHtml', expected: { default: '<strong>Welcome</strong>' }, locator: { name: 'Welcome', role: 'heading' } }]);
+    expect(savedRecords[0]?.draft.cases['cases/landing-page.json']?.steps).toEqual([{ action: 'assertHtml', name: 'Assert HTML', expected: { default: '<strong>Welcome</strong>' }, locator: { name: 'Welcome', role: 'heading' } }]);
     vi.useRealTimers();
   });
 
@@ -116,10 +116,10 @@ describe('autosave controller', () => {
     const save: DraftStorage['save'] = async (record) => { savedRecords.push(record); return { kind: 'saved', revision: record.revision }; };
     const controller = createAutosaveController({ delayMs: 1000, onConflict: () => {}, onRevision: () => {}, onStatus: () => {}, storage: { discard: async () => ({ kind: 'discarded' }), load: async () => ({ kind: 'absent' }), save } satisfies DraftStorage });
     const draft = createBundledEditorDraft();
-    draft.cases['cases/landing-page.json']!.steps = [{ action: 'assertValue', expected: { default: 'author@example.com', locales: { 'fr-CA': 'auteur@example.com' } }, locator: { name: 'Email', role: 'textbox' } }];
+    draft.cases['cases/landing-page.json']!.steps = [{ action: 'assertValue', name: 'Assert value', expected: { default: 'author@example.com', locales: { 'fr-CA': 'auteur@example.com' } }, locator: { name: 'Email', role: 'textbox' } }];
     controller.schedule(draft, 0);
     await vi.advanceTimersByTimeAsync(1000);
-    expect(savedRecords[0]?.draft.cases['cases/landing-page.json']?.steps).toEqual([{ action: 'assertValue', expected: { default: 'author@example.com', locales: { 'fr-CA': 'auteur@example.com' } }, locator: { name: 'Email', role: 'textbox' } }]);
+    expect(savedRecords[0]?.draft.cases['cases/landing-page.json']?.steps).toEqual([{ action: 'assertValue', name: 'Assert value', expected: { default: 'author@example.com', locales: { 'fr-CA': 'auteur@example.com' } }, locator: { name: 'Email', role: 'textbox' } }]);
     vi.useRealTimers();
   });
 })

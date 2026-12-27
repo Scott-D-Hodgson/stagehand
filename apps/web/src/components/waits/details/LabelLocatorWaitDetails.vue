@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import VariableTokenCompletion from '../../variables/controls/VariableTokenCompletion.vue';
 import { ref } from 'vue';
 import { useTranslation } from 'i18next-vue';
 import WaitDurationLabel from '../WaitDurationLabel.vue';
@@ -79,6 +80,10 @@ function updateTimeout(event: Event): void {
         :value="props.item.waitFor.label"
         @blur="fieldBlurred = true"
         @input="updateField"
+      />
+      <VariableTokenCompletion
+        :target-id="`${props.idPrefix}-label`"
+        exclude-protected
       />
       <div
         v-if="(props.validationRequested || fieldBlurred) && !props.item.waitFor.label.trim()"

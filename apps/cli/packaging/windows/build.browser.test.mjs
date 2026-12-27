@@ -25,7 +25,7 @@ test('Windows package runs a ZIP in Chromium with accessibility and writes a val
   const address = server.address();
   assert.equal(typeof address, 'object');
   const plan = { version: 1, id: 'packaged-test', defaults: { locale: 'en-CA', accessibility: { enabled: true } }, cases: [{ path: 'case.json' }] };
-  const caseFile = { version: 1, id: 'local', steps: [{ action: 'navigate', protocol: 'http://', url: `127.0.0.1:${address.port}/` }, { action: 'assertText', locator: { role: 'heading', name: 'Welcome' }, expected: { default: 'Welcome' } }] };
+  const caseFile = { version: 1, id: 'local', steps: [{ action: 'navigate', name: 'Navigate', description: 'Open the local page', protocol: 'http://', url: `127.0.0.1:${address.port}/` }, { action: 'assertText', name: 'Assert text', description: 'Check the welcome heading', locator: { role: 'heading', name: 'Welcome' }, expected: { default: 'Welcome' } }] };
   const bundlePath = join(fixtureDirectory, 'plan.zip');
   const resultPath = join(fixtureDirectory, 'result.json');
   await writeFile(bundlePath, zipSync({ 'plan.json': strToU8(JSON.stringify(plan)), 'case.json': strToU8(JSON.stringify(caseFile)) }));

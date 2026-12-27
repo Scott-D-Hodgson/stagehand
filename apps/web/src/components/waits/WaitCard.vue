@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import AcronymText from '../controls/AcronymText.vue';
 import { useRoute } from 'vue-router';
-import { computed } from 'vue';
+import { computed, inject, type ComputedRef } from 'vue';
 import { useTranslation } from 'i18next-vue';
 import IconOnlyButton from '../controls/IconOnlyButton.vue';
 import WaitWatermark from './WaitWatermark.vue';
@@ -12,6 +12,8 @@ import { isRoleLocatorWaitDraft, type RoleLocatorWaitDraft } from './models/role
 import { isLabelLocatorWaitDraft, type LabelLocatorWaitDraft } from './models/labelLocatorWaitDraft';
 import { isPageStateWaitDraft, type PageStateWaitDraft } from './models/pageStateWaitDraft';
 import { isClockTimeWaitDraft, type ClockTimeWaitDraft } from './models/clockTimeWaitDraft';
+import type { CaseDraft, VariableDefinitionDraft } from '../../services/planDraftService';
+import { previewVariableTemplate } from '../../modules/preferences/hiddenVariableService';
 
 type LocatorWaitDraft = CssLocatorWaitDraft | XPathLocatorWaitDraft | RoleLocatorWaitDraft | LabelLocatorWaitDraft;
 
@@ -32,6 +34,18 @@ const props = defineProps<{ editing: boolean; index: number; item: unknown; posi
 const emit = defineEmits<{ move: [direction: -1 | 1]; remove: [] }>();
 const route = useRoute();
 const { t } = useTranslation();
+const variableContext = inject<ComputedRef<{ locale: string; planVariables: Record<string, VariableDefinitionDraft>; caseDraft?: CaseDraft; step?: unknown }>>('stagehandHiddenVariableContext');
+
+/*
+Resolves the visible parts of a wait locator without exposing protected values.
+---
+Inputs: The authored locator text and current plan, case, and step context.
+---
+Output: A locale-aware, safely redacted summary.
+*/
+function preview(text: string): string {
+  return previewVariableTemplate({ text, context: variableContext?.value, redacted: t('editor.protectedVariableRedacted'), unavailable: (name) => t('editor.variableUnavailable', { name }) });
+}
 
 /*
 Identifies a wait the editor can safely display and edit.
@@ -126,11 +140,19 @@ function getWaitTypeLabel(item: WaitDraft): string {
             class="mb-0"
           >{{ wait.delay }}</dd>
         </template>
-        <template v-else-if="'waitFor' in wait && 'role' in wait.waitFor">
+        <template
+          v-else-if="'waitFor' in wait && 'role' in wait.waitFor"
+        >
           <dt>{{ t('editor.role') }}</dt>
-          <dd>{{ wait.waitFor.role }}</dd>
+          <dd>{{ preview(wait.waitFor.role) }}</dd>
           <dt>{{ t('editor.accessibleName') }}</dt>
-          <dd class="mb-0"><template v-if="wait.waitFor.name">{{ wait.waitFor.name }}</template><template v-else>&mdash;</template></dd>
+          <dd
+            class="mb-0"
+          ><template
+            v-if="wait.waitFor.name"
+          >{{ preview(wait.waitFor.name) }}</template><template
+            v-else
+          >&mdash;</template></dd>
         </template>
         <template
           v-else-if="'waitFor' in wait && 'css' in wait.waitFor"
@@ -142,7 +164,7 @@ function getWaitTypeLabel(item: WaitDraft): string {
           </dt>
           <dd
             class="mb-0 text-break"
-          >{{ wait.waitFor.css }}</dd>
+          >{{ preview(wait.waitFor.css) }}</dd>
         </template>
         <template
           v-else-if="'waitFor' in wait && 'xpath' in wait.waitFor"
@@ -150,7 +172,7 @@ function getWaitTypeLabel(item: WaitDraft): string {
           <dt>{{ t('editor.xpathSelector') }}</dt>
           <dd
             class="mb-0 text-break"
-          >{{ wait.waitFor.xpath }}</dd>
+          >{{ preview(wait.waitFor.xpath) }}</dd>
         </template>
         <template
           v-else-if="'waitFor' in wait && 'label' in wait.waitFor"
@@ -158,7 +180,7 @@ function getWaitTypeLabel(item: WaitDraft): string {
           <dt>{{ t('editor.label') }}</dt>
           <dd
             class="mb-0 text-break"
-          >{{ wait.waitFor.label }}</dd>
+          >{{ preview(wait.waitFor.label) }}</dd>
         </template>
         <template
           v-else-if="'waitUntil' in wait"
@@ -191,7 +213,9 @@ function getWaitTypeLabel(item: WaitDraft): string {
         class="mt-3 mb-0"
       >
         <dt>{{ t('editor.innerText') }}</dt>
-        <dd class="mb-0 text-break">{{ wait.waitFor.innerText }}</dd>
+        <dd
+          class="mb-0 text-break"
+        >{{ preview(wait.waitFor.innerText) }}</dd>
       </dl>
       <dl
         v-if="wait !== undefined && 'timeout' in wait && wait.timeout !== undefined"

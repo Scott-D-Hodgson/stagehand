@@ -1,18 +1,32 @@
 <script setup lang="ts">
 import AcronymText from '../../controls/AcronymText.vue';
-import { computed, ref } from 'vue';
+import { computed, inject, ref, type ComputedRef } from 'vue';
 import { useTranslation } from 'i18next-vue';
 import IconOnlyButton from '../../controls/IconOnlyButton.vue';
 import StepWatermark from '../StepWatermark.vue';
 import LocatorChooserDialog from '../action/dialogs/LocatorChooserDialog.vue';
 import LocatorValueDialog from '../action/dialogs/LocatorValueDialog.vue';
 import type { LocatorPreference } from '../../../modules/preferences/locatorPreferenceService';
+import { previewVariableTemplate } from '../../../modules/preferences/hiddenVariableService';
+import type { CaseDraft, VariableDefinitionDraft } from '../../../services/planDraftService';
 
 const props = defineProps<{ editing: boolean; locator: unknown }>();
 const emit = defineEmits<{ save: [locator: Record<string, string>] }>();
 const { t } = useTranslation();
 const chooserOpen = ref(false);
 const selectedType = ref<LocatorPreference>();
+const variableContext = inject<ComputedRef<{ locale: string; planVariables: Record<string, VariableDefinitionDraft>; caseDraft?: CaseDraft; step?: unknown }>>('stagehandHiddenVariableContext');
+
+/*
+Resolves locator text using the active locale without exposing protected values.
+---
+Inputs: An authored locator field and its effective variable context.
+---
+Output: A safe, locale-aware display value.
+*/
+function preview(text: string): string {
+  return previewVariableTemplate({ text, context: variableContext?.value, redacted: t('editor.protectedVariableRedacted'), unavailable: (name) => t('editor.variableUnavailable', { name }) });
+}
 
 /*
 Summarizes the current locator for the Step page.
@@ -25,11 +39,11 @@ const summary = computed(
   () => {
     const locator = props.locator;
     if (typeof locator !== 'object' || locator === null) return { target: '', innerText: '' };
-    const innerText = 'innerText' in locator && typeof locator.innerText === 'string' ? locator.innerText : '';
-    if ('css' in locator && typeof locator.css === 'string') return { target: `${t('editor.cssSelector')}: ${locator.css}`, innerText };
-    if ('xpath' in locator && typeof locator.xpath === 'string') return { target: `${t('editor.xpathSelector')}: ${locator.xpath}`, innerText };
-    if ('label' in locator && typeof locator.label === 'string') return { target: `${t('editor.label')}: ${locator.label}`, innerText: '' };
-    if ('role' in locator && typeof locator.role === 'string') return { target: `${t('editor.role')}: ${locator.role}${'name' in locator && typeof locator.name === 'string' && locator.name ? `: ${locator.name}` : ''}`, innerText: '' };
+    const innerText = 'innerText' in locator && typeof locator.innerText === 'string' ? preview(locator.innerText) : '';
+    if ('css' in locator && typeof locator.css === 'string') return { target: `${t('editor.cssSelector')}: ${preview(locator.css)}`, innerText };
+    if ('xpath' in locator && typeof locator.xpath === 'string') return { target: `${t('editor.xpathSelector')}: ${preview(locator.xpath)}`, innerText };
+    if ('label' in locator && typeof locator.label === 'string') return { target: `${t('editor.label')}: ${preview(locator.label)}`, innerText: '' };
+    if ('role' in locator && typeof locator.role === 'string') return { target: `${t('editor.role')}: ${preview(locator.role)}${'name' in locator && typeof locator.name === 'string' && locator.name ? `: ${preview(locator.name)}` : ''}`, innerText: '' };
     return { target: '', innerText: '' };
   }
 );

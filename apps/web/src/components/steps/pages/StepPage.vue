@@ -26,6 +26,7 @@ import { showAppliedChanges } from '../../../modules/feedback/applyFeedback';
 import { hasUnsupportedInnerTextCondition } from '../../../services/locatorConditionService';
 import { updateStepLocaleOverride, type StepLocaleOverrideChange } from '../../../services/stepLocaleOverrideService';
 import StepDescriptionInput from '../controls/StepDescriptionInput.vue';
+import StepNameInput from '../controls/StepNameInput.vue';
 import SharedStepsReferencePage from '../../sharedSteps/pages/SharedStepsReferencePage.vue';
 import { isSharedStepsReferenceDraft, type SharedStepsReferenceDraft } from '../../sharedSteps/models/sharedStepsReferenceDraft';
 import { isRetryCheckpointStepDraft } from '../models/retryCheckpointStepDraft';
@@ -121,6 +122,7 @@ const savedAssociatedLabelLiteral = computed(
 );
 const formSteps = ref<unknown[]>([]);
 const formDescription = ref('');
+const formName = ref('');
 const nestedFormDirty = ref(false);
 provide('stagehandSetNestedFormDirty', (dirty: boolean) => { nestedFormDirty.value = dirty; });
 
@@ -198,7 +200,7 @@ const effectiveCaseTimeout = computed(
 );
 type LocalizedAssertionAction = 'assertHtml' | 'assertText' | 'assertValue';
 type LocalizedExpectedTarget = 'associatedLabel' | 'expected';
-type LocalizedExpectation = { default: string | { var: string }; locales?: Record<string, string> };
+type LocalizedExpectation = { default: string; locales?: Record<string, string> };
 
 interface LocaleDialogState {
   action: LocalizedAssertionAction;
@@ -233,8 +235,9 @@ watch(() => props.caseDrafts[props.casePath]?.steps, (steps) => {
 }, { immediate: true });
 
 watch(() => [props.casePath, stepIndex.value], () => {
-  const step = selectedStep.value as { description?: unknown } | undefined;
+  const step = selectedStep.value as { description?: unknown; name?: unknown } | undefined;
   formDescription.value = typeof step?.description === 'string' ? step.description : '';
+  formName.value = typeof step?.name === 'string' ? step.name : '';
 }, { immediate: true });
 
 /*
@@ -263,7 +266,7 @@ Inputs: The local step form and persisted case steps.
 Output: Whether leaving would discard local changes.
 */
 const hasUnappliedChanges = computed(
-  () => nestedFormDirty.value || JSON.stringify(copyStepValues(formSteps.value)) !== JSON.stringify(copyStepValues(props.caseDrafts[props.casePath]?.steps ?? [])) || formDescription.value !== ((props.caseDrafts[props.casePath]?.steps[stepIndex.value] as { description?: string } | undefined)?.description ?? '')
+  () => nestedFormDirty.value || JSON.stringify(copyStepValues(formSteps.value)) !== JSON.stringify(copyStepValues(props.caseDrafts[props.casePath]?.steps ?? [])) || formDescription.value !== ((props.caseDrafts[props.casePath]?.steps[stepIndex.value] as { description?: string } | undefined)?.description ?? '') || formName.value !== ((props.caseDrafts[props.casePath]?.steps[stepIndex.value] as { name?: string } | undefined)?.name ?? '')
 );
 
 /*
@@ -275,7 +278,8 @@ Output: An immediate switch or a pending discard confirmation.
 */
 function requestStepPanelChange(changePanel: () => void): void {
   const saved = (props.caseDrafts[props.casePath]?.steps[stepIndex.value] as { description?: string } | undefined)?.description ?? '';
-  if (formDescription.value !== saved || JSON.stringify(copyStepValues(formSteps.value)) !== JSON.stringify(copyStepValues(props.caseDrafts[props.casePath]?.steps ?? []))) {
+  const savedName = (props.caseDrafts[props.casePath]?.steps[stepIndex.value] as { name?: string } | undefined)?.name ?? '';
+  if (formDescription.value !== saved || formName.value !== savedName || JSON.stringify(copyStepValues(formSteps.value)) !== JSON.stringify(copyStepValues(props.caseDrafts[props.casePath]?.steps ?? []))) {
     pendingPanelSwitch.value = changePanel;
     return;
   }
@@ -294,6 +298,7 @@ function discardDescriptionAndSwitch(): void {
   const changePanel = pendingPanelSwitch.value;
   pendingPanelSwitch.value = undefined;
   formDescription.value = (props.caseDrafts[props.casePath]?.steps[stepIndex.value] as { description?: string } | undefined)?.description ?? '';
+  formName.value = (props.caseDrafts[props.casePath]?.steps[stepIndex.value] as { name?: string } | undefined)?.name ?? '';
   formSteps.value = copyStepValues(props.caseDrafts[props.casePath]?.steps ?? []) as unknown[];
   changePanel?.();
 }
@@ -526,11 +531,11 @@ function getLocalizedExpected(target: LocalizedExpectedTarget = 'expected'): Loc
     return { default: '' };
   }
   const expected = (selectedStep.value as { associatedLabel?: unknown; expected?: unknown })[target];
-  if (typeof expected !== 'object' || expected === null || !('default' in expected) || (typeof expected.default !== 'string' && (typeof expected.default !== 'object' || expected.default === null || !('var' in expected.default) || typeof expected.default.var !== 'string'))) {
+  if (typeof expected !== 'object' || expected === null || !('default' in expected) || typeof expected.default !== 'string') {
     return { default: '' };
   }
   const locales = 'locales' in expected && typeof expected.locales === 'object' && expected.locales !== null ? expected.locales as Record<string, string> : undefined;
-  return { default: typeof expected.default === 'string' ? expected.default : { var: expected.default.var as string }, locales };
+  return { default: expected.default, locales };
 }
 
 /*
@@ -561,22 +566,22 @@ async function applyStepForm(): Promise<void> {
 }
 
 /*
-Applies only the Step description while preserving other local form edits.
+Applies the Step name and description while preserving other local form edits.
 ---
-Inputs: The local description and the saved and edited Step lists.
+Inputs: The local name and description and the saved and edited Step lists.
 ---
-Output: A saved description and any other edits kept local.
+Output: Saved Step details and any other edits kept local.
 */
 async function applyStepDescription(): Promise<void> {
   const savedSteps = copyStepValues(props.caseDrafts[props.casePath]?.steps ?? []) as unknown[];
   const localSteps = copyStepValues(formSteps.value) as unknown[];
   const saved = savedSteps[stepIndex.value];
   const local = localSteps[stepIndex.value];
-  if (!formDescription.value.trim() || typeof saved !== 'object' || saved === null || typeof local !== 'object' || local === null) {
+  if (!formName.value.trim() || !formDescription.value.trim() || typeof saved !== 'object' || saved === null || typeof local !== 'object' || local === null) {
     return;
   }
-  savedSteps[stepIndex.value] = { ...saved, description: formDescription.value };
-  localSteps[stepIndex.value] = { ...local, description: formDescription.value };
+  savedSteps[stepIndex.value] = { ...saved, name: formName.value, description: formDescription.value };
+  localSteps[stepIndex.value] = { ...local, name: formName.value, description: formDescription.value };
   emit('update:steps', props.casePath, savedSteps);
   await nextTick();
   formSteps.value = localSteps;
@@ -722,6 +727,10 @@ function formatActionName(action: string | undefined): string {
     <template
       v-if="props.editing"
     >
+      <StepNameInput
+        v-model="formName"
+        id="step-name"
+      />
       <StepDescriptionInput
         v-model="stepDescription"
         id="step-description"
@@ -729,14 +738,16 @@ function formatActionName(action: string | undefined): string {
       <button
         class="btn btn-primary"
         type="button"
-        :aria-label="t('editor.applyDescription')"
-        :disabled="!formDescription.trim()"
+        :aria-label="t('editor.applyStepDetails')"
+        :disabled="!formName.trim() || !formDescription.trim()"
         @click="applyStepDescription"
       >{{ t('editor.apply') }}</button>
     </template>
     <dl
       v-else
     >
+      <dt>{{ t('editor.name') }}</dt>
+      <dd>{{ formName }}</dd>
       <dt>{{ t('editor.description') }}</dt>
       <dd
         style="white-space: pre-wrap"
@@ -978,6 +989,7 @@ function formatActionName(action: string | undefined): string {
   />
   <LocaleOverrideDialog
     v-if="localeDialog"
+    allow-variable-tokens
     :locale="localeDialog.locale"
     :unavailable-locales="unavailableLocales"
     :value="localeDialog.value"

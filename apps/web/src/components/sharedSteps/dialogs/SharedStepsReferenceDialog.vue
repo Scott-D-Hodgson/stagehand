@@ -3,12 +3,14 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useTranslation } from 'i18next-vue';
 import type { SharedStepsReference } from '@stagehand/plan-schema';
 import StepDescriptionInput from '../../steps/controls/StepDescriptionInput.vue';
+import StepNameInput from '../../steps/controls/StepNameInput.vue';
 
-const props = defineProps<{ groups: Record<string, unknown[]>; selected?: string; initialDescription?: string }>();
+const props = defineProps<{ groups: Record<string, unknown[]>; selected?: string; initialDescription?: string; initialName?: string }>();
 const emit = defineEmits<{ close: []; save: [reference: SharedStepsReference] }>();
 const { t } = useTranslation();
 const modalElement = ref<HTMLElement>();
 const selected = ref(props.selected ?? '');
+const stepName = ref(props.initialName ?? t('editor.sharedSteps'));
 const description = ref(props.initialDescription ?? '');
 const touched = ref(false);
 let pendingId: string | undefined;
@@ -44,7 +46,7 @@ Inputs: The selected group and its description.
 Output: Whether the creation form is valid.
 */
 const valid = computed(
-  () => validSelection.value && description.value.trim() !== ''
+  () => validSelection.value && stepName.value.trim() !== '' && description.value.trim() !== ''
 );
 
 /*
@@ -69,7 +71,7 @@ onMounted(() => {
     if (pendingId === undefined) {
       emit('close');
     } else {
-      emit('save', { action: 'sharedSteps', id: pendingId, description: description.value });
+      emit('save', { action: 'sharedSteps', id: pendingId, name: stepName.value, description: description.value });
     }
   }, { once: true });
   modal.show();
@@ -109,6 +111,10 @@ onBeforeUnmount(() => modal?.dispose());
         <div
           class="modal-body"
         >
+          <StepNameInput
+            v-model="stepName"
+            id="shared-reference-step-name"
+          />
           <StepDescriptionInput
             v-model="description"
             id="shared-reference-description"

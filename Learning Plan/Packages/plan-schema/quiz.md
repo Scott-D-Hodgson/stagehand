@@ -9,7 +9,7 @@ Use the package source and tests when needed. Answer in your own words.
 5. What is Ajv's job, and what kind of rule does Stagehand add after Ajv has checked the schema?
 6. Why can reference matching not prove filesystem containment?
 7. Name two checks that require a parsed bundle.
-8. What are the three ordinary variable value types, and what must be true of their locale values?
+8. What are the three ordinary variable value types, what must be true of their locale values, and how can a Step string contain two variable references?
 9. How does a protected environment reference differ from a literal string definition?
 10. Put step, selected data set, case, and plan variables in precedence order.
 11. How does a case choose a data set, and what happens when the selected name is unknown?
@@ -29,7 +29,7 @@ Use the package source and tests when needed. Answer in your own words.
 5. Ajv applies the JSON Schema structure rules. Stagehand then applies semantic rules, such as valid locale tags or a valid host for a combined Navigate protocol and address.
 6. A filesystem link can redirect a real path; only filesystem-aware canonical resolution can check the target.
 7. Examples include one case per plan reference, unique case IDs, plan-wide unique data-set names, and known default data-set names.
-8. String, number, and boolean. A definition's locale values must have the same type as its default.
+8. String, number, and boolean. A definition's locale values must have the same type as its default. A supported string can contain tokens such as `{{first}} {{second}}`; doubled delimiters preserve literal braces.
 9. A protected reference stores an environment-variable name instead of a value and is allowed only for text definitions. A caller supplies the actual value later; the schema does not read `process.env`.
 10. Step, selected data set, case, then plan. The first definition found replaces the broader definition completely.
 11. Without an explicit selection, `dataSets.default` is used. A selected named set layers over it. An unknown name returns a clear pre-browser preparation failure.

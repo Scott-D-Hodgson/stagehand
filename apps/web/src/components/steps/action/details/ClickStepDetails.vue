@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import AcronymText from '../../../controls/AcronymText.vue';
+import VariableTemplatePreview from '../../../variables/controls/VariableTemplatePreview.vue';
 import { computed } from 'vue';
 import { useTranslation } from 'i18next-vue';
 import StepCard from '../../StepCard.vue';
@@ -34,6 +34,8 @@ const target = computed(
 <template>
   <StepCard
     :action-label="props.actionLabel"
+    :name="typeof props.step === 'object' && props.step !== null && 'name' in props.step && typeof props.step.name === 'string' ? props.step.name : undefined"
+    :description="typeof props.step.description === 'string' ? props.step.description : undefined"
     :editing="props.editing"
     :index="props.index"
     :invalid="props.invalid"
@@ -48,13 +50,18 @@ const target = computed(
     <p
       class="mb-0 text-body-secondary text-break"
     >
-      <AcronymText
+      <VariableTemplatePreview
         :text="target"
+        :step="props.step"
+        acronyms
       />
     </p>
     <p
       v-if="typeof props.step.locator === 'object' && props.step.locator !== null && 'innerText' in props.step.locator && typeof props.step.locator.innerText === 'string'"
       class="mb-0 text-body-secondary text-break"
-    >{{ t('editor.innerText') }}: {{ props.step.locator.innerText }}</p>
+    >{{ t('editor.innerText') }}: <VariableTemplatePreview
+      :text="props.step.locator.innerText"
+      :step="props.step"
+    /></p>
   </StepCard>
 </template>

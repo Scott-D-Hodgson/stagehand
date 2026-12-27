@@ -1,6 +1,7 @@
 import type { CaseDraft, PlanDraft, VariableDefinitionDraft } from '../../services/planDraftService';
 import { defaultAccessibilitySettings, defaultPlanBrowserSettings } from '../../services/planDraftService';
 import { editorFeatures, type EditorFeature } from './featurePreferenceService';
+import { findTokenReferenceNames } from '../../services/variableReferenceService';
 
 /*
 Checks whether a JSON-like value contains a non-empty named property.
@@ -17,27 +18,6 @@ function containsProperty(value: unknown, key: string): boolean {
     return false;
   }
   return Object.entries(value).some(([name, item]) => (name === key && item !== undefined && (typeof item !== 'object' || item === null || Object.keys(item).length > 0)) || containsProperty(item, key));
-}
-
-/*
-Checks whether a case references a plan variable with locale overrides.
----
-Inputs: A case fragment and plan variable definitions.
----
-Output: Whether a referenced plan variable has locale overrides.
-*/
-function referencesLocalizedVariable(value: unknown, variables: Record<string, VariableDefinitionDraft> | undefined): boolean {
-  if (Array.isArray(value)) {
-    return value.some((item) => referencesLocalizedVariable(item, variables));
-  }
-  if (typeof value !== 'object' || value === null) {
-    return false;
-  }
-  const reference = value as Record<string, unknown>;
-  if (typeof reference.var === 'string' && containsProperty(variables?.[reference.var], 'locales')) {
-    return true;
-  }
-  return Object.values(reference).some((item) => referencesLocalizedVariable(item, variables));
 }
 
 /*
@@ -75,9 +55,10 @@ export function hiddenCaseFeatures(caseDraft: CaseDraft | undefined, planVariabl
   if (caseDraft === undefined) {
     return [];
   }
-  const hasVariable = containsProperty(caseDraft, 'var') || containsProperty(caseDraft, 'variables');
+  const tokenNames = findTokenReferenceNames(caseDraft.steps);
+  const hasVariable = containsProperty(caseDraft, 'variables') || tokenNames.length > 0;
   const used: Record<EditorFeature, boolean> = {
-    locale: containsProperty(caseDraft, 'locales') || referencesLocalizedVariable(caseDraft, planVariables),
+    locale: containsProperty(caseDraft, 'locales') || tokenNames.some((name) => containsProperty(planVariables?.[name], 'locales')),
     variables: hasVariable,
     browser: caseDraft.settings?.browser !== undefined,
     overrides: caseDraft.settings?.timeout !== undefined || caseDraft.steps.some((step) => typeof step === 'object' && step !== null && (('timeout' in step && step.timeout !== undefined) || ('scrollIntoView' in step && step.scrollIntoView === false) || ('soft' in step && step.soft === true))),
