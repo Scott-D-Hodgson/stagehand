@@ -57,20 +57,6 @@ const expectedTemplate = computed(
 );
 
 /*
-Determines the locator summary for the localized assertion step.
----
-Inputs: The assertion step locator.
----
-Output: The role and optional accessible name.
-*/
-const target = computed(
-  () => {
-    const locator = (props.step as { locator?: { name?: string; role?: string; css?: string; xpath?: string; label?: string } }).locator;
-    return locator?.css !== undefined ? `${t('editor.cssSelector')}: ${locator.css}` : locator?.xpath !== undefined ? `${t('editor.xpathSelector')}: ${locator.xpath}` : locator?.label !== undefined ? `${t('editor.label')}: ${locator.label}` : `${locator?.role ?? ''}${locator?.name ? `: ${locator.name}` : ''}`;
-  }
-);
-
-/*
 Collects the hidden features affecting this assertion summary.
 ---
 Inputs: The assertion summary and feature preferences.
@@ -95,6 +81,7 @@ const hiddenFeatures = computed(
     :editing="props.editing"
     :index="props.index"
     :invalid="props.invalid"
+    :step="props.step"
     :step-count="props.stepCount"
     :timeout="props.timeout"
     @clone="emit('clone')"
@@ -141,6 +128,9 @@ const hiddenFeatures = computed(
         </li>
       </ul>
     </template>
+    <template
+      #value
+    >
     <section
       v-if="!props.editing || isSummary || !editorFeatures.locale || !localeOverridesSelected"
       :id="props.editing && !isSummary && editorFeatures.locale ? `step-default-panel-${props.index}` : undefined"
@@ -148,12 +138,6 @@ const hiddenFeatures = computed(
       :role="props.editing && !isSummary && editorFeatures.locale ? 'tabpanel' : undefined"
     >
       <p class="mb-0 text-break">
-        <span class="text-body-secondary">
-          <VariableTemplatePreview
-            :text="target"
-            :step="props.step"
-            acronyms
-          /> → </span>
         <span class="text-primary fw-bold"><VariableTemplatePreview
           :text="expectedTemplate"
           :step="props.step"
@@ -181,6 +165,7 @@ const hiddenFeatures = computed(
         </li>
       </ul>
     </section>
+    </template>
   </StepCard>
 </template>
 

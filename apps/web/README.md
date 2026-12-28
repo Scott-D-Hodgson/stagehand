@@ -287,7 +287,7 @@ this repository.
   defaults and locale overrides, locator fields, and locator waits accept
   `{{name}}` tokens within ordinary strings. Typing `{{` offers an alphabetical
   inline completion; Enter accepts the suggested token. Literal double braces
-  use doubled delimiters, such as `{{{{name}}}}`. Case cards resolve each token
+  use doubled delimiters, such as `{{{{name}}}}`. Step cards resolve each token
   using the effective scope and Plan locale, mark replacements as code, and
   identify the variable and any matching override locale on hover. Environment
   values are redacted in previews and are prohibited in locators and URLs.
@@ -328,6 +328,11 @@ this repository.
   protects unapplied Plan form edits when navigating outside the application.
   Step pages use independent accordion sections that start collapsed and retain
   their open state when returning from a Wait; replacing the plan clears it.
+  Step cards show their name and description, followed by separate bodies for
+  Before waits, a locator, a value, and After waits when present. Wait summaries
+  retain their authored order; locator and value previews resolve supported
+  variables for the active locale without exposing environment values. A
+  decorative staggered icon pattern fills each Step card and adjusts to its size.
 - Navigate, Click, Type, Fill, Select option, Assert text, Assert HTML, and
   Assert value have dedicated Step routes whose fields switch between editable
   controls and read-only summaries. Case-route cards appear as

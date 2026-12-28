@@ -13,26 +13,10 @@ import { findTokenReferenceNames } from '../../../../services/variableReferenceS
 import { resolveHiddenVariable } from '../../../../modules/preferences/hiddenVariableService';
 import { localDate } from '../../../../services/dateVariableService';
 
-const props = defineProps<{ actionLabel: string; editing: boolean; hideTarget?: boolean; index: number; invalid: boolean; prefix?: string; selectionLabel?: string; step: unknown; stepCount: number; timeout: unknown }>();
+const props = defineProps<{ actionLabel: string; editing: boolean; index: number; invalid: boolean; prefix?: string; step: unknown; stepCount: number; timeout: unknown }>();
 const emit = defineEmits<{ clone: []; edit: []; move: [direction: -1 | 1]; remove: []; 'update:timeout': [timeout: number | string] }>();
 const { t } = useTranslation();
 const variableContext = inject<ComputedRef<{ locale: string; planVariables: Record<string, VariableDefinitionDraft>; caseDraft: CaseDraft | undefined }>>('stagehandVariableContext');
-
-/*
-Determines the locator and text summary for the type step.
----
-Inputs: The type step locator and text.
----
-Output: A concise description of the configured typing action.
-*/
-const summary = computed(
-  () => {
-  const step = props.step as { locator?: { name?: string; role?: string; css?: string; xpath?: string; label?: string }; text?: string };
-  const locator = step.locator;
-  const target = locator?.css !== undefined ? `${t('editor.cssSelector')}: ${locator.css}` : locator?.xpath !== undefined ? `${t('editor.xpathSelector')}: ${locator.xpath}` : locator?.label !== undefined ? `${t('editor.label')}: ${locator.label}` : `${locator?.role ?? ''}${locator?.name ? `: ${locator.name}` : ''}`;
-  return target;
-  }
-);
 
 /*
 Resolves the displayed Type value using the configured variable scopes.
@@ -88,21 +72,6 @@ const hiddenFeatures = computed(
   }
 );
 
-/*
-Reads the locator's optional inner-text condition for its card.
----
-Inputs: The displayed Step draft.
----
-Output: The condition for a Type or Select option Step, if present.
-*/
-const innerText = computed(
-  () => {
-    const step = props.step;
-    if (typeof step !== 'object' || step === null || !('action' in step) || (step.action !== 'type' && step.action !== 'selectOption') || !('locator' in step)) return undefined;
-    const locator = step.locator;
-    return typeof locator === 'object' && locator !== null && 'innerText' in locator && typeof locator.innerText === 'string' ? locator.innerText : undefined;
-  }
-);
 </script>
 
 <template>
@@ -113,6 +82,7 @@ const innerText = computed(
     :editing="props.editing"
     :index="props.index"
     :invalid="props.invalid"
+    :step="props.step"
     :step-count="props.stepCount"
     :timeout="props.timeout"
     @clone="emit('clone')"
@@ -121,32 +91,20 @@ const innerText = computed(
     @remove="emit('remove')"
     @update:timeout="emit('update:timeout', $event)"
   >
-    <p
-      class="mb-0 text-break"
-    ><span
-      v-if="!props.hideTarget"
-      class="text-body-secondary"
+    <template
+      #value
     >
-      <VariableTemplatePreview
-        :text="summary"
+      <p
+        class="mb-0 text-break"
+      ><span
+        class="text-primary fw-bold"
+      >{{ props.prefix }}<VariableTemplatePreview
+        :text="typeof (props.step as { text?: unknown }).text === 'string' ? (props.step as { text: string }).text : ''"
         :step="props.step"
-        acronyms
-      /> → {{ props.selectionLabel ? `${props.selectionLabel}: ` : '' }}</span><span
-      class="text-primary fw-bold"
-    >{{ props.prefix }}<VariableTemplatePreview
-      :text="typeof (props.step as { text?: unknown }).text === 'string' ? (props.step as { text: string }).text : ''"
-      :step="props.step"
-    /></span><HiddenFeatureWarning
-      v-if="hiddenFeatures.length > 0"
-      :features="hiddenFeatures"
-    /></p>
-    <p
-      v-if="innerText !== undefined"
-      class="mb-0 text-body-secondary text-break"
-    >{{ t('editor.innerText') }}: <VariableTemplatePreview
-      :text="innerText"
-      :step="props.step"
-    /></p>
-    <slot></slot>
+      /></span><HiddenFeatureWarning
+        v-if="hiddenFeatures.length > 0"
+        :features="hiddenFeatures"
+      /></p>
+    </template>
   </StepCard>
 </template>

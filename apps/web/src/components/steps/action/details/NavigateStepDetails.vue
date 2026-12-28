@@ -22,7 +22,6 @@ const previewStep = computed(
   <TypeStepDetails
     :action-label="props.actionLabel"
     :editing="props.editing"
-    :hide-target="true"
     :index="props.index"
     :invalid="props.invalid"
     :prefix="typeof props.step.protocol === 'string' ? props.step.protocol : undefined"

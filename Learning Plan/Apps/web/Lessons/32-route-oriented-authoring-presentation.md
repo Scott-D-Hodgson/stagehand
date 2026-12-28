@@ -56,6 +56,12 @@ assertions also expose a Locales section using the common locale-override
 dialog. Before and After wait lists contain read-only cards that open
 dedicated Wait pages for editing.
 
+On a Step card, separate bodies present the description, ordered Before waits,
+locator, value, and ordered After waits when each is available. This gives the
+reader the execution sequence without embedding editable forms. A decorative
+staggered watermark expands with the card and is hidden from assistive
+technology; the written summary remains the meaningful content.
+
 Variable pages put the description and default fields above independent Locales,
 Matching Steps, and Matching Cases accordion sections. Matching Cases links to
 Cases with effective references to the Plan variable under the current locale
@@ -103,6 +109,8 @@ confirmation actions retain their primary semantic emphasis.
    change and the Step sections present read-only summaries in View mode.
 6. Run the editor test, type-check, and production-build commands in the
    development container before claiming the slice is verified.
+7. Compare a Step with waits and a locator to one without them. Check the
+   order of the card bodies and the watermark at different viewport widths.
 
 ## Check your understanding
 
