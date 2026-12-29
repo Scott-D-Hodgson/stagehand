@@ -124,8 +124,8 @@ checks use Bootstrap test doubles and cover renaming references in two Cases,
 blocked and confirmed removal, recovery, and ZIP export. A full manual and
 two-tab conflict verification walkthrough remains outstanding.
 
-The shared-step page now requires a description, applies edits separately,
-and presents its Steps in an accordion. Creation also requires a description.
+The shared-step page requires a description and presents its Steps in an
+accordion. Creation also requires a description.
 The Plan page counts groups with missing descriptions and highlights their
 cards. The shared runtime validator requires a non-blank entry for each group
 ID in `sharedStepsDescriptions`; older ZIP plans without those entries must be
@@ -133,6 +133,14 @@ updated before import, while recovered local drafts can be repaired in the
 editor. Rename and removal keep descriptions aligned with their groups. The
 owner reports the tests passed; manual real-dialog and bilingual review remain
 outstanding.
+
+The current shared-group card update adds a dedicated Plan-card component with
+the group description, Step names, a size-responsive mixed-action watermark,
+and a Remove action. The card opens the group page; its name and description
+now share one validated Apply action, including reference updates on rename.
+The owner reported passing tests for the preceding Case-reference card changes;
+dev-container checks for the Plan card and combined form, and manual review,
+remain pending.
 
 1. **Variables and protected references:** author plan-level variable
    definitions, their default localized literal values, and default

@@ -19,6 +19,7 @@ import IconOnlyButton from '../controls/IconOnlyButton.vue';
 import PlanPage from './pages/PlanPage.vue';
 import SharedStepsPage from '../sharedSteps/pages/SharedStepsPage.vue';
 import { createSharedSteps, extractSharedSteps, findSharedStepsReferences, removeSharedSteps, renameSharedSteps, updateSharedSteps, type ExtractSharedStepsRequest } from '../../services/sharedStepsService';
+import { showAppliedChanges } from '../../modules/feedback/applyFeedback';
 import BooleanVariablePage from '../variables/pages/BooleanVariablePage.vue';
 import DateVariablePage from '../variables/pages/DateVariablePage.vue';
 import EnvironmentVariablePage from '../variables/pages/EnvironmentVariablePage.vue';
@@ -135,19 +136,26 @@ function extractCaseSteps(request: ExtractSharedStepsRequest): void {
 }
 
 /*
-Renames a group and its references as one editor-draft update.
+Applies a group's name and description as one editor-draft update.
 ---
-Inputs: The current and replacement group identifiers.
+Inputs: The locally edited name and description.
 ---
 Output: An updated bundle, or a message when the request is no longer valid.
 */
-function renameSharedGroup(previousId: string, id: string): void {
-  const bundle = renameSharedSteps({ plan: props.plan, cases: props.caseDrafts }, previousId, id);
+function applySharedGroupDetails(details: { name: string; description: string }): void {
+  const previousId = String(route.params.sharedStepsId);
+  const id = details.name.trim();
+  if (!details.description.trim() || !id || !Object.hasOwn(props.plan.sharedSteps ?? {}, previousId)) return;
+  const bundle = id === previousId ? { plan: props.plan, cases: props.caseDrafts } : renameSharedSteps({ plan: props.plan, cases: props.caseDrafts }, previousId, id);
   if (bundle === undefined) {
     bundleIssues.value = { title: t('editor.sharedGroupReferences'), message: t('editor.sharedGroupRenameUnavailable'), messages: [] };
     return;
   }
-  emit('update:bundle', bundle);
+  emit('update:bundle', { ...bundle, plan: { ...bundle.plan, sharedStepsDescriptions: { ...bundle.plan.sharedStepsDescriptions, [id]: details.description } } });
+  showAppliedChanges();
+  if (id !== previousId && route.name === 'shared-steps' && String(route.params.sharedStepsId) === previousId) {
+    void router.replace({ name: 'shared-steps', params: { sharedStepsId: id } });
+  }
 }
 
 /*
@@ -180,21 +188,6 @@ function changeSharedSteps(steps: unknown[]): void {
   if (plan !== undefined) {
     emit('update:plan', plan);
   }
-}
-
-/*
-Applies a description to the currently selected shared-step group.
----
-Inputs: A validated description from the shared-step page.
----
-Output: An updated plan with the group's description preserved for export.
-*/
-function changeSharedStepsDescription(description: string): void {
-  const id = String(route.params.sharedStepsId);
-  if (!Object.hasOwn(props.plan.sharedSteps ?? {}, id) || !description.trim()) {
-    return;
-  }
-  emit('update:plan', { ...props.plan, sharedStepsDescriptions: { ...props.plan.sharedStepsDescriptions, [id]: description } });
 }
 
 /*
@@ -866,7 +859,6 @@ function cancelConfirmation(): void {
     :validation-requested="validationRequested"
     @add="addReference"
     @create:shared-steps="addSharedSteps"
-    @rename:shared-steps="renameSharedGroup"
     @remove:shared-steps="removeSharedGroup"
     @move="moveReference"
     @remove="requestReferenceRemoval"
@@ -898,8 +890,8 @@ function cancelConfirmation(): void {
     :plan="plan"
     :steps="plan.sharedSteps![String(route.params.sharedStepsId)]!"
     :variables="plan.variables ?? {}"
+    @apply:details="applySharedGroupDetails"
     @update:steps="changeSharedSteps"
-    @update:description="changeSharedStepsDescription"
   />
   <StepPage
     v-else-if="(route.name === 'shared-step' || route.name === 'shared-step-locator' || route.name === 'shared-wait') && Object.hasOwn(plan.sharedSteps ?? {}, String(route.params.sharedStepsId))"

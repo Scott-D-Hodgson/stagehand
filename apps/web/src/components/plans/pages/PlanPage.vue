@@ -35,7 +35,6 @@ const emit = defineEmits<{
   'remove:plan-variable': [name: string];
   'select:plan-variable': [name: string];
   'create:shared-steps': [id: string, description: string];
-  'rename:shared-steps': [previousId: string, id: string];
   'remove:shared-steps': [id: string];
   'update:steps': [path: string, steps: unknown[]];
   'update:timeout': [path: string, timeout: unknown | undefined];
@@ -97,7 +96,6 @@ const emit = defineEmits<{
         :hide-heading="true"
         @create="(id, description) => emit('create:shared-steps', id, description)"
         @remove="emit('remove:shared-steps', $event)"
-        @rename="(previousId, id) => emit('rename:shared-steps', previousId, id)"
       />
     </template>
     <template

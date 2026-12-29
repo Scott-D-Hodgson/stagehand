@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 
-defineProps<{ icon: string }>();
+defineProps<{ icon?: string; icons?: string[] }>();
 const pattern = ref<HTMLElement>();
 const columns = ref(1);
 const rows = ref(1);
@@ -48,7 +48,7 @@ onBeforeUnmount(() => observer?.disconnect());
         class="step-card-pattern-icon"
         :key="column"
       ><i
-        :class="icon"
+        :class="icons?.length ? icons[((row - 1) * columns + column - 1) % icons.length] : icon"
       ></i></span>
     </div>
   </div>
