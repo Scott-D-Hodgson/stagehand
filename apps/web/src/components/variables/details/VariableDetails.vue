@@ -11,6 +11,8 @@ const props = defineProps<{
   definition: VariableDefinitionDraft;
   name: string;
   planLocale?: string;
+  hideName?: boolean;
+  card?: boolean;
 }>();
 
 const { t } = useTranslation();
@@ -70,17 +72,18 @@ const activeLocale = computed(
     class="mb-0"
   >
     <dt
+      v-if="!props.hideName"
       class="h4 mb-2 text-primary"
     >{{ props.name }}</dt>
     <dt
       class="visually-hidden"
     >{{ t('editor.variableType') }}</dt>
     <dd
-      class="mb-1 text-body-secondary"
+      :class="props.card ? 'visually-hidden' : 'mb-1 text-body-secondary'"
     >{{ variableType }}</dd>
     <dt
-      class="visually-hidden"
-    >{{ t('editor.defaultValue') }}</dt>
+      :class="props.card ? 'fw-semibold' : 'visually-hidden'"
+    >{{ t(props.card ? 'editor.value' : 'editor.defaultValue') }}</dt>
     <dd
       class="mb-0"
     >{{ defaultValue }} <span

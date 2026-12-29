@@ -20,6 +20,21 @@ export interface VariableCaseUsage {
 }
 
 /*
+Finds shared groups whose effective Step fields use a Plan variable.
+---
+Inputs: A bundle and case-sensitive Plan variable name.
+---
+Output: Shared-group identifiers in alphabetical order.
+*/
+export function findVariableSharedGroupUsages(bundle: EditorBundleDraft, name: string): string[] {
+  if (!Object.hasOwn(bundle.plan.variables ?? {}, name)) return [];
+  return Object.entries(bundle.plan.sharedSteps ?? {})
+    .filter(([, steps]) => steps.some((step) => stepUsesPlanVariable(step, name, bundle.plan.defaults.locale)))
+    .map(([id]) => id)
+    .sort((left, right) => left.localeCompare(right));
+}
+
+/*
 Finds Cases whose default execution configuration uses a Plan variable.
 ---
 Inputs: A bundle and case-sensitive Plan variable name.

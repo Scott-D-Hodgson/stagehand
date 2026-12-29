@@ -310,10 +310,13 @@ this repository.
   values are redacted in previews and are prohibited in locators and URLs.
   Assertion preparation selects the matching assertion locale before resolving
   its tokens; editing a default does not remove other locale overrides.
-  Plan Variable cards count distinct matching Case Steps and link to their
-  details on the Variable page. The count conservatively includes same-named
-  references that may resolve to a narrower variable and excludes shared-step
-  definitions. The Variable page presents
+  Plan Variable cards show the name, description, locale-aware value, and a
+  size-responsive type-icon watermark. They link to the Variable page and keep
+  a Remove action in the footer. When matches exist, separate card sections
+  list matching Cases, Case Steps, and shared-step groups. Case and shared-group
+  matches use the active locale and account for narrower variable definitions;
+  the Case Step list is conservative: it can include same-named references that
+  resolve to a narrower variable and excludes shared-step definitions. The Variable page presents
   Matching Steps and Matching Cases in independently expandable accordion
   sections. Matching Cases shows distinct linked Case cards that use the Plan
   variable directly or through referenced shared Steps, using the current Plan

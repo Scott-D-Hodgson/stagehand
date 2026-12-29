@@ -1,8 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { createEmptyEditorDraft } from './planDraftService';
-import { findVariableCaseUsages, findVariableReferences, findVariableRenameConflicts, findVariableStepUsages, renameVariableReferences } from './variableReferenceService';
+import { findVariableCaseUsages, findVariableReferences, findVariableRenameConflicts, findVariableSharedGroupUsages, findVariableStepUsages, renameVariableReferences } from './variableReferenceService';
 
 describe('plan variable reference protection', () => {
+  it('finds matching shared groups using the active locale and Step scope', () => {
+    const bundle = createEmptyEditorDraft('sample');
+    bundle.plan.variables = { input: { default: 'value' } };
+    bundle.plan.defaults.locale = 'fr-CA';
+    bundle.plan.sharedSteps = {
+      locale: [{ action: 'assertText', expected: { default: '{{input}}', locales: { 'fr-CA': 'Bonjour' } } }],
+      direct: [{ action: 'type', text: '{{input}}' }],
+      shadowed: [{ action: 'type', variables: { input: { default: 'local' } }, text: '{{input}}' }],
+    };
+    expect(findVariableSharedGroupUsages(bundle, 'input')).toEqual(['direct']);
+    bundle.plan.defaults.locale = 'en-CA';
+    expect(findVariableSharedGroupUsages(bundle, 'input')).toEqual(['direct', 'locale']);
+    expect(findVariableSharedGroupUsages(bundle, 'missing')).toEqual([]);
+  });
   it('tracks and renames tokens in Step fields while preserving escaped tokens and ordinary text', () => {
     const bundle = createEmptyEditorDraft('sample');
     bundle.plan.variables = { input: { default: 'literal {{input}}' } };

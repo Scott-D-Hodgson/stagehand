@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useTranslation } from 'i18next-vue';
-import type { VariableDefinitionDraft } from '../../../services/planDraftService';
+import type { DateVariableDefinitionDraft, VariableDefinitionDraft } from '../../../services/planDraftService';
 import DateVariableFields from '../controls/DateVariableFields.vue';
 import { previewDateVariable } from '../../../services/dateVariableService';
 
@@ -14,15 +14,13 @@ interface BootstrapModal {
 }
 
 const props = defineProps<{
-  definition?: VariableDefinitionDraft;
   existingNames: readonly string[];
   kind: VariableKind;
-  name?: string;
 }>();
 
 const emit = defineEmits<{
   close: [];
-  save: [name: string, definition: VariableDefinitionDraft, previousName: string | undefined];
+  save: [name: string, definition: VariableDefinitionDraft];
 }>();
 
 const { t } = useTranslation();
@@ -31,24 +29,24 @@ const nameInput = ref<HTMLInputElement>();
 const nameWasBlurred = ref(false);
 const descriptionWasBlurred = ref(false);
 const valueWasBlurred = ref(false);
-const name = ref(props.name ?? '');
-const description = ref(props.definition?.description ?? '');
-const textValue = ref(readTextValue(props.definition));
-const numberValue = ref(readNumberValue(props.definition));
-const booleanValue = ref(readBooleanValue(props.definition));
-const environmentName = ref(readEnvironmentName(props.definition));
-const dateValue = ref(props.definition?.type === 'date' ? { ...props.definition, ...(props.definition.locales === undefined ? {} : { locales: { ...props.definition.locales } }) } : { type: 'date' as const, base: 'today', offsetDays: 0, format: 'MM/dd/yyyy' });
+const name = ref('');
+const description = ref('');
+const textValue = ref('');
+const numberValue = ref(Number.NaN);
+const booleanValue = ref(false);
+const environmentName = ref('');
+const dateValue = ref<DateVariableDefinitionDraft>({ type: 'date', base: 'today', offsetDays: 0, format: 'MM/dd/yyyy' });
 let modal: BootstrapModal | undefined;
 
 /*
 Determines whether the entered variable name already belongs to another variable.
 ---
-Inputs: The entered name, original name, and existing variable names.
+Inputs: The entered name and existing variable names.
 ---
 Output: Whether saving would create a duplicate name.
 */
 const hasDuplicateName = computed(
-  () => name.value !== props.name && props.existingNames.includes(name.value)
+  () => props.existingNames.includes(name.value.trim())
 );
 
 /*
@@ -83,51 +81,6 @@ Output: Whether Save should be available.
 const isFormValid = computed(
   () => isNameValid.value && description.value.trim().length > 0 && isValueValid.value
 );
-
-/*
-Reads an editable text default from a stored variable definition.
----
-Inputs: An optional variable definition.
----
-Output: Its literal text default or empty text.
-*/
-function readTextValue(definition: VariableDefinitionDraft | undefined): string {
-  return typeof definition?.default === 'string' ? definition.default : '';
-}
-
-/*
-Reads an editable number default from a stored variable definition.
----
-Inputs: An optional variable definition.
----
-Output: Its number default or an invalid empty value.
-*/
-function readNumberValue(definition: VariableDefinitionDraft | undefined): number {
-  return typeof definition?.default === 'number' ? definition.default : Number.NaN;
-}
-
-/*
-Reads an editable boolean default from a stored variable definition.
----
-Inputs: An optional variable definition.
----
-Output: Its boolean default or false.
-*/
-function readBooleanValue(definition: VariableDefinitionDraft | undefined): boolean {
-  return typeof definition?.default === 'boolean' ? definition.default : false;
-}
-
-/*
-Reads an environment-variable name from a stored protected default.
----
-Inputs: An optional variable definition.
----
-Output: The environment-variable name or empty text.
-*/
-function readEnvironmentName(definition: VariableDefinitionDraft | undefined): string {
-  const value = definition?.default;
-  return typeof value === 'object' && value !== null && typeof value.env === 'string' ? value.env : '';
-}
 
 /*
 Marks the variable name field as ready to show validation feedback.
@@ -198,7 +151,7 @@ Output: A supported plan-variable definition.
 */
 function createDefinition(): VariableDefinitionDraft {
   if (props.kind === 'date') {
-    return { ...dateValue.value, description: description.value.trim(), ...(dateValue.value.locales === undefined ? {} : { locales: { ...dateValue.value.locales } }) };
+    return { ...dateValue.value, description: description.value.trim() };
   }
   if (props.kind === 'boolean') {
     return { default: booleanValue.value, description: description.value.trim() };
@@ -223,7 +176,7 @@ function save(): void {
   if (!isFormValid.value) {
     return;
   }
-  emit('save', name.value.trim(), createDefinition(), props.name);
+  emit('save', name.value.trim(), createDefinition());
   modal?.hide();
 }
 

@@ -359,17 +359,6 @@ function removeVariable(name: string): void {
 }
 
 /*
-Navigates to one plan variable's dedicated page.
----
-Inputs: A selected plan-variable name.
----
-Output: The variable route becomes active.
-*/
-function selectVariable(name: string): void {
-  void router.push({ name: 'variable', params: { variableName: name } });
-}
-
-/*
 Updates one variable definition from its dedicated page.
 ---
 Inputs: A replacement definition for the routed variable.
@@ -875,7 +864,6 @@ function cancelConfirmation(): void {
     @update:plan-timeout="changePlanTimeout"
     @update:plan-variable="changePlanVariable"
     @remove:plan-variable="removeVariable"
-    @select:plan-variable="selectVariable"
     @update:steps="changeCaseSteps"
     @update:timeout="changeCaseTimeout"
     @validate="requestPlanValidation"

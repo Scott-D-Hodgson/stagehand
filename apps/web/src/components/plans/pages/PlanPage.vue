@@ -33,7 +33,6 @@ const emit = defineEmits<{
   'update:plan-timeout': [timeout: number | string | undefined];
   'update:plan-variable': [name: string, definition: VariableDefinitionDraft, previousName: string | undefined];
   'remove:plan-variable': [name: string];
-  'select:plan-variable': [name: string];
   'create:shared-steps': [id: string, description: string];
   'remove:shared-steps': [id: string];
   'update:steps': [path: string, steps: unknown[]];
@@ -108,8 +107,7 @@ const emit = defineEmits<{
         :plan="props.plan"
         :hide-heading="true"
         @remove="emit('remove:plan-variable', $event)"
-        @save="(name, definition, previousName) => emit('update:plan-variable', name, definition, previousName)"
-        @select="emit('select:plan-variable', $event)"
+        @save="(name, definition) => emit('update:plan-variable', name, definition, undefined)"
       />
     </template>
   </PlanDetails>
