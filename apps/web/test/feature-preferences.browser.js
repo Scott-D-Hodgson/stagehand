@@ -1405,7 +1405,15 @@ test('creates and edits Click Steps without losing their settings', async (t) =>
   assert.equal(await checkpointDialog.getByRole('button', { name: 'Save', exact: true }).isDisabled(), true);
   await checkpointDialog.getByRole('button', { name: 'Close', exact: true }).click();
   assert.equal(await page.getByRole('link', { name: '2. Retry checkpoint', exact: true }).count(), 0);
-  await page.getByRole('link', { name: '1. Click', exact: true }).click();
+  const clickCard = page.getByRole('article').filter({ has: page.getByRole('link', { name: '1. Click', exact: true }) });
+  await clickCard.getByRole('button', { name: 'Edit', exact: true }).click();
+  await page.locator('#click-step-heading').waitFor();
+  assert.match(page.url(), /\/plan\/card\/0$/);
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  const descriptionBounds = await clickCard.getByText('Context', { exact: true }).boundingBox();
+  assert.ok(descriptionBounds);
+  await page.mouse.click(descriptionBounds.x + descriptionBounds.width / 2, descriptionBounds.y + descriptionBounds.height / 2);
+  await page.waitForURL('**/plan/card/0/step/0');
   const clickDetails = page.locator('section[aria-label="Click step details"]');
   await clickDetails.getByRole('heading', { name: 'Waits Before', exact: true }).waitFor();
   assert.deepEqual(await readStepHeadings(clickDetails), ['Waits Before', 'Locator', 'Waits After', 'Overrides']);
@@ -2672,6 +2680,134 @@ test('authors and recovers a clock-time wait with its settings', async (t) => {
   assert.deepEqual(errors, []);
 });
 
+test('extracts consecutive Case Steps into a shared group', async (t) => {
+  const server = await createServer({ configFile: 'vite.config.ts', server: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' });
+  await server.listen();
+  t.after(async () => server.close());
+  const browser = await chromium.launch({ headless: true });
+  t.after(async () => browser.close());
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.route('**/*', async (route) => {
+    if (new URL(route.request().url()).hostname === '127.0.0.1') await route.continue();
+    else await route.abort();
+  });
+  await page.addInitScript(() => {
+    localStorage.setItem('stagehand.editor-features', JSON.stringify({ sharedSteps: true }));
+    const replaceIcons = () => {
+      for (const icon of document.querySelectorAll('.step-card-action-icon i, .step-card-pattern-icon i')) {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('class', icon.getAttribute('class') ?? '');
+        icon.replaceWith(svg);
+      }
+    };
+    new MutationObserver(replaceIcons).observe(document, { childList: true, subtree: true });
+    window.bootstrap = { Modal: class {
+      constructor(element) { this.element = element; }
+      show() { this.element.removeAttribute('aria-hidden'); this.element.style.display = 'block'; this.element.dispatchEvent(new Event('shown.bs.modal')); }
+      hide() { this.element.setAttribute('aria-hidden', 'true'); this.element.style.display = 'none'; this.element.dispatchEvent(new Event('hidden.bs.modal')); }
+      dispose() {}
+    }, Toast: class { show() {} hide() {} dispose() {} } };
+  });
+  const plan = { version: 1, id: 'synthetic', defaults: { locale: 'en-CA' }, sharedSteps: { existing: [] }, sharedStepsDescriptions: { existing: 'Existing group' }, cases: [{ path: 'case.json' }] };
+  const steps = [
+    { action: 'click', name: 'First', description: 'First step', locator: { role: 'button' }, before: [{ delay: 100 }] },
+    { action: 'navigate', name: 'Second', description: 'Second step', protocol: 'https://', url: 'example.test' },
+    { action: 'click', name: 'Private', description: 'Private variable', locator: { role: 'button' }, variables: { item: { default: 'test' } } },
+    { action: 'sharedSteps', name: 'Existing', description: 'Existing reference', id: 'existing' },
+  ];
+  const archive = zipSync({ 'plan.json': strToU8(JSON.stringify(plan)), 'case.json': strToU8(JSON.stringify({ version: 1, id: 'example', steps })) });
+  await page.goto(server.resolvedUrls.local[0], { waitUntil: 'domcontentloaded' });
+  await page.locator('input[type="file"]').first().setInputFiles({ name: 'extract.zip', mimeType: 'application/zip', buffer: Buffer.from(archive) });
+  await openPlanCases(page);
+  await page.getByRole('link', { name: '1. example', exact: true }).click();
+  await openCaseSteps(page);
+  await page.locator('.step-card-action-icon svg.fa-arrow-pointer').first().waitFor({ state: 'attached' });
+  await page.getByRole('button', { name: 'Bulk Selection', exact: true }).click();
+  const firstCard = page.locator('article').filter({ has: page.locator('#extract-step-0') });
+  const privateCard = page.locator('article').filter({ has: page.locator('#extract-step-2') });
+  assert.equal(await firstCard.locator('#extract-step-0').count(), 1);
+  assert.equal(await privateCard.locator('#extract-step-2').count(), 1);
+  assert.equal(await firstCard.locator('.card-header .fa-square').count(), 1);
+  assert.equal(await privateCard.locator('.card-header .fa-square').count(), 1);
+  assert.equal(await page.locator('#extract-step-2').isDisabled(), false);
+  assert.equal(await page.locator('#extract-step-3').isDisabled(), false);
+  await firstCard.scrollIntoViewIfNeeded();
+  const firstBounds = await firstCard.boundingBox();
+  assert.ok(firstBounds);
+  await page.mouse.click(firstBounds.x + firstBounds.width / 2, firstBounds.y + firstBounds.height / 2);
+  assert.equal(await firstCard.locator('#extract-step-0').isChecked(), true);
+  assert.equal(await firstCard.locator('.card-header .fa-square-check').count(), 1);
+  await page.locator('label[for="extract-step-2"]').click();
+  await page.locator('label[for="extract-step-3"]').click();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  let deletionDialog = page.locator('#confirmation-heading').locator('xpath=ancestor::div[contains(@class, "modal-content")]');
+  await deletionDialog.getByText('Delete the 3 selected Steps?', { exact: true }).waitFor();
+  await deletionDialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+  assert.equal(await page.locator('#extract-step-0').isChecked(), true);
+  const convert = page.getByRole('button', { name: 'Convert to Shared Step', exact: true });
+  assert.equal(await convert.evaluate((element) => element.classList.contains('btn-warning')), true);
+  await convert.click();
+  const issues = page.locator('#bundle-issues-heading').locator('xpath=ancestor::div[contains(@class, "modal-content")]');
+  await issues.getByText('Select consecutive Steps to preserve their execution order.', { exact: true }).waitFor();
+  await issues.getByText('A shared group cannot contain a Shared Steps reference.', { exact: true }).waitFor();
+  await issues.getByText('Steps with their own variable definitions cannot be moved into a shared group.', { exact: true }).waitFor();
+  await issues.getByRole('button', { name: 'Close', exact: true }).last().click();
+  assert.equal(await page.locator('#extract-step-2').isChecked(), true);
+  assert.equal(await page.locator('#extract-step-3').isChecked(), true);
+  await page.locator('label[for="extract-step-2"]').click();
+  await page.locator('label[for="extract-step-3"]').click();
+  await page.locator('label[for="extract-step-1"]').click();
+  assert.equal(await convert.evaluate((element) => element.classList.contains('btn-warning')), false);
+  await convert.click();
+  const dialog = page.locator('#extract-shared-heading').locator('xpath=ancestor::form');
+  assert.equal(await dialog.getByRole('button', { name: 'Create', exact: true }).isDisabled(), true);
+  await page.locator('#extract-group-id').fill('existing');
+  await page.locator('#extract-group-id').blur();
+  assert.equal(await page.locator('#extract-group-id-error').isVisible(), true);
+  await page.locator('#extract-group-id').fill('new-group');
+  await page.locator('#extract-group-description').fill('New group');
+  await page.locator('#extract-reference-name').fill('New reference');
+  await page.locator('#extract-reference-description').fill('Run grouped steps');
+  await dialog.getByRole('button', { name: 'Create', exact: true }).click();
+  await page.getByRole('link', { name: '1. New reference', exact: true }).waitFor();
+  await page.getByRole('link', { name: 'Return', exact: true }).click();
+  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download', exact: true }).click();
+  const download = await downloadPromise;
+  const stream = await download.createReadStream();
+  const chunks = [];
+  for await (const chunk of stream) { chunks.push(chunk); }
+  const exported = unzipSync(Buffer.concat(chunks));
+  const exportedPlan = JSON.parse(strFromU8(exported['plan.json']));
+  const exportedCase = JSON.parse(strFromU8(exported['case.json']));
+  assert.deepEqual(exportedPlan.sharedSteps['new-group'], steps.slice(0, 2));
+  assert.equal(exportedPlan.sharedStepsDescriptions['new-group'], 'New group');
+  assert.deepEqual(exportedCase.steps, [{ action: 'sharedSteps', id: 'new-group', name: 'New reference', description: 'Run grouped steps' }, ...steps.slice(2)]);
+  await openPlanSection(page, 'sharedSteps');
+  await page.getByRole('link', { name: 'new-group', exact: true }).click();
+  await page.waitForURL('**/plan/shared-steps/new-group');
+  await openStepPanel(page.getByRole('button', { name: 'Steps', exact: true }));
+  await page.getByRole('link', { name: '1. First', exact: true }).waitFor();
+  await page.getByRole('link', { name: '2. Second', exact: true }).waitFor();
+  await page.getByRole('link', { name: 'Return', exact: true }).click();
+  await openPlanCases(page);
+  await page.getByRole('link', { name: '1. example', exact: true }).click();
+  await openCaseSteps(page);
+  await page.getByRole('button', { name: 'Bulk Selection', exact: true }).click();
+  await page.locator('label[for="extract-step-0"]').click();
+  await page.locator('label[for="extract-step-2"]').click();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  deletionDialog = page.locator('#confirmation-heading').locator('xpath=ancestor::div[contains(@class, "modal-content")]');
+  await deletionDialog.getByText('Delete the 2 selected Steps?', { exact: true }).waitFor();
+  await deletionDialog.getByRole('button', { name: 'Delete', exact: true }).click();
+  await page.getByRole('link', { name: '1. Private', exact: true }).waitFor();
+  assert.equal(await page.getByRole('link', { name: '2. Existing', exact: true }).count(), 0);
+  assert.deepEqual(errors, []);
+});
+
 test('adds and manages Case references to shared groups without modifying the definitions', async (t) => {
   const server = await createServer({ configFile: 'vite.config.ts', server: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' });
   await server.listen();
@@ -2730,12 +2866,19 @@ test('adds and manages Case references to shared groups without modifying the de
   assert.equal((await page.locator('#case-steps-card-0 .badge').textContent()).trim(), '1 (2)');
   assert.equal(await page.locator('#case-steps-count-0').textContent(), '1 step; 2 expanded steps');
   const referenceCard = page.getByRole('article').filter({ has: page.getByRole('link', { name: '1. Shared Steps', exact: true }) });
-  await referenceCard.getByText('2 steps', { exact: true }).waitFor();
+  assert.deepEqual(await referenceCard.locator('ul > li').allTextContents(), ['Navigate', 'Type']);
+  assert.equal(await referenceCard.getByText('login', { exact: true }).count(), 0);
+  await referenceCard.getByRole('button', { name: 'Edit', exact: true }).evaluate((element) => element.click());
+  await page.locator('#shared-reference-id').selectOption('empty');
+  await page.getByRole('button', { name: 'Save', exact: true }).evaluate((element) => element.click());
+  await referenceCard.getByText('No steps', { exact: true }).waitFor();
+  assert.equal(await referenceCard.getByText('empty', { exact: true }).count(), 0);
   await referenceCard.getByRole('button', { name: 'Edit', exact: true }).evaluate((element) => element.click());
   await page.locator('#shared-reference-id').selectOption('logout');
   await page.getByRole('button', { name: 'Save', exact: true }).evaluate((element) => element.click());
-  const updatedReference = page.getByRole('article').filter({ has: page.getByText('logout', { exact: true }) });
-  await updatedReference.getByText('1 step', { exact: true }).waitFor();
+  const updatedReference = referenceCard;
+  await updatedReference.locator('ul > li').getByText('Click', { exact: true }).waitFor();
+  assert.equal(await updatedReference.getByText('logout', { exact: true }).count(), 0);
   assert.equal((await page.locator('#case-steps-card-0 .badge').textContent()).trim(), '1 (1)');
   assert.equal(await page.locator('#case-steps-count-0').textContent(), '1 step; 1 expanded step');
   await updatedReference.getByRole('link', { name: '1. Shared Steps', exact: true }).evaluate((element) => element.click());
@@ -2758,12 +2901,12 @@ test('adds and manages Case references to shared groups without modifying the de
   await referenceCard.getByRole('button', { name: 'Edit', exact: true }).evaluate((element) => element.click());
   await page.locator('#shared-reference-id').selectOption('logout');
   await page.getByRole('button', { name: 'Save', exact: true }).evaluate((element) => element.click());
-  await referenceCard.getByText('logout', { exact: true }).waitFor();
+  await referenceCard.locator('ul > li').getByText('Click', { exact: true }).waitFor();
   await referenceCard.getByRole('button', { name: 'Edit', exact: true }).evaluate((element) => element.click());
   await page.locator('#shared-reference-id').selectOption('login');
   assert.equal(await page.locator('#shared-reference-description').inputValue(), 'Reference description');
   await page.getByRole('button', { name: 'Save', exact: true }).evaluate((element) => element.click());
-  await referenceCard.getByText('login', { exact: true }).waitFor();
+  await referenceCard.locator('ul > li').getByText('Navigate', { exact: true }).waitFor();
   await referenceCard.getByRole('button', { name: 'Clone', exact: true }).evaluate((element) => element.click());
   await page.getByRole('button', { name: 'Yes', exact: true }).evaluate((element) => element.click());
   await page.getByRole('link', { name: '2. Shared Steps', exact: true }).waitFor();
