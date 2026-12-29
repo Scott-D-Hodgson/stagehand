@@ -2733,6 +2733,7 @@ test('extracts consecutive Case Steps into a shared group', async (t) => {
   assert.equal(await privateCard.locator('.card-header .fa-square').count(), 1);
   assert.equal(await page.locator('#extract-step-2').isDisabled(), false);
   assert.equal(await page.locator('#extract-step-3').isDisabled(), false);
+  await firstCard.scrollIntoViewIfNeeded();
   const firstBounds = await firstCard.boundingBox();
   assert.ok(firstBounds);
   await page.mouse.click(firstBounds.x + firstBounds.width / 2, firstBounds.y + firstBounds.height / 2);
@@ -2787,7 +2788,8 @@ test('extracts consecutive Case Steps into a shared group', async (t) => {
   assert.deepEqual(exportedCase.steps, [{ action: 'sharedSteps', id: 'new-group', name: 'New reference', description: 'Run grouped steps' }, ...steps.slice(2)]);
   await openPlanSection(page, 'sharedSteps');
   await page.getByRole('link', { name: 'new-group', exact: true }).click();
-  await page.getByRole('button', { name: 'Steps', exact: true }).click();
+  await page.waitForURL('**/plan/shared-steps/new-group');
+  await openStepPanel(page.getByRole('button', { name: 'Steps', exact: true }));
   await page.getByRole('link', { name: '1. First', exact: true }).waitFor();
   await page.getByRole('link', { name: '2. Second', exact: true }).waitFor();
   await page.getByRole('link', { name: 'Return', exact: true }).click();

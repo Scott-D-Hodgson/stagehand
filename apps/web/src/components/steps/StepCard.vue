@@ -98,7 +98,7 @@ const actionIcon = computed(
 
 <template>
   <article
-    :class="['card', 'bg-body-tertiary', 'shadow-sm', 'h-100', 'overflow-hidden', { 'border-danger': props.invalid }]">
+    :class="['step-card', 'card', 'bg-body-tertiary', 'shadow-sm', 'h-100', 'overflow-hidden', { 'border-danger': props.invalid }]">
     <StepWatermark
       v-if="actionIcon"
       :icon="actionIcon"
@@ -235,6 +235,20 @@ const actionIcon = computed(
 </template>
 
 <style scoped>
+.step-card {
+  position: relative;
+}
+.extraction-checkbox {
+  border: 0;
+  clip: rect(0, 0, 0, 0);
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  padding: 0;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
 .extraction-overlay {
   background: transparent;
   border: 0;
