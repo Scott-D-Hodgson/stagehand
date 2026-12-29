@@ -7,19 +7,19 @@
 M9 begins controlled plan authoring without inventing a new contract. A version
 1 plan stores each case reference as a `path` in its `cases` array. The current
 editor can add, edit, and remove that path while preserving all other draft
-values immutably. Each reference now has an in-memory version 1 case document
-with an independently editable ID and an empty `steps` array. It does not yet
-create a case JSON file, resolve a path from the browser filesystem, or export
-a plan.
+values immutably. Each new reference has an in-memory version 1 case document
+with an independently editable ID and an empty `steps` array. Export writes the
+plan and referenced Case documents into a portable ZIP; authoring a reference
+does not create a separate file on the local filesystem.
 
-Each reference is now a card. Its header expands or collapses the associated
-case workspace; when collapsed, it reports the localized number of steps. The
-expanded workspace contains the Case ID, steps, validation feedback, and step
-authoring controls. Selecting Add or Edit opens the same Bootstrap dialog. The
-Name field offers a filename-safe suggestion such as
-`cases/landing-page.json`; the author can independently change the Reference
-path before saving. This is a convenience for authoring, not a claim that the
-referenced file exists.
+Each reference appears as a navigable Plan-page card. The card shows the Case
+name, description, and ordered Step names, including nested shared-group Steps.
+Add opens a creation dialog. The Name field offers a filename-safe suggestion
+such as `cases/landing-page.json`; the author can change the reference path
+before saving. Open the card to edit that path with the Case's default fields.
+Apply validates and saves the path and Case changes together, while duplicate
+paths are rejected. The filename suggestion is an authoring convenience, not a
+claim that the referenced file exists.
 
 Removing a reference uses a Bootstrap confirmation dialog rather than a
 browser-native prompt. This makes the behaviour consistent with the editor's
@@ -32,8 +32,9 @@ legacy reference and creates an empty case document with a filename-derived ID.
 ## Try it
 
 Add a reference using a multi-word case name. Explain how its suggested path is
-made filename-safe. Expand the reference, change its Case ID, then collapse it
-and confirm its step count. Refresh and restore the local recovery copy.
+made filename-safe. Open the Case, change its ID and reference path, and apply
+both changes. Return to the Plan and inspect its Step list. Refresh and restore
+the local recovery copy.
 Confirm that the author must explicitly confirm removal.
 
 ## You are ready when

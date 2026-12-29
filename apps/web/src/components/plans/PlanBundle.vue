@@ -396,26 +396,6 @@ function addReference(details: CaseReferenceCreate): void {
 }
 
 /*
-Updates an existing case reference in the plan draft.
----
-Inputs: The reference index and replacement path supplied by the dialog.
----
-Output: An updated plan draft.
-*/
-function changeReference(index: number, path: string): void {
-  const previousPath = props.plan.cases[index]?.path;
-  emit('update:plan', updateCaseReference(props.plan, index, path));
-  if (previousPath !== undefined) {
-    const { [previousPath]: previousCase, ...remainingCases } = props.caseDrafts;
-    if (previousPath !== path && casePanels[previousPath] !== undefined) {
-      casePanels[path] = casePanels[previousPath];
-      delete casePanels[previousPath];
-    }
-    emit('update:case-drafts', { ...remainingCases, [path]: previousCase ?? createCaseDraft(path) });
-  }
-}
-
-/*
 Moves one case reference by one valid adjacent position.
 ---
 Inputs: A case-reference index and an adjacent movement direction.
@@ -450,7 +430,19 @@ Output: An immutable Case-draft collection update.
 function changeCaseDefaults(path: string, values: CaseDefaultsUpdate): void {
   const caseDraft = props.caseDrafts[path];
   if (caseDraft !== undefined) {
-    emit('update:case-drafts', { ...props.caseDrafts, [path]: updateCaseDefaults(caseDraft, values) });
+    const nextPath = values.referencePath?.trim() || path;
+    const index = props.plan.cases.findIndex((reference) => reference.path === path);
+    if (nextPath !== path && (index < 0 || props.plan.cases.some((reference) => reference.path === nextPath) || Object.hasOwn(props.caseDrafts, nextPath))) return;
+    if (nextPath === path) {
+      emit('update:case-drafts', { ...props.caseDrafts, [path]: updateCaseDefaults(caseDraft, values) });
+      return;
+    }
+    const { [path]: _previousCase, ...remainingCases } = props.caseDrafts;
+    if (casePanels[path] !== undefined) {
+      casePanels[nextPath] = casePanels[path];
+      delete casePanels[path];
+    }
+    emit('update:bundle', { plan: updateCaseReference(props.plan, index, nextPath), cases: { ...remainingCases, [nextPath]: updateCaseDefaults(caseDraft, values) } });
   }
 }
 
@@ -853,7 +845,6 @@ function cancelConfirmation(): void {
     @remove="requestReferenceRemoval"
     @remove:step="removeCaseStep"
     @select="selectCase"
-    @update="changeReference"
     @update:accessibility="changeCaseAccessibilitySettings"
     @update:browser="changeCaseBrowserSettings"
     @update:case-id="changeCaseId"
@@ -914,6 +905,7 @@ function cancelConfirmation(): void {
     :case-drafts="caseDrafts"
     :case-index="selectedCaseIndex"
     :case-path="selectedCaseReference.path"
+    :case-paths="plan.cases.map((reference) => reference.path)"
     :editing="editing"
     :plan-accessibility="plan.defaults.accessibility"
     :plan-browser="plan.defaults.browser"

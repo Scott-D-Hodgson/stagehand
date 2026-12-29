@@ -44,7 +44,8 @@ expandable Steps, Accessibility, Notifications, Browser, and Overrides sections.
 These start closed and retain their state separately for each Case until the
 plan is replaced. Creating a Case captures its required name and description,
 and the browser warns before external navigation discards unapplied Case forms.
-Its ID, name, description, and retry count are applied together; non-blank name
+Its reference path, ID, name, description, and retry count are applied together;
+the path must be non-blank and unique. Non-blank name
 and description are required by the editor, while the schema permits omission.
 Their cards are summaries: Step cards expose contextual Promote, Demote, Clone,
 and Remove controls in Edit mode, but they do not expose nested step forms or
@@ -61,6 +62,12 @@ locator, value, and ordered After waits when each is available. This gives the
 reader the execution sequence without embedding editable forms. A decorative
 staggered watermark expands with the card and is hidden from assistive
 technology; the written summary remains the meaningful content.
+
+Plan-page Case cards show their name, description, and ordered Step names;
+shared-group Steps appear in a nested list. A size-responsive mixed-action
+watermark is decorative. The card opens the Case page, while its footer offers
+Promote, Demote, and Remove where applicable. Reference paths are edited on the
+Case page rather than in a card dialog.
 
 Variable pages put the description and default fields above independent Locales,
 Matching Steps, and Matching Cases accordion sections. Matching Cases links to

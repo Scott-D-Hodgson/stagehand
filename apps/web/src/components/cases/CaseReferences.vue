@@ -3,11 +3,9 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useTranslation } from 'i18next-vue';
 import type { AccessibilitySettingsDraft, CaseBrowserSettingsDraft, CaseDefaultsUpdate, CaseDraft, PlanBrowserSettingsDraft, PlanDraft, VariableDefinitionDraft } from '../../services/planDraftService';
 import type { CaseReferenceCreate } from './models/caseReferenceCreate';
-import { hiddenCaseFeatures } from '../../modules/preferences/hiddenFeatureUsageService';
-import HiddenFeatureWarning from '../controls/HiddenFeatureWarning.vue';
 import IconOnlyButton from '../controls/IconOnlyButton.vue';
 import CaseDetails from './details/CaseDetails.vue';
-import StepPattern from '../steps/StepPattern.vue';
+import CaseCard from './CaseCard.vue';
 import { isMissingSharedReference } from '../../services/sharedReferenceService';
 import { getInvalidCaseStepIndexes } from '../../services/validationService';
 
@@ -33,7 +31,6 @@ const emit = defineEmits<{
   remove: [index: number];
   'remove:step': [path: string, index: number];
   select: [path: string];
-  update: [index: number, path: string];
   'update:accessibility': [path: string, accessibility: AccessibilitySettingsDraft | undefined];
   'update:browser': [path: string, browser: CaseBrowserSettingsDraft | undefined];
   'update:case-id': [path: string, id: string];
@@ -48,11 +45,9 @@ const caseDescription = ref('');
 const nameBlurred = ref(false);
 const descriptionBlurred = ref(false);
 const casePath = ref('');
-const editingIndex = ref<number | undefined>();
 const pathError = ref('');
 const modalElement = ref<HTMLElement>();
 const caseNameInput = ref<HTMLInputElement>();
-const casePathInput = ref<HTMLInputElement>();
 let modal: BootstrapModal | undefined;
 
 /*
@@ -83,25 +78,22 @@ function suggestPath(name: string): string {
 }
 
 watch(caseName, (name) => {
-  if (editingIndex.value === undefined) {
-    casePath.value = suggestPath(name);
-  }
+  casePath.value = suggestPath(name);
 });
 
 /*
 Prepares and displays the Bootstrap case-reference dialog.
 ---
-Inputs: An optional index for the reference being edited.
+Inputs: An Add interaction.
 ---
 Output: An open dialog with the appropriate fields populated.
 */
-function openDialog(index?: number): void {
-  editingIndex.value = index;
+function openDialog(): void {
   caseName.value = '';
   caseDescription.value = '';
   nameBlurred.value = false;
   descriptionBlurred.value = false;
-  casePath.value = index === undefined ? '' : props.cases[index]?.path ?? '';
+  casePath.value = '';
   pathError.value = '';
   modal?.show();
 }
@@ -118,23 +110,21 @@ function closeDialog(): void {
 }
 
 /*
-Adds or updates a case reference after checking for duplicate paths.
+Adds a case reference after checking for duplicate paths.
 ---
 Inputs: The current dialog field values.
 ---
-Output: An add or update event, or a displayed duplicate-path error.
+Output: An add event, or a displayed duplicate-path error.
 */
 function addReference(): void {
   const path = casePath.value.trim();
-  const duplicate = props.cases.some((reference, index) => reference.path === path && index !== editingIndex.value);
+  const duplicate = props.cases.some((reference) => reference.path === path);
   if (duplicate) {
     pathError.value = t('editor.duplicateCaseReference');
     return;
   }
-  if (path && (editingIndex.value !== undefined || (caseName.value.trim() && caseDescription.value.trim()))) {
-    editingIndex.value === undefined
-      ? emit('add', { path, name: caseName.value.trim(), description: caseDescription.value.trim() })
-      : emit('update', editingIndex.value, path);
+  if (path && caseName.value.trim() && caseDescription.value.trim()) {
+    emit('add', { path, name: caseName.value.trim(), description: caseDescription.value.trim() });
     closeDialog();
   }
 }
@@ -218,7 +208,7 @@ function updateTimeout(path: string, timeout: unknown | undefined): void {
 
 onMounted(() => {
   modal = new (window as unknown as Window & { bootstrap: { Modal: new (element: HTMLElement, options?: { backdrop?: 'static' }) => BootstrapModal } }).bootstrap.Modal(modalElement.value!, { backdrop: 'static' });
-  modalElement.value?.addEventListener('shown.bs.modal', () => (editingIndex.value === undefined ? caseNameInput.value : casePathInput.value)?.focus());
+  modalElement.value?.addEventListener('shown.bs.modal', () => caseNameInput.value?.focus());
 });
 onBeforeUnmount(() => { modal?.dispose(); });
 </script>
@@ -263,7 +253,6 @@ onBeforeUnmount(() => { modal?.dispose(); });
         :plan-locale="planLocale"
         :plan-timeout="planTimeout"
         :shared-groups="props.sharedGroups"
-        @edit-reference="openDialog"
         @move-reference="moveReference"
         @remove-reference="emit('remove', $event)"
         @remove:step="removeStep"
@@ -278,34 +267,18 @@ onBeforeUnmount(() => { modal?.dispose(); });
     </TransitionGroup>
     <TransitionGroup v-else name="case-reference" tag="div" class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3 mb-3">
       <div v-for="(caseReference, index) in cases" :key="caseReference.path" class="col">
-        <article
-          class="card shadow-sm h-100 bg-body-tertiary overflow-hidden"
-          :class="{ 'border-danger': invalidCasePaths.has(caseReference.path) }"
-        >
-          <div class="card-body position-relative pb-5">
-            <StepPattern
-              :steps="caseDrafts[caseReference.path]?.steps ?? []"
-            />
-            <h3 class="h4 position-relative z-1">
-              <RouterLink :to="{ name: 'case', params: { cardIndex: index } }" class="stretched-link text-decoration-none">{{ index + 1 }}. {{ caseDrafts[caseReference.path]?.name ?? caseDrafts[caseReference.path]?.id ?? caseReference.path }}</RouterLink>
-              <span
-                class="position-relative z-2"
-              ><HiddenFeatureWarning
-                v-if="hiddenCaseFeatures(caseDrafts[caseReference.path], planVariables).length > 0"
-                :features="hiddenCaseFeatures(caseDrafts[caseReference.path], planVariables)"
-              /></span>
-            </h3>
-            <p class="position-relative z-1 mb-2 text-body-secondary text-break">{{ caseReference.path }}</p>
-            <div v-if="editing" class="position-absolute bottom-0 end-0 z-1" style="bottom: 1rem !important; right: 1rem !important;">
-              <div class="btn-group btn-group-sm" role="group">
-                <IconOnlyButton v-if="index !== 0" class="btn btn-outline-secondary bg-body" icon="fa-solid fa-arrow-up" :label="t('editor.moveStepUp')" @click.stop="moveReference({ direction: -1, index })" />
-                <IconOnlyButton v-if="index !== cases.length - 1" class="btn btn-outline-secondary bg-body" icon="fa-solid fa-arrow-down" :label="t('editor.moveStepDown')" @click.stop="moveReference({ direction: 1, index })" />
-                <IconOnlyButton class="btn btn-outline-secondary bg-body" icon="fa-solid fa-pen" :label="t('editor.edit')" @click.stop="openDialog(index)" />
-                <IconOnlyButton class="btn btn-outline-danger bg-body" icon="fa-solid fa-minus" :label="t('editor.removeCaseReference')" @click.stop="emit('remove', index)" />
-              </div>
-            </div>
-          </div>
-        </article>
+        <CaseCard
+          :case-count="cases.length"
+          :case-draft="caseDrafts[caseReference.path]"
+          :editing="editing"
+          :index="index"
+          :invalid="invalidCasePaths.has(caseReference.path)"
+          :path="caseReference.path"
+          :plan-variables="planVariables"
+          :shared-groups="props.sharedGroups"
+          @move="moveReference({ direction: $event, index })"
+          @remove="emit('remove', index)"
+        />
       </div>
     </TransitionGroup>
     <div ref="modalElement" class="modal fade" tabindex="-1" aria-labelledby="add-case-heading" aria-hidden="true">
@@ -317,12 +290,10 @@ onBeforeUnmount(() => { modal?.dispose(); });
           </div>
           <div class="modal-body">
             <label
-              v-if="editingIndex === undefined"
               class="form-label"
               for="case-name"
             >{{ t('editor.name') }}</label>
             <input
-              v-if="editingIndex === undefined"
               v-model="caseName"
               id="case-name"
               ref="caseNameInput"
@@ -333,17 +304,15 @@ onBeforeUnmount(() => { modal?.dispose(); });
               @blur="nameBlurred = true"
             />
             <div
-              v-if="editingIndex === undefined && nameBlurred && !caseName.trim()"
+              v-if="nameBlurred && !caseName.trim()"
               id="case-name-error"
               class="invalid-feedback d-block"
             >{{ t('editor.caseNameRequired') }}</div>
             <label
-              v-if="editingIndex === undefined"
               class="form-label mt-3"
               for="case-create-description"
             >{{ t('editor.description') }}</label>
             <textarea
-              v-if="editingIndex === undefined"
               v-model="caseDescription"
               id="case-create-description"
               :class="['form-control', { 'is-invalid': descriptionBlurred && !caseDescription.trim() }]"
@@ -354,7 +323,7 @@ onBeforeUnmount(() => { modal?.dispose(); });
               @blur="descriptionBlurred = true"
             ></textarea>
             <div
-              v-if="editingIndex === undefined && descriptionBlurred && !caseDescription.trim()"
+              v-if="descriptionBlurred && !caseDescription.trim()"
               id="case-create-description-error"
               class="invalid-feedback d-block"
             >{{ t('editor.descriptionRequired') }}</div>
@@ -362,7 +331,6 @@ onBeforeUnmount(() => { modal?.dispose(); });
             <input
               v-model="casePath"
               id="case-path"
-              ref="casePathInput"
               class="form-control font-monospace"
               required
             />
@@ -373,7 +341,7 @@ onBeforeUnmount(() => { modal?.dispose(); });
             <button
               class="btn btn-primary"
               type="submit"
-              :disabled="!casePath.trim() || (editingIndex === undefined && (!caseName.trim() || !caseDescription.trim()))"
+              :disabled="!casePath.trim() || !caseName.trim() || !caseDescription.trim()"
             >{{ t('editor.save') }}</button>
           </div>
         </form>
