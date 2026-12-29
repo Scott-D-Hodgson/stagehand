@@ -379,6 +379,7 @@
     "caseIdRequired": "Enter a case ID.",
     "name": "Name",
     "referencePath": "Reference path",
+    "caseReferencePathRequired": "Enter a reference path.",
     "add": "Add",
     "save": "Save",
     "apply": "Apply",

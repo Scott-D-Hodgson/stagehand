@@ -10,6 +10,7 @@ const props = defineProps<{
   caseDrafts: Record<string, CaseDraft>;
   caseIndex: number;
   casePath: string;
+  casePaths: string[];
   editing: boolean;
   planAccessibility: AccessibilitySettingsDraft | undefined;
   planBrowser: PlanBrowserSettingsDraft | undefined;
@@ -41,6 +42,7 @@ const { t } = useTranslation();
     :case-drafts="props.caseDrafts"
     :case-index="props.caseIndex"
     :case-path="props.casePath"
+    :case-paths="props.casePaths"
     :editing="props.editing"
     :expanded="true"
     :framed="false"
@@ -49,7 +51,6 @@ const { t } = useTranslation();
     :plan-locale="props.planLocale"
     :plan-timeout="props.planTimeout"
     :shared-groups="props.sharedGroups"
-    @edit-reference="() => undefined"
     @move-reference="({ index, direction }) => emit('move', index, direction)"
     @remove-reference="emit('remove', $event)"
     @select-reference="emit('select', $event)"

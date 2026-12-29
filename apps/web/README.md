@@ -157,10 +157,14 @@ this repository.
   group and reference as one bundle update. Deletion leaves shared group
   definitions unchanged. Both operations reject a selection that changes before
   confirmation.
-- Case and Shared Steps cards on the Plan page use a mixed watermark of their
-  step action icons. The Shared Steps pattern adjusts to the card size. Empty
-  lists use the Font Awesome empty-set icon. The
+- Case and Shared Steps cards on the Plan page use a size-responsive mixed
+  watermark of their Step action icons. Empty lists use the Font Awesome empty-set icon. The
   watermark is decorative and does not replace the cards' accessible text.
+  Case cards show the Case name and description, followed by its Step names;
+  shared-step references include their group's Step names in a nested list.
+  Clicking a card opens its Case, while footer actions reorder or remove its
+  reference. The Case page applies reference-path edits together with the
+  other default fields; the creation dialog remains available for new Cases.
 
 - Vue 3.5.44, Vite 8.3.6, and TypeScript 6.0.3 are pinned exactly.
 - The initial shell imports `validatePlan` through the public

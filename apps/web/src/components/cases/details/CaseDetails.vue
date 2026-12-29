@@ -33,6 +33,7 @@ const props = defineProps<{
   caseCount: number;
   caseIndex: number;
   casePath: string;
+  casePaths?: string[];
   editing: boolean;
   expanded: boolean;
   planAccessibility: AccessibilitySettingsDraft | undefined;
@@ -43,7 +44,6 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-  'edit-reference': [index: number];
   'move-reference': [options: { direction: -1 | 1; index: number }];
   'remove-reference': [index: number];
   'select-reference': [path: string];
@@ -98,6 +98,8 @@ const openPanels = computed(
 const browserSettingsWereBlurred = ref(false);
 const timeoutWasBlurred = ref(false);
 const formCaseId = ref('');
+const formCasePath = ref('');
+const casePathWasBlurred = ref(false);
 const formCaseName = ref('');
 const formCaseDescription = ref('');
 const formTimeout = ref<unknown>();
@@ -394,6 +396,17 @@ const isFormCaseIdValid = computed(
 );
 
 /*
+Checks whether the Case reference path is non-empty and unique.
+---
+Inputs: The local path, current path, and other Case references.
+---
+Output: Whether the path can be applied.
+*/
+const isFormCasePathValid = computed(
+  () => Boolean(formCasePath.value.trim()) && (formCasePath.value.trim() === props.casePath || (!(props.casePaths ?? []).includes(formCasePath.value.trim()) && !Object.hasOwn(props.caseDrafts, formCasePath.value.trim())))
+);
+
+/*
 Determines whether the Case retry count is valid.
 ---
 Inputs: The local retry-count value.
@@ -412,7 +425,7 @@ Inputs: The local default fields and selected Case.
 Output: Whether leaving would discard a local change.
 */
 const hasUnappliedDefaults = computed(
-  () => selectedCase.value !== undefined && (formCaseId.value !== selectedCase.value.id || formCaseName.value !== (selectedCase.value.name ?? '') || formCaseDescription.value !== (selectedCase.value.description ?? '') || formRetryCount.value !== (selectedCase.value.settings?.retryCount ?? 0))
+  () => selectedCase.value !== undefined && (formCasePath.value !== props.casePath || formCaseId.value !== selectedCase.value.id || formCaseName.value !== (selectedCase.value.name ?? '') || formCaseDescription.value !== (selectedCase.value.description ?? '') || formRetryCount.value !== (selectedCase.value.settings?.retryCount ?? 0))
 );
 
 /*
@@ -470,7 +483,9 @@ const hasInvalidFormViewportHeight = computed(
   () => formBrowserSettings.value !== undefined && !isPositiveViewportValue(formBrowserSettings.value.viewport.height)
 );
 
-watch([() => props.casePath, () => selectedCase.value?.id, () => selectedCase.value?.settings?.retryCount, () => selectedCase.value?.name, () => selectedCase.value?.description], ([, id, retryCount, name, description]) => {
+watch([() => props.casePath, () => selectedCase.value?.id, () => selectedCase.value?.settings?.retryCount, () => selectedCase.value?.name, () => selectedCase.value?.description], ([path, id, retryCount, name, description]) => {
+  formCasePath.value = path;
+  casePathWasBlurred.value = false;
   formCaseId.value = id ?? '';
   formCaseName.value = name ?? '';
   formCaseDescription.value = description ?? '';
@@ -536,14 +551,14 @@ Inputs: The local identifier, metadata, and retry count.
 Output: One persisted case-ID update.
 */
 function applyCaseId(): void {
-  if (!props.casePath || !isFormCaseIdValid.value || !formCaseName.value.trim() || !formCaseDescription.value.trim() || !isFormRetryCountValid.value || typeof formRetryCount.value !== 'number' || !hasUnappliedDefaults.value) {
+  if (!props.casePath || !isFormCasePathValid.value || !isFormCaseIdValid.value || !formCaseName.value.trim() || !formCaseDescription.value.trim() || !isFormRetryCountValid.value || typeof formRetryCount.value !== 'number' || !hasUnappliedDefaults.value) {
     return;
   }
   const name = formCaseName.value.trim() === '' ? undefined : formCaseName.value;
   const description = formCaseDescription.value.trim() === '' ? undefined : formCaseDescription.value;
   formCaseName.value = name ?? '';
   formCaseDescription.value = description ?? '';
-  emit('update:defaults', props.casePath, { id: formCaseId.value, retryCount: formRetryCount.value, name, description });
+  emit('update:defaults', props.casePath, { id: formCaseId.value, retryCount: formRetryCount.value, name, description, referencePath: formCasePath.value.trim() });
   showAppliedChanges();
 }
 
@@ -577,6 +592,8 @@ function discardUnappliedDefaults(): void {
     return;
   }
   formCaseId.value = selectedCase.value?.id ?? '';
+  formCasePath.value = props.casePath;
+  casePathWasBlurred.value = false;
   formCaseName.value = selectedCase.value?.name ?? '';
   formCaseDescription.value = selectedCase.value?.description ?? '';
   const retryCount = selectedCase.value?.settings?.retryCount;
@@ -842,6 +859,24 @@ function formatBrowserSettingIssue(issue: ValidationIssue | undefined): string {
       >
         <label
           class="form-label"
+          :for="`case-reference-path-${caseIndex}`"
+        >{{ t('editor.referencePath') }}</label>
+        <input
+          v-model="formCasePath"
+          :id="`case-reference-path-${caseIndex}`"
+          :class="['form-control', { 'is-invalid': casePathWasBlurred && !isFormCasePathValid }]"
+          :aria-invalid="casePathWasBlurred && !isFormCasePathValid"
+          :aria-describedby="casePathWasBlurred && !isFormCasePathValid ? `case-reference-path-error-${caseIndex}` : undefined"
+          required
+          @blur="casePathWasBlurred = true"
+        />
+        <div
+          v-if="casePathWasBlurred && !isFormCasePathValid"
+          :id="`case-reference-path-error-${caseIndex}`"
+          class="invalid-feedback d-block"
+        >{{ t(formCasePath.trim() ? 'editor.duplicateCaseReference' : 'editor.caseReferencePathRequired') }}</div>
+        <label
+          class="form-label mt-3"
           :for="`case-id-${caseIndex}`"
         >
           <span>{{ t('editor.caseIdPrefix') }}</span>
@@ -925,7 +960,7 @@ function formatBrowserSettingIssue(issue: ValidationIssue | undefined): string {
         <button
           class="btn btn-primary mt-3"
           type="button"
-          :disabled="!isFormCaseIdValid || !formCaseName.trim() || !formCaseDescription.trim() || !isFormRetryCountValid || !hasUnappliedDefaults"
+          :disabled="!isFormCasePathValid || !isFormCaseIdValid || !formCaseName.trim() || !formCaseDescription.trim() || !isFormRetryCountValid || !hasUnappliedDefaults"
           @click="applyCaseId"
         >{{ t('editor.apply') }}</button>
       </template>

@@ -378,6 +378,7 @@
     "caseIdRequired": "Entrez un identifiant de cas.",
     "name": "Nom",
     "referencePath": "Chemin de référence",
+    "caseReferencePathRequired": "Entrez un chemin de référence.",
     "add": "Ajouter",
     "save": "Enregistrer",
     "apply": "Appliquer",
