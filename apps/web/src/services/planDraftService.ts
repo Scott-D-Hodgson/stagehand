@@ -85,6 +85,7 @@ export interface CaseDraft {
 
 export interface CaseDefaultsUpdate {
   id: string;
+  referencePath?: string;
   retryCount: number;
   name: string | undefined;
   description: string | undefined;

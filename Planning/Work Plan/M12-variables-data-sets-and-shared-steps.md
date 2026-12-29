@@ -25,6 +25,12 @@ Deliver the relevant forms, synthetic examples, documentation, and verification 
 
 ## Incremental delivery
 
+The Plan-page Case cards now use a dedicated component with the Case name,
+description, Step names and nested shared-group Steps. Footer actions reorder
+or remove references, and the Case page applies reference-path edits with its
+other defaults. The owner reports that the requested dev-container tests passed;
+broader manual and accessibility review remain outstanding.
+
 The current Variable card update adds a dedicated component with a type icon,
 description, locale-aware value, and separate matching Case, Step, and
 shared-group lists. The card opens the Variable page for editing; its Remove

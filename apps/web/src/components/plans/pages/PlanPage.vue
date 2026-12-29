@@ -22,7 +22,6 @@ const emit = defineEmits<{
   remove: [index: number];
   'remove:step': [path: string, index: number];
   select: [path: string];
-  update: [index: number, path: string];
   'update:accessibility': [path: string, accessibility: AccessibilitySettingsDraft | undefined];
   'update:browser': [path: string, browser: CaseBrowserSettingsDraft | undefined];
   'update:case-id': [path: string, id: string];
@@ -75,7 +74,6 @@ const emit = defineEmits<{
         @remove="emit('remove', $event)"
         @remove:step="(path, index) => emit('remove:step', path, index)"
         @select="emit('select', $event)"
-        @update="(index, path) => emit('update', index, path)"
         @update:accessibility="(path, accessibility) => emit('update:accessibility', path, accessibility)"
         @update:browser="(path, browser) => emit('update:browser', path, browser)"
         @update:case-id="(path, id) => emit('update:case-id', path, id)"
