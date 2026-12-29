@@ -3,6 +3,7 @@ import { useTranslation } from 'i18next-vue';
 import type { AccessibilitySettingsDraft, CaseBrowserSettingsDraft, CaseDefaultsUpdate, CaseDraft, PlanBrowserSettingsDraft, VariableDefinitionDraft } from '../../../services/planDraftService';
 import StepReferences from '../../steps/StepReferences.vue';
 import CaseDetails from '../details/CaseDetails.vue';
+import type { ExtractSharedStepsRequest } from '../../../services/sharedStepsService';
 
 const props = defineProps<{
   caseCount: number;
@@ -29,6 +30,7 @@ const emit = defineEmits<{
   'update:defaults': [path: string, values: CaseDefaultsUpdate];
   'update:steps': [path: string, steps: unknown[]];
   'update:timeout': [path: string, timeout: unknown | undefined];
+  'extract:steps': [request: ExtractSharedStepsRequest];
 }>();
 const { t } = useTranslation();
 </script>
@@ -67,6 +69,7 @@ const { t } = useTranslation();
       :shared-groups="props.sharedGroups"
       :selected-path="props.casePath"
       :hide-heading="true"
+      @extract:steps="emit('extract:steps', $event)"
       @remove:step="(path, index) => emit('remove:step', path, index)"
       @update:steps="(path, steps) => emit('update:steps', path, steps)"
     />

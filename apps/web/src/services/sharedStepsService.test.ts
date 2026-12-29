@@ -1,6 +1,49 @@
 import { describe, expect, it } from 'vitest';
 import { createEmptyEditorDraft } from './planDraftService';
-import { createSharedSteps, findSharedStepsCaseUsages, findSharedStepsReferences, removeSharedSteps, renameSharedSteps, updateSharedSteps } from './sharedStepsService';
+import { canExtractSharedStep, createSharedSteps, extractSharedSteps, findSharedStepsCaseUsages, findSharedStepsReferences, getSharedStepConversionIssues, removeSharedSteps, renameSharedSteps, updateSharedSteps } from './sharedStepsService';
+
+describe('extracting Case Steps into a shared group', () => {
+  it('identifies every reason a bulk selection cannot be converted', () => {
+    const steps = [{ action: 'click' }, { action: 'navigate' }, { action: 'click', variables: {} }, { action: 'sharedSteps', id: 'group' }];
+    expect(getSharedStepConversionIssues(steps, [0, 1])).toEqual([]);
+    expect(getSharedStepConversionIssues(steps, [0, 2, 3])).toEqual(['nonconsecutive', 'privateVariables', 'nested']);
+    expect(getSharedStepConversionIssues(steps, [9])).toContain('invalid');
+  });
+
+  it('moves a consecutive range without changing the input or losing nested data', () => {
+    const bundle = createEmptyEditorDraft('example');
+    const steps = [{ action: 'click', name: 'First', description: 'First', locator: { role: 'button' } }, { action: 'type', name: 'Second', description: 'Second', text: '{{name}}', before: [{ delay: 100 }] }, { action: 'click', name: 'Last', description: 'Last' }];
+    bundle.cases['case.json'] = { version: 1, id: 'example', steps };
+    const request = { casePath: 'case.json', start: 0, end: 1, originalSteps: steps.slice(0, 2), id: 'group', description: 'Group', referenceName: 'Reference', referenceDescription: 'Reference description' };
+    const result = extractSharedSteps(bundle, request)!;
+    expect(result.plan.sharedSteps?.group).toEqual(steps.slice(0, 2));
+    expect(result.plan.sharedStepsDescriptions?.group).toBe('Group');
+    expect(result.cases['case.json']?.steps).toEqual([{ action: 'sharedSteps', id: 'group', name: 'Reference', description: 'Reference description' }, steps[2]]);
+    expect(bundle.cases['case.json']?.steps).toEqual(steps);
+    expect(result.plan.sharedSteps?.group?.[0]).not.toBe(steps[0]);
+  });
+
+  it('rejects unsupported Steps, stale selections, duplicate groups and incomplete input', () => {
+    const bundle = createEmptyEditorDraft('example');
+    const step = { action: 'click', name: 'Click', description: 'Click' };
+    bundle.cases['case.json'] = { version: 1, id: 'example', steps: [step] };
+    bundle.plan.sharedSteps = { existing: [] };
+    const request = { casePath: 'case.json', start: 0, end: 0, originalSteps: [step], id: 'new', description: 'Group', referenceName: 'Reference', referenceDescription: 'Description' };
+    expect(canExtractSharedStep({ action: 'sharedSteps', id: 'existing' })).toBe(false);
+    expect(canExtractSharedStep({ action: 'click', variables: {} })).toBe(false);
+    expect(extractSharedSteps(bundle, { ...request, originalSteps: [{ action: 'type' }] })).toBeUndefined();
+    expect(extractSharedSteps(bundle, { ...request, id: 'existing' })).toBeUndefined();
+    expect(extractSharedSteps(bundle, { ...request, referenceName: ' ' })).toBeUndefined();
+    expect(extractSharedSteps(bundle, { ...request, end: 1 })).toBeUndefined();
+    const unsupported = { action: 'sharedSteps', id: 'existing' };
+    bundle.cases['case.json']!.steps = [unsupported];
+    expect(extractSharedSteps(bundle, { ...request, originalSteps: [unsupported] })).toBeUndefined();
+    const privateStep = { action: 'click', variables: { secret: { default: 'test' } } };
+    bundle.cases['case.json']!.steps = [privateStep];
+    expect(extractSharedSteps(bundle, { ...request, originalSteps: [privateStep] })).toBeUndefined();
+    expect(bundle.plan.sharedSteps).toEqual({ existing: [] });
+  });
+});
 
 describe('shared-step Case matches', () => {
   it('finds each referenced Case once in Plan order and ignores unrelated documents', () => {

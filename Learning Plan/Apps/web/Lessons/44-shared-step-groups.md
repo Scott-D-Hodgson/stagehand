@@ -25,6 +25,20 @@ reference.
 
 With Shared Steps enabled, choose it from a Case's step chooser and select an existing group. The Case stores its identifier, so changing the group definition does not require copying its steps into each Case. The reference step page previews the selected group's cards read-only, using the calling Case's variable context. Choosing another group updates the preview; Apply saves the selection. A missing group is identified on the Case and reference cards and its step page, where the author can select an available group. Renaming a group updates its references in the same editor draft; removal is blocked while any references remain, and otherwise requires confirmation. The shared contract allows one level of reuse; a shared group cannot call another group.
 
+On the Case page, a reference card lists the group's Step names, or shows
+“No steps” for an empty group. Bulk Selection offers another way to create a
+group: select consecutive Step cards, choose **Convert to Shared Step**, and
+enter the group and replacement Case Step names and descriptions. The editor
+moves the selected Steps in order and updates the group and Case together, so
+their waits and other settings travel with them. A warning explains why a
+nonconsecutive selection, a shared reference, or a Step with its own variables
+cannot be converted; the selection remains available for correction.
+
+Bulk Selection can also delete any selected Case Steps, including a
+nonconsecutive selection, after confirmation. Removing a reference this way
+does not remove the shared group it calls. Both operations check for changes
+before applying the confirmed action.
+
 The group page's **Matching cases** accordion shows a count and links to Cases
 in the Plan that directly reference the group. A Case appears once even when it
 calls the group multiple times. Missing Case documents cannot appear until
@@ -41,6 +55,10 @@ Use the group card's Edit action to rename it. The name rules are the same as fo
 4. Export a synthetic plan, inspect its `sharedSteps` and `sharedStepsDescriptions` entries, and restore a local copy. Do not include secret values in examples.
 5. In a Case, add a Shared Steps reference, select the group, and change the selection on the reference step page. Check the read-only preview before applying it. Confirm that Apply changes the Case reference without changing the group's definition.
 6. Reference one group from two Cases, including twice in one Case. Check that Matching cases shows two cards and follow one to its Case. Rename the group and confirm both references change. Try to remove it, inspect the blocking paths, then remove an unreferenced group using the confirmation. Restore and export the resulting synthetic plan.
+7. Select a consecutive range of Case Steps and convert it into a group. Check
+   the replacement reference and the group's Step order, then export the plan.
+   Try a nonconsecutive selection and a shared reference; read the warning and
+   correct the selection. Cancel and confirm bulk deletion with synthetic data.
 
 The focused unit tests cover group creation and updates, distinct Case matches,
 rename and removal dependencies, the nested-call guard, missing references, and
@@ -50,6 +68,8 @@ confirmed removal, recovery, ZIP export, read-only previews, and watermark icon
 selection using modal and toast test doubles. The owner reports that the tests
 passed for this slice. Inspect the actual Bootstrap presentation, Font Awesome
 rendering, other step types, and two-tab conflict behaviour manually.
+Focused tests for the later Bulk Selection and conversion work have been added;
+development-container results and manual coverage for that work are pending.
 
 ## You are ready when
 
@@ -57,5 +77,7 @@ rendering, other step types, and two-tab conflict behaviour manually.
 - You can explain what the feature switch hides and what it leaves unchanged.
 - You can distinguish authoring a group's steps from referencing that group in a Case.
 - You can explain how a rename preserves references and why removal may be blocked.
+- You can explain why shared-group conversion needs consecutive eligible Steps
+  and why deleting a reference leaves its group intact.
 
 [Previous: Feature visibility](43-feature-visibility.md) · [Course outline](../README.md) · [Next: Case retries and checkpoints](45-case-retries-and-checkpoints.md)

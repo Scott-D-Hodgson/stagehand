@@ -20,6 +20,33 @@ Output: Its identifier, or an empty value when it is not a string.
 const referenceId = computed(
   () => typeof props.step.id === 'string' ? props.step.id : ''
 );
+
+/*
+Reads the selected group's Steps, if the group is available.
+---
+Inputs: The shared group definitions and reference identifier.
+---
+Output: The ordered Steps or undefined for an unavailable group.
+*/
+const groupSteps = computed(
+  () => {
+    const steps = props.sharedGroups?.[referenceId.value];
+    return Array.isArray(steps) ? steps : undefined;
+  }
+);
+
+/*
+Selects a readable Step name for an incomplete recovered draft.
+---
+Inputs: A Step from the shared group.
+---
+Output: Its authored name or an action-based fallback.
+*/
+function stepName(step: unknown): string {
+  if (typeof step !== 'object' || step === null) return t('editor.unknownStep');
+  if ('name' in step && typeof step.name === 'string' && step.name.trim()) return step.name;
+  return 'action' in step && typeof step.action === 'string' ? t(`editor.${step.action}`, { defaultValue: t('editor.unknownStep') }) : t('editor.unknownStep');
+}
 </script>
 
 <template>
@@ -38,17 +65,23 @@ const referenceId = computed(
     @remove="emit('remove')"
     @update:timeout="emit('update:timeout', $event)"
   >
-    <p class="mb-0 text-break">
-      {{ referenceId }}
-      <HiddenFeatureWarning
-        v-if="!editorFeatures.sharedSteps"
-        feature="sharedSteps"
-      />
-    </p>
+    <HiddenFeatureWarning
+      v-if="!editorFeatures.sharedSteps"
+      feature="sharedSteps"
+    />
     <p
-      v-if="Array.isArray(props.sharedGroups?.[referenceId])"
-      class="mt-1 mb-0 text-body-secondary"
-    >{{ t('editor.sharedStepsCount', { count: props.sharedGroups?.[referenceId]?.length ?? 0 }) }}</p>
+      v-if="groupSteps !== undefined && groupSteps.length === 0"
+      class="mb-0 text-body-secondary"
+    >{{ t('editor.sharedStepsCount', { count: 0 }) }}</p>
+    <ul
+      v-else-if="groupSteps !== undefined"
+      class="mb-0 text-break"
+    >
+      <li
+        v-for="(step, index) in groupSteps"
+        :key="index"
+      >{{ stepName(step) }}</li>
+    </ul>
     <p
       v-if="!Object.hasOwn(props.sharedGroups ?? {}, referenceId)"
       class="text-danger mt-2 mb-0"

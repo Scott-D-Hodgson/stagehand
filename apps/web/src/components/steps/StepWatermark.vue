@@ -43,11 +43,13 @@ onBeforeUnmount(() => observer?.disconnect());
       :key="row"
       :class="['step-card-pattern-row', { staggered: row % 2 === 0 }]"
     >
-      <i
+      <span
         v-for="column in columns"
+        class="step-card-pattern-icon"
         :key="column"
+      ><i
         :class="icon"
-      ></i>
+      ></i></span>
     </div>
   </div>
 </template>
@@ -69,11 +71,14 @@ onBeforeUnmount(() => observer?.disconnect());
 .step-card-pattern-row.staggered {
   transform: translateX(-72px);
 }
-.step-card-pattern-row > i,
-.step-card-pattern-row :deep(svg) {
+.step-card-pattern-icon {
+  display: inline-flex;
   flex: 0 0 88px;
   font-size: 5.5rem;
   transform: rotate(-25deg);
   width: 88px;
+}
+.step-card-pattern-icon :deep(svg) {
+  width: 100%;
 }
 </style>

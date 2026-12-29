@@ -6,6 +6,7 @@ import { stepActionIcons } from './step-icons';
 import StepWatermark from './StepWatermark.vue';
 import StepWaitSummary from './StepWaitSummary.vue';
 import StepLocatorSummary from './StepLocatorSummary.vue';
+import type { BulkSelectionContext } from './models/bulkSelectionContext';
 
 const props = withDefaults(defineProps<{
   actionLabel: string;
@@ -33,6 +34,7 @@ const { t } = useTranslation();
 const isStepPage = inject<ComputedRef<boolean>>('stagehandStepPage', computed(() => false));
 const caseIndex = inject<number>('stagehandCaseIndex');
 const sharedStepsId = inject<string | undefined>('stagehandSharedStepsId', undefined);
+const bulkSelection = inject<ComputedRef<BulkSelectionContext | undefined> | undefined>('stagehandStepBulkSelection', undefined);
 
 /*
 Checks whether a Step has waits at the requested position.
@@ -102,15 +104,57 @@ const actionIcon = computed(
       :icon="actionIcon"
     />
     <h4 class="card-header">
-      <RouterLink v-if="props.navigable !== false && sharedStepsId !== undefined"
-        :to="{ name: 'shared-step', params: { sharedStepsId, stepIndex: props.index } }" class="text-decoration-none">
-        {{ props.index + 1 }}. {{ displayName }}</RouterLink>
-      <RouterLink v-else-if="props.navigable !== false && caseIndex !== undefined"
-        :to="{ name: 'step', params: { cardIndex: caseIndex, stepIndex: props.index } }" class="text-decoration-none">
-        {{ props.index + 1 }}. {{ displayName }}</RouterLink>
+      <RouterLink
+        v-if="!bulkSelection && props.navigable !== false && sharedStepsId !== undefined"
+        class="text-decoration-none text-reset stretched-link"
+        :to="{ name: 'shared-step', params: { sharedStepsId, stepIndex: props.index } }"
+      >{{ props.index + 1 }}. {{ displayName }}</RouterLink>
+      <RouterLink
+        v-else-if="!bulkSelection && props.navigable !== false && caseIndex !== undefined"
+        class="text-decoration-none text-reset stretched-link"
+        :to="{ name: 'step', params: { cardIndex: caseIndex, stepIndex: props.index } }"
+      >{{ props.index + 1 }}. {{ displayName }}</RouterLink>
       <span v-else>{{ props.index + 1 }}. {{ displayName }}</span>
-      <i v-if="actionIcon" :class="['step-card-action-icon', actionIcon, 'float-end']" aria-hidden="true"></i>
+      <span
+        v-if="bulkSelection"
+        key="selection"
+        class="step-card-action-icon float-end"
+        aria-hidden="true"
+      >
+        <span
+          v-if="bulkSelection.isSelected(props.index)"
+          key="selected"
+        ><i class="fa-solid fa-square-check"></i></span>
+        <span
+          v-else
+          key="unselected"
+        ><i class="fa-regular fa-square"></i></span>
+      </span>
+      <span
+        v-else-if="actionIcon"
+        key="action"
+        class="step-card-action-icon float-end"
+        aria-hidden="true"
+      ><i :class="actionIcon"></i></span>
     </h4>
+    <template
+      v-if="bulkSelection"
+    >
+      <input
+        :id="`extract-step-${props.index}`"
+        class="visually-hidden extraction-checkbox"
+        type="checkbox"
+        :checked="bulkSelection.isSelected(props.index)"
+        :aria-label="t('editor.extractSelectStep', { number: props.index + 1, name: displayName })"
+        @change="bulkSelection.toggle(props.index)"
+        @click.stop
+      />
+      <label
+        class="extraction-overlay"
+        :for="`extract-step-${props.index}`"
+        aria-hidden="true"
+      ></label>
+    </template>
     <div v-if="props.description" class="card-body mb-0 border-bottom">
       <p class="pb-0 mb-0">{{ props.description }}</p>
     </div>
@@ -163,7 +207,11 @@ const actionIcon = computed(
         />
       </slot>
     </div>
-    <div v-if="props.editing" class="card-footer">
+    <div
+      v-if="props.editing"
+      class="card-footer position-relative z-2"
+      @click.stop
+    >
       <div class="btn-group btn-group-sm pe-2 float-start" role="group">
         <IconOnlyButton v-if="props.index !== 0" class="btn btn-outline-secondary bg-body" icon="fa-solid fa-arrow-up"
           :label="t('editor.moveStepUp')" @click="emit('move', -1)" />
@@ -187,4 +235,23 @@ const actionIcon = computed(
 </template>
 
 <style scoped>
+.extraction-overlay {
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  inset: 0;
+  margin: 0;
+  position: absolute;
+  z-index: 3;
+}
+.extraction-checkbox:focus-visible + .extraction-overlay {
+  outline: 3px solid var(--bs-primary);
+  outline-offset: -3px;
+}
+.card-body :deep(button),
+.card-body :deep(a:not(.stretched-link)),
+.card-body :deep(code[title]) {
+  position: relative;
+  z-index: 2;
+}
 </style>

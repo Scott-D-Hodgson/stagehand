@@ -1,5 +1,5 @@
 ﻿<script setup lang="ts">
-import { computed, nextTick, provide, ref, toRaw, watch, type Component } from 'vue';
+import { computed, nextTick, provide, ref, toRaw, watch, type Component, type ComputedRef } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useTranslation } from 'i18next-vue';
 import { parseVariableTemplate, resolveVariable, validateCase, type AssertHtmlStep, type AssertTextStep, type AssertValueStep, type ClickStep, type FillStep, type NavigateStep, type RetryCheckpointStep, type SelectOptionStep, type SharedStepsReference, type TypeStep, type VariableDefinition } from '@stagehand/plan-schema';
@@ -40,6 +40,11 @@ import RetryCheckpointDetails from './details/RetryCheckpointDetails.vue';
 import { isMissingSharedReference } from '../../services/sharedReferenceService';
 import { hasUnsupportedInnerTextCondition } from '../../services/locatorConditionService';
 import { stepActionIcons, type StepAction } from './step-icons';
+import { getSharedStepConversionIssues, type ExtractSharedStepsRequest } from '../../services/sharedStepsService';
+import { removeSelectedSteps } from '../../services/stepBulkService';
+import ExtractSharedStepsDialog from '../sharedSteps/dialogs/ExtractSharedStepsDialog.vue';
+import type { BulkSelectionContext } from './models/bulkSelectionContext';
+import BundleIssuesModal from '../plans/dialogs/BundleIssuesModal.vue';
 
 interface LocaleOverride {
   locale: string;
@@ -62,6 +67,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   'remove:step': [path: string, index: number];
   'update:steps': [path: string, steps: unknown[]];
+  'extract:steps': [request: ExtractSharedStepsRequest];
 }>();
 
 const { t } = useTranslation();
@@ -69,6 +75,95 @@ const route = useRoute();
 const router = useRouter();
 const quickStepActions: StepAction[] = ['navigate', 'click', 'type', 'fill', 'selectOption', 'assertText', 'assertHtml', 'assertValue', 'retryCheckpoint'];
 const checkpointDialogOpen = ref(false);
+const bulkSelecting = ref(false);
+const selectedBulkSteps = ref<number[]>([]);
+const extractionSnapshot = ref<unknown[]>();
+const bulkIssues = ref<{ message: string; issues: string[] }>();
+const pendingBulkDeletion = ref<{ indexes: number[]; snapshot: string }>();
+watch(() => props.editing, (editing) => {
+  if (!editing) {
+    bulkSelecting.value = false;
+    selectedBulkSteps.value = [];
+    extractionSnapshot.value = undefined;
+    pendingBulkDeletion.value = undefined;
+  }
+});
+
+/*
+Updates the selected Case Steps.
+---
+Inputs: A toggled Step index.
+---
+Output: An ordered selection for bulk actions.
+*/
+function toggleBulkSelection(index: number): void {
+  if (selectedCase.value === undefined || index < 0 || index >= selectedCase.value.steps.length) return;
+  selectedBulkSteps.value = selectedBulkSteps.value.includes(index) ? selectedBulkSteps.value.filter((item) => item !== index) : [...selectedBulkSteps.value, index].sort((a, b) => a - b);
+}
+
+/*
+Captures the selected Steps before opening the confirmation form.
+---
+Inputs: The active Case and selected consecutive indexes.
+---
+Output: A detached snapshot used to detect concurrent changes.
+*/
+function openExtraction(): void {
+  if (selectedCase.value === undefined || selectedBulkSteps.value.length === 0) return;
+  if (conversionIssues.value.length > 0) {
+    bulkIssues.value = { message: t('editor.bulkConversionUnavailable'), issues: conversionIssues.value.map((issue) => t(`editor.bulkConversionIssue_${issue}`)) };
+    return;
+  }
+  extractionSnapshot.value = JSON.parse(JSON.stringify(selectedBulkSteps.value.map((index) => selectedCase.value!.steps[index]))) as unknown[];
+}
+
+/*
+Requests confirmation before deleting the selected Steps.
+---
+Inputs: The current Case Steps and selected indexes.
+---
+Output: A snapshot for a safe, confirmed deletion.
+*/
+function requestBulkDeletion(): void {
+  if (selectedCase.value === undefined || selectedBulkSteps.value.length === 0) return;
+  pendingBulkDeletion.value = { indexes: [...selectedBulkSteps.value], snapshot: JSON.stringify(selectedCase.value.steps) };
+}
+
+/*
+Removes confirmed Steps in one Case update when the snapshot still matches.
+---
+Inputs: The current Case and pending deletion.
+---
+Output: An updated Step list or an explanation when it changed.
+*/
+function confirmBulkDeletion(): void {
+  const pending = pendingBulkDeletion.value;
+  pendingBulkDeletion.value = undefined;
+  if (pending === undefined || selectedCase.value === undefined) return;
+  const steps = removeSelectedSteps(selectedCase.value.steps, pending.indexes, pending.snapshot);
+  if (steps === undefined) {
+    bulkIssues.value = { message: t('editor.bulkSelectionChanged'), issues: [] };
+    return;
+  }
+  emit('update:steps', props.selectedPath, steps);
+  selectedBulkSteps.value = [];
+  bulkSelecting.value = false;
+}
+
+/*
+Requests an atomic group creation and Case replacement.
+---
+Inputs: The dialog values and captured selection.
+---
+Output: One extraction event for the owning bundle.
+*/
+function confirmExtraction(values: { id: string; description: string; referenceName: string; referenceDescription: string }): void {
+  if (extractionSnapshot.value === undefined || selectedBulkSteps.value.length === 0) return;
+  emit('extract:steps', { casePath: props.selectedPath, start: selectedBulkSteps.value[0]!, end: selectedBulkSteps.value[selectedBulkSteps.value.length - 1]!, originalSteps: extractionSnapshot.value, ...values });
+  extractionSnapshot.value = undefined;
+  selectedBulkSteps.value = [];
+  bulkSelecting.value = false;
+}
 
 /*
 Determines the selected case for step-card rendering.
@@ -79,6 +174,17 @@ Output: The selected case draft, when present.
 */
 const selectedCase = computed(
   () => props.caseDrafts[props.selectedPath]
+);
+
+/*
+Finds restrictions that apply to converting the current bulk selection.
+---
+Inputs: The current Case and selected indexes.
+---
+Output: Reasons the selection cannot form a shared group.
+*/
+const conversionIssues = computed(
+  () => getSharedStepConversionIssues(selectedCase.value?.steps ?? [], selectedBulkSteps.value)
 );
 
 /*
@@ -145,6 +251,21 @@ provide('stagehandStepPage', computed(() => !props.preview && route.name === 'st
 provide('stagehandCaseIndex', props.preview || props.sharedStepsId !== undefined ? undefined : props.caseIndex);
 provide('stagehandSharedStepsId', props.sharedStepsId);
 provide('stagehandVariableContext', computed(() => ({ locale: props.planLocale, planVariables: props.planVariables ?? {}, caseDraft: selectedCase.value })));
+
+/*
+Exposes Case bulk-selection controls to each Step card.
+---
+Inputs: The current selection mode and Case Steps.
+---
+Output: Selection operations while bulk selection is active.
+*/
+const bulkSelectionContext = computed<BulkSelectionContext | undefined>(
+  () => bulkSelecting.value && props.editing ? {
+    isSelected: (index: number) => selectedBulkSteps.value.includes(index),
+    toggle: toggleBulkSelection,
+  } : undefined
+);
+provide<ComputedRef<BulkSelectionContext | undefined>>('stagehandStepBulkSelection', bulkSelectionContext);
 const editingStepIndex = ref<number | undefined>();
 const pendingStepClone = ref<number>();
 const navigateUrl = ref('');
@@ -1718,7 +1839,7 @@ Inputs: The selected step index and its click event.
 Output: Navigation to the matching step route.
 */
 function openStep(index: number, event: MouseEvent): void {
-  if (props.preview) {
+  if (props.preview || bulkSelecting.value) {
     return;
   }
   if ((event.target as HTMLElement).closest('button, input, select, textarea, a')) {
@@ -1748,7 +1869,7 @@ function openStep(index: number, event: MouseEvent): void {
       role="alert"
     >{{ t('editor.invalidStepSummary', { count: invalidStepIndexes.length }) }}</div>
     <div
-      v-if="editing && route.name !== 'step'"
+      v-if="editing && route.name !== 'step' && !bulkSelecting"
       class="d-flex flex-wrap align-items-start gap-2 mb-3"
     >
       <IconOnlyButton
@@ -1781,6 +1902,41 @@ function openStep(index: number, event: MouseEvent): void {
           @click="chooseStep('sharedSteps')"
         />
       </div>
+      <button
+        v-if="route.name === 'case' && !props.preview && props.sharedStepsId === undefined && selectedCase.steps.length > 0"
+        class="btn btn-outline-secondary"
+        type="button"
+        @click="bulkSelecting = true"
+      >{{ t('editor.bulkSelection') }}</button>
+    </div>
+    <div
+      v-if="bulkSelecting && editing"
+      class="mb-3"
+    >
+      <p>{{ t('editor.bulkSelectionInstructions') }}</p>
+      <p>{{ t('editor.extractSelectionCount', { count: selectedBulkSteps.length }) }}</p>
+      <div
+        class="d-flex flex-wrap gap-2"
+        role="group"
+      >
+        <button
+          class="btn btn-outline-secondary"
+          type="button"
+          @click="bulkSelecting = false; selectedBulkSteps = []"
+        >{{ t('editor.cancel') }}</button>
+        <button
+          :class="['btn', conversionIssues.length > 0 ? 'btn-warning' : 'btn-outline-secondary']"
+          type="button"
+          :disabled="selectedBulkSteps.length === 0"
+          @click="openExtraction"
+        >{{ t('editor.bulkConvertToSharedSteps') }}</button>
+        <button
+          class="btn btn-outline-danger"
+          type="button"
+          :disabled="selectedBulkSteps.length === 0"
+          @click="requestBulkDeletion"
+        >{{ t('editor.bulkDelete') }}</button>
+      </div>
     </div>
     <p
       v-if="selectedCase.steps.length === 0"
@@ -1805,7 +1961,7 @@ function openStep(index: number, event: MouseEvent): void {
           <component
             :is="getStepDetailComponent(item.step)"
             :action-label="getStepActionLabel(item.step)"
-            :editing="editing && !hasUnsupportedInnerTextCondition(item.step)"
+            :editing="editing && !bulkSelecting && !hasUnsupportedInnerTextCondition(item.step)"
             :effective-locale="getConfiguredLocaleOverride(item.step)?.locale ?? getExpectedVariableLocale(item.step) ?? props.planLocale"
             :effective-value="getConfiguredLocaleOverride(item.step) === undefined ? getExpectedDefaultValue(item.step) : previewAssertionText(getConfiguredLocaleOverride(item.step)!.value, item.step)"
             :has-locale-override="getConfiguredLocaleOverride(item.step) !== undefined || getExpectedVariableLocale(item.step) !== undefined"
@@ -1829,6 +1985,30 @@ function openStep(index: number, event: MouseEvent): void {
         </div>
       </TransitionGroup>
     </div>
+    <ExtractSharedStepsDialog
+      v-if="extractionSnapshot !== undefined"
+      :existing-ids="Object.keys(props.sharedGroups ?? {})"
+      :steps="selectedBulkSteps.map((index) => ({ number: index + 1, name: readStepName(index) || getStepActionLabel(selectedCase.steps[index]) }))"
+      @close="extractionSnapshot = undefined"
+      @create="confirmExtraction"
+    />
+    <BundleIssuesModal
+      v-if="bulkIssues !== undefined"
+      :close-label="t('editor.close')"
+      :issues="bulkIssues.issues"
+      :message="bulkIssues.message"
+      :title="t('editor.bulkActionUnavailable')"
+      @close="bulkIssues = undefined"
+    />
+    <ConfirmationModal
+      v-if="pendingBulkDeletion !== undefined"
+      :cancel-label="t('editor.cancel')"
+      :confirm-label="t('editor.bulkDelete')"
+      :message="t('editor.bulkDeleteConfirmation', { count: pendingBulkDeletion.indexes.length })"
+      :title="t('editor.confirmationTitle')"
+      @cancel="pendingBulkDeletion = undefined"
+      @confirm="confirmBulkDeletion"
+    />
     <NavigateStepDialog
       v-if="navigateDialogOpen"
       :draft="{ url: navigateUrl, protocol: navigateProtocol }"

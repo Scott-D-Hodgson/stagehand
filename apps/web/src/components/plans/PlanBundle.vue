@@ -18,7 +18,7 @@ import NewPlanDialog from './dialogs/NewPlanDialog.vue';
 import IconOnlyButton from '../controls/IconOnlyButton.vue';
 import PlanPage from './pages/PlanPage.vue';
 import SharedStepsPage from '../sharedSteps/pages/SharedStepsPage.vue';
-import { createSharedSteps, findSharedStepsReferences, removeSharedSteps, renameSharedSteps, updateSharedSteps } from '../../services/sharedStepsService';
+import { createSharedSteps, extractSharedSteps, findSharedStepsReferences, removeSharedSteps, renameSharedSteps, updateSharedSteps, type ExtractSharedStepsRequest } from '../../services/sharedStepsService';
 import BooleanVariablePage from '../variables/pages/BooleanVariablePage.vue';
 import DateVariablePage from '../variables/pages/DateVariablePage.vue';
 import EnvironmentVariablePage from '../variables/pages/EnvironmentVariablePage.vue';
@@ -116,6 +116,22 @@ function addSharedSteps(id: string, description: string): void {
   if (plan !== undefined && description.trim()) {
     emit('update:plan', { ...plan, sharedStepsDescriptions: { ...plan.sharedStepsDescriptions, [id.trim()]: description } });
   }
+}
+
+/*
+Applies a shared-group extraction as a single bundle update.
+---
+Inputs: The confirmed selection and group details.
+---
+Output: A recoverable bundle update or an explanation if it became invalid.
+*/
+function extractCaseSteps(request: ExtractSharedStepsRequest): void {
+  const bundle = extractSharedSteps({ plan: props.plan, cases: props.caseDrafts }, request);
+  if (bundle === undefined) {
+    bundleIssues.value = { title: t('editor.extractSharedSteps'), message: t('editor.extractUnavailable'), messages: [] };
+    return;
+  }
+  emit('update:bundle', bundle);
 }
 
 /*
@@ -925,6 +941,7 @@ function cancelConfirmation(): void {
     :plan-variables="plan.variables ?? {}"
     :shared-groups="plan.sharedSteps ?? {}"
     :plan-timeout="plan.defaults.timeout"
+    @extract:steps="extractCaseSteps"
     @move="moveReference"
     @remove="requestReferenceRemoval"
     @remove:step="removeCaseStep"

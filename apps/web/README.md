@@ -136,11 +136,26 @@ this repository.
   supported steps within a group, including their waits. Groups cannot call
   other groups. Case authors can select an existing group as a step and change
   that selection and preview the group's step cards read-only using the calling
-  Case's variable context. The Case stores a reference rather than a copy.
+  Case's variable context. The reference card lists the group's Step names,
+  or displays “No steps” for an empty group. The Case stores a reference rather
+  than a copy.
   Missing references are identified on the Case card and can be corrected on
   the reference step. Renaming a group updates its Case references together;
   removal is blocked while references remain and otherwise requires confirmation.
   A rename moves the group description with its ID, and removal removes it.
+  On a Case page in Edit mode, Bulk Selection lets the author select any Step
+  cards for confirmed bulk deletion or conversion into a shared group. Click a
+  card or use its accessible checkbox to toggle it; the header indicates its
+  selection state. Conversion needs consecutive Steps; its warning-coloured
+  action opens a dialog explaining incompatible selections without clearing
+  them. The conversion form asks for the shared group name and
+  description and the Case Step name and description; the group name becomes
+  its identifier.
+  Nested shared-group references and Steps with their own variable definitions
+  cannot be converted. Conversion preserves selected Step data and applies the
+  group and reference as one bundle update. Deletion leaves shared group
+  definitions unchanged. Both operations reject a selection that changes before
+  confirmation.
 - Case and Shared Steps cards on the Plan page use a mixed watermark of their
   step action icons. Empty lists use the Font Awesome empty-set icon. The
   watermark is decorative and does not replace the cards' accessible text.

@@ -42,6 +42,14 @@ and After waits into card bodies when those details exist. Their decorative
 staggered watermark adjusts to the card size. The owner reports that the
 development-container tests passed for the card presentation changes.
 
+The current editor slice adds Case-page Bulk Selection. It can delete any
+selected Steps after confirmation or convert a consecutive range into a shared
+group and replace it with a Case reference in one bundle update. Conversion
+explains nonconsecutive selections, nested shared references, and Step-level
+variable definitions rather than discarding data. Shared-reference cards list
+the group's Step names or show an empty message. Focused tests have been added;
+the owner's development-container results for this slice are pending.
+
 The current editor walkthrough covered the Plan, Case, Step, Wait, Variable,
 and shared-step workflows, including recovery and ZIP round trips. The owner
 reports that the development-container tests passed and the walkthrough checks

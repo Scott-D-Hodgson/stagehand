@@ -17,6 +17,71 @@ export interface SharedStepsCaseUsage {
   steps: unknown[];
 }
 
+export interface ExtractSharedStepsRequest {
+  casePath: string;
+  start: number;
+  end: number;
+  originalSteps: unknown[];
+  id: string;
+  description: string;
+  referenceName: string;
+  referenceDescription: string;
+}
+
+export type SharedStepConversionIssue = 'nonconsecutive' | 'nested' | 'privateVariables' | 'invalid';
+
+/*
+Finds reasons a selected set of Case Steps cannot become a shared group.
+---
+Inputs: Case Steps and the selected indexes.
+---
+Output: Distinct reasons that prevent conversion.
+*/
+export function getSharedStepConversionIssues(steps: readonly unknown[], indexes: readonly number[]): SharedStepConversionIssue[] {
+  const issues = new Set<SharedStepConversionIssue>();
+  const sorted = [...indexes].sort((left, right) => left - right);
+  if (sorted.some((index, position) => !Number.isInteger(index) || index < 0 || index >= steps.length || (position > 0 && index === sorted[position - 1]))) issues.add('invalid');
+  if (sorted.some((index, position) => position > 0 && index !== sorted[position - 1]! + 1)) issues.add('nonconsecutive');
+  for (const index of sorted) {
+    const step = steps[index];
+    if (typeof step === 'object' && step !== null && 'action' in step && step.action === 'sharedSteps') issues.add('nested');
+    if (typeof step === 'object' && step !== null && Object.hasOwn(step, 'variables')) issues.add('privateVariables');
+    if (!canExtractSharedStep(step) && !(typeof step === 'object' && step !== null && (('action' in step && step.action === 'sharedSteps') || Object.hasOwn(step, 'variables')))) issues.add('invalid');
+  }
+  return [...issues];
+}
+
+/*
+Determines whether a Step can be moved into a shared group.
+---
+Inputs: An authored or recovered Case Step.
+---
+Output: Whether it avoids nested references and private Step variables.
+*/
+export function canExtractSharedStep(step: unknown): boolean {
+  return typeof step === 'object' && step !== null && !Array.isArray(step) && 'action' in step && typeof step.action === 'string' && step.action !== 'sharedSteps' && !Object.hasOwn(step, 'variables');
+}
+
+/*
+Creates a group and replaces a consecutive Case range in one detached bundle.
+---
+Inputs: The current bundle and a validated extraction request with its original Steps.
+---
+Output: The updated bundle, or undefined if the request is no longer safe.
+*/
+export function extractSharedSteps(bundle: EditorBundleDraft, request: ExtractSharedStepsRequest): EditorBundleDraft | undefined {
+  const draft = bundle.cases[request.casePath];
+  const id = request.id.trim();
+  if (draft === undefined || !Number.isInteger(request.start) || !Number.isInteger(request.end) || request.start < 0 || request.end < request.start || request.end >= draft.steps.length || !request.description.trim() || !request.referenceName.trim() || !request.referenceDescription.trim()) return undefined;
+  const selected = draft.steps.slice(request.start, request.end + 1);
+  if (!selected.every(canExtractSharedStep) || JSON.stringify(selected) !== JSON.stringify(request.originalSteps)) return undefined;
+  const plan = createSharedSteps(bundle.plan, id);
+  if (plan === undefined) return undefined;
+  const group = JSON.parse(JSON.stringify(selected)) as unknown[];
+  const reference = { action: 'sharedSteps', id, name: request.referenceName.trim(), description: request.referenceDescription.trim() };
+  return { plan: { ...plan, sharedSteps: { ...plan.sharedSteps, [id]: group }, sharedStepsDescriptions: { ...plan.sharedStepsDescriptions, [id]: request.description.trim() } }, cases: { ...bundle.cases, [request.casePath]: { ...draft, steps: [...draft.steps.slice(0, request.start), reference, ...draft.steps.slice(request.end + 1)] } } };
+}
+
 /*
 Finds referenced Cases containing a direct call to a shared-step group.
 ---
