@@ -134,6 +134,7 @@
     "variableStepCount_other": "{{count}} étapes correspondantes",
     "variableUsages": "Étapes correspondantes",
     "variableMatchingCases": "Cas correspondants",
+    "variableMatchingSharedSteps": "Groupes d’étapes partagées correspondants",
     "variableMatchingCasesUnavailable": "Les cas correspondants ne sont pas encore disponibles.",
     "variableCaseCount_zero": "Aucun cas correspondant",
     "variableCaseCount_one": "{{count}} cas correspondant",

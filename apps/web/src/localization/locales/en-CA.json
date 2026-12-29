@@ -134,6 +134,7 @@
     "variableStepCount_other": "{{count}} matching steps",
     "variableUsages": "Matching steps",
     "variableMatchingCases": "Matching cases",
+    "variableMatchingSharedSteps": "Matching shared step groups",
     "variableMatchingCasesUnavailable": "Case matches are not available yet.",
     "variableCaseCount_zero": "No matching cases",
     "variableCaseCount_one": "{{count}} matching case",

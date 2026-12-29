@@ -709,6 +709,9 @@ test('authors and edits Date variables with validated locale formats', async (t)
   assert.equal(await page.getByRole('button', { name: 'Save', exact: true }).isDisabled(), true);
   await page.locator('#date-offset').fill('29');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
+  const dateCard = page.locator('article').filter({ has: page.getByRole('link', { name: 'booking', exact: true }) });
+  assert.equal(await dateCard.locator('.card-header .fa-calendar').count(), 1);
+  assert.equal(await dateCard.getByText('Value', { exact: true }).isVisible(), true);
   await page.getByText('booking', { exact: true }).first().click();
   await page.waitForURL('**/plan/variable/**');
   assert.equal(await page.locator('#variable-page-description').inputValue(), 'Booking date');
@@ -771,7 +774,7 @@ test('manages Text variable locales in an independent accordion', async (t) => {
       dispose() {}
     }, Toast: class { show() {} hide() {} dispose() {} } };
   });
-  const plan = { version: 1, id: 'synthetic', defaults: { locale: 'en-CA' }, variables: { greeting: { default: 'Hello', description: 'A greeting' } }, cases: [{ path: 'case.json' }] };
+  const plan = { version: 1, id: 'synthetic', defaults: { locale: 'en-CA' }, variables: { greeting: { default: 'Hello', description: 'A greeting' } }, sharedStepsDescriptions: { welcome: 'Welcome group' }, sharedSteps: { welcome: [{ action: 'type', name: 'Welcome', description: 'Enter greeting', locator: { role: 'textbox' }, text: '{{greeting}}' }] }, cases: [{ path: 'case.json' }] };
   const steps = [{ action: 'type', name: 'Type', description: 'Enter greeting', locator: { role: 'textbox' }, text: '{{greeting}}' }, { action: 'assertText', name: 'Assert text', description: 'Check greeting', locator: { role: 'heading' }, expected: { default: '{{greeting}}' } }];
   const archive = zipSync({ 'plan.json': strToU8(JSON.stringify(plan)), 'case.json': strToU8(JSON.stringify({ version: 1, id: 'example', steps })) });
   await page.goto(server.resolvedUrls.local[0], { waitUntil: 'domcontentloaded' });
@@ -780,7 +783,23 @@ test('manages Text variable locales in an independent accordion', async (t) => {
   assert.equal(await page.locator('#plan-variables-count').textContent(), '1 variable');
   await openPlanSection(page, 'variables');
   const variableCard = page.locator('section[aria-labelledby="plan-variables-heading"] article').filter({ has: page.getByText('greeting', { exact: true }) });
-  await variableCard.getByText('greeting', { exact: true }).click();
+  assert.equal(await variableCard.locator('.card-header a.text-reset.stretched-link').count(), 1);
+  assert.equal(await variableCard.locator('.card-header .fa-font').count(), 1);
+  assert.equal(await variableCard.getByText('Value', { exact: true }).isVisible(), true);
+  assert.equal(await variableCard.getByText('Text', { exact: true }).getAttribute('class'), 'visually-hidden');
+  assert.equal((await variableCard.locator('.card-body').first().textContent()).trim(), 'A greeting');
+  assert.equal(await variableCard.getByText('Hello', { exact: true }).count(), 1);
+  assert.ok(await variableCard.locator('.step-card-pattern i.fa-font').count() > 0);
+  assert.equal(await variableCard.locator('.card-footer').getByRole('button', { name: 'Edit', exact: true }).count(), 0);
+  assert.equal(await variableCard.locator('.card-footer').getByRole('button', { name: 'Remove', exact: true }).count(), 1);
+  assert.equal(await variableCard.getByText('Matching cases', { exact: true }).count(), 1);
+  assert.equal(await variableCard.getByText('2 matching steps', { exact: true }).count(), 0);
+  assert.equal(await variableCard.getByText('example', { exact: true }).count(), 1);
+  assert.equal(await variableCard.getByText('example: Type', { exact: true }).count(), 1);
+  assert.equal(await variableCard.getByText('example: Assert text', { exact: true }).count(), 1);
+  assert.equal(await variableCard.getByText('Matching shared step groups', { exact: true }).count(), 1);
+  assert.equal(await variableCard.getByText('welcome', { exact: true }).count(), 1);
+  await variableCard.locator('.card-body').first().click();
   await page.waitForURL('**/plan/variable/**');
   const heading = page.getByRole('button', { name: 'Locales', exact: true });
   assert.equal(await heading.getAttribute('aria-expanded'), 'false');
@@ -1319,7 +1338,14 @@ test('creates and edits a Type Step through its dialog, card, and page', async (
   await page.getByRole('button', { name: 'Export', exact: true }).click();
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download', exact: true }).click();
-  const stream = await (await downloadPromise).createReadStream();
+  let download;
+  try {
+    download = await downloadPromise;
+  } catch (error) {
+    const state = await page.evaluate(() => ({ url: location.href, dialogs: [...document.querySelectorAll('[role="dialog"], .modal')].filter((element) => getComputedStyle(element).display !== 'none').map((element) => element.textContent?.trim()) }));
+    throw new Error(`Type Step export did not start a download. Page state: ${JSON.stringify(state)}`, { cause: error });
+  }
+  const stream = await download.createReadStream();
   const chunks = [];
   for await (const chunk of stream) { chunks.push(chunk); }
   const exported = unzipSync(Buffer.concat(chunks));
@@ -2633,7 +2659,21 @@ test('authors and recovers a clock-time wait with its settings', async (t) => {
   await page.waitForURL('**/wait/before/0');
   await page.locator('#before-wait-0-time').fill('10:15');
   await page.getByRole('button', { name: 'Apply', exact: true }).click();
-  await page.getByText('Saved locally.', { exact: true }).waitFor();
+  let savedWait;
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    savedWait = await page.evaluate(async () => {
+      const request = indexedDB.open('stagehand-editor-recovery');
+      const database = await new Promise((resolve, reject) => { request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
+      const read = database.transaction('drafts').objectStore('drafts').get('active-plan');
+      const record = await new Promise((resolve, reject) => { read.onsuccess = () => resolve(read.result); read.onerror = () => reject(read.error); });
+      database.close();
+      return record?.draft?.cases?.['case.json']?.steps?.[0]?.before?.[0];
+    });
+    if (savedWait?.waitUntil === '10:15' && savedWait?.past === 'nextDay') break;
+    await page.waitForTimeout(100);
+  }
+  assert.equal(savedWait?.waitUntil, '10:15', 'The edited clock time should be saved before recovery');
+  assert.equal(savedWait?.past, 'nextDay', 'The past-time setting should be saved before recovery');
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: 'Yes', exact: true }).click();
   assert.equal(await page.locator('#before-wait-0-time').inputValue(), '10:15');

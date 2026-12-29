@@ -494,7 +494,8 @@ function downloadPortableBundle(bundle: PreparedPortableBundleExport): void {
     document.body.append(anchor);
     anchor.click();
     anchor.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+    // Keep the blob available while the browser starts the download.
+    window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
     exportedDraft.value = JSON.stringify(editorDraft.value);
     exportDownloadFailed.value = false;
   } catch {

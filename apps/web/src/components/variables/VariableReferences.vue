@@ -2,15 +2,13 @@
 import { computed, ref } from 'vue';
 import { useTranslation } from 'i18next-vue';
 import type { CaseDraft, PlanDraft, VariableDefinitionDraft } from '../../services/planDraftService';
-import { findVariableReferences } from '../../services/variableReferenceService';
+import { findVariableCaseUsages, findVariableReferences, findVariableSharedGroupUsages, findVariableStepUsages } from '../../services/variableReferenceService';
 import BundleIssuesModal from '../plans/dialogs/BundleIssuesModal.vue';
 import IconOnlyButton from '../controls/IconOnlyButton.vue';
 import ConfirmationModal from '../controls/dialogs/ConfirmationModal.vue';
 import VariableChooserDialog from './dialogs/VariableChooserDialog.vue';
 import VariableDialog, { type VariableKind } from './dialogs/VariableDialog.vue';
-import VariableDetails from './details/VariableDetails.vue';
-import VariableWatermark from './controls/VariableWatermark.vue';
-import { findVariableStepUsages } from '../../services/variableReferenceService';
+import VariableCard from './VariableCard.vue';
 
 const props = defineProps<{
   editing: boolean;
@@ -21,12 +19,10 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   remove: [name: string];
-  save: [name: string, definition: VariableDefinitionDraft, previousName: string | undefined];
-  select: [name: string];
+  save: [name: string, definition: VariableDefinitionDraft];
 }>();
 
 const { t } = useTranslation();
-const editingName = ref<string>();
 const removingName = ref<string>();
 const showDialog = ref(false);
 const showChooser = ref(false);
@@ -45,6 +41,32 @@ const variables = computed(
 );
 
 /*
+Collects the matching Cases, Steps, and shared groups for each variable card.
+---
+Inputs: The current plan, Case drafts, and variable definitions.
+---
+Output: Ordered cards and their reference summaries.
+*/
+const variableCards = computed(
+  () => {
+    const bundle = { plan: props.plan, cases: props.caseDrafts };
+    return variables.value.map(([name, definition]) => ({
+      name,
+      definition,
+      cases: findVariableCaseUsages(bundle, name),
+      steps: findVariableStepUsages(bundle, name).map((usage) => {
+        const reference = props.plan.cases[usage.caseIndex];
+        const draft = reference === undefined ? undefined : props.caseDrafts[reference.path];
+        const step = draft?.steps[usage.stepIndex];
+        const stepName = typeof step === 'object' && step !== null && 'name' in step && typeof step.name === 'string' && step.name.trim() ? step.name : t(`editor.${usage.action}`, { defaultValue: t('editor.unknownStep') });
+        return { ...usage, caseName: draft?.name || draft?.id || usage.caseName, stepName };
+      }),
+      groups: findVariableSharedGroupUsages(bundle, name),
+    }));
+  }
+);
+
+/*
 Opens a fresh variable dialog.
 ---
 Inputs: An Add interaction.
@@ -52,7 +74,6 @@ Inputs: An Add interaction.
 Output: A dialog with no selected existing variable.
 */
 function addVariable(): void {
-  editingName.value = undefined;
   showChooser.value = true;
 }
 
@@ -70,67 +91,14 @@ function chooseVariableKind(kind: VariableKind): void {
 }
 
 /*
-Opens the selected variable in the edit dialog.
----
-Inputs: A plan-variable name.
----
-Output: A dialog configured for that variable.
-*/
-function editVariable(name: string): void {
-  editingName.value = name;
-  selectedKind.value = getVariableKind(props.plan.variables?.[name]);
-  showDialog.value = true;
-}
-
-/*
-Navigates to the dedicated page for one variable.
----
-Inputs: A selected plan-variable name.
----
-Output: A selection event for the Plan page owner.
-*/
-function selectVariable(name: string): void {
-  emit('select', name);
-}
-
-/*
-Determines the dedicated editor dialog for one stored variable.
----
-Inputs: An optional variable definition.
----
-Output: The matching variable type.
-*/
-function getVariableKind(definition: VariableDefinitionDraft | undefined): VariableKind {
-  if (definition?.type === 'date') {
-    return 'date';
-  }
-  if (typeof definition?.default === 'boolean') {
-    return 'boolean';
-  }
-  if (typeof definition?.default === 'number') {
-    return 'number';
-  }
-  if (typeof definition?.default === 'object' && definition.default !== null) {
-    return 'environment';
-  }
-  return 'text';
-}
-
-/*
 Saves a variable from the dialog through the owning plan draft.
 ---
-Inputs: A variable name, definition, and optional previous name.
+Inputs: A new variable name and definition.
 ---
 Output: An immutable plan-variable update and closed dialog.
 */
-function saveVariable(name: string, definition: VariableDefinitionDraft, previousName: string | undefined): void {
-  const existing = previousName === undefined ? undefined : props.plan.variables?.[previousName];
-  if (definition.type === 'date') {
-    emit('save', name, definition, previousName);
-    showDialog.value = false;
-    return;
-  }
-  emit('save', name, { ...definition, ...(existing?.type === 'date' || existing?.locales === undefined ? {} : { locales: existing.locales }) }, previousName);
+function saveVariable(name: string, definition: VariableDefinitionDraft): void {
+  emit('save', name, definition);
   showDialog.value = false;
 }
 
@@ -191,67 +159,72 @@ function removeVariable(): void {
       class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3 mb-3"
     >
       <div
-        v-for="[name, definition] in variables"
-        :key="name"
+        v-for="card in variableCards"
         class="col"
+        :key="card.name"
       >
-        <article
-          class="card shadow-sm h-100 bg-body-tertiary overflow-hidden"
+        <VariableCard
+          :definition="card.definition"
+          :editing="props.editing"
+          :name="card.name"
+          :plan-locale="props.plan.defaults.locale"
+          @remove="requestRemoval(card.name)"
         >
-          <div
-            class="card-body position-relative pb-5"
+          <template
+            v-if="card.cases.length"
+            #matching-cases
           >
-            <VariableWatermark
-              :definition="definition"
-            />
-            <button
-              class="btn btn-link link-body-emphasis p-0 position-relative z-1 text-decoration-none text-start w-100"
-              type="button"
-              @click="selectVariable(name)"
+            <p
+              class="mb-0 fw-semibold"
+            >{{ t('editor.variableMatchingCases') }}</p>
+            <ul
+              class="mb-0"
             >
-              <VariableDetails
-                :definition="definition"
-                :name="name"
-                :plan-locale="props.plan.defaults.locale"
-              />
-              <span
-                v-if="findVariableStepUsages({ plan: props.plan, cases: props.caseDrafts }, name).length > 0"
-                class="text-body-secondary"
-              >{{ t('editor.variableStepCount', { count: findVariableStepUsages({ plan: props.plan, cases: props.caseDrafts }, name).length }) }}</span>
-            </button>
-            <div
-              v-if="props.editing"
-              class="position-absolute bottom-0 end-0 z-1"
-              style="bottom: 1rem !important; right: 1rem !important;"
+              <li
+                v-for="usage in card.cases"
+                :key="usage.caseIndex"
+              >{{ usage.caseName }}</li>
+            </ul>
+          </template>
+          <template
+            v-if="card.steps.length"
+            #matching-steps
+          >
+            <p
+              class="mb-0 fw-semibold"
+            >{{ t('editor.variableUsages') }}</p>
+            <ul
+              class="mb-0"
             >
-              <div
-                class="btn-group btn-group-sm"
-                role="group"
-              >
-                <IconOnlyButton
-                  class="btn btn-outline-secondary bg-body"
-                  icon="fa-solid fa-pen"
-                  :label="t('editor.edit')"
-                  @click.stop="editVariable(name)"
-                />
-                <IconOnlyButton
-                  class="btn btn-outline-danger bg-body"
-                  icon="fa-solid fa-minus"
-                  :label="t('editor.remove')"
-                  @click.stop="requestRemoval(name)"
-                />
-              </div>
-            </div>
-          </div>
-        </article>
+              <li
+                v-for="usage in card.steps"
+                :key="`${usage.caseIndex}-${usage.stepIndex}`"
+              >{{ usage.caseName }}: {{ usage.stepName }}</li>
+            </ul>
+          </template>
+          <template
+            v-if="card.groups.length"
+            #matching-shared-steps
+          >
+            <p
+              class="mb-0 fw-semibold"
+            >{{ t('editor.variableMatchingSharedSteps') }}</p>
+            <ul
+              class="mb-0"
+            >
+              <li
+                v-for="group in card.groups"
+                :key="group"
+              >{{ group }}</li>
+            </ul>
+          </template>
+        </VariableCard>
       </div>
     </div>
     <VariableDialog
       v-if="showDialog && selectedKind !== undefined"
-      :definition="editingName === undefined ? undefined : props.plan.variables?.[editingName]"
       :existing-names="Object.keys(props.plan.variables ?? {})"
       :kind="selectedKind"
-      :name="editingName"
       @close="showDialog = false"
       @save="saveVariable"
     />

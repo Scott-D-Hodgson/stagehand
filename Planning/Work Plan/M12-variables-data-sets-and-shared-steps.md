@@ -25,6 +25,16 @@ Deliver the relevant forms, synthetic examples, documentation, and verification 
 
 ## Incremental delivery
 
+The current Variable card update adds a dedicated component with a type icon,
+description, locale-aware value, and separate matching Case, Step, and
+shared-group lists. The card opens the Variable page for editing; its Remove
+action remains available and creation dialogs are retained. Case and shared-group
+matches use the active locale and narrower scopes, while Case Step matches remain
+conservative. A browser download URL now remains available briefly while the
+browser starts an export, and the clock-wait recovery test waits for the actual
+saved record. The owner reported that the focused Type Step browser test passed;
+complete dev-container verification and manual review of this slice are pending.
+
 Step cards no longer offer a partial Edit action. Authors open a card to edit
 the Step on its page; creation dialogs remain available for adding Steps.
 Dev-container verification of this change is pending.

@@ -86,10 +86,14 @@ already contain references. An unambiguous Plan-variable rename updates
 matching references, and removal is blocked with their document paths while
 matches remain. The check is conservative: a same-named reference may be
 reported even when a narrower definition shadows the Plan variable. A rename
-is also blocked if narrower definitions make its effect ambiguous. Variable
-cards count distinct matching Case Steps, and the Variable page links to them;
-these counts are conservative for shadowed names and exclude shared-step
-definitions.
+is also blocked if narrower definitions make its effect ambiguous. Plan Variable
+cards show the type icon, description, locale-aware value, and separate lists
+of matching Cases, Case Steps, and shared-step groups when present. Open a card
+to edit the value and description on the Variable page; Remove remains on the
+card, and the creation dialogs are still available. Case and shared-group lists
+use the active locale and narrower scopes. The Case Step list is conservative,
+can include shadowed names or inactive locales, and excludes shared-group Steps.
+The Variable page separately links to matching Case Steps.
 
 ## Try it
 
@@ -98,7 +102,8 @@ definitions.
    for the environment variable's name.
 3. Refresh after the draft autosaves, restore it, and verify the definitions
    remain present.
-4. Add a locale value, change the Plan locale, and inspect the Variable card.
+4. Add a locale value, change the Plan locale, and inspect the Variable card's
+   value, type icon, and any matching Case, Step, and shared-group lists.
 5. Edit the default without applying it and try to leave the Variable page.
 6. Insert a variable token on a Type Step, apply it, and follow the matching Step
    link from the Variable page.
