@@ -3,7 +3,7 @@ import type { TypeStepDraft } from '../models/typeStepDraft';
 import TypeStepDetails from './TypeStepDetails.vue';
 
 const props = defineProps<{ actionLabel: string; editing: boolean; index: number; invalid: boolean; step: TypeStepDraft; stepCount: number; timeout: unknown }>();
-const emit = defineEmits<{ clone: []; edit: []; move: [direction: -1 | 1]; remove: []; 'update:timeout': [timeout: number | string] }>();
+const emit = defineEmits<{ clone: []; move: [direction: -1 | 1]; remove: []; 'update:timeout': [timeout: number | string] }>();
 </script>
 
 <template>
@@ -16,7 +16,6 @@ const emit = defineEmits<{ clone: []; edit: []; move: [direction: -1 | 1]; remov
     :step-count="props.stepCount"
     :timeout="props.timeout"
     @clone="emit('clone')"
-    @edit="emit('edit')"
     @move="emit('move', $event)"
     @remove="emit('remove')"
     @update:timeout="emit('update:timeout', $event)"

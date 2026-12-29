@@ -18,7 +18,7 @@ Wait-list entries are separate: Locator and Page-state waits may carry an
 independent `timeout` that does not inherit this step-timeout hierarchy. A
 fixed Delay wait authors only its delay in the editor. The version 1 contract
 still accepts an imported legacy Delay-wait timeout, which the editor preserves
-without displaying; [ATR-043](../../../Planning/Backlog/epics/E01-plan-definition/stories/ATR-043.md)
+without displaying; [ATR-043](../../../../Planning/Backlog/epics/E01-plan-definition/stories/ATR-043.md)
 records the deliberate future contract change.
 
 The plan and case UI place their explicit timeout checkboxes in an Overrides
@@ -44,7 +44,7 @@ record.
    confirm an inheriting case shows the same effective value.
 2. Enable a plan override, set it to `5000`, then enable a case override and
    change that to `1000`.
-3. Set one step to `250`, edit the step through its action dialog, and confirm
+3. Set one step to `250`, edit the step on its page, and confirm
    the step-level value remains.
 4. Switch from Browser or Accessibility in Edit mode to View mode and confirm
    the selected tab remains open with read-only content.

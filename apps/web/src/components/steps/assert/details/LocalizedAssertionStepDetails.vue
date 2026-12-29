@@ -29,7 +29,6 @@ const emit = defineEmits<{
   'edit-locale-override': [override: LocaleOverride];
   'remove-locale-override': [override: LocaleOverride];
   clone: [];
-  edit: [];
   move: [direction: -1 | 1];
   remove: [];
   'update:timeout': [timeout: number | string];
@@ -85,7 +84,6 @@ const hiddenFeatures = computed(
     :step-count="props.stepCount"
     :timeout="props.timeout"
     @clone="emit('clone')"
-    @edit="emit('edit')"
     @move="emit('move', $event)"
     @remove="emit('remove')"
     @update:timeout="emit('update:timeout', $event)"

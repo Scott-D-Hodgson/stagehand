@@ -19,12 +19,10 @@ const props = withDefaults(defineProps<{
   timeout: unknown;
   step?: unknown;
   navigable?: boolean;
-  editable?: boolean;
-}>(), { editable: true, navigable: true });
+}>(), { navigable: true });
 
 const emit = defineEmits<{
   clone: [];
-  edit: [];
   move: [direction: -1 | 1];
   remove: [];
   'update:timeout': [timeout: number | string];
@@ -219,8 +217,6 @@ const actionIcon = computed(
           icon="fa-solid fa-arrow-down" :label="t('editor.moveStepDown')" @click="emit('move', 1)" />
       </div>
       <div class="btn-group btn-group-sm float-none" role="group">
-        <IconOnlyButton v-if="props.editable !== false" class="btn btn-outline-secondary bg-body" icon="fa-solid fa-pen"
-          :label="t('editor.edit')" @click="emit('edit')" />
         <IconOnlyButton class="btn btn-outline-secondary bg-body" icon="fa-solid fa-clone" :label="t('editor.clone')"
           @click="emit('clone')" />
       </div>

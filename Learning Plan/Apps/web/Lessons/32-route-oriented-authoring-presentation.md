@@ -46,9 +46,9 @@ plan is replaced. Creating a Case captures its required name and description,
 and the browser warns before external navigation discards unapplied Case forms.
 Its ID, name, description, and retry count are applied together; non-blank name
 and description are required by the editor, while the schema permits omission.
-Their cards are summaries: they expose
-contextual Promote, Demote, Edit, Clone, and Remove controls in Edit mode, but
-they do not expose nested step forms. A selected step opens a dedicated Step
+Their cards are summaries: Step cards expose contextual Promote, Demote, Clone,
+and Remove controls in Edit mode, but they do not expose nested step forms or
+an Edit dialog. A selected step opens a dedicated Step
 page, where its settings are organised into independently expandable accordion
 sections that start collapsed and retain their open state when returning from a
 Wait. Replacing the plan resets that state. Localized

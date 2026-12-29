@@ -7,7 +7,7 @@ import StepCard from '../../steps/StepCard.vue';
 import type { SharedStepsReferenceDraft } from '../models/sharedStepsReferenceDraft';
 
 const props = defineProps<{ actionLabel: string; editing: boolean; index: number; invalid: boolean; step: SharedStepsReferenceDraft; stepCount: number; timeout: unknown; sharedGroups?: Record<string, unknown[]> }>();
-const emit = defineEmits<{ clone: []; edit: []; move: [direction: -1 | 1]; remove: []; 'update:timeout': [timeout: number | string] }>();
+const emit = defineEmits<{ clone: []; move: [direction: -1 | 1]; remove: []; 'update:timeout': [timeout: number | string] }>();
 const { t } = useTranslation();
 
 /*
@@ -60,7 +60,6 @@ function stepName(step: unknown): string {
     :step-count="props.stepCount"
     :timeout="props.timeout"
     @clone="emit('clone')"
-    @edit="emit('edit')"
     @move="emit('move', $event)"
     @remove="emit('remove')"
     @update:timeout="emit('update:timeout', $event)"

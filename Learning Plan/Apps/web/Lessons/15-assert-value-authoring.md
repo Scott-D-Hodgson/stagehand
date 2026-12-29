@@ -10,6 +10,8 @@ current editor authors this shared-contract shape:
 ```json
 {
   "action": "assertValue",
+  "name": "Check email",
+  "description": "Check the email field value",
   "locator": {
     "role": "textbox",
     "name": "Email"
@@ -20,22 +22,21 @@ current editor authors this shared-contract shape:
 }
 ```
 
-## A literal or variable default value
+## A tokenized default value
 
 The dialog requires a target and Expected value, while Accessible name remains
 optional for a Role target. Each field’s feedback is independently blur-gated. The creation
-dialog saves a literal `expected.default`; the Step page can replace it with a
-Plan-variable reference. Apply saves the reference, and the Case card previews
-its locale-aware value and identifies the variable. Applying the variable
-removes literal assertion locale overrides. [Lesson 21](21-localized-assert-value.md)
+dialog and Step page save `expected.default` as a string that can contain
+variable tokens. Apply saves the authored string, and the Case card previews
+locale-aware replacements. Existing assertion locale overrides remain intact.
+[Lesson 21](21-localized-assert-value.md)
 covers the Step-page locale flow.
 
 ## The associated-label boundary
 
 The editor also authors the optional always-soft associated-label check on its
-own Step-page tab, with a separate default. A literal default can have literal
-locale overrides; a Plan-variable default uses the variable's locales and
-removes the former literal label overrides on Apply.
+own Step-page section, with a separate default and locale overrides. Each can
+contain tokens; the matching assertion locale is selected before resolution.
 
 ## Shared target and recovery
 
@@ -52,7 +53,7 @@ are copied into the plain recovery snapshot; focused checks cover detached
 copying and IndexedDB autosave.
 
 The owner reported all requested tests passed. Browser coverage exercises
-locator changes, inner-text validation, card editing, creation, ZIP export, and
+locator changes, inner-text validation, Step-page editing, creation, ZIP export, and
 preservation of variable-backed expected value and associated-label checks. The
 owner reported all tests passed for this slice. Manual recovery and bilingual
 visual checks remain outstanding.
@@ -61,8 +62,8 @@ visual checks remain outstanding.
 
 Add an Assert value step for a textbox named `Email`, with Expected value
 `author@example.com`. Blur the empty Role and Expected value fields separately,
-then save and add a literal locale override. Select and apply a Plan variable,
-then check that the override is removed and inspect the Case card. Configure the associated-label
+then save and add a locale override. Enter and apply a Plan-variable token,
+then check that the override remains and inspect the Case card. Configure the associated-label
 check, edit and clone the step, then refresh and restore the recovery copy.
 Try each target locator and confirm the associated-label check is unaffected
 when only the target changes. Add a CSS or XPath target with inner text and
@@ -75,6 +76,6 @@ on the Case card after Apply.
 - You know why this form saves `expected.default` and can add optional locale
   overrides outside the base dialog.
 - You can distinguish the optional associated-label check from the expected
-  value and explain how switching its default to a variable affects locales.
+  value and explain how assertion and variable locales are selected.
 
 [← Previous: Assert-HTML authoring](14-assert-html-authoring.md) · [Course outline](../README.md) · [Next: Localized Assert-value expectations →](21-localized-assert-value.md)

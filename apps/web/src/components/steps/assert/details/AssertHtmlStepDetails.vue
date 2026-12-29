@@ -5,7 +5,7 @@ import type { AssertHtmlStepDraft } from '../models/assertHtmlStepDraft';
 interface LocaleOverride { active: boolean; locale: string; value: string }
 
 const props = defineProps<{ actionLabel: string; editing: boolean; effectiveLocale: string; effectiveValue: string; hasLocaleOverride: boolean; index: number; invalid: boolean; localeOverrides: LocaleOverride[]; step: AssertHtmlStepDraft; stepCount: number; timeout: unknown; variableName?: string }>();
-const emit = defineEmits<{ 'add-locale-override': []; 'edit-locale-override': [override: LocaleOverride]; 'remove-locale-override': [override: LocaleOverride]; clone: []; edit: []; move: [direction: -1 | 1]; remove: []; 'update:timeout': [timeout: number | string] }>();
+const emit = defineEmits<{ 'add-locale-override': []; 'edit-locale-override': [override: LocaleOverride]; 'remove-locale-override': [override: LocaleOverride]; clone: []; move: [direction: -1 | 1]; remove: []; 'update:timeout': [timeout: number | string] }>();
 </script>
 
 <template>
@@ -13,7 +13,6 @@ const emit = defineEmits<{ 'add-locale-override': []; 'edit-locale-override': [o
     v-bind="props"
     @add-locale-override="emit('add-locale-override')"
     @clone="emit('clone')"
-    @edit="emit('edit')"
     @edit-locale-override="emit('edit-locale-override', $event)"
     @move="emit('move', $event)"
     @remove="emit('remove')"

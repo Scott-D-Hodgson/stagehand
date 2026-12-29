@@ -10,6 +10,8 @@ current editor authors this shared-contract shape:
 ```json
 {
   "action": "assertHtml",
+  "name": "Check welcome markup",
+  "description": "Check the welcome HTML",
   "locator": {
     "role": "heading",
     "name": "Welcome"
@@ -33,11 +35,10 @@ separate draft and form types so incomplete recovered data can be repaired;
 successful dialog saves emit an authored Step and the page applies a replacement
 draft through its parent. Runtime validation still checks imported documents.
 
-On the Step page, **Use variable?** can replace the literal default with a
-Plan-variable reference. The Case card previews the locale-aware value and
-identifies the variable while that default is active. Applying the variable
-removes the assertion's literal locale overrides; the variable's own locales
-then control the expectation.
+On the Step page, the default and locale overrides are strings that can contain
+variable tokens. The Case card previews the locale-aware value and identifies
+each replacement on hover. Applying a tokenized default preserves the
+assertion's locale overrides.
 
 The selected locator and Expected HTML are required and independently
 blur-gated; Accessible name remains optional for Role. The early M11 workflow adds optional localized expected
@@ -58,7 +59,7 @@ recovery snapshot. Focused checks protect detached expected-HTML copying and
 IndexedDB autosave.
 
 The owner reported all requested tests passed. Browser coverage exercises
-locator changes, inner-text validation, card editing, creation, ZIP export, and
+locator changes, inner-text validation, Step-page editing, creation, ZIP export, and
 a variable-backed expectation. The owner reported all tests passed for this
 slice. Manual recovery and bilingual visual checks remain outstanding.
 
@@ -67,8 +68,8 @@ slice. Manual recovery and bilingual visual checks remain outstanding.
 Add an Assert HTML step for a heading named `Welcome`, with Expected HTML
 `<strong>Welcome</strong>`. Blur an empty Role and Expected HTML field
 independently to compare their feedback. Save, add a literal locale override,
-then select and apply a Plan variable on the Step page. Confirm the override
-is removed, inspect the Case card, and edit and clone the step. Refresh and
+then enter and apply a Plan-variable token on the Step page. Confirm the override
+remains, inspect the Case card, and edit and clone the step. Refresh and
 restore the recovery record.
 Try each target locator and confirm the HTML expectation remains unchanged
 when only the target is edited. Add a CSS or XPath target with inner text and

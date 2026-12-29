@@ -3,9 +3,8 @@
 [← Previous: Localized Assert-HTML expectations](20-localized-assert-html.md) · [Course outline](../README.md) · [Skill check →](../quiz.md)
 
 Assert value completes the editor's first localized assertion trio. Its required
-`expected.default` can be a literal or Plan-variable reference, and optional
-literal `expected.locales` entries provide alternate values when the default
-is literal. Applying a variable removes those entries.
+`expected.default` and optional `expected.locales` entries are strings that can
+contain variable tokens. Applying the default preserves the alternate entries.
 
 ## The shared override pattern
 
@@ -18,27 +17,22 @@ default Expected value.
 ## Configured-value preview
 
 The card emphasizes the exact expected value selected by the Plan Locale. A
-matching override is primary-coloured and followed by a locale pill; otherwise
-the default is emphasized. The invisible default-state pill reserves the same
-space, so selecting a different Plan Locale does not shift the cards below. A
-variable supplying the active default is identified by name.
+matching override is primary-coloured; otherwise the default is emphasized.
+Variable replacements are marked as code and identify the variable and its
+matching locale on hover.
 
 ## The associated-label check
 
 The optional always-soft `associatedLabel` check has its own Step-page section,
-default value, and literal locale overrides. Its default can reference a Plan
-variable; applying that choice removes the label's literal locale overrides so
-the variable's own localized value applies. Individual override variable
-controls are not part of this workflow.
-The two expectations use separate local form state. Switching between literal
-and variable sources before Apply retains the corresponding literal overrides;
-applying the variable removes those overrides from that expectation.
+default value, and locale overrides. Its strings can contain variable tokens.
+The two expectations use separate local form state; selecting an assertion
+locale precedes resolving the selected string's variables.
 
 ## Try it
 
 Set Plan Locale to `fr-CA`. Add an Assert value step for a textbox named
 `Email` with default `author@example.com`, then add an `fr-CA` override of
-`auteur@example.com`. Confirm that the French value and locale pill are
+`auteur@example.com`. Confirm that the French value is
 emphasized. Edit and clone the step, then refresh and restore the recovery copy
 to confirm the override remains.
 
@@ -48,6 +42,6 @@ to confirm the override remains.
   expected-value pattern.
 - You can identify the effective value selected by Plan Locale.
 - You can distinguish the associated-label form from the expected-value form
-  and identify which variable-reference controls remain to be added.
+  and explain how variable tokens and locale overrides interact.
 
 [← Previous: Localized Assert-HTML expectations](20-localized-assert-html.md) · [Course outline](../README.md) · [Skill check →](../quiz.md)

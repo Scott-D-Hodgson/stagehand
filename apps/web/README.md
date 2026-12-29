@@ -324,8 +324,8 @@ this repository.
   Data-set authoring remains later M12 work.
 - View/Edit is temporary interface state: it is not saved in a plan or recovery
   record. It affects the settings shown in the current route. Case and Step
-  cards remain read-only navigational summaries, while their parent routes
-  retain contextual move, edit, clone, and remove controls. View presents plan,
+  cards remain read-only navigational summaries. Step cards retain contextual
+  move, clone, and remove controls; their pages handle editing. View presents plan,
   case, and Step settings through plain read-only summaries. The Case page uses
   independently expandable Steps, Accessibility, Notifications, Browser, and
   Overrides sections, subject to feature visibility. They start closed and keep
@@ -391,7 +391,7 @@ this repository.
   Each step-detail component owns its dedicated route-page fields;
   `StepReferences` coordinates ordered data, dialogs, and draft updates for
   Case-route cards. Clone asks for confirmation, then appends a complete,
-  independent copy of the selected Step. Add, Edit, Clone, Remove, and
+  independent copy of the selected Step. Add, Clone, Remove, and
   adjacent Promote/Demote controls preserve
   recovery and confirmation behaviour. Reordered step and reference cards
   animate into their new positions; the first and last cards disable the

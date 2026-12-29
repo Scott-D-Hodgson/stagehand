@@ -25,6 +25,10 @@ Deliver the relevant forms, synthetic examples, documentation, and verification 
 
 ## Incremental delivery
 
+Step cards no longer offer a partial Edit action. Authors open a card to edit
+the Step on its page; creation dialogs remain available for adding Steps.
+Dev-container verification of this change is pending.
+
 Variable interpolation is the current priority ahead of data-set authoring.
 Supported Step values, assertion values, locators, and locator waits use
 `{{name}}` tokens in plain strings, with doubled delimiters for literal

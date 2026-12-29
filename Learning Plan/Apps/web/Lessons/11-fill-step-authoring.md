@@ -10,6 +10,8 @@ authors this shared-contract shape:
 ```json
 {
   "action": "fill",
+  "name": "Fill email",
+  "description": "Fill the email address",
   "locator": {
     "role": "textbox",
     "name": "Email"
@@ -19,10 +21,9 @@ authors this shared-contract shape:
 ```
 
 This looks similar to Type, but its meaning is different: Type enters text in
-sequence, while Fill supplies the field’s value. Its Value can be a literal or
-a Plan-variable reference. The **Use variable?** switch opens the same
-locale-aware card chooser used by Type. Apply saves a whole-field reference
-such as `{ "var": "email" }`, rather than embedding the resolved value.
+sequence, while Fill supplies the field’s value. Its Value is a string that can
+combine literal text and variable tokens such as `{{email}}`. Apply saves the
+authored string, rather than embedding the resolved value.
 Data-set authoring remains later M12 work.
 
 ## Shared locator fields
@@ -31,9 +32,9 @@ Fill supports Role with an optional Accessible name, CSS, XPath, and Label
 locators. Its creation dialog offers visible choices and remembers the last
 selected type locally, defaulting to Role. The Case card summarizes the target.
 The Fill page puts the required Description above accordion sections for Before
-waits, Locator, Value, After waits, and feature-controlled Overrides. The Locator card opens a
-dedicated page where the author can change its type and fields. A selector or
-label must be non-empty, and changes remain local until Apply. CSS and XPath
+waits, Locator, Value, After waits, and feature-controlled Overrides. Change in
+the Locator section opens a chooser and a dialog for the new locator. A selector
+or label must be non-empty. CSS and XPath
 targets can include optional inner text in the dialog or on the Locator page;
 an empty value removes the condition and
 whitespace-only text is invalid. The Case card shows the condition. Changing
@@ -45,7 +46,7 @@ Expected text for Assert text, Expected HTML for Assert HTML, and Expected value
 for Assert value.
 
 The owner reported that tests passed after the Fill and Click layout updates.
-The browser scenario covers locator choices, the variable switch, inner-text
+The browser scenario covers locator choices, tokenized values, inner-text
 validation and editing, card summaries, dialog creation, and ZIP export.
 Manual recovery and bilingual visual checks remain outstanding.
 
@@ -72,13 +73,12 @@ examines these boundaries in more detail.
 
 Add a Fill step for a textbox named `Email` with Value
 `author@example.com`. Blur the empty Role and Value fields one at a time and
-compare their messages. Save, select a Plan variable on the Fill page, and
-apply it. Switch back to a literal and confirm the Value field returns before
-applying. Inspect the Case card's locale-aware preview, then clone the card,
+compare their messages. Save, enter a Plan-variable token on the Fill page, and
+apply it. Inspect the Case card's locale-aware preview, then clone the card,
 refresh, and restore the recovery copy. Finally, open Click and Type to confirm
 their shared locator fields still focus and validate correctly. Add a CSS or
-XPath Fill target with inner text, open the Locator page, change its selector
-and condition, and check that invalid whitespace blocks Apply and the Case
+XPath Fill target with inner text, use Change in the Locator section, change its
+selector and condition, and check that invalid whitespace blocks Save and the Case
 card shows the saved value. Check the accordion order and separate Apply actions.
 
 ## You are ready when

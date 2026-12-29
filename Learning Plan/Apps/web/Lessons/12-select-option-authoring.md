@@ -10,6 +10,8 @@ authors either a literal machine-readable Value:
 ```json
 {
   "action": "selectOption",
+  "name": "Select province",
+  "description": "Choose a province by value",
   "locator": {
     "role": "combobox",
     "name": "Province"
@@ -23,6 +25,8 @@ Or it authors a literal visible Label instead:
 ```json
 {
   "action": "selectOption",
+  "name": "Select province",
+  "description": "Choose a province by label",
   "locator": {
     "role": "combobox",
     "name": "Province"
@@ -40,17 +44,16 @@ contains either `value` or `label`, never both. This is a useful authoring
 pattern: when a contract has mutually exclusive alternatives, make that choice
 explicit in the interface.
 
-Either selection mode can use a literal or a Plan-variable reference. The
-**Use variable?** switch presents the same locale-aware variable cards as Type
-and Fill; Apply stores `{ "var": "name" }` in the chosen field. Data-set
+Either selection mode can use a string containing variable tokens. Apply stores
+the authored string, such as `{{province}}`, in the chosen field. Data-set
 authoring remains later M12 work.
 
 ## Shared target, separate selection
 
 Select option supports Role/Accessible-name, CSS, XPath, and Label locators,
-like Fill and Type. Its page shares their text-or-variable form while retaining
+like Fill and Type. Its page shares their tokenized text form while retaining
 its own Value-or-Label choice. The target's Label locator and the option's Label
-selection are independent fields. The creation and edit dialog also keeps the
+selection are independent fields. The creation dialog also keeps the
 selection mode specific to Select option. Click also supports all four target
 types, as do Assert text, Assert HTML, and Assert value. CSS and XPath targets
 can include an optional inner-text condition in the dialog or Step page. An
@@ -60,7 +63,7 @@ selection. Changing the selector preserves it; changing locator type replaces
 the locator. Step-page edits remain local until Apply.
 
 The owner reported all requested tests passed. Browser coverage exercises
-locator changes, inner-text validation, card editing, dialog creation, a
+locator changes, inner-text validation, Step-page editing, dialog creation, a
 variable-backed selection, and ZIP export. The owner reported all tests passed
 for this slice; manual recovery and bilingual visual checks remain outstanding.
 
@@ -85,7 +88,7 @@ Add a Select option step for a combobox named `Province`. First choose By value
 and save `ON`; then confirm cloning the card, edit the clone, switch to By
 label, and save `Ontario`.
 Blur an empty selection field in each mode to compare the localized feedback.
-Choose a Plan variable for each selection mode and apply each change. Refresh
+Enter a Plan-variable token in each selection mode and apply each change. Refresh
 and restore the recovery copy, then inspect the cards to confirm each one
 presents the selection form it saved. Try a Label target with a Label selection
 and verify each can be changed independently. Add a CSS or XPath target with
