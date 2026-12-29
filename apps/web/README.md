@@ -128,7 +128,8 @@ this repository.
 
 - The Plan page can create named shared-step groups and open their pages when
   Shared Steps is enabled. Creation requires a non-blank group description;
-  its page applies description edits and presents Steps in an accordion. A
+  its page applies name and description edits together and presents Steps in
+  an accordion. A
   separate Matching cases section counts and links to each referenced Case
   once, even when it calls the group multiple times. The
   Plan page counts and highlights groups with missing descriptions. Authors can
@@ -157,7 +158,8 @@ this repository.
   definitions unchanged. Both operations reject a selection that changes before
   confirmation.
 - Case and Shared Steps cards on the Plan page use a mixed watermark of their
-  step action icons. Empty lists use the Font Awesome empty-set icon. The
+  step action icons. The Shared Steps pattern adjusts to the card size. Empty
+  lists use the Font Awesome empty-set icon. The
   watermark is decorative and does not replace the cards' accessible text.
 
 - Vue 3.5.44, Vite 8.3.6, and TypeScript 6.0.3 are pinned exactly.
@@ -348,6 +350,13 @@ this repository.
   retain their authored order; locator and value previews resolve supported
   variables for the active locale without exposing environment values. A
   decorative staggered icon pattern fills each Step card and adjusts to its size.
+  Shared Step reference cards use the same navigable layout, with the reference
+  name and description followed by the names of the group's Steps, or an empty
+  message when the group has none. Their footer actions do not navigate.
+  On the Plan page, shared-group cards also show their name, description and
+  Step names, with a Remove action and a size-responsive mixed-action watermark.
+  Edit a group's name and description together on its page; applying a rename
+  also updates its references.
 - Navigate, Click, Type, Fill, Select option, Assert text, Assert HTML, and
   Assert value have dedicated Step routes whose fields switch between editable
   controls and read-only summaries. Case-route cards appear as

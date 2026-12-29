@@ -9,14 +9,15 @@ import HiddenFeatureWarning from '../../controls/HiddenFeatureWarning.vue';
 import StepReferences from '../../steps/StepReferences.vue';
 import StepPattern from '../../steps/StepPattern.vue';
 import ConfirmationModal from '../../controls/dialogs/ConfirmationModal.vue';
-import { showAppliedChanges } from '../../../modules/feedback/applyFeedback';
 
 const props = defineProps<{ caseDrafts: Record<string, CaseDraft>; description: string; editing: boolean; id: string; locale: string; plan: PlanDraft; steps: unknown[]; variables: Record<string, VariableDefinitionDraft> }>();
-const emit = defineEmits<{ 'update:description': [description: string]; 'update:steps': [steps: unknown[]] }>();
+const emit = defineEmits<{ 'apply:details': [details: { name: string; description: string }]; 'update:steps': [steps: unknown[]] }>();
 const { t } = useTranslation();
 const route = useRoute();
 const router = useRouter();
 const description = ref(props.description);
+const name = ref(props.id);
+const nameTouched = ref(false);
 const touched = ref(false);
 const stepsOpen = ref(true);
 const matchingCasesOpen = ref(false);
@@ -24,20 +25,30 @@ const pendingNavigation = ref<string>();
 let navigationConfirmed = false;
 
 watch(() => props.description, (value) => { description.value = value; });
+watch(() => props.id, (value) => { name.value = value; });
 
 /*
-Applies a non-blank description to the selected shared-step group.
+Checks whether the shared group name can be applied.
 ---
-Inputs: The locally edited description.
+Inputs: The entered name and existing group identifiers.
 ---
-Output: An updated plan and applied-change feedback.
+Output: Whether the name is non-blank and unique.
 */
-function applyDescription(): void {
-  if (!description.value.trim() || description.value === props.description) {
-    return;
-  }
-  emit('update:description', description.value);
-  showAppliedChanges();
+const validName = computed(
+  () => Boolean(name.value.trim()) && (name.value.trim() === props.id || !Object.hasOwn(props.plan.sharedSteps ?? {}, name.value.trim()))
+);
+
+/*
+Applies the shared group's locally edited name and description together.
+---
+Inputs: The local name and description and their validation state.
+---
+Output: A single details update for the owning plan.
+*/
+function applyDetails(): void {
+  if (!validName.value || !description.value.trim() || (name.value.trim() === props.id && description.value === props.description)) return;
+  if (name.value.trim() !== props.id) navigationConfirmed = true;
+  emit('apply:details', { name: name.value.trim(), description: description.value });
 }
 
 /*
@@ -49,6 +60,7 @@ Output: Restored form state and navigation to the destination.
 */
 function discardDescription(): void {
   description.value = props.description;
+  name.value = props.id;
   const destination = pendingNavigation.value;
   pendingNavigation.value = undefined;
   if (destination !== undefined) {
@@ -58,7 +70,7 @@ function discardDescription(): void {
 }
 
 const removeNavigationGuard = router.beforeEach((to) => {
-  if (navigationConfirmed || route.name !== 'shared-steps' || !props.editing || description.value === props.description) {
+  if (navigationConfirmed || route.name !== 'shared-steps' || !props.editing || (description.value === props.description && name.value === props.id)) {
     navigationConfirmed = false;
     return true;
   }
@@ -104,6 +116,23 @@ const matchingCases = computed(
     >
       <label
         class="form-label"
+        for="shared-steps-name"
+      >{{ t('editor.name') }}</label>
+      <input
+        v-model="name"
+        id="shared-steps-name"
+        :class="['form-control', { 'is-invalid': nameTouched && !validName }]"
+        :aria-invalid="nameTouched && !validName"
+        :aria-describedby="nameTouched && !validName ? 'shared-steps-name-error' : undefined"
+        @blur="nameTouched = true"
+      />
+      <div
+        v-if="nameTouched && !validName"
+        id="shared-steps-name-error"
+        class="invalid-feedback d-block"
+      >{{ t(name.trim() ? 'editor.sharedStepsDuplicate' : 'editor.sharedStepsRequired') }}</div>
+      <label
+        class="form-label d-block mt-3"
         for="shared-steps-description"
       >{{ t('editor.description') }}</label>
       <textarea
@@ -124,8 +153,8 @@ const matchingCases = computed(
       <button
         class="btn btn-primary mt-3"
         type="button"
-        :disabled="!description.trim() || description === props.description"
-        @click="applyDescription"
+        :disabled="!validName || !description.trim() || (name.trim() === props.id && description === props.description)"
+        @click="applyDetails"
       >{{ t('editor.apply') }}</button>
     </div>
     <dl

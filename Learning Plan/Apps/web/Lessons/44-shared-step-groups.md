@@ -10,13 +10,13 @@ Understand how the editor creates and describes reusable shared-step groups, and
 
 ## From the plan to a group
 
-Enable **Shared Steps** in the header's **Features** dialog. The Plan page then shows a responsive card for each group. Its decorative watermark mixes icons for the group's step types, or uses an empty-set icon for a group without steps; Case cards use the same convention. In Edit mode, Add opens a dialog for a group name and description. The name is trimmed, must not be empty, and cannot duplicate an existing group name. The description must contain non-whitespace text. Creating the group adds an empty list and its description; cancelling leaves the plan unchanged.
+Enable **Shared Steps** in the header's **Features** dialog. The Plan page then shows a responsive card for each group, with its name, description, step count, and step names. Its decorative staggered watermark mixes icons for the group's step types, or uses an empty-set icon for a group without steps. In Edit mode, Add opens a dialog for a group name and description. The name is trimmed, must not be empty, and cannot duplicate an existing group name. The description must contain non-whitespace text. Creating the group adds an empty list and its description; cancelling leaves the plan unchanged.
 
 The plan's `sharedSteps` property maps each group ID to a list of Step objects. `sharedStepsDescriptions` maps that same ID to its required description. The editor's normal recovery and portable-export paths carry both. Hiding the feature leaves the groups in the plan; a warning can reveal the controls again.
 
 The shared runtime validator requires a non-blank description for every group. An older ZIP without those descriptions cannot be imported until updated. A recovered local draft can be repaired in the editor: open Shared Steps on the Plan page, where a count and red card borders identify missing descriptions.
 
-Open a group card to edit its description beneath the heading; changes remain local until Apply, and a dirty form prompts before navigation. The Steps accordion starts open and can be collapsed. The group page reuses the Case step cards and dialogs for adding, editing, cloning, removing, and reordering supported steps. A step's page also supports its Before and After waits. A Return link goes back to the group or Plan page. When recovering a draft, valid group, step, and wait routes can be restored; missing descendants fall back to their nearest valid parent.
+Open a group card to edit its name and description beneath the heading. They form one validated form: changes remain local until Apply, and a dirty form prompts before navigation. Applying a rename updates the group and its references together. The Steps accordion starts open and can be collapsed. The group page reuses the Case step cards, creation dialogs, and Step pages for adding, editing, cloning, removing, and reordering supported steps. A step's page also supports its Before and After waits. A Return link goes back to the group or Plan page. When recovering a draft, valid group, step, and wait routes can be restored; missing descendants fall back to their nearest valid parent.
 
 The group chooser also offers **Retry checkpoint**. It adds a marker card with
 ordering, clone, and confirmed removal actions. Its creation dialog requires a
@@ -45,7 +45,7 @@ calls the group multiple times. Missing Case documents cannot appear until
 their drafts are available; the list describes references in the current draft,
 not proof that execution reaches them.
 
-Use the group card's Edit action to rename it. The name rules are the same as for creation, and the group, its description, and all matching Case references change together. Remove identifies each blocking document and step path when the group is referenced. After those references are removed or changed, a confirmation protects the group from accidental deletion. The dependency check also accounts for an invalid nested call retained in a recovered draft; it does not permit creating nested calls.
+Rename the group on its page. The name rules are the same as for creation, and the group, its description, and all matching Case references change together. The group card's Remove action identifies each blocking document and step path when the group is referenced. After those references are removed or changed, a confirmation protects the group from accidental deletion. The dependency check also accounts for an invalid nested call retained in a recovered draft; it does not permit creating nested calls.
 
 ## Try it
 
@@ -54,7 +54,7 @@ Use the group card's Edit action to rename it. The name rules are the same as fo
 3. Hide Shared Steps and use the plan warning to enable it again. Confirm the group still appears.
 4. Export a synthetic plan, inspect its `sharedSteps` and `sharedStepsDescriptions` entries, and restore a local copy. Do not include secret values in examples.
 5. In a Case, add a Shared Steps reference, select the group, and change the selection on the reference step page. Check the read-only preview before applying it. Confirm that Apply changes the Case reference without changing the group's definition.
-6. Reference one group from two Cases, including twice in one Case. Check that Matching cases shows two cards and follow one to its Case. Rename the group and confirm both references change. Try to remove it, inspect the blocking paths, then remove an unreferenced group using the confirmation. Restore and export the resulting synthetic plan.
+6. Reference one group from two Cases, including twice in one Case. Check that Matching cases shows two cards and follow one to its Case. Edit the group name and description together, apply them, and confirm both references change. Check that an invalid or duplicate name disables Apply and that unapplied edits prompt before navigation. Try to remove the referenced group, inspect the blocking paths, then remove an unreferenced group using the confirmation. Restore and export the resulting synthetic plan.
 7. Select a consecutive range of Case Steps and convert it into a group. Check
    the replacement reference and the group's Step order, then export the plan.
    Try a nonconsecutive selection and a shared reference; read the warning and
@@ -68,8 +68,11 @@ confirmed removal, recovery, ZIP export, read-only previews, and watermark icon
 selection using modal and toast test doubles. The owner reports that the tests
 passed for this slice. Inspect the actual Bootstrap presentation, Font Awesome
 rendering, other step types, and two-tab conflict behaviour manually.
-Focused tests for the later Bulk Selection and conversion work have been added;
-development-container results and manual coverage for that work are pending.
+Focused tests for Bulk Selection and conversion, and browser coverage for the
+updated group card and combined details form, have been added. The owner
+reported that tests passed for the earlier Case-reference card changes;
+dev-container checks for the Plan-card and combined form changes, and their
+manual review, remain pending.
 
 ## You are ready when
 

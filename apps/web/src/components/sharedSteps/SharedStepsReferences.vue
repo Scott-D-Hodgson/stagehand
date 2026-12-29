@@ -4,16 +4,15 @@ import { useTranslation } from 'i18next-vue';
 import type { CaseDraft, PlanDraft } from '../../services/planDraftService';
 import IconOnlyButton from '../controls/IconOnlyButton.vue';
 import SharedStepsDialog from './dialogs/SharedStepsDialog.vue';
-import StepPattern from '../steps/StepPattern.vue';
+import SharedStepCard from './SharedStepCard.vue';
 import ConfirmationModal from '../controls/dialogs/ConfirmationModal.vue';
 import BundleIssuesModal from '../plans/dialogs/BundleIssuesModal.vue';
 import { findSharedStepsReferences } from '../../services/sharedStepsService';
 
 const props = defineProps<{ caseDrafts: Record<string, CaseDraft>; editing: boolean; plan: PlanDraft; hideHeading?: boolean }>();
-const emit = defineEmits<{ create: [id: string, description: string]; rename: [previousId: string, id: string]; remove: [id: string] }>();
+const emit = defineEmits<{ create: [id: string, description: string]; remove: [id: string] }>();
 const { t } = useTranslation();
 const showDialog = ref(false);
-const editingId = ref<string>();
 const removingId = ref<string>();
 const removalIssues = ref<string[]>();
 
@@ -43,19 +42,18 @@ const invalidGroups = computed(
 );
 
 /*
-Opens the group-name dialog for creating or renaming a group.
+Opens the dialog for creating a group.
 ---
-Inputs: An optional existing group identifier.
+Inputs: None.
 ---
 Output: The name dialog populated for the selected operation.
 */
-function openDialog(id?: string): void {
-  editingId.value = id;
+function openDialog(): void {
   showDialog.value = true;
 }
 
 /*
-Closes the name dialog and forwards its creation or rename request.
+Closes the dialog and forwards its creation request.
 ---
 Inputs: A valid group identifier.
 ---
@@ -63,12 +61,7 @@ Output: An event for the owning plan bundle.
 */
 function saveGroup(id: string, description: string): void {
   showDialog.value = false;
-  if (editingId.value === undefined) {
-    emit('create', id, description);
-  } else {
-    emit('rename', editingId.value, id);
-  }
-  editingId.value = undefined;
+  emit('create', id, description);
 }
 
 /*
@@ -134,52 +127,19 @@ function confirmRemoval(): void {
         class="col"
         :key="id"
       >
-        <article
-          class="card shadow-sm h-100 bg-body-tertiary overflow-hidden"
-          :class="{ 'border-danger': invalidGroups.has(id) }"
-        >
-          <div class="card-body position-relative pb-5">
-            <StepPattern
-              :steps="steps"
-            />
-            <h3 class="h5 position-relative z-1">
-              <RouterLink
-                class="stretched-link text-decoration-none"
-                :to="{ name: 'shared-steps', params: { sharedStepsId: id } }"
-              >{{ id }}</RouterLink>
-            </h3>
-            <p class="position-relative z-1 mb-0 text-body-secondary">{{ t('editor.sharedStepsCount', { count: steps.length }) }}</p>
-            <div
-              v-if="props.editing"
-              class="position-absolute bottom-0 end-0 z-2"
-              style="bottom: 1rem !important; right: 1rem !important;"
-            >
-              <div
-                class="btn-group btn-group-sm"
-                role="group"
-              >
-                <IconOnlyButton
-                  class="btn btn-outline-secondary bg-body"
-                  icon="fa-solid fa-pen"
-                  :label="t('editor.edit')"
-                  @click.stop="openDialog(id)"
-                />
-                <IconOnlyButton
-                  class="btn btn-outline-danger bg-body"
-                  icon="fa-solid fa-minus"
-                  :label="t('editor.remove')"
-                  @click.stop="requestRemoval(id)"
-                />
-              </div>
-            </div>
-          </div>
-        </article>
+        <SharedStepCard
+          :id="id"
+          :description="typeof props.plan.sharedStepsDescriptions?.[id] === 'string' ? props.plan.sharedStepsDescriptions[id] : undefined"
+          :editing="props.editing"
+          :invalid="invalidGroups.has(id)"
+          :steps="steps"
+          @remove="requestRemoval(id)"
+        />
       </div>
     </div>
     <SharedStepsDialog
       v-if="showDialog"
       :existing-ids="groups.map(([id]) => id)"
-      :initial-id="editingId"
       @close="showDialog = false"
       @create="saveGroup"
     />
