@@ -21,17 +21,16 @@ It does not ask for, retain, or recover the value supplied by that environment
 variable. This keeps the browser editor on the safe side of the protected-value
 boundary.
 
-A variable reference is a separate capability. Navigate, Type, Fill, and Select
-option Steps, and the default Assert Text, Assert HTML, Assert Value, and
-associated-label expectations, can select a Plan variable and save a whole-field object such as
-`{ "var": "userName" }`.
-Other supported Step fields still need their authoring controls.
+A variable reference is a token such as `{{userName}}` within a plain string.
+Supported Step values, assertion values, locators, and locator waits can use
+tokens alongside ordinary text. Inline completion helps insert known names.
+The editor resolves previews using the active locale and redacts environment-backed
+values; execution resolves the saved tokens using the applicable variable scope.
 
 Navigate stores a `protocol` of `https://` or `http://` separately from its
 `url` address. The selector defaults to HTTPS. Enter an address such as
-`example.test/sign-in`, or choose a Text or environment
-Plan variable containing that address. Boolean, Number, and Date variables are not
-offered. Entering an HTTP or HTTPS prefix selects that protocol and removes the
+`example.test/sign-in`, including supported non-environment variable tokens.
+Environment-backed variables are not permitted in URLs or locators. Entering an HTTP or HTTPS prefix selects that protocol and removes the
 prefix from the address field. Bundle validation checks known variable definitions, and preparation
 checks the resolved type and address before execution. The runner joins the
 protocol and resolved address; environment values are supplied to preparation,
@@ -81,8 +80,8 @@ cannot contribute their unavailable Steps. Existing definitions without a descri
 valid in the shared contract, but their default form needs a description before
 changes can be applied.
 
-The editor does not yet author data sets, Case- or Step-level
-definitions, or references in other Step fields. Imported Cases and shared Steps may
+The editor does not yet author data sets or Case- or Step-level
+definitions. Imported Cases and shared Steps may
 already contain references. An unambiguous Plan-variable rename updates
 matching references, and removal is blocked with their document paths while
 matches remain. The check is conservative: a same-named reference may be
@@ -101,22 +100,20 @@ definitions.
    remain present.
 4. Add a locale value, change the Plan locale, and inspect the Variable card.
 5. Edit the default without applying it and try to leave the Variable page.
-6. Select the variable on a Type Step, apply it, and follow the matching Step
+6. Insert a variable token on a Type Step, apply it, and follow the matching Step
    link from the Variable page.
 7. With a synthetic imported bundle that references a Plan variable, try its
    removal and inspect the paths shown before renaming it.
-8. Add a Navigate step, choose HTTP and then HTTPS, and select a Text variable
-   whose value is `example.test`. Confirm Number and Boolean variables are not
-   offered. Apply, revisit the Step card, and check recovery and ZIP export.
-9. Add a literal Assert Text locale override, then apply a variable default.
-   Confirm the override is removed and the Case card uses the variable locale.
+8. Add a Navigate step, choose HTTP and then HTTPS, and use a Text variable
+   whose value is `example.test`. Apply, revisit the Step card, and check recovery and ZIP export.
+9. Add an Assert Text locale override, then add a variable token to the default.
+   Confirm the override remains and the Case card uses the selected locale.
 10. Repeat with Assert HTML, then edit and clone the step to inspect reference
     preservation.
 11. Repeat with Assert Value and confirm its associated-label settings remain
     intact when the step is edited or cloned.
-12. Add a literal associated-label locale override, switch its default to a
-    localized variable, and apply. Confirm the former literal override is
-    removed and the variable's localized value is used.
+12. Add an associated-label locale override and a token in its default. Confirm
+    the override remains and tokens resolve in the selected value.
 13. Create a Date variable, try a fixed date and a negative offset, and choose
     a format. Apply the change, add a locale format, and inspect the card
     preview. Try leaving the default form with unapplied changes.

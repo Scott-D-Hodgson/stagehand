@@ -10,6 +10,8 @@ The current editor authors this shared-contract shape:
 ```json
 {
   "action": "assertText",
+  "name": "Check welcome",
+  "description": "Check the welcome text",
   "locator": {
     "role": "heading",
     "name": "Welcome"
@@ -28,15 +30,15 @@ for Role. Each required field shows its localized feedback only after its own
 blur or an attempted save. This keeps the first view calm while still making
 an incomplete assertion clear before it reaches the case draft.
 
-The creation dialog writes a literal `expected.default` value. On the Step
-page, **Use variable?** switches the default expectation between a literal and
-a Plan-variable reference such as `{ "var": "welcome" }`. Select a variable
-card and choose Apply to save it. The reference names the variable; it does not
-copy the variable's value into the assertion.
+The creation dialog and Step page save `expected.default` as a string. It can
+combine literal text and variable tokens such as `{{welcome}}`; the editor
+offers inline completion while typing. Apply stores the authored string rather
+than copying resolved values into the assertion.
 
-The Locales section supports overrides for literal expectations. Applying a
-variable removes those overrides and uses the variable's locales instead. The
-Case card shows the variable's locale-aware value and name.
+The Locales section supports overrides that can also contain tokens. The active
+assertion locale is selected first, then each token resolves using the variable's
+locale or default. The Case card previews the result and identifies each
+replacement on hover.
 
 ## Reuse and recovery
 
@@ -50,7 +52,7 @@ An empty value removes it; whitespace-only text is invalid. Changing the
 selector preserves the condition, and the Case card shows it.
 
 The owner reported all requested tests passed. Browser coverage exercises
-locator changes, inner-text validation, card editing, creation, ZIP export, and
+locator changes, inner-text validation, Step-page editing, creation, ZIP export, and
 a variable-backed expectation. The owner reported all tests passed for this
 slice. Manual recovery and bilingual visual checks remain outstanding.
 
@@ -62,8 +64,8 @@ autosave, preventing reactive state from crossing the storage boundary.
 
 Add an Assert text step for a heading named `Welcome`, with Expected text
 `Welcome`. Blur each empty required field separately to observe its feedback.
-Save the step and add a literal locale override. Select a Plan variable on its
-Step page and apply it. Confirm the override is removed, change the Plan
+Save the step and add a locale override. Enter a Plan-variable token on its
+Step page and apply it. Confirm the override remains, change the Plan
 locale, and inspect the Case card. Edit the step, clone it, then refresh and
 restore to check that the default reference remains.
 Try each target locator and verify the expectation and its variable reference

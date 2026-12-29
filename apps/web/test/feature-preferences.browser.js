@@ -1148,10 +1148,7 @@ test('creates and edits a Fill Step through its dialog, card, and page', async (
       await page.locator('article').filter({ hasText: '2. Fill' }).getByText(/XPath target/).waitFor();
     }
   }
-  await page.locator('article').filter({ hasText: '2. Fill' }).getByRole('button', { name: 'Edit', exact: true }).click();
-  assert.equal(await page.locator('#fill-locator-choice-label').isChecked(), true);
-  assert.equal(await page.locator('#fill-locator-value').inputValue(), 'Start date');
-  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  assert.equal(await page.locator('article').filter({ hasText: '2. Fill' }).getByRole('button', { name: 'Edit', exact: true }).count(), 0);
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await page.getByRole('button', { name: 'Fill', exact: true }).click();
   await page.locator('#step-choose-css').evaluate((element) => element.click());
@@ -1179,9 +1176,7 @@ test('creates and edits a Fill Step through its dialog, card, and page', async (
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await page.getByRole('link', { name: 'Return', exact: true }).click();
   await page.locator('article').filter({ hasText: '3. Fill' }).getByText(/Updated/).waitFor();
-  await page.locator('article').filter({ hasText: '3. Fill' }).getByRole('button', { name: 'Edit', exact: true }).click();
-  assert.equal(await page.locator('#fill-locator-inner-text').inputValue(), 'Updated');
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  assert.equal(await page.locator('article').filter({ hasText: '3. Fill' }).getByRole('button', { name: 'Edit', exact: true }).count(), 0);
   await page.getByRole('button', { name: 'Export', exact: true }).click();
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download', exact: true }).click();
@@ -1290,10 +1285,7 @@ test('creates and edits a Type Step through its dialog, card, and page', async (
       await page.locator('article').filter({ hasText: '2. Type' }).getByText(/Variable target/).waitFor();
     }
   }
-  await page.locator('article').filter({ hasText: '2. Type' }).getByRole('button', { name: 'Edit', exact: true }).click();
-  assert.equal(await page.locator('#type-locator-choice-label').isChecked(), true);
-  assert.equal(await page.locator('#type-locator-value').inputValue(), 'Name');
-  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  assert.equal(await page.locator('article').filter({ hasText: '2. Type' }).getByRole('button', { name: 'Edit', exact: true }).count(), 0);
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await page.getByRole('button', { name: 'Type', exact: true }).click();
   await page.locator('#step-choose-css').evaluate((element) => element.click());
@@ -1323,9 +1315,7 @@ test('creates and edits a Type Step through its dialog, card, and page', async (
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await page.getByRole('link', { name: 'Return', exact: true }).click();
   await page.locator('article').filter({ hasText: '3. Type' }).getByText(/Updated target/).waitFor();
-  await page.locator('article').filter({ hasText: '3. Type' }).getByRole('button', { name: 'Edit', exact: true }).click();
-  assert.equal(await page.locator('#type-locator-inner-text').inputValue(), 'Updated target');
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  assert.equal(await page.locator('article').filter({ hasText: '3. Type' }).getByRole('button', { name: 'Edit', exact: true }).count(), 0);
   await page.getByRole('button', { name: 'Export', exact: true }).click();
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download', exact: true }).click();
@@ -1406,10 +1396,11 @@ test('creates and edits Click Steps without losing their settings', async (t) =>
   await checkpointDialog.getByRole('button', { name: 'Close', exact: true }).click();
   assert.equal(await page.getByRole('link', { name: '2. Retry checkpoint', exact: true }).count(), 0);
   const clickCard = page.getByRole('article').filter({ has: page.getByRole('link', { name: '1. Click', exact: true }) });
-  await clickCard.getByRole('button', { name: 'Edit', exact: true }).click();
-  await page.locator('#click-step-heading').waitFor();
+  assert.equal(await clickCard.getByRole('button', { name: 'Edit', exact: true }).count(), 0);
+  await clickCard.getByRole('button', { name: 'Clone', exact: true }).click();
+  await page.locator('#confirmation-heading').waitFor();
   assert.match(page.url(), /\/plan\/card\/0$/);
-  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await page.getByRole('button', { name: 'No', exact: true }).click();
   const descriptionBounds = await clickCard.getByText('Context', { exact: true }).boundingBox();
   assert.ok(descriptionBounds);
   await page.mouse.click(descriptionBounds.x + descriptionBounds.width / 2, descriptionBounds.y + descriptionBounds.height / 2);
@@ -1458,10 +1449,7 @@ test('creates and edits Click Steps without losing their settings', async (t) =>
     await openCaseSteps(page);
     await page.locator('article').filter({ hasText: '1. Click' }).getByText(target, { exact: false }).waitFor();
   }
-  await page.locator('article').filter({ hasText: '1. Click' }).getByRole('button', { name: 'Edit', exact: true }).click();
-  assert.equal(await page.locator('#click-locator-choice-label').isChecked(), true);
-  assert.equal(await page.locator('#click-locator-value').inputValue(), 'Submit');
-  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  assert.equal(await page.locator('article').filter({ hasText: '1. Click' }).getByRole('button', { name: 'Edit', exact: true }).count(), 0);
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await page.getByRole('button', { name: 'Click', exact: true }).click();
   await page.locator('#step-choose-css').evaluate((element) => element.click());
@@ -1487,9 +1475,7 @@ test('creates and edits Click Steps without losing their settings', async (t) =>
   await page.waitForURL('**/plan/card/0');
   await openCaseSteps(page);
   await page.locator('article').filter({ hasText: '2. Click' }).getByText(/Updated target/).waitFor();
-  await page.locator('article').filter({ hasText: '2. Click' }).getByRole('button', { name: 'Edit', exact: true }).click();
-  assert.equal(await page.locator('#click-locator-inner-text').inputValue(), 'Updated target');
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  assert.equal(await page.locator('article').filter({ hasText: '2. Click' }).getByRole('button', { name: 'Edit', exact: true }).count(), 0);
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await page.getByRole('button', { name: 'Click', exact: true }).click();
   await page.locator('#step-choose-css').evaluate((element) => element.click());
@@ -1682,10 +1668,7 @@ test('creates and edits Select option Steps without losing settings or mixing se
       await page.locator('article').filter({ hasText: '1. Select option' }).getByText(/Available/).waitFor();
     }
   }
-  await page.locator('article').filter({ hasText: '1. Select option' }).getByRole('button', { name: 'Edit', exact: true }).click();
-  assert.equal(await page.locator('#select-option-locator-choice-label').isChecked(), true);
-  assert.equal(await page.locator('#select-option-locator-value').inputValue(), 'Choose one');
-  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  assert.equal(await page.locator('article').filter({ hasText: '1. Select option' }).getByRole('button', { name: 'Edit', exact: true }).count(), 0);
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await page.getByRole('button', { name: 'Select option', exact: true }).click();
   await page.locator('#step-choose-css').evaluate((element) => element.click());
@@ -1713,9 +1696,7 @@ test('creates and edits Select option Steps without losing settings or mixing se
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await page.getByRole('link', { name: 'Return', exact: true }).click();
   await page.locator('article').filter({ hasText: '2. Select option' }).getByText(/Updated target/).waitFor();
-  await page.locator('article').filter({ hasText: '2. Select option' }).getByRole('button', { name: 'Edit', exact: true }).click();
-  assert.equal(await page.locator('#select-option-locator-inner-text').inputValue(), 'Updated target');
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  assert.equal(await page.locator('article').filter({ hasText: '2. Select option' }).getByRole('button', { name: 'Edit', exact: true }).count(), 0);
   await page.getByRole('button', { name: 'Export', exact: true }).click();
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download', exact: true }).click();
@@ -1784,10 +1765,7 @@ test('creates and edits Assert text Steps while preserving settings and handling
       await page.locator('article').filter({ hasText: '1. Assert text' }).getByText(/Target text/).waitFor();
     }
   }
-  await page.locator('article').filter({ hasText: '1. Assert text' }).getByRole('button', { name: 'Edit', exact: true }).click();
-  assert.equal(await page.locator('#assert-text-locator-choice-label').isChecked(), true);
-  assert.equal(await page.locator('#assert-text-locator-value').inputValue(), 'Title');
-  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  assert.equal(await page.locator('article').filter({ hasText: '1. Assert text' }).getByRole('button', { name: 'Edit', exact: true }).count(), 0);
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await page.getByRole('button', { name: 'Assert text', exact: true }).click();
   await page.locator('#step-choose-css').evaluate((element) => element.click());
@@ -1814,9 +1792,7 @@ test('creates and edits Assert text Steps while preserving settings and handling
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await page.getByRole('link', { name: 'Return', exact: true }).click();
   await page.locator('article').filter({ hasText: '2. Assert text' }).getByText(/Updated target/).waitFor();
-  await page.locator('article').filter({ hasText: '2. Assert text' }).getByRole('button', { name: 'Edit', exact: true }).click();
-  assert.equal(await page.locator('#assert-text-locator-inner-text').inputValue(), 'Updated target');
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  assert.equal(await page.locator('article').filter({ hasText: '2. Assert text' }).getByRole('button', { name: 'Edit', exact: true }).count(), 0);
   await page.getByRole('button', { name: 'Export', exact: true }).click();
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download', exact: true }).click();
@@ -1889,13 +1865,14 @@ test('creates and edits Assert value Steps while preserving settings and handlin
       await page.locator('article').filter({ hasText: '1. Assert value' }).getByText(/Target text/).waitFor();
     }
   }
-  await page.locator('article').filter({ hasText: '1. Assert value' }).getByRole('button', { name: 'Edit', exact: true }).click();
-  assert.equal(await page.locator('#assert-value-locator-choice-label').isChecked(), true);
-  assert.equal(await page.locator('#assert-value-locator-value').inputValue(), 'Title');
-  await page.locator('#assert-value-locator-choice-css').check({ force: true });
-  await page.locator('#assert-value-locator-value').fill('#existing');
-  await page.locator('#assert-value-locator-inner-text').fill('Existing target');
+  await page.getByRole('link', { name: '1. Assert value', exact: true }).click();
+  await openStepPanel(page.locator('section[aria-label="Assert value step details"]').getByRole('button', { name: 'Locator', exact: true }));
+  await page.getByRole('button', { name: 'Change', exact: true }).click();
+  await page.locator('#step-choose-css').evaluate((element) => element.click());
+  await page.locator('#locator-value').fill('#existing');
+  await page.locator('#locator-inner-text').fill('Existing target');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('link', { name: 'Return', exact: true }).click();
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await page.getByRole('button', { name: 'Assert value', exact: true }).click();
   await page.locator('#step-choose-css').evaluate((element) => element.click());
@@ -1922,9 +1899,7 @@ test('creates and edits Assert value Steps while preserving settings and handlin
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await page.getByRole('link', { name: 'Return', exact: true }).click();
   await page.locator('article').filter({ hasText: '2. Assert value' }).getByText(/Updated target/).waitFor();
-  await page.locator('article').filter({ hasText: '2. Assert value' }).getByRole('button', { name: 'Edit', exact: true }).click();
-  assert.equal(await page.locator('#assert-value-locator-inner-text').inputValue(), 'Updated target');
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  assert.equal(await page.locator('article').filter({ hasText: '2. Assert value' }).getByRole('button', { name: 'Edit', exact: true }).count(), 0);
   await page.getByRole('button', { name: 'Export', exact: true }).click();
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download', exact: true }).click();
@@ -1992,10 +1967,7 @@ test('creates and edits Assert HTML Steps while preserving settings and handling
       await page.locator('article').filter({ hasText: '1. Assert HTML' }).getByText(/Target text/).waitFor();
     }
   }
-  await page.locator('article').filter({ hasText: '1. Assert HTML' }).getByRole('button', { name: 'Edit', exact: true }).click();
-  assert.equal(await page.locator('#assert-html-locator-choice-label').isChecked(), true);
-  assert.equal(await page.locator('#assert-html-locator-value').inputValue(), 'Title');
-  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  assert.equal(await page.locator('article').filter({ hasText: '1. Assert HTML' }).getByRole('button', { name: 'Edit', exact: true }).count(), 0);
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await page.getByRole('button', { name: 'Assert HTML', exact: true }).click();
   await page.locator('#step-choose-css').evaluate((element) => element.click());
@@ -2022,9 +1994,7 @@ test('creates and edits Assert HTML Steps while preserving settings and handling
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await page.getByRole('link', { name: 'Return', exact: true }).click();
   await page.locator('article').filter({ hasText: '2. Assert HTML' }).getByText(/Updated target/).waitFor();
-  await page.locator('article').filter({ hasText: '2. Assert HTML' }).getByRole('button', { name: 'Edit', exact: true }).click();
-  assert.equal(await page.locator('#assert-html-locator-inner-text').inputValue(), 'Updated target');
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  assert.equal(await page.locator('article').filter({ hasText: '2. Assert HTML' }).getByRole('button', { name: 'Edit', exact: true }).count(), 0);
   await page.getByRole('button', { name: 'Export', exact: true }).click();
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download', exact: true }).click();
@@ -2584,7 +2554,7 @@ test('preserves conditioned step locators and displays conditioned waits', async
   await page.getByRole('link', { name: '1. example', exact: true }).click();
   await openCaseSteps(page);
   const card = page.locator('article').filter({ has: page.getByRole('link', { name: '1. Click', exact: true }) });
-  assert.equal(await card.getByRole('button', { name: 'Edit', exact: true }).count(), 1);
+  assert.equal(await card.getByRole('button', { name: 'Edit', exact: true }).count(), 0);
   await card.getByRole('link', { name: '1. Click', exact: true }).click();
   await openStepPanel(page.getByRole('button', { name: 'Locator', exact: true }));
   await page.getByText('CSS selector: .item-one', { exact: true }).waitFor();
@@ -2868,14 +2838,19 @@ test('adds and manages Case references to shared groups without modifying the de
   const referenceCard = page.getByRole('article').filter({ has: page.getByRole('link', { name: '1. Shared Steps', exact: true }) });
   assert.deepEqual(await referenceCard.locator('ul > li').allTextContents(), ['Navigate', 'Type']);
   assert.equal(await referenceCard.getByText('login', { exact: true }).count(), 0);
-  await referenceCard.getByRole('button', { name: 'Edit', exact: true }).evaluate((element) => element.click());
-  await page.locator('#shared-reference-id').selectOption('empty');
-  await page.getByRole('button', { name: 'Save', exact: true }).evaluate((element) => element.click());
+  assert.equal(await referenceCard.getByRole('button', { name: 'Edit', exact: true }).count(), 0);
+  await referenceCard.getByRole('link', { name: '1. Shared Steps', exact: true }).evaluate((element) => element.click());
+  await page.locator('#shared-reference-page-id').selectOption('empty');
+  await page.getByRole('button', { name: 'Apply', exact: true }).evaluate((element) => element.click());
+  await page.getByRole('link', { name: 'Return', exact: true }).evaluate((element) => element.click());
+  await openCaseSteps(page);
   await referenceCard.getByText('No steps', { exact: true }).waitFor();
   assert.equal(await referenceCard.getByText('empty', { exact: true }).count(), 0);
-  await referenceCard.getByRole('button', { name: 'Edit', exact: true }).evaluate((element) => element.click());
-  await page.locator('#shared-reference-id').selectOption('logout');
-  await page.getByRole('button', { name: 'Save', exact: true }).evaluate((element) => element.click());
+  await referenceCard.getByRole('link', { name: '1. Shared Steps', exact: true }).evaluate((element) => element.click());
+  await page.locator('#shared-reference-page-id').selectOption('logout');
+  await page.getByRole('button', { name: 'Apply', exact: true }).evaluate((element) => element.click());
+  await page.getByRole('link', { name: 'Return', exact: true }).evaluate((element) => element.click());
+  await openCaseSteps(page);
   const updatedReference = referenceCard;
   await updatedReference.locator('ul > li').getByText('Click', { exact: true }).waitFor();
   assert.equal(await updatedReference.getByText('logout', { exact: true }).count(), 0);
@@ -2898,14 +2873,18 @@ test('adds and manages Case references to shared groups without modifying the de
   await page.waitForURL('**/plan/card/0');
   await openCaseSteps(page);
   await page.getByRole('link', { name: '1. Shared Steps', exact: true }).waitFor();
-  await referenceCard.getByRole('button', { name: 'Edit', exact: true }).evaluate((element) => element.click());
-  await page.locator('#shared-reference-id').selectOption('logout');
-  await page.getByRole('button', { name: 'Save', exact: true }).evaluate((element) => element.click());
+  await referenceCard.getByRole('link', { name: '1. Shared Steps', exact: true }).evaluate((element) => element.click());
+  await page.locator('#shared-reference-page-id').selectOption('logout');
+  await page.getByRole('button', { name: 'Apply', exact: true }).evaluate((element) => element.click());
+  await page.getByRole('link', { name: 'Return', exact: true }).evaluate((element) => element.click());
+  await openCaseSteps(page);
   await referenceCard.locator('ul > li').getByText('Click', { exact: true }).waitFor();
-  await referenceCard.getByRole('button', { name: 'Edit', exact: true }).evaluate((element) => element.click());
-  await page.locator('#shared-reference-id').selectOption('login');
-  assert.equal(await page.locator('#shared-reference-description').inputValue(), 'Reference description');
-  await page.getByRole('button', { name: 'Save', exact: true }).evaluate((element) => element.click());
+  await referenceCard.getByRole('link', { name: '1. Shared Steps', exact: true }).evaluate((element) => element.click());
+  await page.locator('#shared-reference-page-id').selectOption('login');
+  assert.equal(await page.locator('#step-description').inputValue(), 'Reference description');
+  await page.getByRole('button', { name: 'Apply', exact: true }).evaluate((element) => element.click());
+  await page.getByRole('link', { name: 'Return', exact: true }).evaluate((element) => element.click());
+  await openCaseSteps(page);
   await referenceCard.locator('ul > li').getByText('Navigate', { exact: true }).waitFor();
   await referenceCard.getByRole('button', { name: 'Clone', exact: true }).evaluate((element) => element.click());
   await page.getByRole('button', { name: 'Yes', exact: true }).evaluate((element) => element.click());
@@ -3020,10 +2999,11 @@ test('identifies and repairs a missing shared group in a recovered draft', async
   await page.getByText('Shared group "missing" is unavailable. Choose an existing group.').waitFor();
   assert.equal((await page.locator('#case-steps-card-0 .badge').textContent()).trim(), '1 (?)');
   assert.match(await page.locator('#case-steps-count-0').textContent(), /Expanded step count unavailable/);
-  await page.getByRole('button', { name: 'Edit', exact: true }).last().evaluate((element) => element.click());
-  await page.locator('#shared-reference-id').selectOption('login');
-  await page.locator('#shared-reference-description').fill('Test Step');
-  await page.getByRole('button', { name: 'Save', exact: true }).evaluate((element) => element.click());
+  await page.getByRole('link', { name: '1. Shared Steps', exact: true }).click();
+  await page.locator('#shared-reference-page-id').selectOption('login');
+  await page.getByRole('button', { name: 'Apply', exact: true }).click();
+  await page.getByRole('link', { name: 'Return', exact: true }).click();
+  await openCaseSteps(page);
   await page.getByText('Shared group "missing" is unavailable. Choose an existing group.').waitFor({ state: 'detached' });
   assert.equal((await page.locator('#case-steps-card-0 .badge').textContent()).trim(), '1 (0)');
   await page.getByRole('link', { name: 'Return', exact: true }).click();

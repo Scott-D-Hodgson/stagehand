@@ -10,6 +10,8 @@ authors this shared-contract shape:
 ```json
 {
   "action": "type",
+  "name": "Enter email",
+  "description": "Enter the email address",
   "locator": {
     "role": "textbox",
     "name": "Email"
@@ -19,23 +21,22 @@ authors this shared-contract shape:
 ```
 
 The target can use Role with an optional Accessible name, CSS, XPath, or Label.
-Type accepts a literal Text value or a Plan-variable reference. The selected
+Type accepts a Text string with optional variable tokens. The selected
 locator and Text have separate blur-gated messages. The creation dialog offers
-visible locator choices and remembers the last selected type locally, with
+locator choices before creation and remembers the last selected type locally, with
 Role as the initial default. The Type page puts the required Description above
 an accordion for Before waits, Locator, Text, After waits, and feature-controlled Overrides.
-Its Locator card opens a dedicated Locator page. Changes stay local until Apply,
-and the Case card summarizes the selected target. CSS and XPath targets can
+Its Locator section shows the target and offers Change, which opens the locator
+chooser and a field dialog. Saving updates the locator; the Case card summarizes it. CSS and XPath targets can
 include optional inner text in the dialog or Locator page. An empty value
 removes it; whitespace-only text is invalid. The card
 shows the condition, and changing the selector preserves it. Changing the
 locator type replaces the locator.
 
-The Type page's **Use variable?** switch replaces the literal field with
-selectable Plan-variable cards. The selected reference is stored as a whole
-field, for example `{ "var": "email" }`; it is not text interpolation. The
-cards preview the value for the Plan locale, while an environment reference
-shows its name rather than a protected value. Apply commits the choice.
+Enter a token such as `{{email}}` in the Text field, alongside literal text or
+other tokens. Typing `{{` offers an alphabetical inline completion. Apply
+commits the string; the Case card previews localized replacements and redacts
+environment-backed values.
 
 ## Reuse after repetition
 
@@ -46,8 +47,8 @@ ground: common target behaviour has one owner, without hiding the meaningful
 differences between actions.
 
 The owner reported that tests passed after this Type refactor. The updated
-browser scenario covers locator changes, the variable switch in both
-directions, inner-text validation, card editing, creation, and ZIP export.
+browser scenario covers locator changes, tokenized values, inner-text validation,
+Step-page editing, creation, and ZIP export.
 Recovery-route tests cover Case and shared-Step locators. Manual recovery and
 bilingual visual checks remain outstanding.
 
@@ -70,19 +71,18 @@ and execution boundaries shared with Fill.
 
 Add a Type step for a textbox named `Email`, with literal text
 `author@example.com`. Blur each empty required field separately and identify its
-message. Save the valid step, then choose a Plan variable on the Type page and
-apply it. Inspect the Case card, change the Plan locale, refresh the page, and
+message. Save the valid step, then enter a Plan-variable token on the Type page
+and apply it. Inspect the Case card, change the Plan locale, refresh the page, and
 restore the local recovery copy. Add a CSS or XPath Type target with inner
 text, open its Locator page, verify whitespace-only input blocks Apply, and
-check the saved condition on the Case card with both literal and variable-backed
-text. Switch the Text source in both directions and check that Description,
+check the saved condition on the Case card with both literal and tokenized
+text. Check that Description,
 Locator, Text, and Overrides apply independently.
 
 ## You are ready when
 
 - You can identify the minimum valid Type-step fields in the current editor.
-- You can distinguish a literal Type value from a whole-field variable
-  reference and explain what Apply saves.
+- You can distinguish literal text from a variable token and explain what Apply saves.
 - You know why each required field needs its own validation state.
 
 [← Previous: Click-step authoring](09-click-step-authoring.md) · [Course outline](../README.md) · [Next: Fill-step authoring →](11-fill-step-authoring.md)

@@ -7,8 +7,6 @@ import { editorFeatures } from '../../modules/preferences/featurePreferenceServi
 import { readLocatorPreference, saveLocatorPreference, type LocatorPreference } from '../../modules/preferences/locatorPreferenceService';
 import { cloneCaseStep, moveCaseStep, updateCaseStepTimeout, type CaseDraft, type VariableDefinitionDraft } from '../../services/planDraftService';
 import { getInvalidCaseStepIndexes } from '../../services/validationService';
-import { createAssertionExpectation } from '../../services/assertionExpectationService';
-import { findTokenReferenceNames } from '../../services/variableReferenceService';
 import { wholeTokenName } from '../../services/tokenValueService';
 import { resolveHiddenVariable } from '../../modules/preferences/hiddenVariableService';
 import { localDate } from '../../services/dateVariableService';
@@ -188,19 +186,7 @@ const conversionIssues = computed(
 );
 
 /*
-Reads an existing Step description for its editing dialog.
----
-Inputs: The optional index of the Step being edited.
----
-Output: The existing description or an empty form value.
-*/
-function readStepDescription(index: number | undefined): string {
-  const step = index === undefined ? undefined : selectedCase.value?.steps[index];
-  return typeof step === 'object' && step !== null && 'description' in step && typeof step.description === 'string' ? step.description : '';
-}
-
-/*
-Reads an existing Step name for its editing dialog.
+Reads an existing Step name for the bulk-selection summary.
 ---
 Inputs: The optional index of the Step being edited.
 ---
@@ -266,7 +252,6 @@ const bulkSelectionContext = computed<BulkSelectionContext | undefined>(
   } : undefined
 );
 provide<ComputedRef<BulkSelectionContext | undefined>>('stagehandStepBulkSelection', bulkSelectionContext);
-const editingStepIndex = ref<number | undefined>();
 const pendingStepClone = ref<number>();
 const navigateUrl = ref('');
 const navigateProtocol = ref<'http://' | 'https://'>('https://');
@@ -274,7 +259,6 @@ const navigateDialogOpen = ref(false);
 const clickDialogOpen = ref(false);
 const locatorChooserOpen = ref(false);
 const pendingLocatorAction = ref<StepAction | undefined>();
-const clickLocatorLocked = ref(false);
 const assertTextDialogOpen = ref(false);
 const assertHtmlDialogOpen = ref(false);
 const assertValueDialogOpen = ref(false);
@@ -283,12 +267,10 @@ const selectOptionDialogOpen = ref(false);
 const typeDialogOpen = ref(false);
 const stepChooserOpen = ref(false);
 const sharedReferenceDialogOpen = ref(false);
-const editingSharedReferenceIndex = ref<number>();
 const clickRole = ref('');
 const clickName = ref('');
 const clickLocatorType = ref<'role' | 'css' | 'xpath' | 'label'>('role');
 const clickInnerText = ref('');
-const editingClickIndex = ref<number | undefined>();
 const pendingStepRemoval = ref<number | undefined>();
 const clickRoleBlurred = ref(false);
 
@@ -307,7 +289,6 @@ const fillName = ref('');
 const fillLocatorType = ref<'role' | 'css' | 'xpath' | 'label'>('role');
 const fillInnerText = ref('');
 const fillValue = ref('');
-const editingFillIndex = ref<number | undefined>();
 const fillRoleBlurred = ref(false);
 const fillValueBlurred = ref(false);
 
@@ -338,7 +319,6 @@ const selectOptionLocatorType = ref<'role' | 'css' | 'xpath' | 'label'>('role');
 const selectOptionInnerText = ref('');
 const selectOptionSelection = ref('');
 const selectOptionMode = ref<'label' | 'value'>('value');
-const editingSelectOptionIndex = ref<number | undefined>();
 const selectOptionRoleBlurred = ref(false);
 const selectOptionSelectionBlurred = ref(false);
 
@@ -368,7 +348,6 @@ const typeName = ref('');
 const typeLocatorType = ref<'role' | 'css' | 'xpath' | 'label'>('role');
 const typeInnerText = ref('');
 const typeText = ref('');
-const editingTypeIndex = ref<number | undefined>();
 const typeRoleBlurred = ref(false);
 const typeTextBlurred = ref(false);
 
@@ -398,8 +377,6 @@ const assertTextName = ref('');
 const assertTextLocatorType = ref<'role' | 'css' | 'xpath' | 'label'>('role');
 const assertTextInnerText = ref('');
 const assertTextExpected = ref('');
-const assertTextLocaleOverrides = ref<LocaleOverride[]>([]);
-const editingAssertTextIndex = ref<number | undefined>();
 const assertTextRoleBlurred = ref(false);
 const assertTextExpectedBlurred = ref(false);
 
@@ -435,8 +412,6 @@ const assertHtmlName = ref('');
 const assertHtmlLocatorType = ref<'role' | 'css' | 'xpath' | 'label'>('role');
 const assertHtmlInnerText = ref('');
 const assertHtmlExpected = ref('');
-const assertHtmlLocaleOverrides = ref<LocaleOverride[]>([]);
-const editingAssertHtmlIndex = ref<number | undefined>();
 const assertHtmlRoleBlurred = ref(false);
 const assertHtmlExpectedBlurred = ref(false);
 
@@ -466,8 +441,6 @@ const assertValueName = ref('');
 const assertValueLocatorType = ref<'role' | 'css' | 'xpath' | 'label'>('role');
 const assertValueInnerText = ref('');
 const assertValueExpected = ref('');
-const assertValueLocaleOverrides = ref<LocaleOverride[]>([]);
-const editingAssertValueIndex = ref<number | undefined>();
 const assertValueRoleBlurred = ref(false);
 const assertValueExpectedBlurred = ref(false);
 
@@ -502,7 +475,7 @@ const navigateUrlBlurred = ref(false);
 /*
 Determines validation issues for the current Navigate dialog URL.
 ---
-Inputs: The selected case, edited step index, and dialog URL.
+Inputs: The selected case and new Step's dialog URL.
 ---
 Output: URL-specific validation issues for the pending navigate step.
 */
@@ -511,11 +484,9 @@ const navigateValidationIssues = computed(
     if (selectedCase.value === undefined) {
       return [];
     }
-    const steps = editingStepIndex.value === undefined
-      ? [...selectedCase.value.steps, { action: 'navigate', name: 'Draft', description: 'Draft', protocol: navigateProtocol.value, url: navigateUrl.value }]
-      : selectedCase.value.steps.map((step, index) => index === editingStepIndex.value ? { ...(step as Record<string, unknown>), name: 'Draft', description: 'Draft', protocol: navigateProtocol.value, url: navigateUrl.value } : step);
+    const steps = [...selectedCase.value.steps, { action: 'navigate', name: 'Draft', description: 'Draft', protocol: navigateProtocol.value, url: navigateUrl.value }];
     const validation = validateCase({ ...selectedCase.value, steps });
-    return validation.valid ? [] : validation.issues.filter((issue) => issue.path === `/steps/${editingStepIndex.value === undefined ? steps.length - 1 : editingStepIndex.value}/url`);
+    return validation.valid ? [] : validation.issues.filter((issue) => issue.path === `/steps/${steps.length - 1}/url`);
   }
 );
 
@@ -563,14 +534,13 @@ watch(() => props.editing, () => {
 }, { flush: 'pre' });
 
 /*
-Adds an incomplete Navigate step for the author to complete.
+Opens the dialog for a new Navigate Step.
 ---
 Inputs: The selected case-reference path.
 ---
-Output: A new raw Navigate step retained in the case draft.
+Output: A reset creation dialog.
 */
 function addNavigateStep(): void {
-  editingStepIndex.value = undefined;
   navigateProtocol.value = 'https://';
   navigateUrl.value = '';
   navigateUrlBlurred.value = false;
@@ -592,7 +562,6 @@ function chooseStep(action: 'assertHtml' | 'assertText' | 'assertValue' | 'click
   }
   if (action === 'sharedSteps') {
     if (props.sharedStepsId === undefined && editorFeatures.value.sharedSteps) {
-      editingSharedReferenceIndex.value = undefined;
       sharedReferenceDialogOpen.value = true;
     }
     return;
@@ -677,7 +646,6 @@ function chooseStepLocator(type: LocatorPreference): void {
   if (action === 'assertText') assertTextLocatorType.value = type;
   if (action === 'assertHtml') assertHtmlLocatorType.value = type;
   if (action === 'assertValue') assertValueLocatorType.value = type;
-  clickLocatorLocked.value = true;
   saveLocatorPreference(type);
 }
 
@@ -696,22 +664,6 @@ function saveCheckpoint(step: RetryCheckpointStep): void {
 }
 
 /*
-Opens the Navigate-step dialog with the chosen step's current URL.
----
-Inputs: A step index and raw step value.
----
-Output: A visible editing dialog.
-*/
-function editNavigateStep(index: number, step: unknown): void {
-  editingStepIndex.value = index;
-  navigateProtocol.value = (step as { protocol?: string }).protocol === 'http://' ? 'http://' : 'https://';
-  const url = (step as { url?: string }).url;
-  navigateUrl.value = typeof url === 'string' ? url : '';
-  navigateUrlBlurred.value = false;
-  navigateDialogOpen.value = true;
-}
-
-/*
 Saves the valid Navigate-step fields to the selected case document.
 ---
 Inputs: The current Navigate-step dialog state.
@@ -724,12 +676,8 @@ function saveNavigateStep(navigate: NavigateStep): void {
     return;
   }
   if (selectedCase.value !== undefined && props.selectedPath) {
-    const steps = editingStepIndex.value === undefined
-      ? [...selectedCase.value.steps, navigate]
-      : selectedCase.value.steps.map((step, index) => index === editingStepIndex.value ? { ...(step as Record<string, unknown>), ...navigate } : step);
-    emit('update:steps', props.selectedPath, steps);
+    emit('update:steps', props.selectedPath, [...selectedCase.value.steps, navigate]);
   }
-  editingStepIndex.value = undefined;
 }
 
 /*
@@ -753,10 +701,8 @@ Inputs: The selected case reference.
 Output: A visible Click-step dialog for a new step.
 */
 function addClickStep(): void {
-  clickLocatorLocked.value = false;
   clickLocatorType.value = readLocatorPreference();
   clickInnerText.value = '';
-  editingClickIndex.value = undefined;
   clickRole.value = '';
   clickName.value = '';
   clickRoleBlurred.value = false;
@@ -776,9 +722,7 @@ function saveClickStep(click: ClickStep): void {
     return;
   }
   if (selectedCase.value !== undefined && props.selectedPath) {
-    const step = preserveEditedStepSettings(editingClickIndex.value, { ...click });
-    const steps = editingClickIndex.value === undefined ? [...selectedCase.value.steps, step] : selectedCase.value.steps.map((candidate, index) => index === editingClickIndex.value ? step : candidate);
-    emit('update:steps', props.selectedPath, steps);
+    emit('update:steps', props.selectedPath, [...selectedCase.value.steps, click]);
   }
 }
 
@@ -805,7 +749,6 @@ Output: A visible Type-step dialog for a new step.
 function addTypeStep(): void {
   typeLocatorType.value = readLocatorPreference();
   typeInnerText.value = '';
-  editingTypeIndex.value = undefined;
   typeRole.value = '';
   typeName.value = '';
   typeText.value = '';
@@ -828,9 +771,7 @@ function saveTypeStep(type: TypeStep): void {
     return;
   }
   if (selectedCase.value !== undefined && props.selectedPath) {
-    const step = preserveEditedStepSettings(editingTypeIndex.value, { ...type });
-    const steps = editingTypeIndex.value === undefined ? [...selectedCase.value.steps, step] : selectedCase.value.steps.map((candidate, index) => index === editingTypeIndex.value ? step : candidate);
-    emit('update:steps', props.selectedPath, steps);
+    emit('update:steps', props.selectedPath, [...selectedCase.value.steps, type]);
   }
 }
 
@@ -859,11 +800,9 @@ Output: A visible Assert text-step dialog for a new step.
 function addAssertTextStep(): void {
   assertTextLocatorType.value = readLocatorPreference();
   assertTextInnerText.value = '';
-  editingAssertTextIndex.value = undefined;
   assertTextRole.value = '';
   assertTextName.value = '';
   assertTextExpected.value = '';
-  assertTextLocaleOverrides.value = [];
   assertTextRoleBlurred.value = false;
   assertTextExpectedBlurred.value = false;
   assertTextDialogOpen.value = true;
@@ -883,13 +822,7 @@ function saveAssertTextStep(assertion: AssertTextStep): void {
     return;
   }
   if (selectedCase.value !== undefined && props.selectedPath) {
-    const existing = editingAssertTextIndex.value === undefined ? undefined : selectedCase.value.steps[editingAssertTextIndex.value];
-    const previousLocales = (existing as { expected?: { locales?: Record<string, unknown> } } | undefined)?.expected?.locales ?? {};
-    const locales = { ...previousLocales, ...Object.fromEntries(assertTextLocaleOverrides.value.map((override) => [override.locale, override.value])) };
-    const expected = createAssertionExpectation(assertion.expected.default, locales);
-    const step = { ...(typeof existing === 'object' && existing !== null ? existing : {}), ...assertion, expected };
-    const steps = editingAssertTextIndex.value === undefined ? [...selectedCase.value.steps, step] : selectedCase.value.steps.map((candidate, index) => index === editingAssertTextIndex.value ? step : candidate);
-    emit('update:steps', props.selectedPath, steps);
+    emit('update:steps', props.selectedPath, [...selectedCase.value.steps, assertion]);
   }
 }
 
@@ -904,7 +837,6 @@ function resetAssertTextDialog(): void {
   assertTextRole.value = '';
   assertTextName.value = '';
   assertTextExpected.value = '';
-  assertTextLocaleOverrides.value = [];
   assertTextRoleBlurred.value = false;
   assertTextExpectedBlurred.value = false;
 }
@@ -1233,11 +1165,9 @@ Output: A visible Assert HTML-step dialog for a new step.
 function addAssertHtmlStep(): void {
   assertHtmlLocatorType.value = readLocatorPreference();
   assertHtmlInnerText.value = '';
-  editingAssertHtmlIndex.value = undefined;
   assertHtmlRole.value = '';
   assertHtmlName.value = '';
   assertHtmlExpected.value = '';
-  assertHtmlLocaleOverrides.value = [];
   assertHtmlRoleBlurred.value = false;
   assertHtmlExpectedBlurred.value = false;
   assertHtmlDialogOpen.value = true;
@@ -1257,13 +1187,7 @@ function saveAssertHtmlStep(assertion: AssertHtmlStep): void {
     return;
   }
   if (selectedCase.value !== undefined && props.selectedPath) {
-    const existing = editingAssertHtmlIndex.value === undefined ? undefined : selectedCase.value.steps[editingAssertHtmlIndex.value];
-    const previousLocales = (existing as { expected?: { locales?: Record<string, unknown> } } | undefined)?.expected?.locales ?? {};
-    const locales = { ...previousLocales, ...Object.fromEntries(assertHtmlLocaleOverrides.value.map((override) => [override.locale, override.value])) };
-    const expected = createAssertionExpectation(assertion.expected.default, locales);
-    const step = { ...(typeof existing === 'object' && existing !== null ? existing : {}), ...assertion, expected };
-    const steps = editingAssertHtmlIndex.value === undefined ? [...selectedCase.value.steps, step] : selectedCase.value.steps.map((candidate, index) => index === editingAssertHtmlIndex.value ? step : candidate);
-    emit('update:steps', props.selectedPath, steps);
+    emit('update:steps', props.selectedPath, [...selectedCase.value.steps, assertion]);
   }
 }
 
@@ -1278,7 +1202,6 @@ function resetAssertHtmlDialog(): void {
   assertHtmlRole.value = '';
   assertHtmlName.value = '';
   assertHtmlExpected.value = '';
-  assertHtmlLocaleOverrides.value = [];
   assertHtmlRoleBlurred.value = false;
   assertHtmlExpectedBlurred.value = false;
 }
@@ -1293,11 +1216,9 @@ Output: A visible Assert value-step dialog for a new step.
 function addAssertValueStep(): void {
   assertValueLocatorType.value = readLocatorPreference();
   assertValueInnerText.value = '';
-  editingAssertValueIndex.value = undefined;
   assertValueRole.value = '';
   assertValueName.value = '';
   assertValueExpected.value = '';
-  assertValueLocaleOverrides.value = [];
   assertValueRoleBlurred.value = false;
   assertValueExpectedBlurred.value = false;
   assertValueDialogOpen.value = true;
@@ -1317,13 +1238,7 @@ function saveAssertValueStep(assertion: AssertValueStep): void {
     return;
   }
   if (selectedCase.value !== undefined && props.selectedPath) {
-    const existing = editingAssertValueIndex.value === undefined ? undefined : selectedCase.value.steps[editingAssertValueIndex.value];
-    const previousLocales = (existing as { expected?: { locales?: Record<string, unknown> } } | undefined)?.expected?.locales ?? {};
-    const locales = { ...previousLocales, ...Object.fromEntries(assertValueLocaleOverrides.value.map((override) => [override.locale, override.value])) };
-    const expected = createAssertionExpectation(assertion.expected.default, locales);
-    const step = { ...(typeof existing === 'object' && existing !== null ? existing : {}), ...assertion, expected };
-    const steps = editingAssertValueIndex.value === undefined ? [...selectedCase.value.steps, step] : selectedCase.value.steps.map((candidate, index) => index === editingAssertValueIndex.value ? step : candidate);
-    emit('update:steps', props.selectedPath, steps);
+    emit('update:steps', props.selectedPath, [...selectedCase.value.steps, assertion]);
   }
 }
 
@@ -1338,7 +1253,6 @@ function resetAssertValueDialog(): void {
   assertValueRole.value = '';
   assertValueName.value = '';
   assertValueExpected.value = '';
-  assertValueLocaleOverrides.value = [];
   assertValueRoleBlurred.value = false;
   assertValueExpectedBlurred.value = false;
 }
@@ -1351,7 +1265,6 @@ Inputs: The selected case reference.
 Output: A visible Fill-step dialog for a new step.
 */
 function addFillStep(): void {
-  editingFillIndex.value = undefined;
   fillLocatorType.value = readLocatorPreference();
   fillInnerText.value = '';
   fillRole.value = '';
@@ -1376,9 +1289,7 @@ function saveFillStep(fill: FillStep): void {
     return;
   }
   if (selectedCase.value !== undefined && props.selectedPath) {
-    const step = preserveEditedStepSettings(editingFillIndex.value, { ...fill });
-    const steps = editingFillIndex.value === undefined ? [...selectedCase.value.steps, step] : selectedCase.value.steps.map((candidate, index) => index === editingFillIndex.value ? step : candidate);
-    emit('update:steps', props.selectedPath, steps);
+    emit('update:steps', props.selectedPath, [...selectedCase.value.steps, fill]);
   }
 }
 
@@ -1407,7 +1318,6 @@ Output: A visible Select option dialog for a new step.
 function addSelectOptionStep(): void {
   selectOptionLocatorType.value = readLocatorPreference();
   selectOptionInnerText.value = '';
-  editingSelectOptionIndex.value = undefined;
   selectOptionRole.value = '';
   selectOptionName.value = '';
   selectOptionSelection.value = '';
@@ -1431,14 +1341,7 @@ function saveSelectOptionStep(selection: SelectOptionStep): void {
     return;
   }
   if (selectedCase.value !== undefined && props.selectedPath) {
-    const step = preserveEditedStepSettings(editingSelectOptionIndex.value, { ...selection });
-    if ('value' in selection) {
-      delete step.label;
-    } else {
-      delete step.value;
-    }
-    const steps = editingSelectOptionIndex.value === undefined ? [...selectedCase.value.steps, step] : selectedCase.value.steps.map((candidate, index) => index === editingSelectOptionIndex.value ? step : candidate);
-    emit('update:steps', props.selectedPath, steps);
+    emit('update:steps', props.selectedPath, [...selectedCase.value.steps, selection]);
   }
 }
 
@@ -1509,143 +1412,6 @@ function getStepActionLabel(step: unknown): string {
 }
 
 /*
-Finds a variable reference within one JSON-like step.
----
-Inputs: A step or nested value.
----
-Output: Whether the step contains a variable reference.
-*/
-function containsVariableReference(value: unknown): boolean {
-  return findTokenReferenceNames(value).length > 0;
-}
-
-/*
-Opens the matching editor for an existing supported case step.
----
-Inputs: A step index and raw step value.
----
-Output: A visible editor with current step values.
-*/
-function editStep(index: number, step: unknown): void {
-  if ((step as { action?: string }).action === 'sharedSteps') {
-    if (!editorFeatures.value.sharedSteps) {
-      void router.push({ name: 'step', params: { cardIndex: props.caseIndex, stepIndex: index } });
-      return;
-    }
-    editingSharedReferenceIndex.value = index;
-    sharedReferenceDialogOpen.value = true;
-    return;
-  }
-  const localizedStep = (typeof step === 'object' && step !== null ? step : {}) as { expected?: { locales?: Record<string, unknown> }; associatedLabel?: { locales?: Record<string, unknown> } };
-  const hasHiddenLocales = !editorFeatures.value.locale && (Object.keys(localizedStep.expected?.locales ?? {}).length > 0 || Object.keys(localizedStep.associatedLabel?.locales ?? {}).length > 0);
-  if ((!editorFeatures.value.variables && containsVariableReference(step)) || hasHiddenLocales) {
-    void router.push({ name: 'step', params: { cardIndex: props.caseIndex, stepIndex: index } });
-    return;
-  }
-  if ((step as { action?: string }).action === 'assertValue') {
-    editingAssertValueIndex.value = index;
-    const locator = (step as { locator?: { role?: string; name?: string; css?: string; xpath?: string; label?: string; innerText?: string } }).locator;
-    assertValueLocatorType.value = locator?.css !== undefined ? 'css' : locator?.xpath !== undefined ? 'xpath' : locator?.label !== undefined ? 'label' : 'role';
-    assertValueRole.value = locator?.[assertValueLocatorType.value] ?? '';
-    assertValueName.value = locator?.name ?? '';
-    assertValueInnerText.value = locator?.innerText ?? '';
-    const expected = (step as { expected?: { default?: string } }).expected?.default;
-    assertValueExpected.value = typeof expected === 'string' ? expected : '';
-    assertValueLocaleOverrides.value = readExpectedLocaleOverrides(step);
-    assertValueRoleBlurred.value = false;
-    assertValueExpectedBlurred.value = false;
-    assertValueDialogOpen.value = true;
-    return;
-  }
-  if ((step as { action?: string }).action === 'assertHtml') {
-    editingAssertHtmlIndex.value = index;
-    const locator = (step as { locator?: { role?: string; name?: string; css?: string; xpath?: string; label?: string; innerText?: string } }).locator;
-    assertHtmlLocatorType.value = locator?.css !== undefined ? 'css' : locator?.xpath !== undefined ? 'xpath' : locator?.label !== undefined ? 'label' : 'role';
-    assertHtmlRole.value = locator?.[assertHtmlLocatorType.value] ?? '';
-    assertHtmlName.value = locator?.name ?? '';
-    assertHtmlInnerText.value = locator?.innerText ?? '';
-    const expected = (step as { expected?: { default?: string } }).expected?.default;
-    assertHtmlExpected.value = typeof expected === 'string' ? expected : '';
-    assertHtmlLocaleOverrides.value = readExpectedLocaleOverrides(step);
-    assertHtmlRoleBlurred.value = false;
-    assertHtmlExpectedBlurred.value = false;
-    assertHtmlDialogOpen.value = true;
-    return;
-  }
-  if ((step as { action?: string }).action === 'assertText') {
-    editingAssertTextIndex.value = index;
-    const locator = (step as { locator?: { role?: string; name?: string; css?: string; xpath?: string; label?: string; innerText?: string } }).locator;
-    assertTextLocatorType.value = locator?.css !== undefined ? 'css' : locator?.xpath !== undefined ? 'xpath' : locator?.label !== undefined ? 'label' : 'role';
-    assertTextRole.value = locator?.[assertTextLocatorType.value] ?? '';
-    assertTextName.value = locator?.name ?? '';
-    assertTextInnerText.value = locator?.innerText ?? '';
-    const expected = (step as { expected?: { default?: string } }).expected?.default;
-    assertTextExpected.value = typeof expected === 'string' ? expected : '';
-    assertTextLocaleOverrides.value = readExpectedLocaleOverrides(step);
-    assertTextRoleBlurred.value = false;
-    assertTextExpectedBlurred.value = false;
-    assertTextDialogOpen.value = true;
-    return;
-  }
-  if ((step as { action?: string }).action === 'click') {
-    editingClickIndex.value = index;
-    const locator = (step as { locator?: { role?: string; name?: string; css?: string; xpath?: string; label?: string; innerText?: string } }).locator;
-    clickLocatorType.value = locator?.css !== undefined ? 'css' : locator?.xpath !== undefined ? 'xpath' : locator?.label !== undefined ? 'label' : 'role';
-    clickRole.value = locator?.[clickLocatorType.value] ?? '';
-    clickName.value = locator?.name ?? '';
-    clickLocatorLocked.value = false;
-    clickInnerText.value = locator?.innerText ?? '';
-    clickRoleBlurred.value = false;
-    clickDialogOpen.value = true;
-    return;
-  }
-  if ((step as { action?: string }).action === 'type') {
-    editingTypeIndex.value = index;
-    const locator = (step as { locator?: { role?: string; name?: string; css?: string; xpath?: string; label?: string; innerText?: string } }).locator;
-    typeLocatorType.value = locator?.css !== undefined ? 'css' : locator?.xpath !== undefined ? 'xpath' : locator?.label !== undefined ? 'label' : 'role';
-    typeRole.value = locator?.[typeLocatorType.value] ?? '';
-    typeName.value = locator?.name ?? '';
-    typeInnerText.value = locator?.innerText ?? '';
-    const textValue = (step as { text?: string }).text;
-    typeText.value = typeof textValue === 'string' ? textValue : '';
-    typeRoleBlurred.value = false;
-    typeTextBlurred.value = false;
-    typeDialogOpen.value = true;
-    return;
-  }
-  if ((step as { action?: string }).action === 'fill') {
-    editingFillIndex.value = index;
-    const locator = (step as { locator?: { role?: string; name?: string; css?: string; xpath?: string; label?: string; innerText?: string } }).locator;
-    fillLocatorType.value = locator?.css !== undefined ? 'css' : locator?.xpath !== undefined ? 'xpath' : locator?.label !== undefined ? 'label' : 'role';
-    fillRole.value = locator?.[fillLocatorType.value] ?? '';
-    fillName.value = locator?.name ?? '';
-    fillInnerText.value = locator?.innerText ?? '';
-    const stepValue = (step as { value?: string }).value;
-    fillValue.value = typeof stepValue === 'string' ? stepValue : '';
-    fillRoleBlurred.value = false;
-    fillValueBlurred.value = false;
-    fillDialogOpen.value = true;
-    return;
-  }
-  if ((step as { action?: string }).action === 'selectOption') {
-    editingSelectOptionIndex.value = index;
-    const locator = (step as { locator?: { role?: string; name?: string; css?: string; xpath?: string; label?: string; innerText?: string } }).locator;
-    selectOptionLocatorType.value = locator?.css !== undefined ? 'css' : locator?.xpath !== undefined ? 'xpath' : locator?.label !== undefined ? 'label' : 'role';
-    selectOptionRole.value = locator?.[selectOptionLocatorType.value] ?? '';
-    selectOptionName.value = locator?.name ?? '';
-    selectOptionInnerText.value = locator?.innerText ?? '';
-    selectOptionMode.value = (step as { value?: string }).value === undefined ? 'label' : 'value';
-    const optionValue = (step as { value?: string; label?: string }).value ?? (step as { label?: string }).label;
-    selectOptionSelection.value = typeof optionValue === 'string' ? optionValue : '';
-    selectOptionRoleBlurred.value = false;
-    selectOptionSelectionBlurred.value = false;
-    selectOptionDialogOpen.value = true;
-    return;
-  }
-  editNavigateStep(index, step);
-}
-
-/*
 Requests confirmation before cloning a selected case step.
 ---
 Inputs: The index of the selected case step.
@@ -1709,24 +1475,6 @@ function moveStep(index: number, direction: -1 | 1): void {
 }
 
 /*
-Retains existing step settings when an action-specific dialog saves an edit.
----
-Inputs: An optional edited step index and replacement action data.
----
-Output: Replacement action data carrying prior settings that the dialog does not edit.
-*/
-function preserveEditedStepSettings(index: number | undefined, step: Record<string, unknown>): Record<string, unknown> {
-  if (index === undefined || selectedCase.value === undefined) {
-    return step;
-  }
-  const currentStep = selectedCase.value.steps[index];
-  if (typeof currentStep !== 'object' || currentStep === null) {
-    return step;
-  }
-  return { ...currentStep, ...step };
-}
-
-/*
 Updates or clears one step timeout without changing its action data.
 ---
 Inputs: A step index and raw timeout value from its card.
@@ -1771,32 +1519,16 @@ function getStepDetailComponent(step: unknown): Component {
 }
 
 /*
-Adds or replaces a Case reference to an existing shared-step group.
+Adds a Case reference to an existing shared-step group.
 ---
-Inputs: An authored reference and optional edited step index.
+Inputs: An authored reference.
 ---
 Output: An updated Case step list without changing the group definition.
 */
 function saveSharedReference(reference: SharedStepsReference): void {
   sharedReferenceDialogOpen.value = false;
-  if (selectedCase.value === undefined || props.sharedStepsId !== undefined || !Object.hasOwn(props.sharedGroups ?? {}, reference.id)) {
-    return;
-  }
-  const steps = editingSharedReferenceIndex.value === undefined
-    ? [...selectedCase.value.steps, reference]
-    : selectedCase.value.steps.map((step, index) => index === editingSharedReferenceIndex.value && typeof step === 'object' && step !== null ? { ...step, ...reference } : step);
-  if (editingSharedReferenceIndex.value !== undefined) {
-    const previous = selectedCase.value.steps[editingSharedReferenceIndex.value];
-    const updated = steps[editingSharedReferenceIndex.value];
-    if (typeof previous === 'object' && previous !== null && typeof updated === 'object' && updated !== null) {
-      const key = stepKeys.get(toRaw(previous));
-      if (key !== undefined) {
-        stepKeys.set(toRaw(updated), key);
-      }
-    }
-  }
-  emit('update:steps', props.selectedPath, steps);
-  editingSharedReferenceIndex.value = undefined;
+  if (selectedCase.value === undefined || props.sharedStepsId !== undefined || !Object.hasOwn(props.sharedGroups ?? {}, reference.id)) return;
+  emit('update:steps', props.selectedPath, [...selectedCase.value.steps, reference]);
 }
 
 /*
@@ -1975,7 +1707,6 @@ function openStep(index: number, event: MouseEvent): void {
             :timeout="typeof item.step === 'object' && item.step !== null ? (item.step as { timeout?: unknown }).timeout : undefined"
             @add-locale-override="addLocaleOverride(item.index)"
             @clone="requestStepClone(item.index)"
-            @edit="editStep(item.index, item.step)"
             @edit-locale-override="editLocaleOverride(item.index, $event)"
             @move="moveStep(item.index, $event)"
             @remove="requestStepRemoval(item.index)"
@@ -2012,8 +1743,6 @@ function openStep(index: number, event: MouseEvent): void {
     <NavigateStepDialog
       v-if="navigateDialogOpen"
       :draft="{ url: navigateUrl, protocol: navigateProtocol }"
-      :initial-description="readStepDescription(editingStepIndex)"
-      :initial-name="readStepName(editingStepIndex)"
       :validation-issues="navigateValidationIssues"
       :validation-visible="navigateUrlBlurred"
       @blur="navigateUrlBlurred = true"
@@ -2031,11 +1760,9 @@ function openStep(index: number, event: MouseEvent): void {
     <ClickStepDialog
       v-if="clickDialogOpen"
       :draft="{ name: clickName, role: clickRole }"
-      :initial-description="readStepDescription(editingClickIndex)"
-      :initial-name="readStepName(editingClickIndex)"
       :initial-inner-text="clickInnerText"
-      :lock-locator-type="clickLocatorLocked"
-      :remember-choice="editingClickIndex === undefined"
+      :lock-locator-type="true"
+      :remember-choice="true"
       :initial-locator-type="clickLocatorType"
       :validation-message="clickRoleValidationMessage"
       :validation-visible="clickRoleBlurred"
@@ -2049,12 +1776,10 @@ function openStep(index: number, event: MouseEvent): void {
     <TypeStepDialog
       v-if="typeDialogOpen"
       :draft="{ name: typeName, role: typeRole, text: typeText }"
-      :initial-description="readStepDescription(editingTypeIndex)"
-      :initial-name="readStepName(editingTypeIndex)"
       :initial-inner-text="typeInnerText"
       :initial-locator-type="typeLocatorType"
-      :lock-locator-type="editingTypeIndex === undefined"
-      :remember-choice="editingTypeIndex === undefined"
+      :lock-locator-type="true"
+      :remember-choice="true"
       :role-validation-message="typeRoleValidationMessage"
       :role-validation-visible="typeRoleBlurred"
       :text-validation-message="typeTextValidationMessage"
@@ -2072,12 +1797,10 @@ function openStep(index: number, event: MouseEvent): void {
     <FillStepDialog
       v-if="fillDialogOpen"
       :draft="{ name: fillName, role: fillRole, value: fillValue }"
-      :initial-description="readStepDescription(editingFillIndex)"
-      :initial-name="readStepName(editingFillIndex)"
       :initial-inner-text="fillInnerText"
       :initial-locator-type="fillLocatorType"
-      :lock-locator-type="editingFillIndex === undefined"
-      :remember-choice="editingFillIndex === undefined"
+      :lock-locator-type="true"
+      :remember-choice="true"
       :role-validation-message="fillRoleValidationMessage"
       :role-validation-visible="fillRoleBlurred"
       :value-validation-message="fillValueValidationMessage"
@@ -2095,12 +1818,10 @@ function openStep(index: number, event: MouseEvent): void {
     <SelectOptionStepDialog
       v-if="selectOptionDialogOpen"
       :draft="{ name: selectOptionName, role: selectOptionRole, selection: selectOptionSelection, selectionMode: selectOptionMode }"
-      :initial-description="readStepDescription(editingSelectOptionIndex)"
-      :initial-name="readStepName(editingSelectOptionIndex)"
       :initial-inner-text="selectOptionInnerText"
       :initial-locator-type="selectOptionLocatorType"
-      :lock-locator-type="editingSelectOptionIndex === undefined"
-      :remember-choice="editingSelectOptionIndex === undefined"
+      :lock-locator-type="true"
+      :remember-choice="true"
       :role-validation-message="selectOptionRoleValidationMessage"
       :role-validation-visible="selectOptionRoleBlurred"
       :selection-validation-message="selectOptionSelectionValidationMessage"
@@ -2119,12 +1840,10 @@ function openStep(index: number, event: MouseEvent): void {
     <AssertTextStepDialog
       v-if="assertTextDialogOpen"
       :draft="{ name: assertTextName, role: assertTextRole, expected: assertTextExpected }"
-      :initial-description="readStepDescription(editingAssertTextIndex)"
-      :initial-name="readStepName(editingAssertTextIndex)"
       :initial-inner-text="assertTextInnerText"
       :initial-locator-type="assertTextLocatorType"
-      :lock-locator-type="editingAssertTextIndex === undefined"
-      :remember-choice="editingAssertTextIndex === undefined"
+      :lock-locator-type="true"
+      :remember-choice="true"
       :expected-validation-message="assertTextExpectedValidationMessage"
       :expected-validation-visible="assertTextExpectedBlurred"
       :role-validation-message="assertTextRoleValidationMessage"
@@ -2157,12 +1876,10 @@ function openStep(index: number, event: MouseEvent): void {
     <AssertHtmlStepDialog
       v-if="assertHtmlDialogOpen"
       :draft="{ role: assertHtmlRole, name: assertHtmlName, expected: assertHtmlExpected }"
-      :initial-description="readStepDescription(editingAssertHtmlIndex)"
-      :initial-name="readStepName(editingAssertHtmlIndex)"
       :initial-inner-text="assertHtmlInnerText"
       :initial-locator-type="assertHtmlLocatorType"
-      :lock-locator-type="editingAssertHtmlIndex === undefined"
-      :remember-choice="editingAssertHtmlIndex === undefined"
+      :lock-locator-type="true"
+      :remember-choice="true"
       :expected-validation-message="assertHtmlExpectedValidationMessage"
       :expected-validation-visible="assertHtmlExpectedBlurred"
       :role-validation-message="assertHtmlRoleValidationMessage"
@@ -2180,12 +1897,10 @@ function openStep(index: number, event: MouseEvent): void {
     <AssertValueStepDialog
       v-if="assertValueDialogOpen"
       :draft="{ role: assertValueRole, name: assertValueName, expected: assertValueExpected }"
-      :initial-description="readStepDescription(editingAssertValueIndex)"
-      :initial-name="readStepName(editingAssertValueIndex)"
       :initial-inner-text="assertValueInnerText"
       :initial-locator-type="assertValueLocatorType"
-      :lock-locator-type="editingAssertValueIndex === undefined"
-      :remember-choice="editingAssertValueIndex === undefined"
+      :lock-locator-type="true"
+      :remember-choice="true"
       :expected-validation-message="assertValueExpectedValidationMessage"
       :expected-validation-visible="assertValueExpectedBlurred"
       :role-validation-message="assertValueRoleValidationMessage"
@@ -2214,9 +1929,6 @@ function openStep(index: number, event: MouseEvent): void {
     <SharedStepsReferenceDialog
       v-if="sharedReferenceDialogOpen"
       :groups="props.sharedGroups ?? {}"
-      :initial-description="readStepDescription(editingSharedReferenceIndex)"
-      :initial-name="readStepName(editingSharedReferenceIndex)"
-      :selected="editingSharedReferenceIndex === undefined ? undefined : (selectedCase.steps[editingSharedReferenceIndex] as { id?: string })?.id"
       @close="sharedReferenceDialogOpen = false"
       @save="saveSharedReference"
     />

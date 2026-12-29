@@ -14,7 +14,7 @@ import { resolveHiddenVariable } from '../../../../modules/preferences/hiddenVar
 import { localDate } from '../../../../services/dateVariableService';
 
 const props = defineProps<{ actionLabel: string; editing: boolean; index: number; invalid: boolean; prefix?: string; step: unknown; stepCount: number; timeout: unknown }>();
-const emit = defineEmits<{ clone: []; edit: []; move: [direction: -1 | 1]; remove: []; 'update:timeout': [timeout: number | string] }>();
+const emit = defineEmits<{ clone: []; move: [direction: -1 | 1]; remove: []; 'update:timeout': [timeout: number | string] }>();
 const { t } = useTranslation();
 const variableContext = inject<ComputedRef<{ locale: string; planVariables: Record<string, VariableDefinitionDraft>; caseDraft: CaseDraft | undefined }>>('stagehandVariableContext');
 
@@ -86,7 +86,6 @@ const hiddenFeatures = computed(
     :step-count="props.stepCount"
     :timeout="props.timeout"
     @clone="emit('clone')"
-    @edit="emit('edit')"
     @move="emit('move', $event)"
     @remove="emit('remove')"
     @update:timeout="emit('update:timeout', $event)"

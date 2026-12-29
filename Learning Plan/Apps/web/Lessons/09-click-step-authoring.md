@@ -10,6 +10,8 @@ step:
 ```json
 {
   "action": "click",
+  "name": "Continue",
+  "description": "Continue to the next page",
   "locator": {
     "role": "button",
     "name": "Continue"
@@ -28,21 +30,19 @@ a different locator type replaces the locator.
 
 The owner approved the chronological layout and reported that tests passed
 after the Click and Fill updates. Browser coverage includes locator changes,
-accordion sections, card editing, creation, ZIP export, and preservation of
+accordion sections, Step-page editing, creation, ZIP export, and preservation of
 existing Step settings. Manual recovery and bilingual visual checks remain open.
 
 ## Locator choices and the Click page
 
-The Click creation dialog offers Role, Label, CSS, and XPath as visible choices
-and remembers the last choice locally; Role is the initial default. The Click
+The locator chooser offers Role, Label, CSS, and XPath before the Click creation
+dialog and remembers the last choice locally; Role is the initial default. The Click
 page places the required Description and its Apply action above an accordion
 for Before waits, Locator, After waits, and optional Overrides. Opening the
-locator card leads to a dedicated page where
-the author can change type or fields. Changing type clears the former local
-fields; the stored locator changes only on Apply, and navigation protects
-unapplied edits. The existing Click model and shared locator types remain in
-plan-schema; no separate Click model per locator is planned. Other Step types
-retain their existing layouts for now.
+Locator section displays the target; Change opens a type chooser and a dialog
+for the selected locator fields. Saving replaces the stored locator without
+applying unrelated local edits. The existing Click model and shared locator types
+remain in plan-schema; no separate Click model per locator is planned.
 
 ## Data and recovery
 
@@ -58,8 +58,8 @@ the page sends a replacement draft to its parent for Apply. A recovered draft
 can be incomplete and is not necessarily a valid portable Step. [Lesson 48](48-fill-step-model-boundaries.md)
 compares these boundaries across Click, Fill, and Type.
 
-The step chooser leads to a Navigate, Click, or Type dialog. Existing steps can be
-edited, cloned after confirmation, or removed after confirmation. These are small
+The step chooser leads to the selected action's creation dialog. Existing steps
+are edited on their pages, cloned after confirmation, or removed after confirmation. These are small
 forms today, but their values remain part of the same recoverable case-document
 draft as every other M9 change.
 
@@ -78,7 +78,7 @@ use the visible × and Cancel controls, and Bootstrap’s normal Escape handling
 ## Try it
 
 Add a Click step with Role `button` and Accessible name `Continue`. Confirm
-cloning it, edit the clone to change the name, and remove the original after
+cloning it, open the clone's Step page to change the name, and remove the original after
 confirmation. Then open a new
 Click dialog, choose each locator type, leave its target empty, blur it, and
 observe the relevant message. Add a CSS Click target with inner text, edit its
